@@ -36,6 +36,7 @@ class PoliticsTest {
         }
         CreatureConfig config = new CreatureConfig();
         config.initialPopulation = 0;
+        config.maxAnimals = 0; // aqui só a gente importa
         config.maxAgeSeconds = 100_000f;
         config.reproductionCooldownSeconds = 100_000f;
         return new Simulation(world, config);
@@ -94,10 +95,14 @@ class PoliticsTest {
     private static Simulation twoVillages() {
         Simulation sim = field(100, 40);
         int kingdom = sim.foundKingdom();
-        people(sim, kingdom, 140, 15, 17);
-        people(sim, kingdom, 90, 80, 17);
+        people(sim, kingdom, 60, 15, 17);
+        people(sim, kingdom, 12, 80, 17); // poucas casas: a capital, que não se revolta, é a outra
         run(sim, 910f);
         assertNull(lastBreakAway(sim), "partiu-se sem motivo");
+        // A multidão só chega agora: quinze minutos dela passariam fome sozinhos.
+        people(sim, kingdom, 140, 15, 17);
+        people(sim, kingdom, 110, 80, 17);
+        run(sim, 1f);
         return sim;
     }
 

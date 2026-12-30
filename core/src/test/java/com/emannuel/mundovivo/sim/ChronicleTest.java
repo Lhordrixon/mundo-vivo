@@ -165,7 +165,7 @@ class ChronicleTest {
                 Map<String, Integer> now = new HashMap<>();
                 for (int v = 0; v < Villages.CAPACITY; v++) {
                     if (sim.villages().exists(v)) {
-                        now.put(sim.villages().factionOf(v) + " " + sim.villages().nameOf(v),
+                        now.put(sim.villages().factionOf(v) + " " + sim.villages().nameSeedOf(v),
                                 sim.villages().housesOf(v));
                     }
                 }
@@ -176,7 +176,7 @@ class ChronicleTest {
 
         int housesAt(float time, int kingdom, int village) {
             int second = Math.max(0, Math.min(houses.size() - 1, (int) time));
-            return houses.get(second).getOrDefault(kingdom + " " + FactionRegistry.villageName(village), 0);
+            return houses.get(second).getOrDefault(kingdom + " " + village, 0);
         }
     }
 

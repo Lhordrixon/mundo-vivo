@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.render;
 
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
@@ -163,5 +164,21 @@ class ChronicleTextTest {
                     com.emannuel.mundovivo.sim.faction.FactionRegistry.personName(9L, id)) ? 1 : 0;
         }
         assertTrue(same < 10, same + " nomes iguais em mundos diferentes");
+    }
+
+    @Test
+    @DisplayName("a natureza tem frase: lobo que mata, espécie que acaba e a conta de bichos")
+    void natureReadsWell() {
+        Entry death = new Chronicle().write(Kind.DEATH, Cause.WOLF, 0, sim.villages().centerOf(0));
+        death.person = 5;
+        assertTrue(text.sentence(death).startsWith("Morre " + text.nameOf(5) + " em ataque de lobos"),
+                text.sentence(death));
+
+        Entry gone = new Chronicle().write(Kind.ANIMALS_GONE, Cause.HUNGER, Chronicle.NONE, 0);
+        gone.amount = Species.WOLF.ordinal();
+        assertTrue(text.sentence(gone).startsWith("Morre de fome o último lobo do mundo, "), text.sentence(gone));
+
+        String page = all(text.worldPage(null));
+        assertTrue(page.contains(sim.wildlife().count(Species.DEER) + " cervo"), page);
     }
 }

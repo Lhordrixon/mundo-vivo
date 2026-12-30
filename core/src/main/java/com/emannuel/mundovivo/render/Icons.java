@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
@@ -238,7 +240,9 @@ public final class Icons implements Disposable {
             }
         }
         int[] colors = new int[SIZE * SIZE];
-        new TerrainPainter(patch).paint(1, 1, tiles, tiles, colors);
+        FloraMap flora = new FloraMap(patch);
+        flora.populate(new Rng(5L));
+        new TerrainPainter(patch, flora).paint(1, 1, tiles, tiles, colors);
         return colors;
     }
 

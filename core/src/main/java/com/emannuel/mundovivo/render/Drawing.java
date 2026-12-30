@@ -31,6 +31,19 @@ final class Drawing {
         }
     }
 
+    /** Contorna o desenho com uma cor, onde há vazio encostado nele. */
+    void addHalo(int color) {
+        int[] before = pixels.clone();
+        for (int i = 0; i < before.length; i++) {
+            int x = i % width;
+            if (before[i] == 0 && (x > 0 && before[i - 1] != 0 || x + 1 < width && before[i + 1] != 0
+                    || i >= width && before[i - width] != 0
+                    || i + width < before.length && before[i + width] != 0)) {
+                pixels[i] = color;
+            }
+        }
+    }
+
     /** Copia para uma imagem maior, com o pé em (x, y); o que não cabe fica de fora. */
     void copyTo(int[] out, int outWidth, int outHeight, int x, int y) {
         for (int row = 0; row < height; row++) {

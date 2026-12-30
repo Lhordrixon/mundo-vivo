@@ -204,6 +204,8 @@ public final class ChronicleText {
         if (ended > 0) {
             page.say(count(ended, "reino já acabou", "reinos já acabaram"));
         }
+        page.say(count(simulation.wildlife().count(Species.DEER), "cervo", "cervos") + " e "
+                + count(simulation.wildlife().count(Species.WOLF), "lobo", "lobos"));
         if (note != null) {
             page.say(note);
         }
@@ -282,6 +284,10 @@ public final class ChronicleText {
             case ALLIANCE_ENDED:
                 return "Acaba a aliança entre " + sides(e) + " contra " + kingdom(e.amount) + ": "
                         + allianceEnd(e) + ".";
+            case ANIMALS_GONE:
+                return "Morre " + (e.cause == Cause.WOLF ? "caçado " : e.cause == Cause.HUNGER ? "de fome " : "")
+                        + "o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo")
+                        + " do mundo, " + place(e) + ".";
             case BIRTH:
                 return e.cause == Cause.PLAYER
                         ? "Você cria " + nameOf(e.person) + " " + place(e) + "."
@@ -343,6 +349,8 @@ public final class ChronicleText {
                     break;
                 case KINGDOM_FELL:
                     return "Fim do reino de " + kingdom(e.kingdom);
+                case ANIMALS_GONE:
+                    return "Morreu o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo");
                 case ALLIANCE_MADE:
                     return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
                 default:
@@ -423,6 +431,7 @@ public final class ChronicleText {
             case OLD_AGE:   return "de velhice";
             case LIGHTNING: return "por um raio seu";
             case DROWNING:  return "na água funda";
+            case WOLF:      return "em ataque de lobos";
             case COMBAT:
                 return e.second == Chronicle.NONE ? "em luta"
                         : "em luta com " + nameOf(e.second)
@@ -489,7 +498,11 @@ public final class ChronicleText {
         int combat = chronicle.deathsOf(id, Cause.COMBAT);
         text.append(age).append(" de velhice, ").append(combat).append(" em luta, ")
                 .append(hunger).append(" de fome");
-        int rest = total - hunger - age - combat;
+        int wolf = chronicle.deathsOf(id, Cause.WOLF);
+        if (wolf > 0) {
+            text.append(", ").append(wolf).append(" por lobos");
+        }
+        int rest = total - hunger - age - combat - wolf;
         if (rest > 0) {
             text.append(", ").append(rest).append(" por raio ou água");
         }

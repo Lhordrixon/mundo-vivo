@@ -22,8 +22,21 @@ public enum Species {
     EARED,
 
     /** Chifrudos: chifres e pele verde. */
-    HORNED;
+    HORNED,
+
+    /** Cervos: pastam em bando e fogem. */
+    DEER,
+
+    /** Lobos: caçam cervos em alcateia. */
+    WOLF;
 
     /** Cache de {@code values()} — ver nota na documentação da classe. */
     public static final Species[] VALUES = values();
+
+    /** As que formam reinos. Os bichos ficam de fora: ver {@code Wildlife}. */
+    public static final Species[] PEOPLE = {EARED, HORNED};
+
+    public boolean isPerson() {
+        return this == EARED || this == HORNED;
+    }
 }

@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
@@ -51,29 +52,26 @@ final class TerrainPainter {
     private static final int[] SNOW_CLIFF = {0xCBD5DEFF, 0x98A0A9FF, 0x757A82FF, 0x5C5F67FF, 0x474A52FF};
     private static final int[] FLOWERS = {0xE8DA7AFF, 0xE08F9BFF, 0xE9E4DCFF, 0xB59BD6FF};
 
-    private static final Drawing[][] FLORA = FloraArt.all();
-
-    /** Diz se um tile foi limpo por alguém: casa não divide lugar com árvore. */
-    interface Clearing {
-        boolean isCleared(int tile);
-    }
+    private static final Drawing[] FLORA = FloraArt.all();
 
     private final World world;
     private final int seed;
-    private final Clearing clearing;
+
+    /** As plantas e pedras do mundo; nulo pinta só o chão. */
+    private final FloraMap flora;
 
     /** Tipo e degrau de cada tile, com a volta do mapa: cada pixel consulta quatro. */
     private final byte[] types;
     private final byte[] levels;
 
     TerrainPainter(World world) {
-        this(world, tile -> false);
+        this(world, null);
     }
 
-    TerrainPainter(World world, Clearing clearing) {
+    TerrainPainter(World world, FloraMap flora) {
         this.world = world;
         this.seed = (int) (world.seed() ^ (world.seed() >>> 32));
-        this.clearing = clearing;
+        this.flora = flora;
         this.types = new byte[(world.width() + 2 * RIM) * (world.height() + 2 * RIM)];
         this.levels = new byte[types.length];
         lookAt(-RIM, -RIM, world.width() + RIM, world.height() + RIM);
@@ -423,85 +421,71 @@ final class TerrainPainter {
 
     // -------------------------------------------------------- o que tem altura
 
-    /**
-     * A árvore, moita ou pedra de um tile, ou {@code null}. A mata tem miolo
-     * fechado e clareiras: a densidade sai de um ruído largo, e não de um
-     * sorteio por tile.
-     */
+    /** A árvore, moita ou pedra de um tile, ou {@code null}. */
     Drawing thingAt(int x, int y) {
         int thing = thingIndexAt(x, y);
-        return thing < 0 ? null : FLORA[thing / FloraArt.VARIANTS][thing % FloraArt.VARIANTS];
+        return thing < 0 ? null : FLORA[thing];
     }
 
-    /** Espécie vezes {@link FloraArt#VARIANTS} mais a variante, ou -1. */
+    /**
+     * O número do desenho em {@link FloraArt#all}, ou -1. O que há no tile, e
+     * de que idade, vem da simulação; a espécie sai do bioma.
+     */
     int thingIndexAt(int x, int y) {
-        if (world.inBounds(x, y) && clearing.isCleared(world.index(x, y))) {
+        if (flora == null || !world.inBounds(x, y)) {
             return -1;
         }
-        TileType type = typeAt(x, y);
-        if (type.isWater()) {
+        int tile = world.index(x, y);
+        FloraMap.Kind what = flora.kindAt(tile);
+        if (what == FloraMap.Kind.NONE) {
             return -1;
         }
+        int growth = flora.growthAt(tile);
         int random = hash(x, y, 31);
-        float chance = (random & 0xFFFF) / 65536f;
-        float thick = smooth(x, y, 5.5f, 91);
-        boolean cold = Math.abs(y * 2f / world.height() - 1f) > 0.6f;
-        FloraArt.Kind kind = type == TileType.BEACH && cold ? null
-                : kindAt(type, chance, thick, random >>> 28, smooth(x, y, 9f, 97));
-        if (kind == null) {
-            return -1;
-        }
         int variant = (random >>> 23 & 31) % FloraArt.VARIANTS;
+        TileType type = world.tileAtUnsafe(x, y);
+        boolean snowy = type == TileType.SNOW || type == TileType.SNOW_PEAK;
+        switch (what) {
+            case ROCK: return FloraArt.adult(snowy ? FloraArt.Kind.SNOWY_ROCK : FloraArt.Kind.ROCK,
+                    worn(variant, growth));
+            case ORE:  return FloraArt.adult(FloraArt.Kind.ORE, variant);
+            case BUSH: return flora.isRipe(tile) ? FloraArt.withBerries(variant)
+                    : growth < FloraMap.YOUNG ? FloraArt.sprout(random)
+                    : FloraArt.adult(FloraArt.Kind.BUSH, variant);
+            default:   break;
+        }
+        if (growth < FloraMap.YOUNG) {
+            return FloraArt.sprout(random);
+        }
+        FloraArt.Kind kind = treeOf(type, random >>> 28, smooth(x, y, 9f, 97),
+                Math.abs(y * 2f / world.height() - 1f) > 0.6f);
+        if (growth < FloraMap.GROWN) {
+            return FloraArt.sapling(kind);
+        }
         if (kind == FloraArt.Kind.BROADLEAF && variant == 5 && (random >>> 16 & 3) != 0) {
             variant = 3; // a de copa alaranjada é rara
         }
-        return kind.ordinal() * FloraArt.VARIANTS + variant;
+        return FloraArt.adult(kind, variant);
     }
 
-    private static FloraArt.Kind kindAt(TileType type, float chance, float thick, int dice, float grove) {
-        // De quase nada na clareira a quase tudo no miolo.
-        float wood = Math.max(0f, Math.min(1f, (thick - 0.33f) * 3.2f));
+    /** Pedra que já deu pedra é menor. */
+    private static int worn(int variant, int left) {
+        return Math.min(variant, left * FloraArt.VARIANTS / (FloraMap.FULL + 1));
+    }
+
+    /** Que árvore cresce em cada bioma. */
+    private static FloraArt.Kind treeOf(TileType type, int dice, float grove, boolean cold) {
         switch (type) {
-            case FOREST:
-                if (chance < wood * 0.62f) {
-                    return grove > 0.56f ? FloraArt.Kind.TALL
-                            : dice == 0 ? FloraArt.Kind.CONIFER : FloraArt.Kind.BROADLEAF;
-                }
-                return chance > 0.93f ? FloraArt.Kind.BUSH : chance > 0.92f ? FloraArt.Kind.ROCK : null;
-            case JUNGLE:
-                if (chance < 0.12f + wood * 0.62f) {
-                    return dice < 3 ? FloraArt.Kind.PALM : FloraArt.Kind.JUNGLE;
-                }
-                return chance > 0.88f ? FloraArt.Kind.BUSH : null;
-            case TAIGA:
-                return chance < 0.05f + wood * 0.62f ? FloraArt.Kind.CONIFER
-                        : chance > 0.97f ? FloraArt.Kind.ROCK : null;
-            case SNOW:
-                return chance < wood * 0.22f ? FloraArt.Kind.SNOWY_CONIFER
-                        : chance > 0.985f ? FloraArt.Kind.SNOWY_ROCK : null;
-            case TUNDRA:
-                return chance < wood * 0.12f ? FloraArt.Kind.CONIFER
-                        : chance > 0.96f ? FloraArt.Kind.ROCK : chance > 0.93f ? FloraArt.Kind.BUSH : null;
-            case GRASSLAND:
-                return chance < wood * 0.13f ? (dice < 8 ? FloraArt.Kind.BROADLEAF : FloraArt.Kind.TALL)
-                        : chance > 0.965f ? FloraArt.Kind.BUSH : chance > 0.955f ? FloraArt.Kind.ROCK : null;
-            case SAVANNA:
-                return chance < 0.02f + wood * 0.12f ? FloraArt.Kind.ACACIA
-                        : chance > 0.96f ? FloraArt.Kind.BUSH : chance > 0.945f ? FloraArt.Kind.ROCK : null;
-            case SWAMP:
-                return chance < 0.05f + wood * 0.18f ? (dice < 9 ? FloraArt.Kind.DEAD : FloraArt.Kind.BROADLEAF)
-                        : chance > 0.86f ? FloraArt.Kind.BUSH : null;
-            case DESERT:
-                return chance < 0.045f ? FloraArt.Kind.CACTUS : chance > 0.975f ? FloraArt.Kind.ROCK : null;
-            case BEACH:
-                return chance < 0.08f ? FloraArt.Kind.PALM : null;
-            case ROCK:
-                return chance < 0.17f ? FloraArt.Kind.ROCK : chance > 0.975f ? FloraArt.Kind.ORE
-                        : chance > 0.94f ? FloraArt.Kind.CONIFER : null;
-            case MOUNTAIN:
-                return chance < 0.13f ? FloraArt.Kind.ROCK : chance > 0.97f ? FloraArt.Kind.ORE : null;
-            default:
-                return chance < 0.10f ? FloraArt.Kind.SNOWY_ROCK : null;
+            case FOREST:    return grove > 0.56f ? FloraArt.Kind.TALL
+                    : dice == 0 ? FloraArt.Kind.CONIFER : FloraArt.Kind.BROADLEAF;
+            case JUNGLE:    return dice < 3 ? FloraArt.Kind.PALM : FloraArt.Kind.JUNGLE;
+            case GRASSLAND: return dice < 8 ? FloraArt.Kind.BROADLEAF : FloraArt.Kind.TALL;
+            case SAVANNA:   return FloraArt.Kind.ACACIA;
+            case SWAMP:     return dice < 9 ? FloraArt.Kind.DEAD : FloraArt.Kind.BROADLEAF;
+            case DESERT:    return FloraArt.Kind.CACTUS;
+            case BEACH:     return cold ? FloraArt.Kind.CONIFER : FloraArt.Kind.PALM;
+            case SNOW:      return FloraArt.Kind.SNOWY_CONIFER;
+            default:        return FloraArt.Kind.CONIFER;
         }
     }
 

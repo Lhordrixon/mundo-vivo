@@ -16,7 +16,13 @@ public enum CreatureState {
     SEEKING_MATE,
 
     /** Foi chamada para a guerra: segue a marcha do seu reino. */
-    MARCHING;
+    MARCHING,
+
+    /** Bicho: corre de um lobo ou de gente. */
+    FLEEING,
+
+    /** Lobo: persegue uma presa. */
+    HUNTING;
 
     /** Cache de {@code values()} — o enum é consultado dentro do laço de simulação. */
     public static final CreatureState[] VALUES = values();

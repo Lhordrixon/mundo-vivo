@@ -1698,7 +1698,7 @@ public final class SimSelfTest {
             seen.add(sim.creatures().activeAt(i).species);
         }
         check("o povoamento inicial nasce com mais de uma espécie",
-                seen.size() == Species.VALUES.length, "especies sorteadas: " + seen);
+                seen.size() == Species.PEOPLE.length, "especies sorteadas: " + seen);
     }
 
     private static void everyLivingCreatureHasASpecies() {

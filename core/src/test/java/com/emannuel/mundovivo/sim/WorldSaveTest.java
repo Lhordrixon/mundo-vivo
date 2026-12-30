@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
@@ -130,6 +132,19 @@ class WorldSaveTest {
         for (int f = 0; f < world.factions().factionCount(); f++) {
             assertEquals(-1, world.relations().allyOf(f));
         }
+        run(world, 300f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
+    @DisplayName("um mundo gravado antes de haver bichos abre com a gente que tinha, e ganha mata e bichos")
+    void seventhVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-7.save.gz");
+        assertEquals(96, world.population());
+        assertEquals(8, world.villages().countOf(0));
+        assertTrue(world.flora().count(FloraMap.Kind.TREE) > 100);
+        assertTrue(world.wildlife().count(Species.DEER) > 0);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(opened("mundo-versao-7.save.gz")));
         run(world, 300f);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
     }

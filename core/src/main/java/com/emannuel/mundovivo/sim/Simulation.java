@@ -6,6 +6,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureGrid;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
@@ -75,11 +76,16 @@ public final class Simulation {
     /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
     private static final float ESCAPE_SPEED = 0.6f;
 
+    /** De até onde vale sair do caminho para colher fruta. */
+    private static final int BERRY_TILES = 4;
+
     /** Até onde quem está ilhado procura terra firme. */
     private static final int ESCAPE_RADIUS_TILES = 16;
 
     private final World world;
     private final FoodMap foodMap;
+    private final FloraMap flora;
+    private final Wildlife wildlife;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final Rng rng;
@@ -96,6 +102,9 @@ public final class Simulation {
     private float elapsedSeconds;
     private float timeSinceTerritoryRecompute;
 
+    /** A versão das vilas para a qual os quintais foram limpos. */
+    private int yardsVersion = -1;
+
     private long births;
     /**
      * Candidatos sorteados por centro de facção. Mais candidatos espalham
@@ -111,6 +120,7 @@ public final class Simulation {
     private long deathsByOldAge;
     private long deathsByExternalDamage;
     private long deathsByCombat;
+    private long deathsByWolf;
 
     /**
      * Rascunho de genoma, usado entre montar a herança e entregá-la ao
@@ -145,6 +155,23 @@ public final class Simulation {
         // Cada reino começa com uma vila, e a terra em volta dela já é dele.
         villages.foundCapitals(pool, factions.factionCount(), elapsedSeconds);
         territory.update(villages);
+        this.flora = new FloraMap(world);
+        this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
+        bringNature();
+    }
+
+    /**
+     * Mata e bichos de um mundo que ainda não os tem: o novo, e o salvo antes
+     * de eles existirem. Com um sorteador só para isto, a história da gente
+     * de um mundo salvo não muda por eles chegarem.
+     */
+    private void bringNature() {
+        Rng nature = new Rng(world.seed() ^ 0xB105_F0E5L);
+        flora.populate(nature);
+        clearYards();
+        if (config.maxAnimals > 0) {
+            wildlife.populate(nature);
+        }
     }
 
     public World world() {
@@ -153,6 +180,16 @@ public final class Simulation {
 
     public FoodMap foodMap() {
         return foodMap;
+    }
+
+    /** Árvores, arbustos, pedras e minério. */
+    public FloraMap flora() {
+        return flora;
+    }
+
+    /** Os bichos. A gente está em {@link #creatures()}. */
+    public Wildlife wildlife() {
+        return wildlife;
     }
 
     public CreaturePool creatures() {
@@ -228,6 +265,11 @@ public final class Simulation {
         return deathsByCombat;
     }
 
+    /** Gente morta por lobo. */
+    public long deathsByWolf() {
+        return deathsByWolf;
+    }
+
     // ------------------------------------------------------------------ passo
 
     /**
@@ -257,6 +299,7 @@ public final class Simulation {
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             stepCreature(pool.activeAt(i), dt);
         }
+        wildlife.step(dt);
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
@@ -265,10 +308,38 @@ public final class Simulation {
             wars.update(pool, config);
             politics.update(pool, rng);
             chronicle.closeWars(factions);
+            clearYards();
+            flora.update(rng);
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
             // inteiro de novo, só o que sobrou.
             timeSinceTerritoryRecompute -= TERRITORY_RECOMPUTE_INTERVAL_SECONDS;
+        }
+    }
+
+    /** Os quintais de um tile de casa: ele, os dos lados e dois à frente, que a tapariam. */
+    private static final int YARD_SIDE = 1;
+    private static final int YARD_FRONT = 2;
+
+    private void clearYards() {
+        if (yardsVersion == villages.version()) {
+            return;
+        }
+        yardsVersion = villages.version();
+        flora.forgetYards();
+        for (int tile = 0; tile < world.tileCount(); tile++) {
+            if (villages.villageAt(tile) == Villages.NONE) {
+                continue;
+            }
+            int x = tile % world.width();
+            int y = tile / world.width();
+            for (int dy = 0; dy <= YARD_FRONT; dy++) {
+                for (int dx = -YARD_SIDE; dx <= YARD_SIDE; dx++) {
+                    if (world.inBounds(x + dx, y + dy)) {
+                        flora.addYard(world.index(x + dx, y + dy));
+                    }
+                }
+            }
         }
     }
 
@@ -311,6 +382,8 @@ public final class Simulation {
         if (hostiles > 0) {
             c.applyDamage(hostiles * config.combatDamagePerSecond * dt, Creature.CAUSE_COMBAT);
         }
+
+        c.applyDamage(wildlife.bitersOf(c) * Wildlife.BITE_PER_SECOND * 0.5f * dt, Creature.CAUSE_WOLF);
 
         if (resolveDeathFromDamage(c)) {
             return;
@@ -356,7 +429,10 @@ public final class Simulation {
     }
 
     private void stepSeekingFood(Creature c, float dt) {
-        if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile)) {
+        if (c.targetTile < 0) {
+            c.targetTile = berriesNear(c.tileX(), c.tileY());
+        }
+        if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile) && !flora.isRipe(c.targetTile)) {
             c.targetTile = findFoodNear(c.tileX(), c.tileY(), visionOf(c));
         }
         if (c.targetTile < 0) {
@@ -372,10 +448,17 @@ public final class Simulation {
 
     private void stepEating(Creature c, float dt) {
         int tile = currentTile(c);
-        float eaten = foodMap.consume(tile, config.eatingRate * dt);
+        boolean berries = flora.isRipe(tile);
+        float eaten = berries ? config.eatingRate * dt : foodMap.consume(tile, config.eatingRate * dt);
         c.hunger = Math.max(0f, c.hunger - eaten * config.hungerReliefPerFood);
 
-        if (c.hunger <= config.hungerFullThreshold || !foodMap.isEdible(tile)) {
+        if (berries) {
+            if (c.hunger <= config.hungerFullThreshold) {
+                flora.pick(tile);
+                c.state = CreatureState.WANDERING;
+                c.targetTile = -1;
+            }
+        } else if (c.hunger <= config.hungerFullThreshold || !foodMap.isEdible(tile)) {
             c.state = CreatureState.WANDERING;
             c.targetTile = -1;
         }
@@ -564,6 +647,19 @@ public final class Simulation {
         resolveDeathFromDamage(c);
     }
 
+    /** O mesmo caminho de morte, para os bichos: dano ou velhice. */
+    boolean resolveDeath(Creature animal) {
+        if (animal.health <= 0f) {
+            die(animal, causeOf(animal));
+            return true;
+        }
+        if (animal.age >= animal.maxAgeSeconds) {
+            die(animal, Chronicle.Cause.OLD_AGE);
+            return true;
+        }
+        return false;
+    }
+
     /** Gente sem pais: genoma sorteado inteiro. Falta dar idade, espécie e reino. */
     Creature spawnFounder(int x, int y, float hunger) {
         Inheritance.random(genomaDeNascimento, rng);
@@ -593,24 +689,38 @@ public final class Simulation {
         if (c.health > 0f) {
             return false;
         }
-        Chronicle.Cause cause;
-        if (Creature.CAUSE_STARVATION.equals(c.lastDamageCause)) {
-            deathsByStarvation++;
-            cause = Chronicle.Cause.HUNGER;
-        } else if (Creature.CAUSE_COMBAT.equals(c.lastDamageCause)) {
-            deathsByCombat++;
-            cause = Chronicle.Cause.COMBAT;
-        } else {
-            deathsByExternalDamage++;
-            cause = Creature.CAUSE_LIGHTNING.equals(c.lastDamageCause) ? Chronicle.Cause.LIGHTNING
-                    : Creature.CAUSE_HAZARDOUS_TERRAIN.equals(c.lastDamageCause) ? Chronicle.Cause.DROWNING
-                    : Chronicle.Cause.UNKNOWN;
+        Chronicle.Cause cause = causeOf(c);
+        switch (cause) {
+            case HUNGER: deathsByStarvation++; break;
+            case COMBAT: deathsByCombat++; break;
+            case WOLF:   deathsByWolf++; break;
+            default:     deathsByExternalDamage++; break;
         }
         die(c, cause);
         return true;
     }
 
+    /** O último dano, como causa da crônica. */
+    private static Chronicle.Cause causeOf(Creature c) {
+        if (c.lastDamageCause == null) {
+            return Chronicle.Cause.UNKNOWN;
+        }
+        switch (c.lastDamageCause) {
+            case Creature.CAUSE_STARVATION:        return Chronicle.Cause.HUNGER;
+            case Creature.CAUSE_COMBAT:            return Chronicle.Cause.COMBAT;
+            case Creature.CAUSE_WOLF:              return Chronicle.Cause.WOLF;
+            case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
+            case Creature.CAUSE_HAZARDOUS_TERRAIN: return Chronicle.Cause.DROWNING;
+            default:                               return Chronicle.Cause.UNKNOWN;
+        }
+    }
+
     private void die(Creature c, Chronicle.Cause cause) {
+        if (!c.species.isPerson()) {
+            foodMap.deposit(currentTile(c), config.corpseFoodValue);
+            wildlife.bury(c, cause);
+            return;
+        }
         Chronicle.Entry death = tell(Chronicle.Kind.DEATH, cause, c);
         death.amount = (int) c.age;
         int deathLine = death.id;
@@ -678,6 +788,44 @@ public final class Simulation {
             }
         }
         return nearest;
+    }
+
+    /** A pessoa mais perto de um bicho, até {@code best} tiles, ou {@code null}. */
+    Creature nearestPerson(Creature animal, float best) {
+        Creature found = null;
+        int lastColumn = grid.columnOf(animal.x + best);
+        int lastRow = grid.rowOf(animal.y + best);
+        for (int row = grid.rowOf(animal.y - best); row <= lastRow; row++) {
+            for (int column = grid.columnOf(animal.x - best); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature person = pool.bySlot(s);
+                    float distance = animal.distanceTo(person);
+                    if (distance < best || distance == best && found != null && person.id < found.id) {
+                        best = distance;
+                        found = person;
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** Quantos adultos estão perto o bastante para bater em um lobo. */
+    int adultsNear(Creature animal, float reach) {
+        int adults = 0;
+        int lastColumn = grid.columnOf(animal.x + reach);
+        int lastRow = grid.rowOf(animal.y + reach);
+        for (int row = grid.rowOf(animal.y - reach); row <= lastRow; row++) {
+            for (int column = grid.columnOf(animal.x - reach); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature person = pool.bySlot(s);
+                    if (person.isAdult(config) && animal.distanceTo(person) <= reach) {
+                        adults++;
+                    }
+                }
+            }
+        }
+        return adults;
     }
 
     private static boolean canFight(Creature c, Creature other) {
@@ -827,6 +975,10 @@ public final class Simulation {
      * perto, fica onde está. Só um poder do jogador põe alguém nisso.
      */
     private void escape(Creature c, float dt) {
+        escape(c, dt, grid);
+    }
+
+    void escape(Creature c, float dt, CreatureGrid grid) {
         c.targetTile = -1;
         c.targetMateSlot = -1;
         int shore = nearestWalkable(c.tileX(), c.tileY());
@@ -924,6 +1076,23 @@ public final class Simulation {
         return -1;
     }
 
+    /** O arbusto com fruta mais perto, a poucos passos, ou -1. */
+    private int berriesNear(int centerX, int centerY) {
+        int best = -1;
+        int bestDistance = BERRY_TILES * BERRY_TILES + 1;
+        for (int y = Math.max(0, centerY - BERRY_TILES); y <= Math.min(world.height() - 1, centerY + BERRY_TILES); y++) {
+            for (int x = Math.max(0, centerX - BERRY_TILES); x <= Math.min(world.width() - 1, centerX + BERRY_TILES); x++) {
+                int distance = (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY);
+                if (distance < bestDistance && flora.isRipe(world.index(x, y))
+                        && world.tileAtUnsafe(x, y).walkable()) {
+                    bestDistance = distance;
+                    best = world.index(x, y);
+                }
+            }
+        }
+        return best;
+    }
+
     private int firstEdible(int x, int y) {
         return isEdibleTile(x, y) ? world.index(x, y) : -1;
     }
@@ -994,7 +1163,7 @@ public final class Simulation {
             // espécie só e a regra de acasalamento nunca seria exercida — e o
             // sorteio precisa ser aqui, porque daqui em diante ninguém mais
             // escolhe espécie: todo nascimento herda.
-            c.species = Species.VALUES[rng.nextInt(Species.VALUES.length)];
+            c.species = Species.PEOPLE[rng.nextInt(Species.PEOPLE.length)];
             spawned++;
         }
     }
@@ -1120,6 +1289,9 @@ public final class Simulation {
         relations.writeTo(out);
         wars.writeTo(out);
         politics.writeTo(out);
+        out.writeLong(deathsByWolf);
+        flora.writeTo(out);
+        wildlife.writeTo(out);
     }
 
     /**
@@ -1165,6 +1337,20 @@ public final class Simulation {
         for (int i = 0; i < pool.activeCount(); i++) {
             Phenotype.apply(pool.activeAt(i), config);
         }
+        readKingdoms(in, version);
+        this.flora = new FloraMap(world);
+        if (version >= 8) {
+            this.deathsByWolf = in.readLong();
+            flora.readFrom(in);
+            clearYards();
+            this.wildlife = Wildlife.readFrom(in, version, this);
+        } else {
+            this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
+            bringNature();
+        }
+    }
+
+    private void readKingdoms(java.io.DataInput in, int version) throws java.io.IOException {
         if (version >= 3) {
             territory.readFrom(in, factions.factionCount());
             villages.readFrom(in, version, factions.factionCount());

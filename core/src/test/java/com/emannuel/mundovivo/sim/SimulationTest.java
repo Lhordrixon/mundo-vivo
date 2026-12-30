@@ -436,7 +436,7 @@ class SimulationTest {
             seen.add(sim.creatures().activeAt(i).species);
         }
 
-        assertEquals(Species.VALUES.length, seen.size(),
+        assertEquals(Species.PEOPLE.length, seen.size(),
                 "o sorteio de espécie não cobriu o enum: " + seen);
     }
 

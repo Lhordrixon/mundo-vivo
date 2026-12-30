@@ -21,7 +21,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - 🌍 **Mundo** — 🟢 implementado e testado. Continentes, montanhas e 16
   tipos de terreno. A mesma semente gera sempre o mesmo mundo.
 - 🌱 **Ecologia** — 🟢 implementado e testado. A comida cresce de volta
-  conforme a fertilidade de cada terreno.
+  conforme a fertilidade de cada terreno. Árvores e arbustos brotam, crescem
+  e dão fruta. Cervos pastam em bando, e lobos os caçam.
 - 🐾 **Criaturas** — 🟢 implementado e testado. Procuram comida e
   parceiro, se reproduzem, envelhecem e morrem.
 - 🧬 **Genética** — 🟢 implementado e testado. Filhos herdam dos pais a
@@ -58,6 +59,10 @@ formam o azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
 
 ![Página da crônica: a história do mundo, com vilas que nascem e esvaziam, e a causa de cada fato](docs/img/cronica.png)
 <sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>
+
+![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
+<sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos
+deixam mais filhos.</sub>
 
 O que falta, item por item, está no [roadmap](docs/roadmap.md).
 
