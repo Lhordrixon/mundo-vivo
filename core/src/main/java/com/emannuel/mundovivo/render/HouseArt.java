@@ -1,0 +1,286 @@
+package com.emannuel.mundovivo.render;
+
+/**
+ * As construções das vilas, montadas por conta: telhado de palha, tábua,
+ * barro ou ardósia, em cor de coisa de verdade. A cor do reino fica só nos
+ * panos: a bandeira, a cortina da porta e a faixa do beiral.
+ *
+ * <p>Cada construção são dois desenhos do mesmo tamanho: o corpo, e os panos
+ * em cinza, para pintar com a cor do reino. A luz vem do alto, à esquerda.
+ */
+final class HouseArt {
+
+    /** Aparências da mesma casa, para a rua não ser um carimbo só. */
+    static final int VARIANTS = 4;
+    static final int STAGES = 3;
+
+    private static final int[] THATCH = {0x6E5426FF, 0x957438FF, 0xB8934CFF, 0xD6B567FF, 0xEBD18CFF};
+    private static final int[] PLANK = {0x3F2A1CFF, 0x5B3E28FF, 0x775336FF, 0x946A45FF, 0xB08558FF};
+    private static final int[] CLAY = {0x54271FFF, 0x7A3A2AFF, 0x9C5038FF, 0xB96A49FF, 0xD28A63FF};
+    private static final int[] SLATE = {0x2C3442FF, 0x414C5CFF, 0x586677FF, 0x738292FF, 0x95A2AEFF};
+    private static final int[] WOOD = {0x3E2B1DFF, 0x5E422BFF, 0x7E5B3AFF, 0x9C754CFF, 0xB98F61FF};
+    private static final int[] PLASTER = {0x7C6A52FF, 0xA58F70FF, 0xC9B491FF, 0xDFCCA9FF, 0xEEDFC2FF};
+    private static final int[] STONE = {0x4B4A50FF, 0x6B696CFF, 0x8B8887FF, 0xA8A49FFF, 0xC5C0B7FF};
+    private static final int DOOR = 0x2A1C15FF;
+    private static final int GLASS = 0xF3CF7AFF;
+    private static final int GLASS_DARK = 0xB98A3CFF;
+    private static final int POLE = 0x5B4632FF;
+    private static final int CLOTH = 0xFFFFFFFF;
+    private static final int CLOTH_SHADE = 0xB8B8B8FF;
+
+    final Drawing body;
+    final Drawing cloth;
+
+    /** Espaço à direita para a sombra. */
+    private static final int SHADE = 7;
+
+    private HouseArt(int width, int height) {
+        body = new Drawing(width + SHADE, height, width / 2, height - 2);
+        cloth = new Drawing(width + SHADE, height, width / 2, height - 2);
+    }
+
+    /** A sombra cai para a direita, mais comprida no chão. */
+    private HouseArt withShadow(int right, int base, int tall) {
+        for (int i = 0; i < tall; i++) {
+            int reach = Math.max(1, SHADE - 1 - i * (SHADE - 1) / tall);
+            for (int x = 0; x < reach; x++) {
+                if (body.at(right + x, base - i) == 0) {
+                    body.set(right + x, base - i, 0x10141A50);
+                }
+            }
+        }
+        return this;
+    }
+
+    /** @param stage 0, palha; 1, madeira; 2, pedra */
+    static HouseArt house(int stage, int variant) {
+        int wide = 13 + stage + variant % 2 * 2;
+        int roof = 7 + stage / 2 + variant / 2;
+        int wall = 5 + (stage + 1) / 2;
+        HouseArt h = new HouseArt(wide + 3, roof + wall + 6);
+        int base = h.body.height - 2;
+        int left = 1;
+        int[] tiles = stage == 0 ? THATCH : stage == 1 ? (variant % 3 == 0 ? THATCH : PLANK)
+                : variant % 3 == 2 ? SLATE : CLAY;
+        int[] walls = stage == 0 ? WOOD : stage == 1 ? (variant % 2 == 0 ? WOOD : PLASTER) : (variant == 1 ? PLASTER : STONE);
+        h.wall(left + 1, base - wall + 1, wide - 2, wall, walls, stage == 0 ? 1 : stage + 1);
+        if (stage > 0) {
+            h.chimney(left + wide - 4, base - wall - roof - 1, 5);
+        }
+        h.roof(left, base - wall - roof + 1, wide, roof, tiles, 2 + stage / 2);
+        int door = variant % 2 == 0 ? left + wide / 2 - 1 : left + 3;
+        h.door(door, base, 3, Math.min(5, wall));
+        for (int x = left + 3; x < left + wide - 4; x += 4) {
+            if (stage > 0 && Math.abs(x - door) >= 3) {
+                h.window(x, base - wall + 3);
+            }
+        }
+        h.pennant(left + 1, base - wall - roof - 1);
+        return h.withShadow(left + wide - 1, base, wall + 3);
+    }
+
+    /** Os prédios principais: um por fase, e o castelo, que é só da capital. */
+    static final int HALLS = STAGES + 1;
+    static final int CASTLE = STAGES;
+
+    /** O prédio principal: o que se vê primeiro ao olhar a vila. */
+    static HouseArt hall(int which) {
+        return which == CASTLE ? castle() : which == 2 ? stoneHall() : longhouse(which);
+    }
+
+    /** Casa comprida, de palha ou de madeira, com pórtico na frente. */
+    private static HouseArt longhouse(int stage) {
+        HouseArt h = new HouseArt(30, 30);
+        int base = h.body.height - 2;
+        int middle = 15;
+        int wide = 22 + stage * 2;
+        int left = middle - wide / 2;
+        int[] tiles = stage == 0 ? THATCH : PLANK;
+        h.wall(left + 1, base - 7, wide - 2, 8, stage == 0 ? WOOD : PLASTER, stage + 1);
+        if (stage == 1) {
+            h.chimney(left + wide - 6, base - 21, 6);
+        }
+        h.roof(left, base - 18, wide, 11, tiles, 4);
+        h.window(left + 3, base - 4);
+        h.window(left + wide - 5, base - 4);
+        h.wall(middle - 5, base - 7, 10, 8, WOOD, 1);
+        h.roof(middle - 6, base - 13, 12, 6, tiles, 4);
+        h.door(middle - 2, base, 4, 6);
+        h.band(middle - 5, base - 7, 10);
+        h.flag(middle, base - 27, 9, 6);
+        return h.withShadow(left + wide - 1, base, 11);
+    }
+
+    /** Casa da vila: pedra, telhado de ardósia e uma torre com a bandeira. */
+    private static HouseArt stoneHall() {
+        HouseArt h = new HouseArt(30, 36);
+        int base = h.body.height - 2;
+        h.wall(3, base - 8, 23, 9, STONE, 3);
+        h.roof(2, base - 18, 25, 10, SLATE, 4);
+        h.window(5, base - 5);
+        h.window(9, base - 5);
+        h.window(23, base - 5);
+        h.wall(13, base - 20, 8, 21, STONE, 3);
+        h.roof(12, base - 27, 10, 8, SLATE, 4);
+        h.window(16, base - 15);
+        h.door(15, base, 4, 6);
+        h.band(13, base - 8, 8);
+        h.flag(17, base - 34, 8, 5);
+        return h.withShadow(26, base, 13);
+    }
+
+    private static HouseArt castle() {
+        int wide = 36;
+        HouseArt h = new HouseArt(wide, 38);
+        int base = h.body.height - 2;
+        int middle = wide / 2;
+        h.tower(2, base, 9, 22);
+        h.tower(wide - 12, base, 9, 22);
+        h.wall(9, base - 12, wide - 19, 13, STONE, 2);
+        h.battlement(9, base - 14, wide - 19);
+        h.tower(middle - 6, base - 8, 11, 18);
+        h.door(middle - 2, base, 5, 8);
+        h.window(middle - 1, base - 17);
+        h.window(6, base - 13);
+        h.window(wide - 8, base - 13);
+        h.banner(12, base - 10, 3, 7);
+        h.banner(wide - 16, base - 10, 3, 7);
+        h.flag(middle, base - 36, 8, 5);
+        return h.withShadow(wide - 2, base, 20);
+    }
+
+    // -------------------------------------------------------------- pedaços
+
+    private void wall(int left, int top, int width, int height, int[] ramp, int texture) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int tone = x == 0 ? 3 : x >= width - 2 ? 1 : 2;
+                if (y == 0) {
+                    tone--; // sombra do beiral
+                }
+                boolean joint = texture == 1 ? x % 3 == 2 : texture == 3 && y % 2 == 1 && (x + y / 2 * 2) % 4 == 0;
+                if (joint || y == height - 1) {
+                    tone--;
+                }
+                body.set(left + x, top + y, ramp[Math.max(0, tone)]);
+            }
+        }
+        if (texture == 2) { // viga aparente
+            for (int y = 0; y < height; y++) {
+                body.set(left, top + y, WOOD[1]);
+                body.set(left + width - 1, top + y, WOOD[0]);
+            }
+        }
+    }
+
+    /** Duas águas vistas de frente: a cumeeira em cima, o beiral embaixo. */
+    private void roof(int left, int top, int width, int height, int[] ramp, int slant) {
+        for (int y = 0; y < height; y++) {
+            int in = Math.round(slant * (1f - y / (height - 1f)));
+            for (int x = in; x < width - in; x++) {
+                int tone = y == 0 ? 4 : y < height / 2 ? 3 : 2;
+                if (x > width * 0.72f) {
+                    tone--;
+                }
+                if (x == in && y > 0) {
+                    tone = 4;
+                }
+                // Fiadas de telha, com a junta deslocada.
+                if (y % 2 == 0 && y > 0 && (x + (y / 2 % 2) * 2) % 4 == 0 || y == height - 1 || x == width - in - 1) {
+                    tone--;
+                }
+                if (y == height - 1) {
+                    tone = x > width * 0.6f ? 0 : 1;
+                }
+                body.set(left + x, top + y, ramp[Math.max(0, tone)]);
+            }
+        }
+    }
+
+    private void chimney(int left, int top, int height) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < 3; x++) {
+                body.set(left + x, top + y, STONE[y == 0 ? 0 : x == 0 ? 3 : x == 1 ? 2 : 1]);
+            }
+        }
+    }
+
+    private void door(int left, int base, int width, int height) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                body.set(left + x, base - y, DOOR);
+            }
+        }
+    }
+
+    private void window(int left, int top) {
+        body.set(left, top, GLASS);
+        body.set(left + 1, top, GLASS);
+        body.set(left, top + 1, GLASS_DARK);
+        body.set(left + 1, top + 1, GLASS_DARK);
+    }
+
+    private void battlement(int left, int top, int width) {
+        for (int x = 0; x < width; x++) {
+            body.set(left + x, top + 1, STONE[3]);
+            if (x % 3 != 2) {
+                body.set(left + x, top, STONE[4]);
+            }
+        }
+    }
+
+    private void tower(int left, int base, int width, int height) {
+        wall(left, base - height + 1, width, height, STONE, 3);
+        battlement(left - 1, base - height - 1, width + 2);
+        for (int x = -1; x <= width; x++) {
+            body.set(left + x, base - height + 1, STONE[1]);
+        }
+    }
+
+    // ----------------------------------------------------------------- panos
+
+    private void sew(int x, int y, boolean shade) {
+        cloth.set(x, y, shade ? CLOTH_SHADE : CLOTH);
+    }
+
+    private void pennant(int x, int top) {
+        for (int y = 0; y < 5; y++) {
+            body.set(x, top - 1 + y, POLE);
+        }
+        for (int y = 0; y < 3; y++) {
+            for (int i = 1; i <= 4 - y; i++) {
+                sew(x + i, top - 1 + y, y == 2);
+            }
+        }
+    }
+
+    private void flag(int x, int top, int width, int height) {
+        for (int y = 0; y < height + 6; y++) {
+            body.set(x, top + y, POLE);
+        }
+        for (int y = 0; y < height; y++) {
+            for (int i = 1; i <= width - (y % 2); i++) {
+                sew(x + i, top + y + (i > width / 2 ? 1 : 0), y >= height - 2 || i == width / 2);
+            }
+        }
+    }
+
+    private void banner(int left, int top, int width, int height) {
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (y < height - 1 || x != width / 2) {
+                    sew(left + x, top + y, x == width - 1);
+                }
+            }
+        }
+    }
+
+    private void band(int left, int top, int width) {
+        for (int x = 0; x < width; x++) {
+            sew(left + x, top, false);
+            if (x % 2 == 0) {
+                sew(left + x, top + 1, true);
+            }
+        }
+    }
+}

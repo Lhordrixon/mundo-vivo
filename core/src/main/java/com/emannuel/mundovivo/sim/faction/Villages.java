@@ -691,7 +691,7 @@ public final class Villages {
         return true;
     }
 
-    static int scramble(int seed, int value) {
+    public static int scramble(int seed, int value) {
         int h = seed + value * 0x9E3779B1;
         h = (h ^ h >>> 15) * 0x85EBCA6B;
         h = (h ^ h >>> 13) * 0xC2B2AE35;

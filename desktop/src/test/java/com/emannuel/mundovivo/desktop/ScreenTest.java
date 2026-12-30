@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.desktop;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.badlogic.gdx.ApplicationAdapter;
@@ -25,6 +26,7 @@ import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -51,7 +53,10 @@ class ScreenTest {
     /** Cor lida no centro de cada tile, na ordem de {@link World#index}. */
     private static int[] terrainOnly;
     private static int[] withTerritory;
-    private static int[] withCreatures;
+
+    /** Cor lida no peito de cada pessoa, com e sem ela, na ordem do pool. */
+    private static int[] behindPeople;
+    private static int[] people;
 
     /** Por tela testada: descrição do primeiro botão fora do lugar, ou vazio. */
     private static final StringBuilder buttonProblems = new StringBuilder();
@@ -71,13 +76,15 @@ class ScreenTest {
         new Lwjgl3Application(new ApplicationAdapter() {
             @Override
             public void create() {
-                WorldRenderer terrain = new WorldRenderer(world);
+                WorldRenderer terrain = new WorldRenderer(simulation);
                 VillageRenderer villages = new VillageRenderer(simulation);
                 CreatureRenderer creatures = new CreatureRenderer(terrain, villages, simulation);
                 TerritoryRenderer territory = new TerritoryRenderer(simulation);
                 terrainOnly = draw(terrain, null, null);
                 withTerritory = draw(terrain, territory, null);
-                withCreatures = draw(terrain, null, creatures);
+                behindPeople = atPeople;
+                draw(terrain, null, creatures);
+                people = atPeople;
                 territory.dispose();
                 checkButtons(1280, 720, 1f);
                 checkButtons(2400, 1080, 2.6f);
@@ -133,6 +140,9 @@ class ScreenTest {
         labels.dispose();
     }
 
+    /** O que o último desenho mostrou no peito de cada pessoa. */
+    private static int[] atPeople;
+
     private static int[] draw(WorldRenderer terrain, TerritoryRenderer territory,
                               CreatureRenderer creatures) {
         int width = world.width() * TILE;
@@ -147,7 +157,7 @@ class ScreenTest {
         ScreenUtils.clear(0f, 0f, 0f, 1f);
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        terrain.render(batch);
+        terrain.render(batch, view);
         if (territory != null) {
             territory.render(batch, view, 1f);
         }
@@ -168,6 +178,11 @@ class ScreenTest {
                 colors[world.index(x, y)] = pixels.getPixel(px, py) | 0xFF;
             }
         }
+        atPeople = new int[simulation.population()];
+        for (int i = 0; i < atPeople.length; i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            atPeople[i] = pixels.getPixel((int) (c.x * TILE), (int) (height - c.y * TILE) + 2);
+        }
         pixels.dispose();
         buffer.dispose();
         batch.dispose();
@@ -184,14 +199,17 @@ class ScreenTest {
     @DisplayName("cada tile aparece onde o toque o encontra")
     void terrainIsDrawnWhereTouchFindsIt() {
         int wrong = 0;
+        int wrongIfFlipped = 0;
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                if (looksLikeWater(terrainOnly[world.index(x, y)]) != world.tileAt(x, y).isWater()) {
-                    wrong++;
-                }
+                boolean blue = looksLikeWater(terrainOnly[world.index(x, y)]);
+                wrong += blue != world.tileAt(x, y).isWater() ? 1 : 0;
+                wrongIfFlipped += blue != world.tileAt(x, world.height() - 1 - y).isWater() ? 1 : 0;
             }
         }
-        assertEquals(0, wrong, "terra onde o jogo tem água, ou o contrário");
+        // Copa e espuma passam da beirada da água, então a costa não conta.
+        assertTrue(wrong < world.tileCount() / 50, wrong + " tiles com terra onde o jogo tem água, ou o contrário");
+        assertTrue(wrongIfFlipped > 10 * wrong, "mapa simétrico demais para provar que não está de cabeça para baixo");
     }
 
     /** Só a água é bem mais azul que vermelha: neve e pinheiro não chegam lá. */
@@ -213,17 +231,27 @@ class ScreenTest {
         assertEquals(0, wrong, "tiles pintados sem dono, ou com dono e sem pintar");
     }
 
+    /** Quem está atrás de uma casa, ou dentro dela, não se vê: é o certo. */
+    private static boolean isBehindAHouse(Creature c) {
+        for (int y = c.tileY(); y <= Math.min(world.height() - 1, c.tileY() + 4); y++) {
+            for (int x = Math.max(0, c.tileX() - 3); x <= Math.min(world.width() - 1, c.tileX() + 3); x++) {
+                if (simulation.villages().villageAt(world.index(x, y)) != Villages.NONE) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Test
-    @DisplayName("cada criatura aparece sobre o próprio tile")
+    @DisplayName("cada criatura aparece onde está")
     void creaturesAreDrawnOnTheirTile() {
         int hidden = 0;
         for (int i = 0; i < simulation.population(); i++) {
-            Creature c = simulation.creatures().activeAt(i);
-            int tile = world.index(c.tileX(), c.tileY());
-            if (withCreatures[tile] == terrainOnly[tile]) {
+            if (people[i] == behindPeople[i] && !isBehindAHouse(simulation.creatures().activeAt(i))) {
                 hidden++;
             }
         }
-        assertEquals(0, hidden, "criaturas que não apareceram no próprio tile");
+        assertEquals(0, hidden, "criaturas que não apareceram");
     }
 }

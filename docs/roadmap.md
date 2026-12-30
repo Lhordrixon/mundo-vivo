@@ -65,7 +65,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **5. Montanhas e cordilheiras** — 🟢 implementado e testado. `MOUNTAIN` e `SNOW_PEAK` não caminháveis; ruído de cristas produz cordilheiras alongadas em vez de manchas. Evidência: `WorldConfig.mountainRidges:49`.
 
-**6. Ilhas e arquipélagos** — 🟢 implementado e testado. Afundamento de borda isola massas de terra. Evidência: `WorldConfig.islandFalloff:55`.
+**6. Ilhas e arquipélagos** — 🟢 implementado e testado. Afundamento de borda isola massas de terra, e uma faixa de costa garante que nenhuma chegue ao fim do mapa. Evidência: `WorldConfig.islandFalloff`, `WorldConfig.coastMargin`, `WorldGenerator.shore()`; `WorldGeneratorTest.noLandTouchesTheEdge`.
 
 **7. Temperatura como variável de geração** — 🟢 implementado e testado. Evidência: `WorldConfig.temperatureFrequency:36`, `altitudeCooling:61`, consumidas em `WorldGenerator.java:125`. Falta: não é estado vivo — não muda depois da geração, e não há array de temperatura no mundo.
 
@@ -265,7 +265,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **93. Casas com níveis de evolução** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Palhoça, casa de madeira e casa de pedra, conforme o tamanho da vila. Evidência: `Villages.stageOf()`, `VillageRenderer`; `VillagesTest.villageGrowsWithPeople`.
 
-**94. Prefeitura com tiers** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A casa principal é maior, tem a bandeira do reino e muda com o tamanho da vila até virar um castelo. Evidência: `Villages.centerOf()`, `VillageRenderer`; `VillagesTest.losingHouses`.
+**94. Prefeitura com tiers** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A casa principal é maior, tem a bandeira do reino e muda com o tamanho da vila. O castelo é só da capital. Evidência: `Villages.centerOf()`, `VillageRenderer.hallOf()`; `VillagesTest.losingHouses`.
 
 **95. Estruturas militares** — ⚪ planejado. Quartel, torre de vigia.
 
@@ -549,7 +549,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **211. Animação** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Criaturas andam, comem, lutam e piscam ao levar o golpe. O mar tem ondas. Falta animar nascimento e morte. Evidência: `CreatureRenderer.poseOf()`, `WaterRenderer.render()`.
 
-**212. Sombreamento e relevo visual** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O terreno é pixel art, com 8 × 8 pixels por tile: chão granulado, costa irregular com espuma, luz do relevo tirada da altitude, picos e uma vegetação para cada bioma. É só desenho: não muda regra nenhuma. Evidência: `TerrainPainter.relief()` e `decorationOf()`; `TerrainPainterTest`, `ScreenTest.terrainIsDrawnWhereTouchFindsIt`.
+**212. Sombreamento e relevo visual** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O terreno é pixel art, com 8 × 8 pixels por tile: costa curva com espuma, montanha em degraus, manchas de terra, flores, pedras e minério à vista, mata com clareira e miolo, e toda sombra para o mesmo lado. É só desenho: não muda regra nenhuma. Evidência: `TerrainPainter`, `FloraArt`, `HouseArt`; `TerrainPainterTest`, `ScreenTest.terrainIsDrawnWhereTouchFindsIt`.
 
 **213. Efeitos visuais** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, chuva e o brilho de quem é criado, sem clarão na tela inteira. Faltam fumaça, explosão e poeira. Evidência: `EffectRenderer`.
 
@@ -669,6 +669,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 81, 192 — Desempenho com o mundo cheio | 🟢 e 🟡 sem mudança | — | `CreatureGrid`: com 775 pessoas o passo cai de 1,05 para 0,10 ms, e com 3.000, de 15,4 para 0,48, com o mundo igual byte a byte; idas à placa por quadro de 247 para 39; `CreatureGridTest` |
 | 30/12/2026 | 114, 129 — Reinos que nascem e acabam | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `Politics`; de 64 reinos, os vivos em 60 minutos sobem de 29 para 54 em 16 sementes, com 8% menos gente; save na versão 7, que ainda abre as 1 a 6 |
 | 30/12/2026 | 127, 131 — Alianças | ⚪ planejado → 🟡 parcial | — | `Relations`; `PoliticsTest` |
+| 30/12/2026 | 212, 94, 106 — Escala e arte | 🟢 sem mudança | — | Pessoa de 8 pixels, árvore de 14 a 27, prédio principal de 30 a 38; escolhida entre três escalas em três distâncias ([decisão 0017](decisoes/0017-escala-do-mundo.md)). Cor do reino só em pano |
+| 30/12/2026 | 6 — Ilhas e arquipélagos | 🟢 sem mudança | — | Nenhuma terra encosta na beirada: `WorldConfig.coastMargin`; em 16 sementes de uma hora, a gente média vai de 451 para 433 |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

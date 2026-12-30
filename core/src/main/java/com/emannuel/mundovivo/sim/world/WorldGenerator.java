@@ -42,6 +42,9 @@ public final class WorldGenerator {
     private static final float TEMPERATURE_OFFSET_X = -49.73f;
     private static final float TEMPERATURE_OFFSET_Y = 211.09f;
 
+    /** Voltas da faixa de costa ao longo do mapa. */
+    private static final float COAST_FREQUENCY = 9f;
+
     /** Altura a partir da qual as cristas de montanha começam a aparecer. */
     private static final float RIDGE_ONSET = 0.55f;
 
@@ -111,6 +114,8 @@ public final class WorldGenerator {
 
                 e = applyEdgeFalloff(clamp01(e), nx, ny, config.islandFalloff);
 
+                e *= shore(x, y, config, moistureNoise.fbm01(nx * COAST_FREQUENCY, ny * COAST_FREQUENCY));
+
                 float moisture = moistureNoise.fbm01(
                         nx * config.moistureFrequency + MOISTURE_OFFSET_X,
                         ny * config.moistureFrequency + MOISTURE_OFFSET_Y);
@@ -126,6 +131,23 @@ public final class WorldGenerator {
             }
         }
         return world;
+    }
+
+    /**
+     * De 0 na beirada a 1 no miolo: multiplica a altura, e assim nenhuma
+     * terra chega ao fim do mapa. O ruído entorta a faixa, para a costa não
+     * sair paralela à beirada.
+     */
+    static float shore(int x, int y, WorldConfig config, float noise) {
+        if (config.coastMargin <= 0f) {
+            return 1f;
+        }
+        float margin = config.coastMargin * Math.min(config.width, config.height);
+        float bend = noise * 1.2f * margin;
+        float fromSide = Math.min(x, config.width - 1 - x);
+        float fromEnd = Math.min(y, config.height - 1 - y);
+        return smoothstep(0f, 1f, fromSide / (margin * 0.6f + bend))
+                * smoothstep(0f, 1f, fromEnd / (margin * 0.6f + bend));
     }
 
     /**

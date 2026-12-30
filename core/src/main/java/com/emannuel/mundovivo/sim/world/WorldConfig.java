@@ -54,6 +54,12 @@ public final class WorldConfig {
      */
     public float islandFalloff = 0.38f;
 
+    /**
+     * Faixa em volta do mapa em que a terra afunda até virar mar, como parte
+     * do lado menor. 0 desliga, e a terra pode ser cortada pela beirada.
+     */
+    public float coastMargin = 0.10f;
+
     /** Quanto o ruído bagunça a faixa de temperatura por latitude, em [0,1]. */
     public float temperatureJitter = 0.14f;
 
@@ -94,6 +100,7 @@ public final class WorldConfig {
         c.elevationContrast = elevationContrast;
         c.mountainRidges = mountainRidges;
         c.islandFalloff = islandFalloff;
+        c.coastMargin = coastMargin;
         c.temperatureJitter = temperatureJitter;
         c.altitudeCooling = altitudeCooling;
         return c;
@@ -111,6 +118,7 @@ public final class WorldConfig {
         require(elevationContrast > 0f, "elevationContrast deve ser > 0");
         require(mountainRidges >= 0f && mountainRidges <= 1f, "mountainRidges deve estar em [0,1]");
         require(islandFalloff >= 0f && islandFalloff <= 1f, "islandFalloff deve estar em [0,1]");
+        require(coastMargin >= 0f && coastMargin < 0.5f, "coastMargin deve estar em [0,0.5)");
         require(temperatureJitter >= 0f && temperatureJitter <= 1f, "temperatureJitter deve estar em [0,1]");
         require(altitudeCooling >= 0f, "altitudeCooling deve ser >= 0");
     }

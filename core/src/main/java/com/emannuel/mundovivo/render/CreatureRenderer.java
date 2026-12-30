@@ -2,13 +2,13 @@ package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.emannuel.mundovivo.render.CreatureSprites.Pose;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.world.World;
 
 /**
  * Desenha as criaturas por cima do terreno, como bonequinhos animados.
@@ -44,6 +44,12 @@ public final class CreatureRenderer {
 
     private static final float NEVER = -1000f;
 
+    /** Até esta escala vale redesenhar as copas na frente de alguém. */
+    private static final float NEAR = 1.3f;
+
+    /** Quanto de uma copa se vê quando há alguém atrás dela. */
+    private static final float SEE_THROUGH = 0.55f;
+
     private static final Color HURT = new Color(1f, 0.45f, 0.45f, 1f);
 
     private final CreatureSprites sprites;
@@ -51,6 +57,12 @@ public final class CreatureRenderer {
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final float worldPixelHeight;
+    private final TerrainPainter painter;
+    private final World world;
+
+    /** Quadro em que alguém passou atrás deste tile: a copa dele é redesenhada. */
+    private final int[] hidesSomeone;
+    private int frame;
     private Color[] kingdomColor = new Color[0];
 
     // Memória do quadro anterior, por slot do pool.
@@ -77,6 +89,9 @@ public final class CreatureRenderer {
         this.pool = simulation.creatures();
         this.config = simulation.config();
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
+        this.painter = worldRenderer.painter();
+        this.world = simulation.world();
+        this.hidesSomeone = new int[world.tileCount()];
 
         int capacity = pool.capacity();
         seenId = new long[capacity];
@@ -90,7 +105,7 @@ public final class CreatureRenderer {
         hurtAt = new float[capacity];
         facesLeft = new boolean[capacity];
         order = new int[capacity];
-        rowStart = new int[simulation.world().height() + 1];
+        rowStart = new int[simulation.world().height() + 2];
     }
 
     /**
@@ -100,7 +115,9 @@ public final class CreatureRenderer {
      */
     public void render(SpriteBatch batch, View view, float minScale) {
         float now = simulation.elapsedSeconds();
-        float scale = Math.max(1f, minScale);
+        float scale = Math.max(1f, minScale * VillageRenderer.FAR);
+        boolean near = minScale <= NEAR;
+        frame++;
         int count = pool.activeCount();
         noticeNewKingdoms();
 
@@ -112,12 +129,20 @@ public final class CreatureRenderer {
         houses.prepare();
         int next = 0;
         for (int row = 0; row < rowStart.length - 1; row++) {
-            houses.renderRow(batch, view, row, minScale);
             // Depois da ordenação, rowStart guarda onde cada linha acaba.
             for (; next < rowStart[row]; next++) {
                 Creature c = pool.activeAt(order[next]);
                 if (isSeen(view, c, scale)) {
                     draw(batch, c, now, scale);
+                    if (near) {
+                        markCrowns(c);
+                    }
+                }
+            }
+            if (row < world.height()) {
+                houses.renderRow(batch, view, row, minScale);
+                if (near) {
+                    drawCrowns(batch, view, row);
                 }
             }
         }
@@ -125,6 +150,36 @@ public final class CreatureRenderer {
             for (int i = 0; i < count; i++) {
                 if (isSeen(view, pool.activeAt(i), scale)) {
                     drawIcon(batch, pool.activeAt(i), now, scale);
+                }
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    /** As árvores em volta, na frente desta pessoa, podem tapá-la. */
+    private void markCrowns(Creature c) {
+        for (int y = c.tileY(); y <= Math.min(world.height() - 1, c.tileY() + TerrainPainter.REACH_UP - 1); y++) {
+            for (int x = Math.max(0, c.tileX() - 1); x <= Math.min(world.width() - 1, c.tileX() + 1); x++) {
+                hidesSomeone[world.index(x, y)] = frame;
+            }
+        }
+    }
+
+    /**
+     * O mapa já tem as árvores pintadas, por baixo de todo mundo. Aqui voltam
+     * só as que estão na frente de alguém, meio transparentes: a pessoa entra
+     * na mata sem sumir.
+     */
+    private void drawCrowns(SpriteBatch batch, View view, int row) {
+        int from = Math.max(0, view.firstColumn());
+        int to = Math.min(world.width() - 1, view.lastColumn());
+        batch.setColor(1f, 1f, 1f, SEE_THROUGH);
+        for (int x = from; x <= to; x++) {
+            if (hidesSomeone[world.index(x, row)] == frame) {
+                int thing = painter.thingIndexAt(x, row);
+                if (thing >= 0) {
+                    houses.flora(thing).draw(batch, painter.footX(x, row) + 0.5f,
+                            worldPixelHeight - painter.footY(x, row) - 0.5f, 1f);
                 }
             }
         }
@@ -143,7 +198,7 @@ public final class CreatureRenderer {
         if (known < total) {
             kingdomColor = java.util.Arrays.copyOf(kingdomColor, total);
             for (int i = known; i < total; i++) {
-                kingdomColor[i] = new Color(simulation.factions().colorOf(i));
+                kingdomColor[i] = KingdomColor.of(simulation.factions(), i);
             }
         }
     }
@@ -216,29 +271,35 @@ public final class CreatureRenderer {
         }
     }
 
+    /**
+     * O pé de uma casa ou árvore fica do meio para baixo do tile. Quem está
+     * acima do meio vem antes delas; quem está abaixo, com a linha seguinte.
+     */
     private int rowOf(int activeIndex) {
-        return Math.max(0, Math.min(rowStart.length - 2, pool.activeAt(activeIndex).tileY()));
+        return Math.max(0, Math.min(rowStart.length - 2, Math.round(pool.activeAt(activeIndex).y)));
     }
 
     private void draw(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
         boolean child = !c.isAdult(config);
         Pose pose = poseOf(c, now);
-        float width = CreatureSprites.WIDTH * scale;
-        float height = CreatureSprites.HEIGHT * scale;
-        float left = c.x * TileMapping.TILE_SIZE - width * 0.5f;
-        float bottom = worldPixelHeight - c.y * TileMapping.TILE_SIZE
-                - CreatureSprites.ANCHOR * scale;
-        if (facesLeft[slot]) {
-            left += width; // largura negativa espelha
-            width = -width;
-        }
-
+        float x = c.x * TileMapping.TILE_SIZE;
+        float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
+        batch.setColor(Color.WHITE);
+        sprites.shadow().draw(batch, x, y, scale);
         batch.setColor(hurt ? HURT : Color.WHITE);
-        batch.draw(sprites.body(c.species, child, pose), left, bottom, width, height);
+        place(batch, sprites.body(c.species, child, pose), x, y, scale, facesLeft[slot]);
         batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
-        batch.draw(sprites.clothes(c.species, child, pose), left, bottom, width, height);
+        place(batch, sprites.clothes(c.species, child, pose), x, y, scale, facesLeft[slot]);
+    }
+
+    private static void place(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean left) {
+        if (left) {
+            piece.drawMirrored(batch, x, y, scale);
+        } else {
+            piece.draw(batch, x, y, scale);
+        }
     }
 
     private Pose poseOf(Creature c, float now) {
@@ -260,7 +321,7 @@ public final class CreatureRenderer {
     }
 
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
-        TextureRegion icon;
+        Sheet.Piece icon;
         if (c.hunger >= VERY_HUNGRY) {
             icon = sprites.hunger();
         } else if (c.state == CreatureState.SEEKING_MATE) {
@@ -269,12 +330,8 @@ public final class CreatureRenderer {
             return;
         }
         float bob = alternate(now + c.slot() * 0.19f, 0.5f) ? scale : 0f;
-        float width = icon.getRegionWidth() * scale;
         batch.setColor(Color.WHITE);
-        batch.draw(icon,
-                c.x * TileMapping.TILE_SIZE - width * 0.5f,
-                worldPixelHeight - c.y * TileMapping.TILE_SIZE
-                        + (CreatureSprites.HEIGHT - CreatureSprites.ANCHOR) * scale + bob,
-                width, icon.getRegionHeight() * scale);
+        icon.draw(batch, c.x * TileMapping.TILE_SIZE,
+                worldPixelHeight - c.y * TileMapping.TILE_SIZE + CreatureSprites.HEIGHT * scale + bob, scale);
     }
 }

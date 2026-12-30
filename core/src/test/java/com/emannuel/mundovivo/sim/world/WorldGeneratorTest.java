@@ -144,4 +144,23 @@ class WorldGeneratorTest {
 
         assertTrue(elapsedMs < 2_000L, "geração demorou " + elapsedMs + " ms");
     }
+
+    @Test
+    @DisplayName("a terra não encosta na beirada do mapa, em nenhuma semente nem tamanho")
+    void noLandTouchesTheEdge() {
+        for (long seed = 1; seed <= 40; seed++) {
+            for (WorldConfig config : new WorldConfig[] {
+                    WorldConfig.small(seed), WorldConfig.medium(seed)}) {
+                World world = WorldGenerator.generate(config);
+                for (int x = 0; x < world.width(); x++) {
+                    assertTrue(world.tileAt(x, 0).isWater(), "topo, semente " + seed);
+                    assertTrue(world.tileAt(x, world.height() - 1).isWater(), "pé, semente " + seed);
+                }
+                for (int y = 0; y < world.height(); y++) {
+                    assertTrue(world.tileAt(0, y).isWater(), "esquerda, semente " + seed);
+                    assertTrue(world.tileAt(world.width() - 1, y).isWater(), "direita, semente " + seed);
+                }
+            }
+        }
+    }
 }

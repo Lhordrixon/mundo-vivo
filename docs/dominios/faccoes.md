@@ -123,8 +123,8 @@ junta. Uma vez por segundo, `Villages.update` olha quem está perto:
   segundos, a vila e a terra dela mudam de reino.
 
 A vila começa com palhoças. Com 4 casas elas viram casas de madeira, e com
-9, de pedra. A casa principal é maior e tem a bandeira do reino. O nome da
-vila aparece quando a câmera chega perto.
+9, de pedra. A casa principal é maior e tem a bandeira do reino; na capital,
+ela vira um castelo. O nome da vila aparece quando a câmera chega perto.
 
 Raio derruba a casa em que cai. Pintar água ou montanha embaixo de uma casa
 também. Por quê, e as medições: [vilas seguram a

@@ -21,6 +21,20 @@ public final class View {
         return this;
     }
 
+    /** A primeira e a última coluna de tiles à vista; podem cair fora do mapa. */
+    int firstColumn() {
+        return TileMapping.tileX(left) - 1;
+    }
+
+    int lastColumn() {
+        return TileMapping.tileX(right) + 1;
+    }
+
+    /** Algum pedaço do retângulo está na tela? */
+    boolean touches(float x, float y, float width, float height) {
+        return x < right && x + width > left && y < top && y + height > bottom;
+    }
+
     /** O ponto está na tela, ou a menos de {@code margin} dela? Tudo em unidades de mundo. */
     boolean shows(float x, float y, float margin) {
         return x >= left - margin && x <= right + margin && y >= bottom - margin && y <= top + margin;

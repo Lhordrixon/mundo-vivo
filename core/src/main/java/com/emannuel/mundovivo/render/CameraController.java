@@ -26,8 +26,8 @@ public final class CameraController extends InputAdapter implements GestureDetec
     /** Zoom mínimo: quanto menor, mais perto. 0.2 deixa um tile com ~40 px. */
     private static final float MIN_ZOOM = 0.2f;
 
-    /** Folga além do enquadramento exato do mundo, para não colar nas bordas. */
-    private static final float MAX_ZOOM_MARGIN = 1.05f;
+    /** Folga além do mundo: deixa ver o mar em volta dele. */
+    private static final float MAX_ZOOM_MARGIN = 1.1f;
 
     private static final float SCROLL_STEP = 0.12f;
 

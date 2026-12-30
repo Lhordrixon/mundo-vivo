@@ -5,8 +5,8 @@
 [![CI](https://github.com/Lhordrixon/mundo-vivo/actions/workflows/build.yml/badge.svg)](https://github.com/Lhordrixon/mundo-vivo/actions/workflows/build.yml) ![Java 17](https://img.shields.io/badge/Java-17-orange) ![libGDX 1.14.2](https://img.shields.io/badge/libGDX-1.14.2-e74a45) ![Android 8+](https://img.shields.io/badge/Android-8%2B-3ddc84)
 
 ![Um mundo visto de cima: reinos com nome, cor e população, e a gente andando](docs/img/capa.png)
-<sub>Um mundo gerado por semente e dividido entre quatro reinos. O número é a
-população de cada um.</sub>
+<sub>Um mundo gerado por semente: mata, savana, tundra e montanha, vilas e a
+divisa dos reinos. O número é a população de cada um.</sub>
 
 Um jogo de deus para Android: um mundo inteiro nasce de um número, e
 criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
@@ -40,21 +40,21 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - ✋ **Jogador** — 🟡 parcial. Cria gente, pinta o terreno com o dedo,
   solta raio e faz chover. Também pausa e acelera até 5 vezes.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
-  art, que andam, comem e lutam. O terreno tem árvores, picos, relevo e
-  mar com ondas. Faltam mais efeitos.
+  art, que andam, comem e lutam. O terreno tem mata, montanha em degraus,
+  sombra e mar com ondas. Faltam mais efeitos.
 - ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
 
-![Uma vila de perto: casas em volta de um castelo com bandeira, e chifrudos na mata](docs/img/criaturas.png)
-<sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e os
-telhados têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
+![Uma vila de perto: casas em volta de um castelo com bandeira, e gente pequena entre as árvores da mata](docs/img/criaturas.png)
+<sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e as
+bandeiras têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
 
 ![Um exército em fila sai da vila, com lanças e o estandarte do reino na frente, rumo à divisa](docs/img/guerra.png)
 <sub>Um exército parte. As lanças mostram quem é soldado, e o estandarte vai
 com quem está na frente.</sub>
 
-![A mesma terra em dois momentos: as vilas de telhado vermelho passam a ter telhado azul, com divisa e nome próprios](docs/img/divisao.png)
-<sub>Um reino nasce de outro: vilas longe demais da capital vermelha formam o
-reino azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
+![A mesma terra em dois momentos: as vilas trocam a bandeira vermelha pela azul e ganham divisa e nome próprios](docs/img/divisao.png)
+<sub>Um reino nasce de outro: vilas do reino vermelho se revoltam pela fome e
+formam o azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
 
 ![Página da crônica: a história do mundo, com vilas que nascem e esvaziam, e a causa de cada fato](docs/img/cronica.png)
 <sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>
@@ -66,7 +66,7 @@ O que falta, item por item, está no [roadmap](docs/roadmap.md).
 ## 🚀 Como eu experimento?
 
 **No celular:** baixe o
-[**mundo-vivo.apk** da última versão](https://github.com/Lhordrixon/mundo-vivo/releases/latest/download/mundo-vivo.apk),
+[**mundo-vivo.apk** da última versão](https://github.com/Lhordrixon/mundo-vivo/releases/download/ultima-versao/mundo-vivo.apk),
 sem precisar de login, e abra o arquivo. As versões anteriores ficam em
 [Releases](https://github.com/Lhordrixon/mundo-vivo/releases).
 

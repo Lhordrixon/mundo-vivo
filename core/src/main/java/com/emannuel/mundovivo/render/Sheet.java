@@ -1,0 +1,100 @@
+package com.emannuel.mundovivo.render;
+
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.Disposable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Uma folha só com casas, gente e plantas. Elas se alternam a cada linha do
+ * mapa, e cada troca de folha seria uma ida a mais à placa de vídeo.
+ */
+final class Sheet implements Disposable {
+
+    private static final int WIDTH = 512;
+
+    /** Um desenho já no lugar dele na folha. */
+    static final class Piece {
+
+        private final Drawing drawing;
+        private TextureRegion region;
+
+        private Piece(Drawing drawing) {
+            this.drawing = drawing;
+        }
+
+        TextureRegion region() {
+            return region;
+        }
+
+        /** Desenha com o pé em (x, y), em unidades de mundo. */
+        void draw(SpriteBatch batch, float x, float y, float scale) {
+            batch.draw(region, x - (drawing.footX + 0.5f) * scale,
+                    y - (drawing.height - drawing.footY - 0.5f) * scale,
+                    drawing.width * scale, drawing.height * scale);
+        }
+
+        /** O mesmo, virado para a esquerda. */
+        void drawMirrored(SpriteBatch batch, float x, float y, float scale) {
+            batch.draw(region, x + (drawing.footX + 0.5f) * scale,
+                    y - (drawing.height - drawing.footY - 0.5f) * scale,
+                    -drawing.width * scale, drawing.height * scale);
+        }
+    }
+
+    private final List<Piece> pieces = new ArrayList<>();
+    private Texture texture;
+
+    Piece add(Drawing drawing) {
+        Piece piece = new Piece(drawing);
+        pieces.add(piece);
+        return piece;
+    }
+
+    /** Arruma os desenhos em prateleiras e envia a folha. Depois disto não cabe mais nada. */
+    void build() {
+        int[] lefts = new int[pieces.size()];
+        int[] tops = new int[pieces.size()];
+        int x = 1;
+        int y = 1;
+        int shelf = 0;
+        for (int i = 0; i < lefts.length; i++) {
+            Drawing d = pieces.get(i).drawing;
+            if (x + d.width + 1 > WIDTH) {
+                x = 1;
+                y += shelf + 2;
+                shelf = 0;
+            }
+            lefts[i] = x;
+            tops[i] = y;
+            x += d.width + 2;
+            shelf = Math.max(shelf, d.height);
+        }
+        Pixmap pixmap = new Pixmap(WIDTH, MathUtils.nextPowerOfTwo(y + shelf + 1), Pixmap.Format.RGBA8888);
+        pixmap.setBlending(Pixmap.Blending.None);
+        for (int i = 0; i < lefts.length; i++) {
+            Drawing d = pieces.get(i).drawing;
+            for (int p = 0; p < d.pixels.length; p++) {
+                pixmap.drawPixel(lefts[i] + p % d.width, tops[i] + p / d.width, d.pixels[p]);
+            }
+        }
+        // De longe, a média das cores, como o terreno; de perto, pixels quadrados.
+        texture = new Texture(pixmap, true);
+        texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Nearest);
+        pixmap.dispose();
+        for (int i = 0; i < lefts.length; i++) {
+            Drawing d = pieces.get(i).drawing;
+            pieces.get(i).region = new TextureRegion(texture, lefts[i], tops[i], d.width, d.height);
+        }
+    }
+
+    @Override
+    public void dispose() {
+        texture.dispose();
+    }
+}
