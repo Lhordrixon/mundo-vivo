@@ -179,7 +179,8 @@ deste documento, é de antes do combate.
 - **A versão de PC já abriu**, num Linux com tela virtual e sem placa de
   vídeo (30/12/2026): 60 FPS, 3,4 ms por quadro em média e 8,3 ms no pior,
   em 780 quadros a 1280×720. Com o território desenhado: 60 FPS, 5,3 ms
-  em média e 13,4 ms no pior. Falta rodar num PC de verdade, com monitor.
+  em média e 13,4 ms no pior. Com o terreno em pixel art: 61 FPS, 10,5 ms
+  em média e 24,9 ms no pior. Falta rodar num PC de verdade, com monitor.
 - **O mapa aparecia de cabeça para baixo** até 30/12/2026, com as
   criaturas no lugar certo: elas pareciam andar no mar. Está corrigido, e o
   `ScreenTest` lê os pixels a cada pull request para não voltar.

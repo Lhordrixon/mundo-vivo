@@ -17,7 +17,7 @@ import java.nio.IntBuffer;
 
 /**
  * Mostra de quem é cada pedaço de terra: a cor do reino por cima do bioma,
- * a fronteira mais forte, e o nome escrito no meio da terra dele.
+ * uma linha na divisa, e o nome escrito no meio da terra dele.
  *
  * <p>O nome não é enfeite: só com a cor, quem não distingue duas delas não
  * saberia de quem é a terra.
@@ -28,14 +28,22 @@ import java.nio.IntBuffer;
  */
 public final class TerritoryRenderer implements Disposable {
 
-    /** Opacidade do interior: dá para ver o bioma por baixo. */
-    private static final int FILL_ALPHA = 0x26;
+    /** Opacidade do interior: só um tom, para o bioma manter a cor dele. */
+    private static final int FILL_ALPHA = 0x12;
 
-    /** Opacidade do tile que encosta em outro reino. */
-    private static final int BORDER_ALPHA = 0xE6;
+    /** Opacidade da linha contra outro reino, e contra terra sem dono. */
+    private static final float BORDER_ALPHA = 0.95f;
+    private static final float EDGE_ALPHA = 0.55f;
 
-    /** Opacidade do tile que encosta em terra sem dono. */
-    private static final int EDGE_ALPHA = 0x80;
+    /** Largura da linha, em unidades de mundo e, no mínimo, em pixels de desenho. */
+    private static final float LINE_UNITS = 2f;
+    private static final float LINE_PIXELS = 1.5f;
+
+    /** Lados de um tile, na ordem dos bits de {@link #borders}. */
+    private static final int LEFT = 0;
+    private static final int RIGHT = 1;
+    private static final int UP = 2;
+    private static final int DOWN = 3;
 
     /** Quanto do caminho até o lugar novo o nome anda por segundo. */
     private static final float NAME_SPEED = 2f;
@@ -52,6 +60,17 @@ public final class TerritoryRenderer implements Disposable {
      */
     private final IntBuffer pixels;
     private final int[] colors;
+
+    /** Um pixel branco, para as linhas. */
+    private final Texture white;
+
+    /**
+     * Os trechos de divisa: tile, lado (2 bits) e se é contra outro reino
+     * (1 bit). Cresce até caber o maior mapa de divisas já visto.
+     */
+    private int[] borders = new int[1024];
+    private int borderCount;
+    private final Color line = new Color();
 
     /** Onde cada nome está, em unidades de mundo, e o que ele diz. */
     private final float[] nameX;
@@ -87,12 +106,27 @@ public final class TerritoryRenderer implements Disposable {
         paint();
         texture = new Texture(pixmap);
         texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+
+        Pixmap dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        dot.setColor(Color.WHITE);
+        dot.fill();
+        white = new Texture(dot);
+        dot.dispose();
     }
 
     private void paint() {
+        borderCount = 0;
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                colors[world.index(x, y)] = colorAt(x, y);
+                int owner = territory.ownerAt(x, y);
+                colors[world.index(x, y)] = owner == Territory.UNCLAIMED
+                        ? 0 : factions.colorOf(owner) & 0xFFFFFF00 | FILL_ALPHA;
+                if (owner != Territory.UNCLAIMED) {
+                    addBorder(owner, x, y, LEFT, x - 1, y);
+                    addBorder(owner, x, y, RIGHT, x + 1, y);
+                    addBorder(owner, x, y, UP, x, y - 1);
+                    addBorder(owner, x, y, DOWN, x, y + 1);
+                }
             }
         }
         pixels.clear();
@@ -112,27 +146,42 @@ public final class TerritoryRenderer implements Disposable {
         paintedVersion = territory.version();
     }
 
-    private int colorAt(int x, int y) {
-        int owner = territory.ownerAt(x, y);
-        if (owner == Territory.UNCLAIMED) {
-            return 0;
+    /** Litoral não conta como divisa: a costa já se vê. */
+    private void addBorder(int owner, int x, int y, int side, int otherX, int otherY) {
+        if (!world.inBounds(otherX, otherY) || !world.tileAtUnsafe(otherX, otherY).walkable()) {
+            return;
         }
-        int alpha = Math.max(
-                Math.max(alphaAgainst(owner, x - 1, y), alphaAgainst(owner, x + 1, y)),
-                Math.max(alphaAgainst(owner, x, y - 1), alphaAgainst(owner, x, y + 1)));
-        return (factions.colorOf(owner) & 0xFFFFFF00) | alpha;
+        int other = territory.ownerAt(otherX, otherY);
+        if (other == owner) {
+            return;
+        }
+        if (borderCount == borders.length) {
+            borders = java.util.Arrays.copyOf(borders, borders.length * 2);
+        }
+        int rival = other == Territory.UNCLAIMED ? 0 : 1;
+        borders[borderCount++] = world.index(x, y) << 3 | side << 1 | rival;
     }
 
-    /** Litoral não conta como divisa: a costa já se vê. */
-    private int alphaAgainst(int owner, int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()) {
-            return FILL_ALPHA;
+    /** Cada reino traça a linha do seu lado: na guerra, vê-se uma dupla. */
+    private void drawBorders(SpriteBatch batch, float unitsPerPixel) {
+        float size = TileMapping.TILE_SIZE;
+        float width = Math.max(LINE_UNITS, LINE_PIXELS * unitsPerPixel);
+        for (int i = 0; i < borderCount; i++) {
+            int tile = borders[i] >> 3;
+            int side = borders[i] >> 1 & 3;
+            line.set(nameColor[territory.ownerAt(tile)]);
+            line.a = (borders[i] & 1) == 1 ? BORDER_ALPHA : EDGE_ALPHA;
+            batch.setColor(line);
+            float left = tile % world.width() * size;
+            float bottom = (world.height() - 1 - tile / world.width()) * size;
+            switch (side) {
+                case LEFT:  batch.draw(white, left, bottom, width, size); break;
+                case RIGHT: batch.draw(white, left + size - width, bottom, width, size); break;
+                case UP:    batch.draw(white, left, bottom + size - width, size, width); break;
+                default:    batch.draw(white, left, bottom, size, width); break;
+            }
         }
-        int other = territory.ownerAt(x, y);
-        if (other == owner) {
-            return FILL_ALPHA;
-        }
-        return other == Territory.UNCLAIMED ? EDGE_ALPHA : BORDER_ALPHA;
+        batch.setColor(Color.WHITE);
     }
 
     private float targetX(int faction) {
@@ -143,14 +192,20 @@ public final class TerritoryRenderer implements Disposable {
         return (world.height() - nameTile[faction] / world.width() - 0.5f) * TileMapping.TILE_SIZE;
     }
 
-    /** Pinta a terra. Chamar entre o terreno e as criaturas. */
-    public void render(SpriteBatch batch) {
+    /**
+     * Pinta a terra. Chamar entre o terreno e as criaturas.
+     *
+     * @param unitsPerPixel unidades de mundo em um pixel de desenho: o zoom,
+     *                      vezes os pixels de tela que o celular junta em um
+     */
+    public void render(SpriteBatch batch, float unitsPerPixel) {
         if (paintedVersion != territory.version()) {
             paint();
             texture.draw(pixmap, 0, 0);
         }
         batch.draw(texture, 0f, 0f,
                 world.width() * TileMapping.TILE_SIZE, world.height() * TileMapping.TILE_SIZE);
+        drawBorders(batch, unitsPerPixel);
     }
 
     /**
@@ -176,6 +231,7 @@ public final class TerritoryRenderer implements Disposable {
     @Override
     public void dispose() {
         texture.dispose();
+        white.dispose();
         pixmap.dispose();
     }
 }

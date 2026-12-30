@@ -3,19 +3,24 @@
 **Problema.** O mundo padrão tem 49 mil tiles. Desenhar cada um como um
 sprite seria dezenas de milhares de chamadas de desenho por quadro.
 
-**Decisão.** Cada tile vira um pixel de um `Pixmap`, enviado à placa de
-vídeo como uma textura e desenhado como um único retângulo, com filtro
-`Nearest` para os pixels continuarem quadrados (`WorldRenderer`).
+**Decisão.** O mapa inteiro vive numa textura só, desenhada como um único
+retângulo (`WorldRenderer`). Desde 30/12/2026 cada tile ocupa 8 × 8 pixels
+dela, pintados por código em `TerrainPainter`: chão, costa, relevo, árvores
+e picos. Antes era um pixel por tile, de cor lisa.
 
 **Alternativas.** Um sprite por tile, ou um mapa de tiles do libGDX. Mais
 flexível para arte, muito mais caro para uma grade que muda pouco.
 
 **Consequências.**
-- Uma chamada de desenho por quadro para o terreno inteiro.
-- Mudar um tile exige reenviar a textura. Um controle de "sujo" faz o
-  envio acontecer só nos quadros em que algo mudou.
-- Hoje o envio é da textura inteira (196 KB), não só da parte que mudou.
-  Está na [dívida técnica](../divida-tecnica.md).
+- Uma chamada de desenho por quadro para o terreno inteiro, árvores
+  incluídas. Em troca, árvore fica sempre atrás das criaturas.
+- O desenho sai só da semente e do mapa. Pintar um pedaço dá os mesmos
+  pixels que pintar tudo, então mudar um tile repinta só a vizinhança.
+- A textura do mapa padrão ocupa 2048 × 2048, cerca de 21 MB na placa de
+  vídeo com as cópias reduzidas. O lado é potência de 2 porque, em celular
+  com OpenGL ES 2, outro tamanho com cópias reduzidas pode sair todo preto.
+- De longe a tela usa as cópias reduzidas, para as árvores não cintilarem.
+  De perto o filtro é `Nearest`, e os pixels continuam quadrados.
 - A linha 0 do mundo é o topo, mas o Y do desenho cresce para cima.
   `TileMapping` faz essa inversão para o toque, com teste de ida e volta.
   O `SpriteBatch` já põe a linha 0 da textura no topo: ela é desenhada

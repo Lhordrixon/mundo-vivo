@@ -121,7 +121,7 @@ class ScreenTest {
         batch.begin();
         terrain.render(batch);
         if (territory != null) {
-            territory.render(batch);
+            territory.render(batch, 1f);
         }
         if (creatures != null) {
             creatures.render(batch, 1f);
@@ -158,12 +158,17 @@ class ScreenTest {
         int wrong = 0;
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                if (terrainOnly[world.index(x, y)] != world.tileAt(x, y).colorRgba8888()) {
+                if (looksLikeWater(terrainOnly[world.index(x, y)]) != world.tileAt(x, y).isWater()) {
                     wrong++;
                 }
             }
         }
-        assertEquals(0, wrong, "tiles desenhados fora do lugar");
+        assertEquals(0, wrong, "terra onde o jogo tem água, ou o contrário");
+    }
+
+    /** Só a água é bem mais azul que vermelha: neve e pinheiro não chegam lá. */
+    private static boolean looksLikeWater(int rgba) {
+        return (rgba >>> 8 & 0xFF) - (rgba >>> 24) > 0x30;
     }
 
     @Test

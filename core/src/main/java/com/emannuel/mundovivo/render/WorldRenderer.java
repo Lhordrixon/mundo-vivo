@@ -1,25 +1,25 @@
 package com.emannuel.mundovivo.render;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
-import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
+import java.nio.ByteOrder;
+import java.nio.IntBuffer;
+
 /**
- * Desenha o mundo.
+ * Desenha o terreno.
  *
- * <p>Estratégia: o mundo inteiro vive em um único {@link Pixmap} de um
- * pixel por tile, enviado à GPU como uma {@link Texture} e desenhado como
- * um único quad esticado, com filtro {@code Nearest}.
- *
- * <p>Uma chamada de desenho por frame, em vez de uma por tile; mudar o
- * terreno só reenvia a textura nos frames marcados como "sujos". Por quê:
+ * <p>O mapa inteiro, pintado pelo {@link TerrainPainter}, vive numa única
+ * textura e sai numa chamada de desenho por quadro. Mudar um tile repinta e
+ * reenvia só a vizinhança dele. Por quê:
  * docs/decisoes/0003-mundo-como-textura.md.
- *
- * <p>Esta classe é a única do projeto que conhece ao mesmo tempo o mundo e
- * o libGDX; a simulação não sabe que ela existe.
  */
 public final class WorldRenderer implements Disposable {
 
@@ -30,22 +30,56 @@ public final class WorldRenderer implements Disposable {
      */
     public static final float TILE_SIZE = TileMapping.TILE_SIZE;
 
+    /** Linhas de tiles pintadas por vez, para não pedir o mapa todo à memória. */
+    private static final int STRIP_TILES = 16;
+
     private final World world;
-    private final Pixmap pixmap;
+    private final TerrainPainter painter;
     private final Texture texture;
 
-    private boolean dirty;
+    /** A parte da textura que tem mapa. */
+    private final TextureRegion map;
+
+    /** Retângulo de tiles a repintar; vazio quando {@code dirtyLeft > dirtyRight}. */
+    private int dirtyLeft;
+    private int dirtyTop;
+    private int dirtyRight;
+    private int dirtyBottom;
 
     public WorldRenderer(World world) {
         this.world = world;
-        this.pixmap = new Pixmap(world.width(), world.height(), Pixmap.Format.RGBA8888);
-        this.pixmap.setBlending(Pixmap.Blending.None);
+        this.painter = new TerrainPainter(world);
+        // Lado em potência de 2: em celular com OpenGL ES 2, textura com
+        // cópias menores e outro tamanho pode sair toda preta.
+        int width = world.width() * TerrainPainter.PIXELS;
+        int height = world.height() * TerrainPainter.PIXELS;
+        texture = new Texture(MathUtils.nextPowerOfTwo(width),
+                MathUtils.nextPowerOfTwo(height), Pixmap.Format.RGBA8888);
+        map = new TextureRegion(texture, 0, 0, width, height);
+        for (int top = 0; top < world.height(); top += STRIP_TILES) {
+            send(0, top, world.width(), Math.min(STRIP_TILES, world.height() - top));
+        }
+        // De longe, a média das cores; de perto, pixels quadrados.
+        texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Nearest);
+        makeSmallerCopies();
+        clearDirty();
+    }
 
-        paintAll();
+    /** Pinta um retângulo de tiles e o envia para a placa de vídeo. */
+    private void send(int left, int top, int width, int height) {
+        int pixels = TerrainPainter.PIXELS;
+        int[] colors = new int[width * height * pixels * pixels];
+        painter.paint(left, top, width, height, colors);
+        Pixmap pixmap = new Pixmap(width * pixels, height * pixels, Pixmap.Format.RGBA8888);
+        IntBuffer buffer = pixmap.getPixels().order(ByteOrder.BIG_ENDIAN).asIntBuffer();
+        buffer.put(colors);
+        texture.draw(pixmap, left * pixels, top * pixels);
+        pixmap.dispose();
+    }
 
-        this.texture = new Texture(pixmap);
-        this.texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        this.dirty = false;
+    private void makeSmallerCopies() {
+        texture.bind();
+        Gdx.gl20.glGenerateMipmap(GL20.GL_TEXTURE_2D);
     }
 
     public World world() {
@@ -62,44 +96,33 @@ public final class WorldRenderer implements Disposable {
         return world.height() * TILE_SIZE;
     }
 
-    /** Redesenha o pixmap inteiro a partir do estado atual do mundo. */
-    public void paintAll() {
-        for (int y = 0; y < world.height(); y++) {
-            for (int x = 0; x < world.width(); x++) {
-                pixmap.drawPixel(x, y, world.tileAtUnsafe(x, y).colorRgba8888());
-            }
-        }
-        dirty = true;
+    /** Avisa que o tile mudou. O repinte acontece no próximo desenho. */
+    public void tileChanged(int x, int y) {
+        // Borda irregular, espuma e copas de árvore vazam para os vizinhos.
+        dirtyLeft = Math.min(dirtyLeft, Math.max(0, x - 1));
+        dirtyRight = Math.max(dirtyRight, Math.min(world.width() - 1, x + 1));
+        dirtyTop = Math.min(dirtyTop, Math.max(0, y - 2));
+        dirtyBottom = Math.max(dirtyBottom, Math.min(world.height() - 1, y + 1));
     }
 
-    /**
-     * Altera um tile no mundo e no pixmap de uma vez.
-     * É por aqui que os poderes de deus deverão modificar o terreno.
-     */
-    public void setTile(int x, int y, TileType type) {
-        world.setTile(x, y, type);
-        pixmap.drawPixel(x, y, type.colorRgba8888());
-        dirty = true;
-    }
-
-    /** Marca o mundo como alterado por fora (ex.: carregamento de save). */
-    public void markDirty() {
-        dirty = true;
+    private void clearDirty() {
+        dirtyLeft = world.width();
+        dirtyTop = world.height();
+        dirtyRight = -1;
+        dirtyBottom = -1;
     }
 
     public void render(SpriteBatch batch) {
-        if (dirty) {
-            texture.draw(pixmap, 0, 0);
-            dirty = false;
+        if (dirtyLeft <= dirtyRight) {
+            batch.flush();
+            send(dirtyLeft, dirtyTop, dirtyRight - dirtyLeft + 1, dirtyBottom - dirtyTop + 1);
+            makeSmallerCopies();
+            clearDirty();
         }
-        // flipY = false: o SpriteBatch já desenha a linha 0 da textura no
-        // topo, e a linha 0 do pixmap é o topo do mundo. Com o flip o
-        // terreno sai de cabeça para baixo e as criaturas parecem andar no
-        // mar: aconteceu, e quem segura agora é o ScreenTest, em desktop/.
-        batch.draw(texture,
-                0f, 0f, worldPixelWidth(), worldPixelHeight(),
-                0, 0, world.width(), world.height(),
-                false, false);
+        // Sem flipY: o SpriteBatch já desenha a linha 0 da textura no topo,
+        // e a linha 0 é o topo do mundo. Com o flip o terreno sai de cabeça
+        // para baixo: aconteceu, e quem segura agora é o ScreenTest.
+        batch.draw(map, 0f, 0f, worldPixelWidth(), worldPixelHeight());
     }
 
     /**
@@ -122,6 +145,5 @@ public final class WorldRenderer implements Disposable {
     @Override
     public void dispose() {
         texture.dispose();
-        pixmap.dispose();
     }
 }
