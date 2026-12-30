@@ -28,7 +28,6 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Territory;
-import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -110,7 +109,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private float confirmSecondsLeft;
 
     /** Em volta do mapa também é mar. */
-    private static final Color SEA = new Color(TileType.DEEP_OCEAN.colorRgba8888());
+    private static final Color SEA = new Color(WorldRenderer.seaColor());
 
     /** O enquadramento inicial só acontece uma vez; girar a tela não deve resetar o zoom. */
     private boolean framed;
@@ -212,7 +211,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         // As texturas antigas precisam ser liberadas explicitamente: elas
         // vivem na GPU e o coletor de lixo do Java não as alcança.
         disposeRenderers();
-        worldRenderer = new WorldRenderer(simulation.world());
+        worldRenderer = new WorldRenderer(simulation);
         waterRenderer = new WaterRenderer(simulation.world());
         territoryRenderer = new TerritoryRenderer(simulation);
         villageRenderer = new VillageRenderer(simulation);
@@ -526,7 +525,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         view.look(camera);
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        worldRenderer.render(batch);
+        worldRenderer.render(batch, view);
         waterRenderer.render(batch, camera, delta);
         if (showKingdoms) {
             territoryRenderer.render(batch, view, camera.zoom * creaturePixelSize());

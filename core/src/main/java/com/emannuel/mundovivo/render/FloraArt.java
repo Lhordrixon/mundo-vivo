@@ -1,0 +1,296 @@
+package com.emannuel.mundovivo.render;
+
+/**
+ * Árvores, arbustos e pedras, montados por conta em vez de carimbados: cada
+ * espécie tem vários tamanhos, formas e tons.
+ *
+ * <p>A copa é um monte de bolas. Cada pixel recebe a luz da bola que está na
+ * frente, e a luz vem sempre do alto, à esquerda. Não há contorno preto: a
+ * beirada na sombra é só o tom mais escuro da própria folha.
+ *
+ * <p>Não usa placa de vídeo nem o sorteador do mundo: o mesmo número dá
+ * sempre o mesmo desenho.
+ */
+final class FloraArt {
+
+    enum Kind {
+        BROADLEAF, TALL, JUNGLE, CONIFER, SNOWY_CONIFER, ACACIA, PALM, CACTUS, DEAD, BUSH, ROCK, SNOWY_ROCK, ORE;
+
+        static final Kind[] VALUES = values();
+    }
+
+    /** Desenhos diferentes de cada espécie, do menor para o maior. */
+    static final int VARIANTS = 6;
+
+    private static final int[][] OAK = {
+            {0x1D4229FF, 0x2C5E30FF, 0x417C37FF, 0x629C41FF, 0x8DBA52FF},
+            {0x22452AFF, 0x35662DFF, 0x4F8434FF, 0x76A23FFF, 0xA3BE54FF},
+            {0x2A4526FF, 0x40632CFF, 0x5C8133FF, 0x82A040FF, 0xAEBE58FF},
+    };
+    private static final int[] AUTUMN = {0x57301CFF, 0x80491FFF, 0xAA6A28FF, 0xCB8D3AFF, 0xE3B25AFF};
+    private static final int[][] WET = {
+            {0x123826FF, 0x1C532DFF, 0x2C7235FF, 0x48933DFF, 0x74B24BFF},
+            {0x173F33FF, 0x215A3FFF, 0x33794AFF, 0x529857FF, 0x82B86CFF},
+    };
+    private static final int[][] PINE = {
+            {0x14302FFF, 0x1E4640FF, 0x2D5F50FF, 0x457C62FF, 0x6A9B78FF},
+            {0x1A3429FF, 0x264C36FF, 0x386645FF, 0x518255FF, 0x779F6BFF},
+    };
+    private static final int[] SNOW = {0x95A7BCFF, 0xB8C8D8FF, 0xD7E2ECFF, 0xEDF4FAFF, 0xFFFFFFFF};
+    private static final int[] DRY = {0x4A4A20FF, 0x67662AFF, 0x868335FF, 0xA6A046FF, 0xC5BC62FF};
+    private static final int[] SWAMP = {0x2B3B2BFF, 0x3E5236FF, 0x566B42FF, 0x728452FF, 0x949F68FF};
+    private static final int[] CACTUS = {0x23492FFF, 0x33653AFF, 0x4A8147FF, 0x6B9D58FF, 0x93B972FF};
+    private static final int[] STONE = {0x45444AFF, 0x605E62FF, 0x7E7B7BFF, 0x9D9993FF, 0xBDB8ADFF};
+    private static final int[] BARK = {0x35241BFF, 0x4E3625FF, 0x6C4D33FF, 0x8B6843FF};
+
+    private FloraArt() {
+    }
+
+    /** Todos os desenhos: [espécie][variante]. */
+    static Drawing[][] all() {
+        Drawing[][] all = new Drawing[Kind.VALUES.length][VARIANTS];
+        for (Kind kind : Kind.VALUES) {
+            for (int v = 0; v < VARIANTS; v++) {
+                all[kind.ordinal()][v] = draw(kind, v);
+            }
+        }
+        return all;
+    }
+
+    private static Drawing draw(Kind kind, int v) {
+        int salt = kind.ordinal() * 101 + v * 7;
+        switch (kind) {
+            case BROADLEAF: return round(v == 5 ? AUTUMN : OAK[v % 3], 5.6f + v * 0.6f, 0.86f, 2 + v / 3, salt);
+            case TALL:      return round(OAK[(v + 1) % 3], 4.1f + v * 0.3f, 1.7f, 1 + v / 3, salt);
+            case JUNGLE:    return round(WET[v % 2], 6f + v * 0.75f, 0.78f, 3 + v / 2, salt);
+            case CONIFER:   return conifer(PINE[v % 2], null, 12 + v * 2, salt);
+            case SNOWY_CONIFER: return conifer(PINE[v % 2], SNOW, 12 + v * 2, salt);
+            case ACACIA:    return round(DRY, 7.5f + v * 0.6f, 0.4f, 4 + v / 2, salt);
+            case PALM:      return palm(v, salt);
+            case CACTUS:    return cactus(v);
+            case DEAD:      return dead(v, salt);
+            case BUSH:      return round(v % 3 == 2 ? SWAMP : OAK[v % 3], 3f + v * 0.35f, 0.7f, -1, salt);
+            case ROCK:      return rock(v, false, salt);
+            case SNOWY_ROCK: return rock(v, true, salt);
+            default:        return ore(rock(2 + v / 2, false, salt), v);
+        }
+    }
+
+    // ------------------------------------------------------------- copas
+
+    /**
+     * @param radius metade da largura da copa
+     * @param aspect altura da copa sobre a largura
+     * @param trunk  pixels de tronco à vista; menos que um é moita
+     */
+    private static Drawing round(int[] ramp, float radius, float aspect, int trunk, int salt) {
+        int blobs = radius < 4f ? 3 : 7;
+        float[] bx = new float[blobs];
+        float[] by = new float[blobs];
+        float[] br = new float[blobs];
+        float tall = radius * aspect;
+        for (int i = 0; i < blobs; i++) {
+            float angle = (i + unit(salt, i, 1) * 0.7f) / blobs * 6.2832f;
+            float away = i == 0 ? 0f : 0.56f;
+            bx[i] = (float) Math.cos(angle) * radius * away;
+            by[i] = (float) Math.sin(angle) * tall * away;
+            br[i] = Math.min(radius, tall * 1.25f) * (i == 0 ? 0.72f : 0.46f + 0.16f * unit(salt, i, 2));
+        }
+        int half = (int) Math.ceil(radius) + 2;
+        int up = (int) Math.ceil(tall) + 2;
+        Drawing d = new Drawing(2 * half + 1, 2 * up + trunk + 1, half, 2 * up + trunk - 1);
+        if (trunk > 0) {
+            trunk(d, half, up + (int) (tall * 0.4f), d.footY, radius > 7f ? 3 : 2);
+        }
+        for (int y = 0; y <= 2 * up; y++) {
+            for (int x = 0; x < d.width; x++) {
+                float best = -1f;
+                float light = 0f;
+                for (int i = 0; i < blobs; i++) {
+                    float nx = (x - half - bx[i]) / br[i];
+                    float ny = (y - up - by[i]) / br[i];
+                    float left = 1f - nx * nx - ny * ny;
+                    // As bolas de baixo ficam na frente.
+                    float depth = left < 0f ? -1f : (float) Math.sqrt(left) * br[i] + by[i] * 0.45f + 50f;
+                    if (depth > best) {
+                        best = depth;
+                        light = -0.50f * nx - 0.62f * ny + 0.42f * (float) Math.sqrt(left);
+                    }
+                }
+                if (best < 0f) {
+                    continue;
+                }
+                // A copa inteira também é uma bola: a base direita escurece.
+                light = light * 0.72f - 0.30f * (x - half) / radius - 0.42f * (y - up) / tall;
+                light += (unit(salt, x >> 1, y * 31 + 7) - 0.5f) * 0.34f;
+                d.set(x, y, ramp[step(light)]);
+            }
+        }
+        darkenEdge(d, ramp[0], 2 * up);
+        return d;
+    }
+
+    private static int step(float light) {
+        return light > 0.78f ? 4 : light > 0.36f ? 3 : light > -0.05f ? 2 : light > -0.45f ? 1 : 0;
+    }
+
+    /** A beirada de baixo e da direita fica no tom mais escuro. */
+    private static void darkenEdge(Drawing d, int color, int lastRow) {
+        int[] before = d.pixels.clone();
+        for (int y = 0; y <= lastRow && y < d.height; y++) {
+            for (int x = 0; x < d.width; x++) {
+                if (before[y * d.width + x] != 0 && (x + 1 >= d.width || before[y * d.width + x + 1] == 0
+                        || y + 1 >= d.height || before[(y + 1) * d.width + x] == 0)) {
+                    d.set(x, y, color);
+                }
+            }
+        }
+    }
+
+    private static void trunk(Drawing d, int x, int top, int bottom, int thick) {
+        for (int y = top; y <= bottom; y++) {
+            for (int i = 0; i < thick; i++) {
+                d.set(x - thick / 2 + i, y, BARK[i == 0 ? 3 : i == thick - 1 ? 0 : 2]);
+            }
+        }
+    }
+
+    private static Drawing conifer(int[] ramp, int[] snow, int tall, int salt) {
+        int half = Math.round(tall * 0.27f) + 1;
+        Drawing d = new Drawing(2 * half + 1, tall + 4, half, tall + 2);
+        trunk(d, half, tall - 2, tall + 2, 2);
+        int tier = 4 + tall / 12;
+        for (int y = 0; y < tall; y++) {
+            float down = (y + 1f) / tall;
+            int inTier = y % tier;
+            float reach = half * (0.18f + 0.82f * down) * (0.62f + 0.38f * (inTier + 1f) / tier);
+            for (int x = -half; x <= half; x++) {
+                if (Math.abs(x) > reach) {
+                    continue;
+                }
+                float light = 0.55f - 0.9f * x / (half + 0.5f) - 0.5f * (inTier / (float) tier)
+                        + (unit(salt, x, y) - 0.5f) * 0.5f;
+                boolean white = snow != null && inTier <= 1 + (x < 0 ? 1 : 0) && unit(salt, x >> 1, y / tier) > 0.2f;
+                d.set(half + x, y, (white ? snow : ramp)[step(light)]);
+            }
+        }
+        darkenEdge(d, ramp[0], tall - 1);
+        return d;
+    }
+
+    private static Drawing palm(int v, int salt) {
+        int tall = 9 + v;
+        Drawing d = new Drawing(17, tall + 7, 8, tall + 5);
+        int lean = v % 2 == 0 ? 1 : -1;
+        int headX = 8 + 2 * lean;
+        for (int i = 0; i < tall; i++) {
+            float t = i / (float) tall;
+            int x = 8 + Math.round(2f * lean * t * t);
+            d.set(x, d.footY - i, BARK[i % 3 == 0 ? 1 : 3]);
+            d.set(x + 1, d.footY - i, BARK[1]);
+        }
+        int headY = d.footY - tall;
+        float[] angles = {-2.95f, -2.35f, -1.75f, -1.1f, -0.5f, 0.05f, 2.75f};
+        for (int f = 0; f < angles.length; f++) {
+            float reach = 6.2f + unit(salt, f, 3) * 1.4f;
+            for (float t = 0f; t < 1f; t += 0.08f) {
+                int x = Math.round(headX + (float) Math.cos(angles[f]) * reach * t);
+                int y = Math.round(headY + (float) Math.sin(angles[f]) * reach * 0.7f * t + 4.5f * t * t);
+                int tone = f < 3 ? 4 : f < 5 ? 3 : 2;
+                d.set(x, y, WET[0][tone]);
+                if (t > 0.2f) {
+                    d.set(x, y + 1, WET[0][Math.max(0, tone - 2)]);
+                }
+            }
+        }
+        d.set(headX, headY + 1, BARK[0]);
+        return d;
+    }
+
+    private static Drawing cactus(int v) {
+        int tall = 7 + v;
+        Drawing d = new Drawing(11, tall + 1, 5, tall);
+        column(d, 4, 0, tall, 3);
+        if (v > 0) {
+            column(d, 1, tall / 3, tall * 2 / 3, 2);
+            column(d, 2, tall * 2 / 3 - 1, tall * 2 / 3, 3);
+        }
+        if (v > 2) {
+            column(d, 8, tall / 4, tall / 2, 2);
+            column(d, 7, tall / 2 - 1, tall / 2, 2);
+        }
+        return d;
+    }
+
+    private static void column(Drawing d, int left, int top, int bottom, int thick) {
+        for (int y = top; y <= bottom; y++) {
+            for (int i = 0; i < thick; i++) {
+                d.set(left + i, y, CACTUS[i == 0 ? 4 : i == thick - 1 ? 1 : y % 2 == 0 ? 2 : 3]);
+            }
+        }
+    }
+
+    private static Drawing dead(int v, int salt) {
+        int tall = 9 + v;
+        Drawing d = new Drawing(13, tall + 1, 6, tall);
+        trunk(d, 6, tall / 3, tall, 2);
+        for (int b = 0; b < 4 + v / 2; b++) {
+            int side = b % 2 == 0 ? -1 : 1;
+            int y = tall / 3 + b * 2 - 1;
+            int reach = 3 + (int) (unit(salt, b, 5) * 3f);
+            for (int i = 0; i < reach; i++) {
+                d.set(6 + side * i, y - i / 2 - i % 2, BARK[side < 0 ? 3 : 1]);
+            }
+        }
+        return d;
+    }
+
+    // -------------------------------------------------------------- pedras
+
+    private static Drawing rock(int v, boolean snowy, int salt) {
+        float rx = 2.6f + v * 0.75f;
+        float ry = 2.0f + v * 0.55f;
+        int half = (int) Math.ceil(rx) + 1;
+        int tall = (int) Math.ceil(ry * 1.7f) + 1;
+        Drawing d = new Drawing(2 * half + 1, tall + 1, half, tall - 1);
+        for (int y = 0; y < tall; y++) {
+            for (int x = -half; x <= half; x++) {
+                float ny = (y - tall + ry * 0.7f) / ry;
+                float jag = 1f + (unit(salt, x, 11) - 0.5f) * 0.35f;
+                if (x * x / (rx * rx) + ny * ny * jag > 1f || y == tall - 1 && Math.abs(x) > rx * 0.8f) {
+                    continue;
+                }
+                // Faces planas: a da esquerda na luz, a da direita na sombra.
+                int tone = x + ny * 1.5f < -rx * 0.25f ? 3 : x < rx * 0.35f ? 2 : 1;
+                if (ny < -0.62f) {
+                    tone++;
+                }
+                boolean white = snowy && ny < -0.35f + unit(salt, x, 3) * 0.3f;
+                d.set(half + x, y, white ? SNOW[Math.min(4, tone + 1)] : STONE[tone]);
+            }
+        }
+        darkenEdge(d, STONE[0], tall - 1);
+        return d;
+    }
+
+    /** Veios à vista: cobre, ferro ou ouro. */
+    private static Drawing ore(Drawing rock, int v) {
+        int[] veins = {0xD08147FF, 0xB5553CFF, 0xE3C04FFF};
+        for (int y = 1; y < rock.height - 2; y++) {
+            for (int x = 1; x < rock.width - 1; x++) {
+                if (rock.at(x, y) != 0 && rock.at(x + 1, y) != 0 && (x * 2 + y * 3 + v) % 7 == 0) {
+                    rock.set(x, y, veins[v % 3]);
+                }
+            }
+        }
+        return rock;
+    }
+
+    /** Um número de 0 a 1, sempre o mesmo para os mesmos três. */
+    static float unit(int a, int b, int c) {
+        int h = a * 0x27D4EB2D + b * 0x165667B1 + c * 0x9E3779B1;
+        h = (h ^ h >>> 15) * 0x85EBCA6B;
+        h = (h ^ h >>> 13) * 0xC2B2AE35;
+        return ((h ^ h >>> 16) & 0xFFFFFF) / (float) 0x1000000;
+    }
+}

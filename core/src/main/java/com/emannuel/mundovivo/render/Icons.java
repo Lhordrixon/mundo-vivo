@@ -196,9 +196,11 @@ public final class Icons implements Disposable {
     private final Texture texture;
     private final TextureRegion[] drawings = new TextureRegion[DRAWINGS.length];
     private final TextureRegion[] terrains = new TextureRegion[TERRAINS.length];
-    private final CreatureSprites sprites = new CreatureSprites();
+    private final Sheet sheet = new Sheet();
+    private final CreatureSprites sprites = new CreatureSprites(sheet);
 
     public Icons() {
+        sheet.build();
         Pixmap sheet = new Pixmap(SIZE * Math.max(DRAWINGS.length, TERRAINS.length),
                 SIZE * 2, Pixmap.Format.RGBA8888);
         sheet.setBlending(Pixmap.Blending.None);
@@ -286,9 +288,9 @@ public final class Icons implements Disposable {
     private void drawPerson(SpriteBatch batch, Species species, float left, float bottom, float size) {
         float width = size * CreatureSprites.WIDTH / CreatureSprites.HEIGHT;
         float x = left - (width - size) / 2f;
-        batch.draw(sprites.body(species, false, CreatureSprites.Pose.STAND), x, bottom, width, size);
+        batch.draw(sprites.body(species, false, CreatureSprites.Pose.STAND).region(), x, bottom, width, size);
         batch.setColor(Color.LIGHT_GRAY);
-        batch.draw(sprites.clothes(species, false, CreatureSprites.Pose.STAND), x, bottom, width, size);
+        batch.draw(sprites.clothes(species, false, CreatureSprites.Pose.STAND).region(), x, bottom, width, size);
         batch.setColor(Color.WHITE);
     }
 
@@ -300,6 +302,6 @@ public final class Icons implements Disposable {
     @Override
     public void dispose() {
         texture.dispose();
-        sprites.dispose();
+        sheet.dispose();
     }
 }

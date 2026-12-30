@@ -5,15 +5,17 @@ sprite seria dezenas de milhares de chamadas de desenho por quadro.
 
 **Decisão.** O mapa inteiro vive numa textura só, desenhada como um único
 retângulo (`WorldRenderer`). Desde 30/12/2026 cada tile ocupa 8 × 8 pixels
-dela, pintados por código em `TerrainPainter`: chão, costa, relevo, árvores
-e picos. Antes era um pixel por tile, de cor lisa.
+dela, pintados por código em `TerrainPainter`: chão, costa, montanha em
+degraus, sombras, árvores e pedras. Antes era um pixel por tile, de cor lisa.
+Em volta do mapa há quatro tiras finas, com praia e mar.
 
 **Alternativas.** Um sprite por tile, ou um mapa de tiles do libGDX. Mais
 flexível para arte, muito mais caro para uma grade que muda pouco.
 
 **Consequências.**
 - Uma chamada de desenho por quadro para o terreno inteiro, árvores
-  incluídas. Em troca, árvore fica sempre atrás das criaturas.
+  incluídas. A árvore que está na frente de alguém é desenhada de novo por
+  cima, meio transparente ([0017](0017-escala-do-mundo.md)).
 - O desenho sai só da semente e do mapa. Pintar um pedaço dá os mesmos
   pixels que pintar tudo, então mudar um tile repinta só a vizinhança.
 - A textura do mapa padrão ocupa 2048 × 2048, cerca de 21 MB na placa de

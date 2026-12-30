@@ -81,3 +81,4 @@ rápida de ajustar `WorldConfig`: mudou um número, roda e olha a imagem.
 - [Mundo em arrays planos](../decisoes/0002-arrays-planos.md)
 - [Mundo desenhado como textura](../decisoes/0003-mundo-como-textura.md)
 - [Determinismo pela semente](../decisoes/0004-determinismo-por-semente.md)
+- [A escala do mundo](../decisoes/0017-escala-do-mundo.md)

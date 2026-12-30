@@ -5,156 +5,89 @@ import com.emannuel.mundovivo.sim.world.World;
 
 /**
  * Pinta o terreno em pixel art: {@value #PIXELS} × {@value #PIXELS} pixels
- * por tile, com granulado, costa irregular, relevo e vegetação.
+ * por tile, com costa curva, montanha em degraus, manchas de chão, flores,
+ * árvores e pedras. A luz vem do alto, à esquerda, e toda sombra cai para a
+ * direita.
  *
  * <p>Não usa placa de vídeo: devolve cores, e quem as envia é o
  * {@link WorldRenderer}. A mesma semente dá sempre o mesmo desenho, e
  * pintar um pedaço dá os mesmos pixels que pintar o mapa todo. É o que
  * deixa um poder mudar um tile sem refazer o resto.
  *
- * <p>O desenho não muda regra nenhuma: árvore não barra ninguém, e o tile
- * continua sendo um quadrado. A borda ondula no máximo {@value #WOBBLE}
- * pixels, então o meio do tile sempre mostra o tipo dele.
+ * <p>O desenho não muda regra nenhuma: o tile continua sendo um quadrado. A
+ * divisa entre dois terrenos é arredondada, mas o meio do tile sempre é do
+ * tipo dele.
  */
 final class TerrainPainter {
 
     static final int PIXELS = 8;
 
-    /** Quanto a divisa entre dois terrenos pode se afastar da reta. */
-    private static final int WOBBLE = 2;
+    /** Até quantos tiles uma mudança chega, para cada lado. */
+    static final int REACH_UP = 4;
+    static final int REACH_SIDE = 3;
+    static final int REACH_DOWN = 3;
 
-    /** Maior alcance, em tiles, de um enfeite para fora do próprio tile. */
-    private static final int REACH_UP = 2;
-    private static final int REACH_SIDE = 1;
+    /**
+     * Tiles desenhados em volta do mapa: a terra que chega na beirada termina
+     * em praia, e não num corte reto. Ninguém anda nem toca neles.
+     */
+    static final int RIM = 8;
 
-    /** Pixels em volta da região que o cálculo da costa consulta. */
-    private static final int MARGIN = 2;
+    /** Altura, em pixels, do paredão de um degrau de montanha. */
+    private static final int CLIFF = 5;
 
-    private static final int FOAM = 0x9FD3E6FF;
-    private static final int WET_EDGE = 0x3A3A34FF;
+    /** Pixels em volta da região que o cálculo do chão consulta. */
+    private static final int MARGIN_TOP = 2 * CLIFF;
+    private static final int MARGIN_SIDE = 4;
+    private static final int MARGIN_BOTTOM = 2;
 
-    // ------------------------------------------------ enfeites, letra a letra
+    /** Quanto a sombra escurece, em porcentagem. */
+    private static final int SHADOW = -30;
 
-    private static final String[] BROADLEAF = {
-            "...ddd...",
-            "..dLLld..",
-            ".dLLlLld.",
-            ".dLllllD.",
-            "dLlllLlDd",
-            "dllllllDd",
-            ".dDllDDd.",
-            "..ddTdd..",
-            "....T....",
-    };
-    private static final String[] JUNGLE_TREE = {
-            "..ddddd..",
-            ".dLLLlld.",
-            "dLLllLllD",
-            "dllLlllDD",
-            "dDllllDDd",
-            ".dDDTDdd.",
-            "...dT.d..",
-            "....T....",
-            "...TT....",
-    };
-    private static final String[] CONIFER = {
-            "...d...",
-            "..dLd..",
-            "..dLd..",
-            ".dLlDd.",
-            "..dlD..",
-            ".dLlDd.",
-            "dLllDDd",
-            ".dddDd.",
-            "...T...",
-    };
-    private static final String[] SNOWY_CONIFER = {
-            "...W...",
-            "..WWd..",
-            "..WLd..",
-            ".WWlDd.",
-            "..WlD..",
-            ".WWlDd.",
-            "WWllDDd",
-            ".dddDd.",
-            "...T...",
-    };
-    private static final String[] ACACIA = {
-            ".ddddddd.",
-            "dLLlLlldd",
-            ".dDTDdDd.",
-            "...TT....",
-            "....T....",
-            "....T....",
-    };
-    private static final String[] PALM = {
-            ".LL.LL..",
-            "LldLlLL.",
-            "L.dTd.L.",
-            "...T....",
-            "...T....",
-            "..TT....",
-    };
-    private static final String[] CACTUS = {
-            "..L....",
-            "L.Ll.L.",
-            "LlLl.l.",
-            "..LlLl.",
-            "..Ll...",
-            "..Ll...",
-    };
-    private static final String[] DEAD_TREE = {
-            "T..T.T.",
-            ".T.TT..",
-            "..TT...",
-            "...T.T.",
-            "...TT..",
-            "...T...",
-    };
-    private static final String[] BUSH = {
-            ".dd..",
-            "dLld.",
-            "dllDd",
-    };
-    private static final String[] FLOWERS = {
-            "f...y",
-            "..y..",
-            ".f..f",
-    };
-    private static final String[] BOULDER = {
-            ".hh..",
-            "hhss.",
-            "hssss",
-    };
-    private static final String[] PEAK = {
-            ".....h.....",
-            "....hhs....",
-            "....hhss...",
-            "...hhhss...",
-            "...hhhsss..",
-            "..hhmhssss.",
-            "..hhmhmsss.",
-            ".hhhmmmssss",
-            "hhhmmmmssss",
-    };
-    private static final String[] WHITE_PEAK = {
-            ".....W.....",
-            "....WWw....",
-            "....WWww...",
-            "...WWWww...",
-            "...WWhwsw..",
-            "..WhhhssSs.",
-            "..hhmhmsss.",
-            ".hhhmmmssss",
-            "hhhmmmmssss",
-    };
+    private static final int FOAM = 0xBFE0DFFF;
+    private static final int WET_EDGE = 0x4A3F33FF;
+    private static final int SOIL = 0x9A7F55FF;
+    private static final int[] CLIFF_TONES = {0xA49C90FF, 0x847D75FF, 0x6B655FFF, 0x55504DFF, 0x413E3EFF};
+    private static final int[] SNOW_CLIFF = {0xCBD5DEFF, 0x98A0A9FF, 0x757A82FF, 0x5C5F67FF, 0x474A52FF};
+    private static final int[] FLOWERS = {0xE8DA7AFF, 0xE08F9BFF, 0xE9E4DCFF, 0xB59BD6FF};
+
+    private static final Drawing[][] FLORA = FloraArt.all();
+
+    /** Diz se um tile foi limpo por alguém: casa não divide lugar com árvore. */
+    interface Clearing {
+        boolean isCleared(int tile);
+    }
 
     private final World world;
     private final int seed;
+    private final Clearing clearing;
+
+    /** Tipo e degrau de cada tile, com a volta do mapa: cada pixel consulta quatro. */
+    private final byte[] types;
+    private final byte[] levels;
 
     TerrainPainter(World world) {
+        this(world, tile -> false);
+    }
+
+    TerrainPainter(World world, Clearing clearing) {
         this.world = world;
         this.seed = (int) (world.seed() ^ (world.seed() >>> 32));
+        this.clearing = clearing;
+        this.types = new byte[(world.width() + 2 * RIM) * (world.height() + 2 * RIM)];
+        this.levels = new byte[types.length];
+        lookAt(-RIM, -RIM, world.width() + RIM, world.height() + RIM);
+    }
+
+    /** Relê do mundo os tiles de um retângulo; os de fora do desenho não contam. */
+    private void lookAt(int left, int top, int right, int bottom) {
+        for (int y = Math.max(-RIM, top); y < Math.min(world.height() + RIM, bottom); y++) {
+            for (int x = Math.max(-RIM, left); x < Math.min(world.width() + RIM, right); x++) {
+                TileType type = typeAt(x, y);
+                types[rimIndex(x, y)] = (byte) type.ordinal();
+                levels[rimIndex(x, y)] = (byte) (type.isWater() ? -1 : levelAt(type, x, y));
+            }
+        }
     }
 
     /**
@@ -164,109 +97,314 @@ final class TerrainPainter {
      *            cima para baixo
      */
     void paint(int left, int top, int width, int height, int[] out) {
+        lookAt(left - REACH_SIDE, top - REACH_DOWN, left + width + REACH_SIDE, top + height + REACH_UP);
         paintGround(left, top, width, height, out);
+        int clipLeft = left * PIXELS;
+        int clipTop = top * PIXELS;
         int clipWidth = width * PIXELS;
         int clipHeight = height * PIXELS;
+        // Primeiro toda sombra, depois tudo que tem altura: a sombra de uma
+        // árvore não cai por cima da copa da vizinha.
+        boolean[] shaded = new boolean[clipWidth * clipHeight];
+        for (int y = top - 1; y < top + height + REACH_UP; y++) {
+            for (int x = left - REACH_SIDE; x < left + width + REACH_SIDE; x++) {
+                Drawing thing = thingAt(x, y);
+                if (thing != null) {
+                    castShadow(thing, footX(x, y) - clipLeft, footY(x, y) - clipTop,
+                            clipWidth, clipHeight, shaded);
+                }
+            }
+        }
+        for (int i = 0; i < shaded.length; i++) {
+            if (shaded[i]) {
+                out[i] = shade(out[i], SHADOW);
+            }
+        }
         // De cima para baixo: a copa da árvore da frente cobre a de trás.
         for (int y = top - 1; y < top + height + REACH_UP; y++) {
             for (int x = left - REACH_SIDE; x < left + width + REACH_SIDE; x++) {
-                if (world.inBounds(x, y)) {
-                    decorate(x, y, left * PIXELS, top * PIXELS, clipWidth, clipHeight, out);
+                Drawing thing = thingAt(x, y);
+                if (thing != null) {
+                    thing.copyTo(out, clipWidth, clipHeight, footX(x, y) - clipLeft, footY(x, y) - clipTop);
                 }
             }
         }
     }
 
-    /** O terreno que aparece em um pixel do mapa, já com a borda irregular. */
+    /** O terreno que aparece em um pixel do mapa, já com a divisa curva. */
     TileType groundAt(int px, int py) {
-        int wobble = hash(px >> 1, py >> 1, 17);
-        int x = px + Math.floorMod(wobble, 2 * WOBBLE + 1) - WOBBLE;
-        int y = py + Math.floorMod(wobble >> 8, 2 * WOBBLE + 1) - WOBBLE;
-        return tileAt(Math.floorDiv(x, PIXELS), Math.floorDiv(y, PIXELS));
+        return typeOf(tileOf(px, py));
     }
 
-    /** Fora do mapa repete a beirada: a borda do mundo não é costa. */
-    private TileType tileAt(int x, int y) {
-        return world.tileAtUnsafe(
-                Math.max(0, Math.min(world.width() - 1, x)),
-                Math.max(0, Math.min(world.height() - 1, y)));
+    /** A cor de base de um terreno, sem granulado nem sombra. */
+    static int baseColor(TileType type) {
+        switch (type) {
+            case DEEP_OCEAN:    return 0x1D4566FF;
+            case OCEAN:         return 0x28597CFF;
+            case SHALLOW_WATER: return 0x4389A5FF;
+            case BEACH:         return 0xE2D2A2FF;
+            case DESERT:        return 0xDBC283FF;
+            case SAVANNA:       return 0xB4A65BFF;
+            case GRASSLAND:     return 0x7FA54FFF;
+            case FOREST:        return 0x5D8B45FF;
+            case JUNGLE:        return 0x47793FFF;
+            case SWAMP:         return 0x617552FF;
+            case TAIGA:         return 0x5C7D63FF;
+            case TUNDRA:        return 0x929D83FF;
+            case SNOW:          return 0xE3EAEEFF;
+            case ROCK:          return 0x968F84FF;
+            case MOUNTAIN:      return 0x837C74FF;
+            default:            return 0xEDF2F6FF;
+        }
     }
 
     // ----------------------------------------------------------------- chão
 
+    /**
+     * De qual tile é um pixel: o que pesa mais entre os quatro em volta. Os
+     * iguais somam força, e é isso que arredonda a costa. O número é o de
+     * {@link #rimIndex}, que também conta a volta do mapa.
+     */
+    private int tileOf(int px, int py) {
+        int wobble = hash(px >> 1, py >> 1, 17);
+        float x = (px + 0.5f + (wobble & 3) * 0.8f - 1.2f) / PIXELS - 0.5f;
+        float y = (py + 0.5f + (wobble >> 8 & 3) * 0.8f - 1.2f) / PIXELS - 0.5f;
+        int x0 = (int) Math.floor(x);
+        int y0 = (int) Math.floor(y);
+        int a = rimIndex(x0, y0);
+        int b = rimIndex(x0 + 1, y0);
+        int c = rimIndex(x0, y0 + 1);
+        int d = rimIndex(x0 + 1, y0 + 1);
+        int ka = kindOf(a);
+        int kb = kindOf(b);
+        int kc = kindOf(c);
+        int kd = kindOf(d);
+        if (ka == kb && kb == kc && kc == kd) {
+            return a;
+        }
+        float fx = x - x0;
+        float fy = y - y0;
+        float wa = (1f - fx) * (1f - fy);
+        float wb = fx * (1f - fy);
+        float wc = (1f - fx) * fy;
+        float wd = fx * fy;
+        float sa = wa + (kb == ka ? wb : 0f) + (kc == ka ? wc : 0f) + (kd == ka ? wd : 0f);
+        float sb = wb + (ka == kb ? wa : 0f) + (kc == kb ? wc : 0f) + (kd == kb ? wd : 0f);
+        float sc = wc + (ka == kc ? wa : 0f) + (kb == kc ? wb : 0f) + (kd == kc ? wd : 0f);
+        float sd = wd + (ka == kd ? wa : 0f) + (kb == kd ? wb : 0f) + (kc == kd ? wc : 0f);
+        if (sa >= sb && sa >= sc && sa >= sd) {
+            return a;
+        }
+        return sb >= sc && sb >= sd ? b : sc >= sd ? c : d;
+    }
+
+    /** O número de um tile contando a volta do mapa; muito longe é sempre o canto. */
+    private int rimIndex(int x, int y) {
+        if (x < -RIM || y < -RIM || x >= world.width() + RIM || y >= world.height() + RIM) {
+            return 0;
+        }
+        return (y + RIM) * (world.width() + 2 * RIM) + x + RIM;
+    }
+
+    /** Tipo e degrau juntos: o que faz dois tiles serem o mesmo chão. */
+    private int kindOf(int tile) {
+        return types[tile] + 32 * levels[tile];
+    }
+
+    private TileType typeOf(int tile) {
+        return TileType.VALUES[types[tile]];
+    }
+
+    /** Fora do mapa a terra da beirada segue um pouco, vira praia e afunda. */
+    private TileType typeAt(int x, int y) {
+        if (world.inBounds(x, y)) {
+            return world.tileAtUnsafe(x, y);
+        }
+        int edgeX = clampX(x);
+        int edgeY = clampY(y);
+        float away = (float) Math.hypot(x - edgeX, y - edgeY);
+        float reach = smooth(x, y, 3.5f, 67) * 3.2f;
+        TileType edge = world.tileAtUnsafe(edgeX, edgeY);
+        if (edge.isLand()) {
+            if (away < reach) {
+                return edge;
+            }
+            away -= reach;
+            if (away < 1.3f) {
+                return TileType.BEACH;
+            }
+            away -= 1.3f;
+        } else if (edge != TileType.SHALLOW_WATER) {
+            return edge == TileType.OCEAN && away < 1f + reach ? edge : TileType.DEEP_OCEAN;
+        }
+        return away < 1.2f ? TileType.SHALLOW_WATER
+                : away < 1.8f + reach * 0.4f ? TileType.OCEAN : TileType.DEEP_OCEAN;
+    }
+
+    private int clampX(int x) {
+        return Math.max(0, Math.min(world.width() - 1, x));
+    }
+
+    private int clampY(int y) {
+        return Math.max(0, Math.min(world.height() - 1, y));
+    }
+
+    /** O degrau de um tile: zero na planície, e sobe com a montanha. */
+    private int levelAt(TileType type, int x, int y) {
+        float e = height(x, y);
+        switch (type) {
+            case ROCK:      return e > 0.76f ? 2 : 1;
+            case MOUNTAIN:  return e > 0.85f ? 4 : 3;
+            case SNOW_PEAK: {
+                // O topo é plano nos dados; os degraus saem do ruído do desenho.
+                float rise = smooth(x, y, 6f, 41);
+                return 5 + (rise > 0.64f ? 3 : rise > 0.52f ? 2 : rise > 0.40f ? 1 : 0);
+            }
+            default:        return 0;
+        }
+    }
+
     private void paintGround(int left, int top, int width, int height, int[] out) {
         int columns = width * PIXELS;
-        int stride = columns + 2 * MARGIN;
-        TileType[] line = new TileType[stride * (2 * MARGIN + 1)];
-        int firstX = left * PIXELS - MARGIN;
-        int firstY = top * PIXELS - MARGIN;
-        int kept = 2 * MARGIN + 1;
-        for (int i = 0; i < 2 * MARGIN; i++) {
-            fillLine(line, i, stride, firstX, firstY + i);
+        int rows = height * PIXELS;
+        int stride = columns + 2 * MARGIN_SIDE;
+        int firstX = left * PIXELS - MARGIN_SIDE;
+        int firstY = top * PIXELS - MARGIN_TOP;
+        int[] tiles = new int[stride * (rows + MARGIN_TOP + MARGIN_BOTTOM)];
+        byte[] steps = new byte[tiles.length];
+        for (int i = 0; i < tiles.length; i++) {
+            tiles[i] = tileOf(firstX + i % stride, firstY + i / stride);
+            steps[i] = levels[tiles[i]];
         }
-        for (int row = 0; row < height * PIXELS; row++) {
-            // Só cinco linhas de terreno vivem na memória, em rodízio.
-            fillLine(line, (row + 2 * MARGIN) % kept, stride, firstX, firstY + row + 2 * MARGIN);
-            int py = top * PIXELS + row;
-            int here = ((row + MARGIN) % kept) * stride + MARGIN;
-            int up = ((row + MARGIN - 1) % kept) * stride + MARGIN;
-            int down = ((row + MARGIN + 1) % kept) * stride + MARGIN;
-            int down2 = ((row + MARGIN + 2) % kept) * stride + MARGIN;
+        for (int row = 0; row < rows; row++) {
             for (int column = 0; column < columns; column++) {
-                TileType type = line[here + column];
+                int at = (row + MARGIN_TOP) * stride + column + MARGIN_SIDE;
                 int px = left * PIXELS + column;
-                int color;
-                if (type.isWater()) {
-                    boolean shore = line[here + column - 1].isLand() || line[here + column + 1].isLand()
-                            || line[up + column].isLand() || line[down + column].isLand();
-                    color = shore ? FOAM : ripple(type.colorRgba8888(), px, py);
-                } else {
-                    boolean bank = line[down + column].isWater()
-                            || (type != TileType.BEACH && line[down2 + column].isWater());
-                    color = bank && type != TileType.BEACH
-                            ? mix(type.colorRgba8888(), WET_EDGE, 0.55f)
-                            : shade(grain(type.colorRgba8888(), px, py, 8), relief(px, py));
-                }
-                out[row * columns + column] = color;
+                int py = top * PIXELS + row;
+                out[row * columns + column] = steps[at] < 0
+                        ? water(tiles, steps, at, stride, px, py)
+                        : land(tiles, steps, at, stride, px, py);
             }
         }
     }
 
-    private void fillLine(TileType[] line, int slot, int stride, int firstX, int py) {
-        for (int i = 0; i < stride; i++) {
-            line[slot * stride + i] = groundAt(firstX + i, py);
+    private int water(int[] tiles, byte[] steps, int at, int stride, int px, int py) {
+        if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
+            return FOAM;
         }
-    }
-
-    /** Água: riscos deitados, quase da mesma cor. */
-    private int ripple(int color, int px, int py) {
+        int color = baseColor(typeOf(tiles[at]));
+        if (steps[at - 2] >= 0 || steps[at + 2] >= 0 || steps[at - 2 * stride] >= 0 || steps[at - 3 * stride] >= 0) {
+            return shade(color, 16);
+        }
+        // Riscos deitados, quase da mesma cor.
         int dash = hash(px >> 2, py, 3) & 31;
-        return dash == 0 ? shade(color, 9) : dash == 1 ? shade(color, -7) : color;
+        return dash == 0 ? shade(color, 8) : dash == 1 ? shade(color, -6) : color;
     }
 
-    /** Pontinhos mais claros e mais escuros, para o chão não ser liso. */
-    private int grain(int color, int px, int py, int percent) {
-        int dot = hash(px, py, 5) & 15;
-        int patch = (hash(px + (py >> 1) >> 2, py + (px >> 2) >> 2, 9) & 3) - 1;
-        int amount = patch;
-        if (dot < 2) {
-            amount -= percent;
-        } else if (dot > 13) {
-            amount += percent;
+    private int land(int[] tiles, byte[] steps, int at, int stride, int px, int py) {
+        int level = steps[at];
+        for (int k = 1; k <= MARGIN_TOP; k++) {
+            int rise = steps[at - k * stride] - level;
+            if (rise > 0 && k <= Math.min(2, rise) * CLIFF) {
+                return cliff(typeOf(tiles[at - k * stride]), k, Math.min(2, rise) * CLIFF, px, py);
+            }
         }
-        return shade(color, amount);
+        TileType type = typeOf(tiles[at]);
+        if (level == 0 && type != TileType.BEACH
+                && (steps[at + stride] < 0 || steps[at + 2 * stride] < 0)) {
+            return mix(baseColor(type), WET_EDGE, 0.45f); // barranco na água
+        }
+        int light = relief(px, py);
+        if (type == TileType.SNOW_PEAK) {
+            light += 4 * (level - 8); // quanto mais alto, mais claro
+        }
+        if (level > 0) {
+            if (steps[at + stride] < level) {
+                light += 14; // a quina, antes de despencar
+            } else if (steps[at - 1] < level || steps[at - stride] < level) {
+                light += 9;
+            } else if (steps[at + 1] < level) {
+                light -= 14;
+            }
+        }
+        for (int k = 1; k <= MARGIN_SIDE; k++) {
+            if (steps[at - k] > level) {
+                light += SHADOW * 2 / 3; // sombra do paredão, à direita dele
+                break;
+            }
+        }
+        return shade(surface(type, px, py), light);
     }
 
-    /**
-     * Luz do relevo, em porcentagem: o sol vem do alto, à esquerda. Sai em
-     * degraus, como convém a pixel art.
-     */
+    /** Paredão: fendas de cima a baixo, mais escuro no pé. */
+    private int cliff(TileType above, int depth, int tall, int px, int py) {
+        int[] tones = above == TileType.SNOW_PEAK ? SNOW_CLIFF : CLIFF_TONES;
+        int crack = hash(px / 2, py / 16, 23) & 7;
+        int tone = 1 + depth * 2 / tall;
+        if (depth == 1) {
+            tone = 0;
+        } else if (crack == 0) {
+            tone++;
+        } else if (crack == 1) {
+            tone--;
+        }
+        return tones[Math.max(0, Math.min(4, tone))];
+    }
+
+    /** O chão de cada bioma: manchas, tufos, flores e pedrinhas. */
+    private int surface(TileType type, int px, int py) {
+        int color = baseColor(type);
+        int dot = hash(px, py, 5);
+        float patch = smooth(px, py, 26f, 9);
+        int amount = patch > 0.60f ? 4 : patch < 0.40f ? -4 : 0;
+        switch (type) {
+            case GRASSLAND:
+            case FOREST:
+            case SAVANNA:
+            case JUNGLE: {
+                float soil = smooth(px, py, 19f, 51) + ((dot >> 4 & 7) - 3.5f) * 0.012f;
+                if (soil > (type == TileType.SAVANNA ? 0.70f : 0.78f)) {
+                    color = mix(color, SOIL, 0.62f);
+                } else if (type != TileType.JUNGLE && smooth(px, py, 30f, 73) > 0.66f && (dot & 31) == 0) {
+                    return FLOWERS[(hash(px / 24, py / 24, 7) & 0x7FFFFFFF) % FLOWERS.length];
+                } else if ((dot >> 8 & 31) == 0) {
+                    amount += 16; // ponta do tufo
+                } else if ((hash(px, py - 1, 5) >> 8 & 31) == 0) {
+                    amount -= 14; // pé do tufo
+                }
+                break;
+            }
+            case DESERT:
+            case BEACH: {
+                // Ondas de areia, deitadas.
+                float dune = (float) Math.sin(py * 0.9f + smooth(px, py, 14f, 33) * 12f);
+                amount += type == TileType.DESERT && dune > 0.82f ? -7 : dune < -0.9f ? 5 : 0;
+                break;
+            }
+            case SWAMP:
+                if (smooth(px, py, 11f, 61) > 0.70f) {
+                    return shade(0x46645FFF, (dot & 15) == 0 ? 12 : 0); // poça
+                }
+                break;
+            case TUNDRA:
+                if (smooth(px, py, 17f, 51) > 0.68f) {
+                    color = mix(color, SOIL, 0.35f);
+                }
+                break;
+            default:
+                break;
+        }
+        int grain = dot & 15;
+        return shade(color, amount + (grain < 2 ? -6 : grain > 13 ? 5 : 0));
+    }
+
+    /** Luz do relevo, em porcentagem e em degraus, como convém a pixel art. */
     private int relief(int px, int py) {
         float x = (px + 0.5f) / PIXELS - 0.5f;
         float y = (py + 0.5f) / PIXELS - 0.5f;
         float slope = elevation(x + 1f, y + 1f) - elevation(x - 1f, y - 1f);
-        int steps = Math.round(slope * 45f);
-        return Math.max(-4, Math.min(4, steps)) * 5;
+        int steps = Math.round(slope * 40f);
+        return Math.max(-3, Math.min(3, steps)) * 4;
     }
 
     private float elevation(float x, float y) {
@@ -280,96 +418,116 @@ final class TerrainPainter {
     }
 
     private float height(int x, int y) {
-        return world.rawElevation()[world.index(
-                Math.max(0, Math.min(world.width() - 1, x)),
-                Math.max(0, Math.min(world.height() - 1, y)))];
+        return world.rawElevation()[world.index(clampX(x), clampY(y))];
     }
 
-    // ------------------------------------------------------------- enfeites
+    // -------------------------------------------------------- o que tem altura
 
-    private void decorate(int x, int y, int clipLeft, int clipTop,
-                          int clipWidth, int clipHeight, int[] out) {
-        TileType type = world.tileAtUnsafe(x, y);
-        int random = hash(x, y, 31);
-        String[] drawing = decorationOf(type, (random & 0xFFFF) % 100, random >>> 28);
-        if (drawing == null) {
-            return;
+    /**
+     * A árvore, moita ou pedra de um tile, ou {@code null}. A mata tem miolo
+     * fechado e clareiras: a densidade sai de um ruído largo, e não de um
+     * sorteio por tile.
+     */
+    Drawing thingAt(int x, int y) {
+        int thing = thingIndexAt(x, y);
+        return thing < 0 ? null : FLORA[thing / FloraArt.VARIANTS][thing % FloraArt.VARIANTS];
+    }
+
+    /** Espécie vezes {@link FloraArt#VARIANTS} mais a variante, ou -1. */
+    int thingIndexAt(int x, int y) {
+        if (world.inBounds(x, y) && clearing.isCleared(world.index(x, y))) {
+            return -1;
         }
-        int width = drawing[0].length();
-        int centerX = x * PIXELS + 2 + ((random >>> 16) & 3);
-        int baseY = y * PIXELS + 4 + ((random >>> 20) & 3);
-        int left = centerX - width / 2 - clipLeft;
-        int top = baseY - drawing.length + 1 - clipTop;
-        for (int row = 0; row < drawing.length; row++) {
-            int py = top + row;
-            if (py < 0 || py >= clipHeight) {
-                continue;
-            }
-            for (int column = 0; column < width; column++) {
-                int px = left + column;
-                char letter = drawing[row].charAt(column);
-                if (letter != '.' && px >= 0 && px < clipWidth) {
-                    out[py * clipWidth + px] = colorOf(letter, type);
+        TileType type = typeAt(x, y);
+        if (type.isWater()) {
+            return -1;
+        }
+        int random = hash(x, y, 31);
+        float chance = (random & 0xFFFF) / 65536f;
+        float thick = smooth(x, y, 5.5f, 91);
+        boolean cold = Math.abs(y * 2f / world.height() - 1f) > 0.6f;
+        FloraArt.Kind kind = type == TileType.BEACH && cold ? null
+                : kindAt(type, chance, thick, random >>> 28, smooth(x, y, 9f, 97));
+        if (kind == null) {
+            return -1;
+        }
+        int variant = (random >>> 23 & 31) % FloraArt.VARIANTS;
+        if (kind == FloraArt.Kind.BROADLEAF && variant == 5 && (random >>> 16 & 3) != 0) {
+            variant = 3; // a de copa alaranjada é rara
+        }
+        return kind.ordinal() * FloraArt.VARIANTS + variant;
+    }
+
+    private static FloraArt.Kind kindAt(TileType type, float chance, float thick, int dice, float grove) {
+        // De quase nada na clareira a quase tudo no miolo.
+        float wood = Math.max(0f, Math.min(1f, (thick - 0.33f) * 3.2f));
+        switch (type) {
+            case FOREST:
+                if (chance < wood * 0.62f) {
+                    return grove > 0.56f ? FloraArt.Kind.TALL
+                            : dice == 0 ? FloraArt.Kind.CONIFER : FloraArt.Kind.BROADLEAF;
+                }
+                return chance > 0.93f ? FloraArt.Kind.BUSH : chance > 0.92f ? FloraArt.Kind.ROCK : null;
+            case JUNGLE:
+                if (chance < 0.12f + wood * 0.62f) {
+                    return dice < 3 ? FloraArt.Kind.PALM : FloraArt.Kind.JUNGLE;
+                }
+                return chance > 0.88f ? FloraArt.Kind.BUSH : null;
+            case TAIGA:
+                return chance < 0.05f + wood * 0.62f ? FloraArt.Kind.CONIFER
+                        : chance > 0.97f ? FloraArt.Kind.ROCK : null;
+            case SNOW:
+                return chance < wood * 0.22f ? FloraArt.Kind.SNOWY_CONIFER
+                        : chance > 0.985f ? FloraArt.Kind.SNOWY_ROCK : null;
+            case TUNDRA:
+                return chance < wood * 0.12f ? FloraArt.Kind.CONIFER
+                        : chance > 0.96f ? FloraArt.Kind.ROCK : chance > 0.93f ? FloraArt.Kind.BUSH : null;
+            case GRASSLAND:
+                return chance < wood * 0.13f ? (dice < 8 ? FloraArt.Kind.BROADLEAF : FloraArt.Kind.TALL)
+                        : chance > 0.965f ? FloraArt.Kind.BUSH : chance > 0.955f ? FloraArt.Kind.ROCK : null;
+            case SAVANNA:
+                return chance < 0.02f + wood * 0.12f ? FloraArt.Kind.ACACIA
+                        : chance > 0.96f ? FloraArt.Kind.BUSH : chance > 0.945f ? FloraArt.Kind.ROCK : null;
+            case SWAMP:
+                return chance < 0.05f + wood * 0.18f ? (dice < 9 ? FloraArt.Kind.DEAD : FloraArt.Kind.BROADLEAF)
+                        : chance > 0.86f ? FloraArt.Kind.BUSH : null;
+            case DESERT:
+                return chance < 0.045f ? FloraArt.Kind.CACTUS : chance > 0.975f ? FloraArt.Kind.ROCK : null;
+            case BEACH:
+                return chance < 0.08f ? FloraArt.Kind.PALM : null;
+            case ROCK:
+                return chance < 0.17f ? FloraArt.Kind.ROCK : chance > 0.975f ? FloraArt.Kind.ORE
+                        : chance > 0.94f ? FloraArt.Kind.CONIFER : null;
+            case MOUNTAIN:
+                return chance < 0.13f ? FloraArt.Kind.ROCK : chance > 0.97f ? FloraArt.Kind.ORE : null;
+            default:
+                return chance < 0.10f ? FloraArt.Kind.SNOWY_ROCK : null;
+        }
+    }
+
+    /** O pé da coisa do tile, em pixels do mapa. */
+    int footX(int x, int y) {
+        return x * PIXELS + 1 + (hash(x, y, 31) >>> 16) % 7;
+    }
+
+    int footY(int x, int y) {
+        return y * PIXELS + 2 + (hash(x, y, 37) >>> 16) % 6;
+    }
+
+    /** Uma mancha deitada, para a direita do pé. */
+    private static void castShadow(Drawing thing, int footX, int footY, int width, int height, boolean[] shaded) {
+        float rx = thing.width * 0.46f;
+        float ry = Math.max(1.6f, rx * 0.42f);
+        float middleX = footX + rx * 0.62f;
+        float middleY = footY + 0.3f;
+        for (int y = (int) Math.floor(middleY - ry); y <= middleY + ry; y++) {
+            for (int x = (int) Math.floor(middleX - rx); x <= middleX + rx; x++) {
+                float dx = (x - middleX) / rx;
+                float dy = (y - middleY) / ry;
+                if (x >= 0 && y >= 0 && x < width && y < height && dx * dx + dy * dy <= 1f) {
+                    shaded[y * width + x] = true;
                 }
             }
-        }
-    }
-
-    /** @param chance sorteio de 0 a 99 do tile; cada tipo decide a densidade */
-    private static String[] decorationOf(TileType type, int chance, int variant) {
-        switch (type) {
-            case FOREST:     return chance < 58 ? BROADLEAF : chance < 66 ? BUSH : null;
-            case JUNGLE:     return chance < 78 ? JUNGLE_TREE : chance < 88 ? BUSH : null;
-            case TAIGA:      return chance < 55 ? CONIFER : null;
-            case SNOW:       return chance < 10 ? SNOWY_CONIFER : null;
-            case TUNDRA:     return chance < 7 ? SNOWY_CONIFER : chance < 12 ? BOULDER : null;
-            case GRASSLAND:  return chance < 5 ? BROADLEAF : chance < 12 ? BUSH
-                    : chance < 22 ? FLOWERS : null;
-            case SAVANNA:    return chance < 10 ? ACACIA : chance < 16 ? BUSH : null;
-            case SWAMP:      return chance < 14 ? DEAD_TREE : chance < 34 ? BUSH : null;
-            case DESERT:     return chance < 5 ? CACTUS : chance < 8 ? BOULDER : null;
-            case BEACH:      return chance < 7 ? PALM : null;
-            case ROCK:       return chance < 26 ? BOULDER : null;
-            case MOUNTAIN:   return chance < 48 ? PEAK : chance < 60 ? BOULDER : null;
-            case SNOW_PEAK:  return chance < 55 ? WHITE_PEAK : null;
-            default:         return null;
-        }
-    }
-
-    private static int colorOf(char letter, TileType type) {
-        switch (letter) {
-            case 'T': return 0x5B3B22FF; // tronco
-            case 'W': return 0xF7FBFFFF; // neve
-            case 'w': return 0xC3D3E4FF; // neve na sombra
-            case 'h': return 0x938C82FF; // pedra na luz
-            case 'm': return 0x7A736AFF; // pedra
-            case 's':
-            case 'S': return 0x4B4741FF; // pedra na sombra
-            case 'f': return 0xE8697DFF; // flor
-            case 'y': return 0xF4DE72FF; // flor
-            default:  return leaf(letter, type);
-        }
-    }
-
-    /** Folhas: contorno, sombra, meio e luz, no tom de cada bioma. */
-    private static int leaf(char letter, TileType type) {
-        int tone;
-        switch (type) {
-            case JUNGLE:    tone = 0x2F8F3AFF; break;
-            case TAIGA:
-            case SNOW:
-            case TUNDRA:    tone = 0x2F6B55FF; break;
-            case SAVANNA:   tone = 0x93973FFF; break;
-            case SWAMP:     tone = 0x5C7A45FF; break;
-            case DESERT:    tone = 0x5E9A4AFF; break;
-            default:        tone = 0x4C9440FF; break;
-        }
-        switch (letter) {
-            case 'L': return shade(tone, 24);
-            case 'l': return tone;
-            case 'D': return shade(tone, -20);
-            case 'd': return shade(tone, -46);
-            default: throw new IllegalArgumentException("pixel sem cor: " + letter);
         }
     }
 
@@ -387,7 +545,7 @@ final class TerrainPainter {
         return Math.max(0, Math.min(255, channel + channel * percent / 100));
     }
 
-    private static int mix(int a, int b, float amount) {
+    static int mix(int a, int b, float amount) {
         int result = 0;
         for (int shift = 0; shift < 32; shift += 8) {
             int from = a >>> shift & 0xFF;
@@ -395,6 +553,27 @@ final class TerrainPainter {
             result |= Math.round(from + (to - from) * amount) << shift;
         }
         return result;
+    }
+
+    // ---------------------------------------------------------------- ruído
+
+    /** Ruído largo, de 0 a 1, com manchas de mais ou menos {@code size}. */
+    private float smooth(int x, int y, float size, int salt) {
+        float fx = x / size;
+        float fy = y / size;
+        int x0 = (int) Math.floor(fx);
+        int y0 = (int) Math.floor(fy);
+        fx -= x0;
+        fy -= y0;
+        fx = fx * fx * (3f - 2f * fx);
+        fy = fy * fy * (3f - 2f * fy);
+        float upper = unit(x0, y0, salt) * (1f - fx) + unit(x0 + 1, y0, salt) * fx;
+        float lower = unit(x0, y0 + 1, salt) * (1f - fx) + unit(x0 + 1, y0 + 1, salt) * fx;
+        return upper * (1f - fy) + lower * fy;
+    }
+
+    private float unit(int x, int y, int salt) {
+        return (hash(x, y, salt) & 0xFFFF) / 65536f;
     }
 
     /** Número embaralhado e fixo para um ponto: sorteio sem guardar estado. */
