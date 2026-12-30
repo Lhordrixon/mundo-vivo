@@ -142,7 +142,8 @@ Medidos com o código de hoje: reinos contíguos, combate e genética.
 **Território:** um recálculo custa 0,284 ms com 403 criaturas e 0,264 ms
 com 3.000, num mundo de 49 mil tiles, uma vez por segundo. O custo quase
 não depende da população, porque a busca varre os tiles uma vez, não uma
-vez por criatura.
+vez por criatura. Repintar o território na tela custa mais 1,8 ms, também uma
+vez por segundo.
 
 <details>
 <summary>Por que esses números mudaram tantas vezes</summary>
@@ -173,10 +174,11 @@ deste documento, é de antes do combate.
 ## O que ainda não foi provado?
 
 - **O APK já abriu num celular Android**, com o mapa e as criaturas na
-  tela: são as capturas do README. Isso está provado.
+  tela. Isso está provado. As capturas do README são da versão de PC.
 - **A versão de PC já abriu**, num Linux com tela virtual e sem placa de
   vídeo (30/12/2026): 60 FPS, 3,4 ms por quadro em média e 8,3 ms no pior,
-  em 780 quadros a 1280×720. Falta rodar num PC de verdade, com monitor.
+  em 780 quadros a 1280×720. Com o território desenhado: 60 FPS, 5,3 ms
+  em média e 13,4 ms no pior. Falta rodar num PC de verdade, com monitor.
 - **O mapa aparecia de cabeça para baixo** até 30/12/2026, com as
   criaturas no lugar certo: elas pareciam andar no mar. Está corrigido, e o
   `ScreenTest` lê os pixels a cada pull request para não voltar.

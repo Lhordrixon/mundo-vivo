@@ -51,7 +51,7 @@ Uma trilha curta: você aprende a lógica do jogo em Python, passa para o Java d
 
 <details><summary>🟣 <b>Nível 4 · Construindo</b></summary>
 
-- 🟪 [4.1 Desenhar o território](4.1-territorio.md)
+- 🟪 [4.1 Placar de terra](4.1-territorio.md)
 - 🟪 [4.2 Mudar o terreno com o dedo](4.2-terreno.md)
 - 🟪 [4.3 Um gene que se vê](4.3-gene-visivel.md)
 - 🟪 [4.4 O seu projeto](4.4-projeto-livre.md)

@@ -54,15 +54,12 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 
 ## O que está pronto mas ainda não aparece?
 
-- 🔵 **Nome e cor dos reinos.** `FactionRegistry.nameOf` e `colorOf`
-  funcionam e têm teste. Só os testes os chamam. O lugar natural é um mapa
-  de territórios colorido. **Bom para começar.**
 - 🔵 **O tamanho da criatura.** `Creature.size` sai do genoma, como os
   outros traços, mas nada o lê. O uso natural seria no combate ou na
   comida. **Bom para começar.**
-- 🔵 **O território.** É calculado a cada segundo, mas ninguém evita terra
-  de outro reino, e nada é desenhado. As criaturas brigam por proximidade,
-  não por território.
+- 🔵 **O território não muda o comportamento de ninguém.** Ele aparece no
+  mapa, mas ninguém evita terra de outro reino. As criaturas brigam por
+  proximidade, não por território.
 - 🔵 **O dano de terreno.** Funciona e tem teste, mas nada muda o chão
   debaixo de uma criatura durante o jogo. Espera um poder ou um desastre.
   Enquanto isso, custa uma consulta de tile por criatura por passo.
@@ -123,5 +120,5 @@ verdadeira, não só mais bonita.
 
 1. **Medir o FPS num celular.** No PC, com tela virtual, já foi medido:
    veja [verificação](verificacao.md).
-2. **Desenhar o território com o nome e a cor de cada reino.** Isso dá
-   uso a três coisas prontas que hoje não aparecem.
+2. **Dar controles ao jogador:** pausar, mudar a velocidade e escolher o
+   que ver. Depois, os poderes de terreno.

@@ -44,6 +44,8 @@ public final class Territory {
     private final int[] distance;
     private final int[] queue;
 
+    private int version;
+
     public Territory(World world) {
         this.world = world;
         int size = world.tileCount();
@@ -61,6 +63,52 @@ public final class Territory {
     /** Facção dona do tile, ou {@link #UNCLAIMED}. */
     public int ownerAt(int x, int y) {
         return ownerFaction[world.index(x, y)];
+    }
+
+    /** Muda a cada recálculo: é como o desenho sabe que precisa repintar. */
+    public int version() {
+        return version;
+    }
+
+    /**
+     * O tile da facção mais perto do meio da terra dela, ou -1 se ela não
+     * tem terra. É onde o nome do reino cabe no mapa.
+     *
+     * <p>O meio puro não serve: num reino em volta de uma baía, ele cai no
+     * mar ou na terra do vizinho.
+     */
+    public int centralTileOf(int factionId) {
+        int width = world.width();
+        long sumX = 0L;
+        long sumY = 0L;
+        int total = 0;
+        for (int i = 0; i < ownerFaction.length; i++) {
+            if (ownerFaction[i] == factionId) {
+                sumX += i % width;
+                sumY += i / width;
+                total++;
+            }
+        }
+        if (total == 0) {
+            return -1;
+        }
+        float middleX = (float) sumX / total;
+        float middleY = (float) sumY / total;
+        int best = -1;
+        float bestDistance = Float.MAX_VALUE;
+        for (int i = 0; i < ownerFaction.length; i++) {
+            if (ownerFaction[i] != factionId) {
+                continue;
+            }
+            float dx = i % width - middleX;
+            float dy = i / width - middleY;
+            float squared = dx * dx + dy * dy;
+            if (squared < bestDistance) {
+                bestDistance = squared;
+                best = i;
+            }
+        }
+        return best;
     }
 
     /** Quantos tiles a facção controla no recálculo mais recente. */
@@ -85,6 +133,7 @@ public final class Territory {
      * qualquer parte do jogo.
      */
     public void recompute(CreaturePool pool) {
+        version++;
         Arrays.fill(ownerFaction, UNCLAIMED);
         Arrays.fill(distance, -1);
 

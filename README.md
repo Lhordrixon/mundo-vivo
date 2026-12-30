@@ -4,8 +4,9 @@
 
 [![CI](https://github.com/Lhordrixon/mundo-vivo/actions/workflows/build.yml/badge.svg)](https://github.com/Lhordrixon/mundo-vivo/actions/workflows/build.yml) ![Java 17](https://img.shields.io/badge/Java-17-orange) ![libGDX 1.14.2](https://img.shields.io/badge/libGDX-1.14.2-e74a45) ![Android 8+](https://img.shields.io/badge/Android-8%2B-3ddc84)
 
-![Mundo gerado por semente, rodando no Android](docs/img/capa.png)
-<sub>Mundo gerado por semente, rodando no Android.</sub>
+![Um mundo com quatro reinos, cada um com nome, cor e população](docs/img/capa.png)
+<sub>Um mundo gerado por semente, com quatro reinos. O número é a população
+de cada um.</sub>
 
 Um jogo de deus para Android: um mundo inteiro nasce de um número, e
 criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
@@ -25,8 +26,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   parceiro, se reproduzem, envelhecem e morrem.
 - 🧬 **Genética** — 🟢 implementado e testado. Filhos herdam dos pais a
   velocidade, a visão, o metabolismo e a longevidade.
-- 👑 **Facções** — 🟡 parcial. Toda criatura nasce num reino. Nome, cor e
-  território existem, mas ainda não aparecem na tela.
+- 👑 **Facções** — 🟡 parcial. Toda criatura nasce num reino. O mapa mostra
+  a terra, o nome e a população de cada um. Ainda não há líderes.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
 - ✋ **Jogador** — 🟡 parcial. Há um poder só: tocar numa criatura a fere.

@@ -156,6 +156,10 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 
 - Como o mapa vai para a tela? → [WorldRenderer.java:90](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/render/WorldRenderer.java#L90-L102)
 
+**[TerritoryRenderer.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/TerritoryRenderer.java)** — pinta a terra de cada reino e escreve o nome dele.
+
+- 📚 🟪 [4.1 Placar de terra](4.1-territorio.md)
+
 **[LabelRenderer.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/LabelRenderer.java)** — escreve textos na tela, sobre uma placa escura.
 
 **[CameraController.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/CameraController.java)** — arrastar, aproximar e tocar.

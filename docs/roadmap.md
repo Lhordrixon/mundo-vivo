@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 35 | 16,1% |
-| 🔵 implementado, sem consumidor na tela | 3 | 1,4% |
+| 🟢 implementado e testado | 38 | 17,5% |
+| 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
 | 🟡 parcial | 6 | 2,8% |
 | ⚪ planejado | 173 | 79,7% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
 **Progresso: ~18,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(35 + 3 + 3) ÷ 217.
+(38 + 0 + 3) ÷ 217.
 
 Um item está com classificação incerta: o **145**, explicado no próprio
 item.
@@ -102,7 +102,7 @@ item.
 
 **22. Ilhas identificadas como entidade** — ⚪ planejado. Contar as ilhas e mostrar o número nas estatísticas.
 
-**23. Camadas de visualização do mapa** — ⚪ planejado. Alternar camadas do mapa (bioma, território, população). Hoje há uma camada só, a cor do bioma. Evidência: `WorldRenderer.render():92-104` desenha uma textura só.
+**23. Camadas de visualização do mapa** — ⚪ planejado. Alternar camadas do mapa (bioma, território, população). Hoje há duas camadas, bioma e território, sempre ligadas juntas: falta poder alternar. Evidência: `WorldRenderer.render()` e `TerritoryRenderer.render()`.
 
 **24. Minimapa** — ⚪ planejado.
 
@@ -288,15 +288,15 @@ item.
 
 ## 👑 8. Reinos e governo
 
-**102. Grupos/facções como entidade** — 🟡 parcial. A facção tem nome e cor próprios (`FactionRegistry:82-83`), e o mundo funda `CreatureConfig.initialFactions:87` (quatro) reinos contíguos em torno de capitais espaçadas (`Simulation.placeFactionCentres():788`). Criaturas de reinos diferentes lutam (item 81). **Falta:** a capital é usada só na fundação e não fica guardada; não há líder; e nome e cor não aparecem para o jogador (ver itens 104 e 106).
+**102. Grupos/facções como entidade** — 🟡 parcial. A facção tem nome e cor próprios, visíveis no mapa (itens 104 e 106), e o mundo funda `CreatureConfig.initialFactions` (quatro) reinos contíguos em torno de capitais espaçadas (`Simulation.placeFactionCentres()`). Criaturas de reinos diferentes lutam (item 81). **Falta:** a capital é usada só na fundação e não fica guardada; e não há líder.
 
-**103. Território de facção** — 🔵 implementado, sem consumidor na tela. Calculado por busca em largura multi-fonte sobre tiles caminháveis, contornando água em vez de cortá-la, e recalculado uma vez por segundo. Evidência: `Territory.recompute():87-117`, agendamento em `Simulation:204-211`. **Sem consumidor:** o território não é desenhado, não altera comportamento e não gera conflito. Verificação: busca por "faction|territor" em `render/` e em `MundoVivoGame.java` retorna zero ocorrências. Antes: 🟡 parcial; a nova legenda separa "pronto sem consumidor" de "parcial".
+**103. Território de facção** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* Calculado por busca em largura que contorna a água, uma vez por segundo, e desenhado sobre o bioma com a fronteira destacada. Evidência: `Territory.recompute()`, `TerritoryRenderer.render()`, chamado em `MundoVivoGame.render()`. Testes: `TerritoryTest`, `ScreenTest.territoryTintsExactlyTheOwnedLand`. O território ainda não altera o comportamento de ninguém (item 113).
 
-**104. Nomes de reino gerados** — 🔵 implementado, sem consumidor na tela. Cada facção recebe um nome sorteado da semente do mundo em `FactionRegistry.create()`, lido por `FactionRegistry.nameOf():141`, com teste. **Sem consumidor:** nada fora dos testes chama `nameOf`. Vira 🟢 implementado e testado quando o nome aparecer para o jogador.
+**104. Nomes de reino gerados** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* Cada reino recebe um nome sorteado da semente (`FactionRegistry.create()`), escrito no meio da terra dele com a população ao lado: `TerritoryRenderer.renderNames()`, `Territory.centralTileOf()`.
 
 **105. Bandeiras e símbolos** — ⚪ planejado. Bandeiras e símbolos de reino, personalizáveis.
 
-**106. Cor de reino** — 🔵 implementado, sem consumidor na tela. Cada facção recebe uma cor em `FactionRegistry.colorOf():150`, com teste. **Sem consumidor:** nada fora dos testes a usa — na tela, a cor da criatura indica estado, não facção (`CreatureRenderer.colorFor(CreatureState):65`). Vira 🟢 implementado e testado quando a cor de facção for desenhada.
+**106. Cor de reino** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A cor de `FactionRegistry.colorOf()` pinta a terra, a fronteira e a faixa embaixo do nome, em `TerritoryRenderer`. A cor da criatura continua indicando estado, não reino.
 
 **107. Reis e líderes** — ⚪ planejado. Líderes com atributos de diplomacia, liderança e guerra. Busca por "king/leader/líder": nada.
 
@@ -503,7 +503,7 @@ item.
 
 **190. Inspeção de criatura** — ⚪ planejado. O `toString()` de `Creature` (linhas 108-116) formata estado, fome, vida, idade e facção, mas isso só aparece em log de terminal, nunca na tela.
 
-**191. Janela de vila e reino** — ⚪ planejado.
+**191. Janela de vila e reino** — ⚪ planejado. O começo dela, um placar com a terra de cada reino, é o projeto da [aula 4.1](../aprender/4.1-territorio.md): fica para o Alan.
 
 **192. Estatísticas de mundo em jogo** — ⚪ planejado. Os dados existem em memória — `population()`, `births()`, contadores de morte por causa, `foodMap.totalFood()` —, mas não há tela que os mostre. Só as ferramentas de linha de comando `tools/SimulationReport.java` e `tools/SimulationPreview.java`, que rodam fora do jogo.
 
@@ -583,9 +583,6 @@ item.
 
 **Pronto e sem uso na tela:**
 
-- **Território** (103): correto, testado, recalculado a cada segundo, e
-  consumido por ninguém.
-- **Nome e cor de reino** (104, 106): gerados e testados, nunca mostrados.
 - **Edição de terreno** (21): `setTile` e `retile` escritos para os
   poderes, nunca chamados por código de jogo.
 - **Taxa de rebrota ajustável** (187): um setter sem nada que o ajuste.
@@ -658,6 +655,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 200, 201, 202 — Salvar, carregar e fundação | ⚪, ⚪ e 🟡 → 🟢 implementado e testado | — | `WorldSave`, `WorldStorage`, `MundoVivoGame.pause()` e `openWorld()`; `WorldSaveTest` e `WorldStorageTest`; fechar e reabrir conferido no jogo de PC |
 | 30/12/2026 | 204 — Autosave | ⚪ planejado → 🟡 parcial | — | Salva ao sair da frente; falta o periódico |
 | 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial, sem mudança | — | Agora pede confirmação na tela: `MundoVivoGame.askToRegenerate()` |
+| 30/12/2026 | 103, 104, 106 — Território, nome e cor de reino | 🔵 sem consumidor na tela → 🟢 implementado e testado | — | `TerritoryRenderer`, chamado em `MundoVivoGame.render()`; `ScreenTest` confere que a cor cobre a terra do reino, e só ela |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

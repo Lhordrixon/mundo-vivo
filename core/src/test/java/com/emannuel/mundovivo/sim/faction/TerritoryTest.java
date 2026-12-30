@@ -188,4 +188,47 @@ class TerritoryTest {
 
         assertEquals(9, territory.ownerAt(3, 0));
     }
+
+    @Test
+    @DisplayName("o nome do reino cai em terra dele, mesmo com o meio na água")
+    void centralTileIsAlwaysOwned() {
+        // Um anel de terra em volta de um lago: o meio exato é água.
+        World world = flatLand(9, 9);
+        for (int y = 2; y <= 6; y++) {
+            for (int x = 2; x <= 6; x++) {
+                world.setTile(x, y, TileType.OCEAN);
+            }
+        }
+        Territory territory = new Territory(world);
+        CreaturePool pool = new CreaturePool(2);
+        pool.spawn(0.5f, 0.5f, 0f, 0f).factionId = 3;
+        territory.recompute(pool);
+
+        int tile = territory.centralTileOf(3);
+        assertEquals(3, territory.ownerAt(tile));
+        // Dos tiles do anel, os mais perto do meio estão a 3 dele.
+        int dx = tile % 9 - 4;
+        int dy = tile / 9 - 4;
+        assertEquals(9, dx * dx + dy * dy);
+    }
+
+    @Test
+    @DisplayName("reino sem terra não tem lugar para o nome")
+    void landlessKingdomHasNoCentralTile() {
+        Territory territory = new Territory(flatLand(4, 4));
+
+        assertEquals(-1, territory.centralTileOf(0));
+    }
+
+    @Test
+    @DisplayName("a versão muda a cada recálculo, e só nele")
+    void versionChangesOnRecompute() {
+        Territory territory = new Territory(flatLand(4, 4));
+        int before = territory.version();
+        territory.tileCountOf(0);
+        assertEquals(before, territory.version());
+
+        territory.recompute(new CreaturePool(1));
+        assertEquals(before + 1, territory.version());
+    }
 }
