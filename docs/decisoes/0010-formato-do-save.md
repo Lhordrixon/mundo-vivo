@@ -10,7 +10,7 @@ ao abrir (`MundoVivoGame.pause` e `openWorld`).
 
 - **Vai no arquivo** o que não dá para recalcular: terreno, altura,
   comida, criaturas com genoma, reinos, a posse da terra (desde a versão
-  2), vilas (desde a 3), a crônica (desde a 4), contadores e o estado do sorteador.
+  2), vilas (desde a 3), a crônica (desde a 4; na 5, cada fato aponta para o que o provocou), contadores e o estado do sorteador.
 - **Não vai** o que sai do resto: os traços (do genoma).
 - **A ordem do pool vai junto.** Ela decide quem age primeiro. Com ela, o
   mundo recarregado conta a mesma história, criatura por criatura.
@@ -22,7 +22,7 @@ ao abrir (`MundoVivoGame.pause` e `openWorld`).
 - A serialização do Java: quebra quando uma classe muda de campo.
 
 **Consequências.**
-- São de 690 a 840 KB, conforme a crônica. No PC sem placa de vídeo, salvar levou cerca de 20 ms.
+- São de 700 a 890 KB, conforme a crônica. No PC sem placa de vídeo, salvar levou cerca de 20 ms.
 - O arquivo é gravado ao lado e depois troca de nome. Se o celular
   desligar no meio, o save anterior continua inteiro.
 - Um arquivo que não abre nunca derruba o jogo. Ele vira

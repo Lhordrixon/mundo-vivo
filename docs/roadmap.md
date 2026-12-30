@@ -127,7 +127,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **34. Invasões** — ⚪ planejado.
 
-**35. Histórico de acontecimentos** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tudo o que importa fica escrito com quem, onde, quando e por qual causa, e vai no save. Evidência: `Chronicle`, `ChronicleText`; `ChronicleTest`, `ChronicleTextTest`.
+**35. Histórico de acontecimentos** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tudo o que importa fica escrito com quem, onde, quando e por qual causa, e vai no save. Cada fato aponta para o que o provocou, até a origem. Evidência: `Chronicle.Entry.because`, `Chronicle.find()`, `ChronicleText`; `ChronicleTest.chainsOfCausesMatchTheWorld`, `ChronicleTextTest`.
 
 ---
 
@@ -663,6 +663,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 35, 134 — Crônica do mundo e das guerras | ⚪ planejado → 🟢 implementado e testado | — | `Chronicle`; `ChronicleTest` confere cada linha com os contadores da simulação; save na versão 4, que ainda abre as 1, 2 e 3 |
 | 30/12/2026 | 125, 196 — Nome de gente e tocar para escolher | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `FactionRegistry.personName()`, `MundoVivoGame.personAt()`; tocado de verdade em tela de 2400×1080 |
 | 30/12/2026 | 109, 114, 190, 191, 192 — Família, queda de reino e páginas | ⚪ planejado → 🟡 parcial | — | `ChronicleText`, `ChroniclePanel` |
+| 30/12/2026 | 35 — Cada fato aponta para o que o provocou | 🟢 implementado e testado | — | `Chronicle.Entry.because`; trocas de terra sem causa: de 90 em 97 para nenhuma, em oito sementes; save na versão 5 |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

@@ -104,6 +104,8 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
   toques dão a mesma história, com o mundo salvo no meio ou não.
 - 📜 **Crônica:** cada nascimento e cada morte viram uma linha, e a soma das
   linhas bate com os contadores. Todo fato e toda causa têm frase.
+  Cada corrente de causas é seguida até a origem e comparada com o que um
+  observador de fora viu.
 - 🧬 **Genética:** o filho puxa a média dos pais, com herdabilidade de
   1,008. O esquema ingênuo, testado ao lado, dá 0,020.
 - 👑 **Reinos:** o mundo funda 4 reinos contíguos. A mesma semente funda

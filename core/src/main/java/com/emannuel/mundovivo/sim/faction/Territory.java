@@ -161,8 +161,14 @@ public final class Territory {
             }
         }
         for (int i = 0; i < transfers; i++) {
-            chronicle.landTaken(winners[i], losers[i], transferred[i], transferTile[i]);
+            int loss = villages.lossNear(losers[i], transferTile[i]);
+            boolean known = loss != Villages.NONE;
+            chronicle.landTaken(winners[i], losers[i], transferred[i], transferTile[i],
+                    known ? villages.lossCauseOf(loss) : Chronicle.Cause.UNKNOWN,
+                    known ? villages.lossNameOf(loss) : 0,
+                    known ? villages.lossBecauseOf(loss) : Chronicle.NONE);
         }
+        villages.forgetLosses();
     }
 
     private void countTransfer(int winner, int loser, int tile) {

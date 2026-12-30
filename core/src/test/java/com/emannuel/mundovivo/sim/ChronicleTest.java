@@ -7,21 +7,34 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Kind;
+import com.emannuel.mundovivo.sim.faction.FactionRegistry;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** O que está escrito precisa bater com o que aconteceu. */
 class ChronicleTest {
+
+    /** Os prazos de Villages e Chronicle, repetidos de propósito: o teste confere de fora. */
+    private static final int DECLINE_SECONDS = 25;
+    private static final float PEACE_SECONDS = 120f;
 
     private static Simulation played(long seed, float seconds) {
         Simulation sim = new Simulation(
@@ -135,6 +148,194 @@ class ChronicleTest {
         assertEquals(Cause.PEACE, ended.cause);
         assertEquals(2, ended.amount);
         assertEquals(1, ended.otherAmount);
+    }
+
+    /** Quem estava vivo e quantas casas havia em cada segundo, visto de fora da crônica. */
+    private static final class Observer {
+        final List<Set<Long>> alive = new ArrayList<>();
+        final List<Map<String, Integer>> houses = new ArrayList<>();
+
+        void watch(Simulation sim, int seconds) {
+            for (int s = 0; s < seconds; s++) {
+                Set<Long> people = new HashSet<>();
+                for (int i = 0; i < sim.population(); i++) {
+                    people.add(sim.creatures().activeAt(i).id);
+                }
+                alive.add(people);
+                Map<String, Integer> now = new HashMap<>();
+                for (int v = 0; v < Villages.CAPACITY; v++) {
+                    if (sim.villages().exists(v)) {
+                        now.put(sim.villages().factionOf(v) + " " + sim.villages().nameOf(v),
+                                sim.villages().housesOf(v));
+                    }
+                }
+                houses.add(now);
+                run(sim, 1f);
+            }
+        }
+
+        int housesAt(float time, int kingdom, int village) {
+            int second = Math.max(0, Math.min(houses.size() - 1, (int) time));
+            return houses.get(second).getOrDefault(kingdom + " " + FactionRegistry.villageName(village), 0);
+        }
+    }
+
+    @Test
+    @DisplayName("cada corrente de causas leva à origem e bate com o que se viu de fora")
+    void chainsOfCausesMatchTheWorld() {
+        int land = 0;
+        int longest = 0;
+        for (long seed : new long[] {12345L, 42L}) {
+            Simulation sim = played(seed, 0f);
+            Observer seen = new Observer();
+            seen.watch(sim, 900);
+            Chronicle chronicle = sim.chronicle();
+            assertFalse(chronicle.hasForgottenLives(), "caderno cheio: o teste não prova nada");
+
+            for (int i = 0; i < chronicle.historyCount() + chronicle.lifeCount(); i++) {
+                Entry fact = i < chronicle.historyCount() ? chronicle.history(i)
+                        : chronicle.life(i - chronicle.historyCount());
+                int steps = 0;
+                for (Entry e = fact; e.because != Chronicle.NONE; steps++) {
+                    Entry reason = chronicle.find(e.because);
+                    assertNotNull(reason, "corrente partida em " + e.kind);
+                    assertTrue(reason.id < e.id && reason.time <= e.time, "efeito antes da causa");
+                    checkLink(e, reason);
+                    e = reason;
+                }
+                longest = Math.max(longest, steps);
+                checkWithObserver(fact, seen);
+                if (fact.kind == Kind.VILLAGE_DESERTED) {
+                    checkLastResident(chronicle, fact);
+                }
+                if (fact.kind == Kind.LAND_TAKEN) {
+                    land++;
+                    assertNotEquals(Cause.UNKNOWN, fact.cause, "terra perdida sem causa anotada");
+                }
+            }
+        }
+        assertTrue(land > 5, "quase nenhuma terra trocou de dono: o teste não prova nada");
+        assertTrue(longest >= 5, "correntes curtas demais: " + longest);
+    }
+
+    /** O que uma linha diz da sua causa tem de ser o que a causa diz de si. */
+    private static void checkLink(Entry e, Entry reason) {
+        switch (e.kind) {
+            case BIRTH:
+                assertEquals(Kind.BIRTH, reason.kind);
+                assertEquals(e.second, reason.person);
+                break;
+            case KINGDOM_FELL:
+                assertEquals(Kind.DEATH, reason.kind);
+                assertEquals(e.person, reason.person);
+                assertEquals(e.cause, reason.cause);
+                break;
+            case VILLAGE_FOUNDED:
+                assertEquals(Kind.KINGDOM_FOUNDED, reason.kind);
+                assertEquals(e.kingdom, reason.kingdom);
+                break;
+            case VILLAGE_DESERTED:
+                assertEquals(Kind.DEATH, reason.kind);
+                assertEquals(e.person, reason.person);
+                assertEquals(e.cause, reason.cause);
+                break;
+            case VILLAGE_ENDED:
+                if (reason.kind == Kind.DEATH) {
+                    assertEquals(e.person, reason.person);
+                } else {
+                    assertEquals(Kind.VILLAGE_DESERTED, reason.kind);
+                    assertEquals(e.village, reason.village);
+                }
+                break;
+            case LAND_TAKEN:
+                assertEquals(e.village, reason.village);
+                assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
+                break;
+            case WAR_BEGAN:
+                assertEquals(Kind.DEATH, reason.kind);
+                assertEquals(Cause.COMBAT, reason.cause);
+                assertEquals(e.person, reason.person);
+                assertEquals(e.second, reason.second);
+                break;
+            case WAR_ENDED:
+                if (e.cause == Cause.PEACE) {
+                    assertEquals(Kind.DEATH, reason.kind);
+                    assertTrue(e.time - reason.time >= PEACE_SECONDS);
+                } else {
+                    assertEquals(Kind.KINGDOM_FELL, reason.kind);
+                }
+                break;
+            default:
+                throw new AssertionError(e.kind + " não deveria ter causa anterior");
+        }
+    }
+
+    /**
+     * "Foi embora" só vale para quem estava vivo no segundo em que a vila
+     * esvaziou, mesmo que tenha morrido longe dali pouco depois; e "morreu",
+     * só para quem morreu naquele segundo.
+     */
+    private static void checkLastResident(Chronicle chronicle, Entry e) {
+        float emptiedAt = e.time - (DECLINE_SECONDS - 1);
+        Float diedAt = null;
+        for (int i = 0; i < chronicle.lifeCount(); i++) {
+            if (chronicle.life(i).kind == Kind.DEATH && chronicle.life(i).person == e.person) {
+                diedAt = chronicle.life(i).time;
+            }
+        }
+        if (e.cause == Cause.DEPARTURE) {
+            assertTrue(diedAt == null || diedAt > emptiedAt - 0.05f, "morreu na vila, e consta que foi embora");
+        } else {
+            assertNotNull(diedAt, "consta que morreu, e não há a morte");
+            assertEquals(emptiedAt, diedAt, 1.1f);
+        }
+    }
+
+    private static void checkWithObserver(Entry e, Observer seen) {
+        if (e.time < 3f || e.time > seen.alive.size() - 3f) {
+            return;
+        }
+        int second = (int) e.time;
+        switch (e.kind) {
+            case DEATH:
+                assertTrue(seen.alive.get(second - 1).contains(e.person) || e.amount < 2);
+                assertFalse(seen.alive.get(second + 2).contains(e.person), "morreu e continua vivo");
+                break;
+            case VILLAGE_ENDED:
+                assertTrue(seen.housesAt(e.time - 2f, e.kingdom, e.village) > 0);
+                assertEquals(0, seen.housesAt(e.time + 2f, e.kingdom, e.village));
+                break;
+            case LAND_TAKEN:
+                assertTrue(seen.housesAt(e.time + 2f, e.other, e.village)
+                        < seen.housesAt(e.time - 2f, e.other, e.village),
+                        "a vila apontada não perdeu casa nem dono");
+                break;
+            default:
+                break;
+        }
+    }
+
+    @Test
+    @DisplayName("terra perdida por um raio aponta para o raio, e a causa sobrevive ao save")
+    void lossesSurviveTheSave() throws IOException {
+        Simulation sim = played(12345L, 400f);
+        PlayerPowers powers = new PlayerPowers(sim);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (sim.villages().exists(v)) {
+                int center = sim.villages().centerOf(v);
+                powers.lightningAt(center % sim.world().width(), center / sim.world().width());
+            }
+        }
+        Simulation again = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+        run(sim, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(sim), WorldSave.toBytes(again));
+        boolean struck = false;
+        for (int i = 0; i < again.chronicle().historyCount(); i++) {
+            Entry e = again.chronicle().history(i);
+            struck |= e.cause == Cause.LIGHTNING && (e.kind == Kind.LAND_TAKEN || e.kind == Kind.VILLAGE_ENDED);
+        }
+        assertTrue(struck);
     }
 
     @Test

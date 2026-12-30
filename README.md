@@ -45,7 +45,7 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 <sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e os
 telhados têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
 
-![Página da crônica: a história do reino, com guerras, vilas e a causa de cada fato](docs/img/cronica.png)
+![Página da crônica: a história do mundo, com vilas que nascem e esvaziam, e a causa de cada fato](docs/img/cronica.png)
 <sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>
 
 O que falta, item por item, está no [roadmap](docs/roadmap.md).
