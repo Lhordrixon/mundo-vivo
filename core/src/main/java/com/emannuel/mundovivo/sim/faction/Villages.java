@@ -158,7 +158,7 @@ public final class Villages {
         return residents[village];
     }
 
-    /** Gente do reino a até 7 tiles do centro, na conta do último segundo. */
+    /** Gente do reino e do aliado dele a até 7 tiles do centro, na conta do último segundo. */
     int guardsOf(int village) {
         return guards[village];
     }
@@ -224,6 +224,28 @@ public final class Villages {
         return best;
     }
 
+    /** A vila do reino em que mora quem está no ponto, ou {@link #NONE}. */
+    int homeOf(int factionId, float x, float y) {
+        int home = nearestOf(factionId, x, y);
+        return home != NONE && squaredDistance(home, x, y) <= RESIDENT_TILES * RESIDENT_TILES ? home : NONE;
+    }
+
+    /** A vila com mais casas do reino, e entre iguais a mais antiga; ou {@link #NONE}. */
+    public int capitalOf(int factionId) {
+        int best = NONE;
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v) && faction[v] == factionId && (best == NONE || houses[v] > houses[best]
+                    || houses[v] == houses[best] && foundedAt[v] < foundedAt[best])) {
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    float squaredDistanceBetween(int a, int b) {
+        return squaredDistance(a, center[b] % world.width() + 0.5f, center[b] / world.width() + 0.5f);
+    }
+
     /** O nome, em número, da vila a até 20 tiles do ponto; zero, se não há. */
     public int nameSeedNear(float x, float y) {
         int seed = 0;
@@ -280,8 +302,8 @@ public final class Villages {
             if (c.factionId < 0) {
                 continue;
             }
-            int home = nearestOf(c.factionId, c.x, c.y);
-            if (home != NONE && squaredDistance(home, c.x, c.y) <= RESIDENT_TILES * RESIDENT_TILES) {
+            int home = homeOf(c.factionId, c.x, c.y);
+            if (home != NONE) {
                 if (residents[home]++ == 0) {
                     lastResident[home] = c.id;
                     emptied[home] = false;
@@ -290,7 +312,7 @@ public final class Villages {
             }
             for (int v = 0; v < CAPACITY; v++) {
                 if (exists(v) && squaredDistance(v, c.x, c.y) <= SIEGE_TILES * SIEGE_TILES) {
-                    if (c.factionId == faction[v]) {
+                    if (c.factionId == faction[v] || relations.allied(c.factionId, faction[v])) {
                         guards[v]++;
                     } else if (relations.hostile(c.factionId, faction[v])) {
                         foes[v]++;
@@ -355,6 +377,15 @@ public final class Villages {
             residents[v] = foes[v];
             version++;
         }
+    }
+
+    /** A vila passa para o reino que ela mesma ajudou a fundar. */
+    void secede(int v, int newFaction, Chronicle.Cause cause, int because) {
+        noteLoss(v, cause, because);
+        faction[v] = newFaction;
+        siegeSeconds[v] = 0;
+        besieger[v] = NONE;
+        version++;
     }
 
     private void growOrDecline(int v, Territory territory) {

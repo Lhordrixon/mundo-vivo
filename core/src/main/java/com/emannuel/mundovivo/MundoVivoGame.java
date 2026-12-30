@@ -513,6 +513,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         messageSecondsLeft -= delta;
         confirmSecondsLeft -= delta;
+        String news = chronicle.news();
+        // Com a página aberta, a notícia já entra na história dela.
+        if (news != null && !chronicle.isOpen() && messageSecondsLeft <= 0f) {
+            say(news);
+            Gdx.app.log("MundoVivo", "notícia: " + news);
+        }
 
         ScreenUtils.clear(SEA);
 

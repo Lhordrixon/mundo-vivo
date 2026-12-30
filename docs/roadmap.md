@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 57 | 26,3% |
+| 🟢 implementado e testado | 59 | 27,2% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 20 | 9,2% |
-| ⚪ planejado | 140 | 64,5% |
+| 🟡 parcial | 21 | 9,7% |
+| ⚪ planejado | 137 | 63,1% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~30,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(57 + 0 + 10) ÷ 217.
+**Progresso: ~32,0%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(59 + 0 + 10,5) ÷ 217.
 
 ---
 
@@ -309,7 +309,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **113. Expansão territorial ativa** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Reinos crescem com casas e vilas novas, e marcham para tomar terra quando falta. Evidência: `Villages.update()`, `Wars.consider()`; `WarsTest`.
 
-**114. Queda de reino com consequência** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A queda fica na crônica, com a última pessoa e a causa, e encerra as guerras do reino. As vilas somem aos poucos. Falta efeito nos vizinhos. Evidência: `Simulation.die()`; `ChronicleTest.fallOfAKingdomIsWritten`.
+**114. Queda de reino com consequência** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* A queda fica na crônica, com a última pessoa e a causa, vira aviso na tela e encerra as guerras e alianças do reino. Evidência: `Simulation.die()`, `Politics.endAlliances()`; `ChronicleTest.fallOfAKingdomIsWritten`, `PoliticsTest.theAllianceEndsWithTheThreat`.
 
 ---
 
@@ -341,17 +341,17 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## ⚔️ 10. Diplomacia e guerra
 
-**126. Relações diplomáticas entre reinos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada reino guarda mágoa de quem matou os seus ou tomou vilas, e ela passa com o tempo. Faltam cultura, líder e inimigo comum. Evidência: `Wars.resent()`; `WarsTest`.
+**126. Relações diplomáticas entre reinos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada reino guarda mágoa de quem matou os seus ou tomou vilas, e ela passa com o tempo. A mágoa contra o mesmo vizinho une dois reinos. Faltam cultura e líder. Evidência: `Wars.resent()`, `Politics.fears()`; `WarsTest`, `PoliticsTest`.
 
-**127. Alianças** — ⚪ planejado. Alianças em níveis, com benefícios crescentes.
+**127. Alianças** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Dois reinos feridos pelo mesmo vizinho mais forte se aliam, não se ferem e se defendem. Faltam níveis de aliança. Evidência: `Politics.makeAlliances()`, `Relations`; `PoliticsTest.aCommonEnemyMakesAllies`.
 
 **128. Guerras de conquista** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino ataca por vingança, fome, falta de terra ou força, e a crônica diz qual. Em oito sementes, 12,1 vilas tomadas por hora de mundo. Evidência: `Wars`; `WarsTest.theStrongMarchAndTakeTheVillage`, `WarsTest.warsComeToAnEnd`.
 
-**129. Rebeliões** — ⚪ planejado.
+**129. Rebeliões** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Uma vila se revolta pela fome ou pelos soldados que não voltaram, e funda um reino com as vizinhas; e um reino grande se divide pela distância. Em 16 sementes, 4,5 reinos nascem por hora de mundo. Evidência: `Politics.revolt()`, `Politics.divide()`; `PoliticsTest.hungerMakesAVillageRevolt`, `PoliticsTest.largeKingdomsDivide`.
 
 **130. Tréguas e tratados de paz** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Toda marcha acaba em paz com causa e numa trégua de 90 segundos. Faltam tratados com termos. Evidência: `Relations`, `Wars.makePeace()`; `WarsTest.truceStopsTheFighting`.
 
-**131. Guerra por aliança** — ⚪ planejado.
+**131. Guerra por aliança** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Quem está perto corre para defender a vila do aliado e conta como defensor. Falta marcharem juntos. Evidência: `Simulation.allyInNeed()`, `Villages.countPeople()`; `PoliticsTest.alliesRunToHelp`.
 
 **132. Fronteiras disputadas** — ⚪ planejado. Hoje as fronteiras existem no dado, mas não geram atrito — ver item 103. Criaturas lutam por proximidade, não por fronteira.
 
@@ -667,6 +667,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 87, 113, 128 — Guerra que marcha | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `Wars`; vilas tomadas por hora de mundo sobem de 5,9 para 12,1 em oito sementes, com a mesma população; save na versão 6, que ainda abre as 1 a 5 |
 | 30/12/2026 | 83, 86, 126, 130 — Exércitos, recuo, mágoas e tréguas | ⚪ planejado → 🟡 parcial | — | `Wars`, `Relations`; `WarsTest` |
 | 30/12/2026 | 81, 192 — Desempenho com o mundo cheio | 🟢 e 🟡 sem mudança | — | `CreatureGrid`: com 775 pessoas o passo cai de 1,05 para 0,10 ms, e com 3.000, de 15,4 para 0,48, com o mundo igual byte a byte; idas à placa por quadro de 247 para 39; `CreatureGridTest` |
+| 30/12/2026 | 114, 129 — Reinos que nascem e acabam | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `Politics`; de 64 reinos, os vivos em 60 minutos sobem de 29 para 54 em 16 sementes, com 8% menos gente; save na versão 7, que ainda abre as 1 a 6 |
+| 30/12/2026 | 127, 131 — Alianças | ⚪ planejado → 🟡 parcial | — | `Relations`; `PoliticsTest` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

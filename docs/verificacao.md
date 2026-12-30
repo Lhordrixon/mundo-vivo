@@ -257,7 +257,7 @@ deste documento, é de antes do combate.
   Simulação: mesma semente com a mesma história criatura por criatura
   (facção incluída), ninguém saindo do mundo nem pisando na água, fome e
   vida sempre em [0,1], passo gigante cortado, comida caindo com o
-  pastoreio, nenhuma facção nova depois da fundação inicial, todo dono de
+  pastoreio, toda facção nova nascida de outra, todo dono de
   território é uma facção que existe, território nunca reivindica água,
   mundo gerado normal sem nenhuma morte por dano de terreno.
 

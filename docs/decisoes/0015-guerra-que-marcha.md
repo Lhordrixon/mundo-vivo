@@ -58,8 +58,10 @@ a mesma ([0013](0013-vilas-seguram-a-terra.md)).
 - *Terceira, a atual:* a hipótese era que a vila caía sem que os donos
   soubessem. Com a defesa chamando gente, sobrou um mundo.
 
-**O que continua aberto.** Os reinos ainda só diminuem: nenhum nasce depois
-do começo, a não ser pela mão do jogador. É o próximo passo.
+**O que ficou aberto aqui.** Os reinos só diminuíam: nenhum nascia depois do
+começo, a não ser pela mão do jogador. Isso mudou na
+[0016](0016-reinos-que-nascem-e-acabam.md), que também tem os números de
+hoje.
 
 **Alternativas.**
 - Sortear quando atacar: daria guerra sem motivo, e a crônica teria de

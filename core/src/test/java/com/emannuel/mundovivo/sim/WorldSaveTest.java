@@ -122,6 +122,19 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de reinos nascerem de outros abre sem aliança, e segue")
+    void sixthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-6.save.gz");
+        assertTrue(world.population() > 20);
+        assertTrue(world.chronicle().historyCount() > 0);
+        for (int f = 0; f < world.factions().factionCount(); f++) {
+            assertEquals(-1, world.relations().allyOf(f));
+        }
+        run(world, 300f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado pelo jogo na versão 3, sem crônica, ainda abre, e ela começa dali")
     void thirdVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-3.save.gz");

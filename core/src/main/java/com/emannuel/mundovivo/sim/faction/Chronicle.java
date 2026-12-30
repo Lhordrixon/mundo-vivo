@@ -38,7 +38,9 @@ public final class Chronicle {
         /** Um reino junta gente e parte para tomar uma vila. */
         MARCH_BEGAN,
         /** A marcha desiste. Quando vence, a linha é a da vila tomada. */
-        MARCH_ENDED;
+        MARCH_ENDED,
+        /** Dois reinos se juntam contra um terceiro, que fica em {@code amount}. */
+        ALLIANCE_MADE, ALLIANCE_ENDED;
 
         static final Kind[] VALUES = values();
 
@@ -83,7 +85,13 @@ public final class Chronicle {
         /** A marcha não tomou a vila a tempo. */
         DELAY,
         /** A vila acabou, ou já era de outro reino. */
-        LOST_TARGET;
+        LOST_TARGET,
+        /** Uma vila longe demais da capital de um reino grande. */
+        DISTANCE,
+        /** O mesmo vizinho mais forte feriu os dois. */
+        COMMON_ENEMY,
+        /** Os aliados juntos já são bem mais fortes que o inimigo. */
+        THREAT_OVER;
 
         static final Cause[] VALUES = values();
     }
@@ -118,7 +126,10 @@ public final class Chronicle {
          * na luta ou não: tiles. Guerra: mortos de cada lado. Vila tomada:
          * também quantos inimigos havia a mais que defensores. Marcha: quantos
          * soldados, e quantos partiram. Começo de guerra: o que se mediu para
-         * decidir (gente e terra; gente de um e do outro; mortos).
+         * decidir (gente e terra; gente de um e do outro; mortos). Reino que
+         * nasce de outro: a gente que parte, e quantas vilas; se foi pela
+         * distância, quantos passos, ou zero se nem há caminho a pé. Aliança:
+         * o inimigo comum.
          */
         public int amount;
         public int otherAmount;
@@ -258,6 +269,7 @@ public final class Chronicle {
     /** Quantas causas havia na versão 4 do save. */
     private static final int CAUSES_IN_VERSION_4 = 15;
     private static final int CAUSES_IN_VERSION_5 = 16;
+    private static final int CAUSES_IN_VERSION_6 = 23;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -486,7 +498,8 @@ public final class Chronicle {
         }
     }
 
-    private int fallOf(int kingdom) {
+    /** A linha em que o reino acabou, ou {@link #NONE}. */
+    int fallOf(int kingdom) {
         for (int back = 0; back < history.size; back++) {
             Entry entry = history.recent(back);
             if (entry.kind == Kind.KINGDOM_FELL && entry.kingdom == kingdom) {
@@ -502,13 +515,18 @@ public final class Chronicle {
      * @param cause   o que a vila que a segurava sofreu neste segundo
      * @param village o nome dela, em número; zero, se nenhuma sofreu nada
      * @param because a linha do que houve com ela. Se foi tomada pelo mesmo
-     *                reino que ganha a terra, a terra é somada àquela linha
+     *                reino que ganha a terra, a terra é somada àquela linha; se
+     *                foi ela que rompeu, a linha do rompimento já conta isso
      */
     void landTaken(int winner, int loser, int tiles, int tile, Cause cause, int village, int because) {
         Entry capture = cause == Cause.SIEGE ? find(because) : null;
         if (capture != null && capture.kingdom == winner) {
             capture.amount += tiles;
             version++;
+            return;
+        }
+        Entry birth = find(because);
+        if (birth != null && birth.kind == Kind.KINGDOM_FOUNDED && birth.kingdom == winner) {
             return;
         }
         Entry entry = write(Kind.LAND_TAKEN, cause, winner, tile);
@@ -675,7 +693,7 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 6 ? Cause.VALUES.length
+        int causes = version >= 7 ? Cause.VALUES.length : version == 6 ? CAUSES_IN_VERSION_6
                 : version == 5 ? CAUSES_IN_VERSION_5 : CAUSES_IN_VERSION_4;
         if (factionCount > 0) {
             makeRoomFor(factionCount - 1);

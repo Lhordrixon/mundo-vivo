@@ -4,6 +4,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -620,20 +621,28 @@ class SimulationTest {
     }
 
     @Test
-    @DisplayName("nenhuma facção nova aparece depois da fundação inicial do mundo")
-    void noNewFactionsAfterInitialFounding() {
+    @DisplayName("nenhum reino surge do nada: cada um depois do começo nasce de outro, e a crônica diz por quê")
+    void newKingdomsComeFromOldOnes() {
         Simulation sim = simulation(555L);
         int founders = sim.factions().factionCount();
 
         run(sim, 20f * 60f);
 
-        assertEquals(founders, sim.factions().factionCount(),
-                "uma facção surgiu do nada depois do povoamento inicial");
+        int born = 0;
+        for (int i = 0; i < sim.chronicle().historyCount(); i++) {
+            Chronicle.Entry entry = sim.chronicle().history(i);
+            if (entry.kind == Chronicle.Kind.KINGDOM_FOUNDED && entry.cause != Chronicle.Cause.WORLD_BEGAN) {
+                assertTrue(entry.other >= 0 && entry.other < entry.kingdom, "reino sem origem");
+                born++;
+            }
+        }
+        assertEquals(founders + born, sim.factions().factionCount(),
+                "um reino surgiu do nada depois do povoamento inicial");
 
         for (int i = 0; i < sim.population(); i++) {
             Creature c = sim.creatures().activeAt(i);
-            assertTrue(c.factionId >= 0 && c.factionId < founders,
-                    "criatura com facção fora do intervalo das fundadoras: " + c.factionId);
+            assertTrue(c.factionId >= 0 && c.factionId < sim.factions().factionCount(),
+                    "criatura de um reino que não existe: " + c.factionId);
         }
     }
 

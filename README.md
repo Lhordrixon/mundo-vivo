@@ -33,7 +33,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
 - 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
-  força, cerca uma vila e a toma ou recua. Faltam as alianças.
+  força, cerca uma vila e a toma ou recua. Reinos também se revoltam, se
+  dividem e se aliam. Falta aliado marchar junto.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa ou num reino
   e leia quem nasceu, morreu, lutou ou fundou, onde e por qual causa.
 - ✋ **Jogador** — 🟡 parcial. Cria gente, pinta o terreno com o dedo,
@@ -50,6 +51,10 @@ telhados têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
 ![Um exército em fila sai da vila, com lanças e o estandarte do reino na frente, rumo à divisa](docs/img/guerra.png)
 <sub>Um exército parte. As lanças mostram quem é soldado, e o estandarte vai
 com quem está na frente.</sub>
+
+![A mesma terra em dois momentos: as vilas de telhado vermelho passam a ter telhado azul, com divisa e nome próprios](docs/img/divisao.png)
+<sub>Um reino nasce de outro: vilas longe demais da capital vermelha formam o
+reino azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
 
 ![Página da crônica: a história do mundo, com vilas que nascem e esvaziam, e a causa de cada fato](docs/img/cronica.png)
 <sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>

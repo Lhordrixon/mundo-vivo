@@ -48,6 +48,9 @@ public final class ChroniclePanel {
 
     /** Nulo com a página fechada. */
     private Tab tab;
+    /** A última linha da história já anunciada. */
+    private int announced = Chronicle.NONE;
+    private int seenVersion;
     private long personId = Chronicle.NONE;
     private int kingdomId = Chronicle.NONE;
 
@@ -73,6 +76,8 @@ public final class ChroniclePanel {
     public void show(Simulation next) {
         simulation = next;
         text = new ChronicleText(next);
+        announced = text.newestLine();
+        seenVersion = next.chronicle().version();
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         close();
@@ -94,6 +99,17 @@ public final class ChroniclePanel {
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.WORLD);
+    }
+
+    /** O que houve de grande entre os reinos desde a última pergunta, ou nulo. */
+    public String news() {
+        if (seenVersion == simulation.chronicle().version()) {
+            return null;
+        }
+        seenVersion = simulation.chronicle().version();
+        String news = text.newsAfter(announced);
+        announced = text.newestLine();
+        return news;
     }
 
     public void setDeviceNote(String note) {

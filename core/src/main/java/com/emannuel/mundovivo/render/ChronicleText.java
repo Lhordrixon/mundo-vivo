@@ -135,6 +135,10 @@ public final class ChronicleText {
                     + count(simulation.villages().countOf(id), "vila", "vilas") + ", "
                     + simulation.territory().tileCountOf(id) + " de terra");
         }
+        int ally = simulation.relations().allyOf(id);
+        if (ally >= 0) {
+            page.say("Aliado de " + kingdom(ally) + " contra " + kingdom(simulation.relations().commonEnemyOf(id)));
+        }
         for (int other = 0; other < factions.factionCount(); other++) {
             if (chronicle.atWar(id, other)) {
                 page.say("Em guerra com " + kingdom(other));
@@ -189,9 +193,16 @@ public final class ChronicleText {
         Page page = new Page("Crônica do mundo");
         page.say(clock(simulation.elapsedSeconds()) + " de mundo, "
                 + count(simulation.population(), "pessoa", "pessoas"));
+        int ended = 0;
         for (int f = 0; f < factions.factionCount(); f++) {
-            page.say(kingdom(f) + ": " + (factions.isExtinct(f) ? "acabou"
-                    : count(factions.memberCountOf(f), "pessoa", "pessoas")));
+            if (factions.isExtinct(f)) {
+                ended++;
+            } else {
+                page.say(kingdom(f) + ": " + count(factions.memberCountOf(f), "pessoa", "pessoas"));
+            }
+        }
+        if (ended > 0) {
+            page.say(count(ended, "reino já acabou", "reinos já acabaram"));
         }
         if (note != null) {
             page.say(note);
@@ -226,7 +237,7 @@ public final class ChronicleText {
     String sentence(Entry e) {
         switch (e.kind) {
             case KINGDOM_FOUNDED:
-                return e.cause == Cause.PLAYER
+                return e.other != Chronicle.NONE ? breakAway(e) : e.cause == Cause.PLAYER
                         ? nameOf(e.person) + ", que você criou, funda " + kingdom(e.kingdom) + " " + place(e) + "."
                         : kingdom(e.kingdom) + " surge com o mundo, " + place(e) + ".";
             case KINGDOM_FELL:
@@ -265,6 +276,12 @@ public final class ChronicleText {
             case MARCH_ENDED:
                 return "A marcha de " + kingdom(e.kingdom) + " contra " + village(e) + " desiste: "
                         + defeat(e) + ".";
+            case ALLIANCE_MADE:
+                return sides(e) + " se aliam contra " + kingdom(e.amount)
+                        + ", que feriu os dois e tem bem mais gente que cada um.";
+            case ALLIANCE_ENDED:
+                return "Acaba a aliança entre " + sides(e) + " contra " + kingdom(e.amount) + ": "
+                        + allianceEnd(e) + ".";
             case BIRTH:
                 return e.cause == Cause.PLAYER
                         ? "Você cria " + nameOf(e.person) + " " + place(e) + "."
@@ -276,6 +293,68 @@ public final class ChronicleText {
             default:
                 throw new IllegalStateException("fato sem frase: " + e.kind);
         }
+    }
+
+    /** Um reino que nasce de outro. */
+    private String breakAway(Entry e) {
+        if (e.cause == Cause.DISTANCE) {
+            return kingdom(e.other) + " se divide: " + village(e) + " ficava "
+                    + (e.otherAmount > 0 ? "a " + e.otherAmount + " passos da capital"
+                    : "sem caminho a pé até a capital")
+                    + ". " + e.amount + " pessoas formam " + kingdom(e.kingdom) + ".";
+        }
+        String why;
+        if (e.cause == Cause.LOSSES) {
+            Entry retreat = chronicle.find(e.because);
+            why = "gente demais dali morreu marchando"
+                    + (retreat == null ? "" : " contra " + village(retreat));
+        } else {
+            why = "a fome matou gente demais ali";
+        }
+        return "Revolta em " + village(e) + ": " + why + ". " + e.amount + " pessoas de "
+                + count(e.otherAmount, "vila", "vilas") + " deixam " + kingdom(e.other)
+                + " e formam " + kingdom(e.kingdom) + ".";
+    }
+
+    private String allianceEnd(Entry e) {
+        if (e.cause == Cause.THREAT_OVER) {
+            return "juntos, os dois já têm bem mais gente que ele";
+        }
+        Entry fall = chronicle.find(e.because);
+        return fall == null ? "um dos três reinos deixou de existir"
+                : kingdom(fall.kingdom) + " deixou de existir";
+    }
+
+    /**
+     * A notícia mais nova entre os reinos, curta, para o aviso na tela.
+     *
+     * @param after só o que foi escrito depois desta linha
+     * @return nulo, se não houve nada desse tamanho
+     */
+    public String newsAfter(int after) {
+        for (int i = 0; i < chronicle.historyCount() && chronicle.history(i).id > after; i++) {
+            Entry e = chronicle.history(i);
+            switch (e.kind) {
+                case KINGDOM_FOUNDED:
+                    if (e.other != Chronicle.NONE) {
+                        return (e.cause == Cause.DISTANCE ? "Divisão: " : "Revolta: ") + kingdom(e.kingdom)
+                                + " nasce de " + kingdom(e.other);
+                    }
+                    break;
+                case KINGDOM_FELL:
+                    return "Fim do reino de " + kingdom(e.kingdom);
+                case ALLIANCE_MADE:
+                    return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
+                default:
+                    break;
+            }
+        }
+        return null;
+    }
+
+    /** O número da linha mais nova da história, ou -1. */
+    public int newestLine() {
+        return chronicle.historyCount() == 0 ? Chronicle.NONE : chronicle.history(0).id;
     }
 
     /** Por que o reino decidiu atacar, com o que ele mediu. */
@@ -360,6 +439,9 @@ public final class ChronicleText {
         Entry reason = chronicle.find(e.because);
         if (reason != null && reason.kind == Chronicle.Kind.VILLAGE_ENDED) {
             return village(e) + " acabou";
+        }
+        if (e.cause == Cause.HUNGER || e.cause == Cause.LOSSES || e.cause == Cause.DISTANCE) {
+            return village(e) + " deixou o reino";
         }
         switch (e.cause) {
             case SIEGE:     return village(e) + " foi tomada";

@@ -151,7 +151,7 @@ public final class SimSelfTest {
         theWorldFoundsAHandfulOfKingdoms();
         foundingKingdomsAreSpatiallyCoherent();
         foundingIsDeterministic();
-        noNewFactionsAfterInitialFounding();
+        newFactionsComeFromOldOnes();
         territoryOwnersAreValidFactionsOrUnclaimed();
         territoryNeverClaimsWater();
         territoryRecomputeIsFastEnough();
@@ -953,20 +953,27 @@ public final class SimSelfTest {
                 "duas fundações da semente 31337 divergiram");
     }
 
-    private static void noNewFactionsAfterInitialFounding() {
+    private static void newFactionsComeFromOldOnes() {
         Simulation sim = simulation(555L);
         int founders = sim.factions().factionCount();
         run(sim, 20f * 60f);
 
-        boolean noGrowth = founders == sim.factions().factionCount();
+        int born = 0;
+        for (int i = 0; i < sim.chronicle().historyCount(); i++) {
+            Chronicle.Entry e = sim.chronicle().history(i);
+            if (e.kind == Chronicle.Kind.KINGDOM_FOUNDED && e.other >= 0) {
+                born++;
+            }
+        }
+        boolean allTold = founders + born == sim.factions().factionCount();
         boolean allInRange = true;
         for (int i = 0; i < sim.population() && allInRange; i++) {
             int f = sim.creatures().activeAt(i).factionId;
-            allInRange = f >= 0 && f < founders;
+            allInRange = f >= 0 && f < sim.factions().factionCount();
         }
-        check("nenhuma facção nova aparece depois da fundação inicial",
-                noGrowth && allInRange,
-                founders + " -> " + sim.factions().factionCount() + " facções");
+        check("toda facção nova nasce de outra, e a crônica conta",
+                allTold && allInRange,
+                founders + " + " + born + " -> " + sim.factions().factionCount() + " facções");
     }
 
     private static void territoryOwnersAreValidFactionsOrUnclaimed() {

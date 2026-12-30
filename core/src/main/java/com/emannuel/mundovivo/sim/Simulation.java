@@ -13,6 +13,7 @@ import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Genome;
 import com.emannuel.mundovivo.sim.genetics.Phenotype;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Politics;
 import com.emannuel.mundovivo.sim.faction.Relations;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
@@ -90,6 +91,7 @@ public final class Simulation {
     private final Relations relations = new Relations();
     private final Villages villages;
     private final Wars wars;
+    private final Politics politics;
 
     private float elapsedSeconds;
     private float timeSinceTerritoryRecompute;
@@ -131,6 +133,7 @@ public final class Simulation {
         this.grid = new CreatureGrid(world.width(), world.height(), config.maxCreatures);
         this.villages = new Villages(world, chronicle, relations);
         this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
+        this.politics = new Politics(villages, wars, relations, factions, chronicle);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
         // história, e mundos diferentes não compartilham a sequência.
         this.rng = new Rng(world.seed() ^ 0x5EED_1EAFL);
@@ -242,6 +245,7 @@ public final class Simulation {
         chronicle.setTime(elapsedSeconds);
         relations.setTime(elapsedSeconds);
         wars.setTime(elapsedSeconds);
+        politics.setTime(elapsedSeconds);
 
         foodMap.regrow(dt);
 
@@ -259,6 +263,7 @@ public final class Simulation {
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
             wars.update(pool, config);
+            politics.update(pool, rng);
             chronicle.closeWars(factions);
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
@@ -456,11 +461,35 @@ public final class Simulation {
         }
         float distance = (float) Math.sqrt(villages.squaredDistance(home, c.x, c.y));
         // Vila que vê o inimigo chegar chama os seus: quem está por perto vai.
-        boolean called = (wars.isThreatened(home) || villages.isUnderSiege(home)) && distance > 2f && distance <= DEFENSE_TILES;
+        boolean called = isUnderAttack(home) && distance > 2f && distance <= DEFENSE_TILES;
+        if (!isUnderAttack(home)) {
+            int ally = allyInNeed(c);
+            if (ally != Villages.NONE) {
+                distance = (float) Math.sqrt(villages.squaredDistance(ally, c.x, c.y));
+                return distance <= 2f ? -1 : tileTowards(c, ally, distance);
+            }
+        }
         if (!called && (distance <= HOME_TILES || !rng.chance(HOMESICKNESS))) {
             return -1;
         }
-        int center = villages.centerOf(home);
+        return tileTowards(c, home, distance);
+    }
+
+    /** A vila do aliado que está sob ataque aqui perto, ou {@link Villages#NONE}. */
+    private int allyInNeed(Creature c) {
+        int ally = relations.allyOf(c.factionId);
+        int village = ally < 0 ? Villages.NONE : villages.nearestOf(ally, c.x, c.y);
+        return village != Villages.NONE && isUnderAttack(village)
+                && villages.squaredDistance(village, c.x, c.y) <= DEFENSE_TILES * DEFENSE_TILES
+                ? village : Villages.NONE;
+    }
+
+    private boolean isUnderAttack(int village) {
+        return wars.isThreatened(village) || villages.isUnderSiege(village);
+    }
+
+    private int tileTowards(Creature c, int village, float distance) {
+        int center = villages.centerOf(village);
         float step = Math.min(1f, HOMEWARD_TILES / distance);
         int x = c.tileX() + Math.round((center % world.width() - c.tileX()) * step);
         int y = c.tileY() + Math.round((center / world.width() - c.tileY()) * step);
@@ -597,6 +626,7 @@ public final class Simulation {
             }
         } else if (cause == Chronicle.Cause.HUNGER && c.factionId >= 0) {
             wars.mournStarved(c.factionId, deathLine);
+            politics.mournStarved(c.factionId, c.x, c.y, deathLine);
         }
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
         if (c.factionId >= 0) {
@@ -1089,6 +1119,7 @@ public final class Simulation {
         chronicle.writeTo(out, factions.factionCount());
         relations.writeTo(out);
         wars.writeTo(out);
+        politics.writeTo(out);
     }
 
     /**
@@ -1110,6 +1141,7 @@ public final class Simulation {
         this.territory = new Territory(world, chronicle);
         this.villages = new Villages(world, chronicle, relations);
         this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
+        this.politics = new Politics(villages, wars, relations, factions, chronicle);
 
         this.elapsedSeconds = in.readFloat();
         this.timeSinceTerritoryRecompute = in.readFloat();
@@ -1125,6 +1157,7 @@ public final class Simulation {
             amount[i] = in.readFloat();
         }
         factions.readFrom(in);
+        politics.startNow(elapsedSeconds);
         this.pool = CreaturePool.readFrom(in, version, world.tileCount(), factions.factionCount());
         this.grid = new CreatureGrid(world.width(), world.height(), pool.capacity());
 
@@ -1138,8 +1171,11 @@ public final class Simulation {
             if (version >= 4) {
                 chronicle.readFrom(in, version, elapsedSeconds, world.tileCount(), factions.factionCount());
                 if (version >= 6) {
-                    relations.readFrom(in, elapsedSeconds);
+                    relations.readFrom(in, version, elapsedSeconds, factions.factionCount());
                     wars.readFrom(in, elapsedSeconds);
+                }
+                if (version >= 7) {
+                    politics.readFrom(in);
                 }
             } else {
                 chronicle.startNow(elapsedSeconds);

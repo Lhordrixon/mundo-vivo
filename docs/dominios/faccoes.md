@@ -198,6 +198,28 @@ o motivo de cada guerra e a causa de cada paz. As medições e o que falhou:
 
 ---
 
+## 👑 Um reino pode nascer de outro?
+
+Pode, de dois jeitos.
+
+- **Revolta.** A fome matou gente demais numa vila, ou o exército que saiu
+  dela não voltou. Ela rompe e leva as vizinhas.
+- **Divisão.** O reino ficou grande, e há vilas longe demais da capital.
+
+As casas e a roupa mudam de cor na hora, e um aviso conta quem nasceu de quem.
+Os dois lados ficam um tempo em trégua.
+
+### E podem se juntar?
+
+Dois reinos feridos pelo mesmo vizinho mais forte se aliam. Aliados não se
+ferem, e quem está perto ajuda a defender a vila do outro. Quando o perigo
+passa, a aliança acaba.
+
+Os números e o que falhou:
+[reinos que nascem e acabam](../decisoes/0016-reinos-que-nascem-e-acabam.md).
+
+---
+
 ## 👑 Os reinos têm nome e cor?
 
 Têm, e os dois aparecem no mapa.

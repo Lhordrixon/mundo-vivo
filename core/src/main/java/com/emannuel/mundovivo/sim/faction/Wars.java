@@ -91,7 +91,7 @@ public final class Wars {
     static final float STRONGER = 2.5f;
 
     private static final int DECIDE_EVERY_SECONDS = 5;
-    private static final short UNREACHABLE = Short.MAX_VALUE;
+    static final short UNREACHABLE = Short.MAX_VALUE;
 
     /** Uma marcha. Reaproveitada; livre quando {@code attacker} é {@link #NONE}. */
     private static final class March {
@@ -110,6 +110,8 @@ public final class Wars {
         boolean seen;
         /** A linha da crônica em que ela partiu. */
         int line;
+        /** Aquela em que desistiu; só vale no segundo em que isso acontece. */
+        int retreatLine;
         /** O tile de destino agora, e o campo de distâncias até ele. */
         int goal;
         final short[] distance;
@@ -199,6 +201,34 @@ public final class Wars {
 
     public Phase phaseOf(int march) {
         return marches[march].phase;
+    }
+
+    /** A vila de onde a marcha saiu. */
+    int homeOf(int march) {
+        return marches[march].home;
+    }
+
+    /** A marcha desistiu neste segundo? */
+    boolean justRetreated(int march) {
+        March m = marches[march];
+        return m.attacker != NONE && m.phase == Phase.RETURNING && m.seconds == 0;
+    }
+
+    int deadOf(int march) {
+        return marches[march].enlisted - marches[march].alive;
+    }
+
+    int retreatLineOf(int march) {
+        return marches[march].retreatLine;
+    }
+
+    /** Passos a pé de cada tile até este. Vale só até a próxima conta: não guarde. */
+    short[] stepsFrom(int tile) {
+        Arrays.fill(reach, UNREACHABLE);
+        reach[tile] = 0;
+        queue[0] = tile;
+        spread(reach, 1, UNREACHABLE - 1, null);
+        return reach;
     }
 
     /** Há um exército à vista da vila? */
@@ -291,6 +321,38 @@ public final class Wars {
 
     private float weightNow(Grudge g) {
         return g.of == NONE ? 0f : Math.max(0f, g.weight - (now - g.at) / GRUDGE_FADES_SECONDS);
+    }
+
+    /** Quanto o reino ainda sente pelo que o outro lhe fez, em mortos. */
+    float grudgeWeight(int faction, int by) {
+        Grudge g = grudgeOf(faction, by);
+        return g == null ? 0f : weightNow(g);
+    }
+
+    /** A linha do último mal que o outro fez ao reino, ou {@link #NONE}. */
+    int grudgeLine(int faction, int by) {
+        Grudge g = grudgeOf(faction, by);
+        return g == null ? NONE : g.line;
+    }
+
+    private Grudge grudgeOf(int faction, int by) {
+        for (Grudge g : grudges) {
+            if (g.of == faction && g.by == by) {
+                return g;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Um reino nasceu de vilas de outro. Não foram tomadas, então não há
+     * mágoa; e os dois se arrumam antes de marchar contra alguém.
+     */
+    void noticeBreakAway(int old, int born) {
+        makeRoom(factions.factionCount());
+        rememberVillages();
+        restUntil[old] = Math.max(restUntil[old], now + REST_AFTER_VICTORY);
+        restUntil[born] = now + REST_AFTER_DEFEAT;
     }
 
     private void forgive(int faction, int by) {
@@ -450,6 +512,7 @@ public final class Wars {
         entry.amount = m.alive;
         entry.otherAmount = m.enlisted;
         entry.because = m.line;
+        m.retreatLine = entry.id;
         rest(m.attacker, REST_AFTER_DEFEAT);
         forgive(m.attacker, m.defender);
         m.phase = Phase.RETURNING;

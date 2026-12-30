@@ -21,6 +21,7 @@ isso custa e se ainda vale.
 | [0013](0013-vilas-seguram-a-terra.md) | Vilas seguram a terra | em vigor |
 | [0014](0014-cronica-do-mundo.md) | Crônica do mundo | em vigor |
 | [0015](0015-guerra-que-marcha.md) | Guerra que marcha | em vigor |
+| [0016](0016-reinos-que-nascem-e-acabam.md) | Reinos que nascem e acabam | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".
