@@ -87,6 +87,26 @@ public final class Villages {
     private final int[] siegeSeconds = new int[CAPACITY];
     private final int[] besieger = new int[CAPACITY];
 
+    /**
+     * Como cada vila esvaziou: quem foi visto lá por último, se já se sabe o
+     * que houve com essa pessoa, o quê, e as linhas da crônica que dizem isso.
+     */
+    private final long[] lastResident = new long[CAPACITY];
+    private final boolean[] emptied = new boolean[CAPACITY];
+    private final Chronicle.Cause[] emptiedBy = new Chronicle.Cause[CAPACITY];
+    private final int[] emptiedBecause = new int[CAPACITY];
+    private final int[] deserted = new int[CAPACITY];
+
+    /**
+     * O que cada vila perdeu desde a última conta da terra, para a terra que
+     * mudar de dono saber por quê. {@code lossFaction} é {@link #NONE} se nada.
+     */
+    private final int[] lossFaction = new int[CAPACITY];
+    private final int[] lossTile = new int[CAPACITY];
+    private final int[] lossName = new int[CAPACITY];
+    private final Chronicle.Cause[] lossCause = new Chronicle.Cause[CAPACITY];
+    private final int[] lossBecause = new int[CAPACITY];
+
     /** De que vila é a casa de cada tile, ou {@link #NONE}. */
     private final byte[] houseOwner;
 
@@ -107,6 +127,10 @@ public final class Villages {
         Arrays.fill(houseOwner, (byte) NONE);
         Arrays.fill(faction, NONE);
         Arrays.fill(besieger, NONE);
+        Arrays.fill(lossFaction, NONE);
+        for (int v = 0; v < CAPACITY; v++) {
+            forgetResidents(v);
+        }
     }
 
     // --------------------------------------------------------------- consultas
@@ -216,6 +240,7 @@ public final class Villages {
         countPeople(pool);
         for (int v = 0; v < CAPACITY; v++) {
             if (exists(v)) {
+                noticeEmptiness(v);
                 pressSiege(v);
                 growOrDecline(v, territory);
             }
@@ -245,7 +270,11 @@ public final class Villages {
             }
             int home = nearestOf(c.factionId, c.x, c.y);
             if (home != NONE && squaredDistance(home, c.x, c.y) <= RESIDENT_TILES * RESIDENT_TILES) {
-                residents[home]++;
+                if (residents[home]++ == 0) {
+                    lastResident[home] = c.id;
+                    emptied[home] = false;
+                    deserted[home] = NONE;
+                }
             }
             for (int v = 0; v < CAPACITY; v++) {
                 if (exists(v) && squaredDistance(v, c.x, c.y) <= SIEGE_TILES * SIEGE_TILES) {
@@ -258,6 +287,26 @@ public final class Villages {
                 }
             }
         }
+    }
+
+    /** No segundo em que a vila fica vazia, descobre o que houve com o último morador. */
+    private void noticeEmptiness(int v) {
+        if (residents[v] > 0 || emptied[v] || lastResident[v] == NONE) {
+            return;
+        }
+        emptied[v] = true;
+        Chronicle.Entry death = chronicle.justDied(lastResident[v]);
+        emptiedBy[v] = death == null ? Chronicle.Cause.DEPARTURE : death.cause;
+        emptiedBecause[v] = death == null ? NONE : death.id;
+    }
+
+    /** Vila nova, ou de dono novo: ainda não se viu ninguém morando nela. */
+    private void forgetResidents(int v) {
+        lastResident[v] = NONE;
+        emptied[v] = false;
+        emptiedBy[v] = Chronicle.Cause.UNKNOWN;
+        emptiedBecause[v] = NONE;
+        deserted[v] = NONE;
     }
 
     /** Voto da maioria: com mais de um inimigo no cerco, toma o mais numeroso. */
@@ -285,6 +334,9 @@ public final class Villages {
                     Chronicle.Cause.SIEGE, besieger[v], center[v]);
             entry.other = faction[v];
             entry.village = nameSeed[v];
+            entry.otherAmount = foes[v] - guards[v];
+            noteLoss(v, Chronicle.Cause.SIEGE, entry.id);
+            forgetResidents(v);
             faction[v] = besieger[v];
             siegeSeconds[v] = 0;
             besieger[v] = NONE;
@@ -298,6 +350,9 @@ public final class Villages {
             buildSeconds[v] = 0;
             if (++declineSeconds[v] >= DECLINE_SECONDS) {
                 declineSeconds[v] = 0;
+                if (deserted[v] == NONE && houses[v] > 1) {
+                    tellDesertion(v);
+                }
                 destroyHouse(farthestHouse(v), Chronicle.Cause.EMPTINESS);
             }
             return;
@@ -395,6 +450,66 @@ public final class Villages {
         entry.person = founder.id;
         entry.village = nameSeed[v];
         entry.amount = people;
+        if (cause == Chronicle.Cause.WORLD_BEGAN) {
+            entry.because = chronicle.foundingOf(faction[v]);
+        }
+    }
+
+    private void tellDesertion(int v) {
+        Chronicle.Entry entry = chronicle.write(Chronicle.Kind.VILLAGE_DESERTED,
+                emptiedBy[v], faction[v], center[v]);
+        entry.person = lastResident[v];
+        entry.village = nameSeed[v];
+        entry.because = emptiedBecause[v];
+        deserted[v] = entry.id;
+    }
+
+    // ------------------------------------------------------------------- perdas
+
+    private void noteLoss(int v, Chronicle.Cause cause, int because) {
+        lossFaction[v] = faction[v];
+        lossTile[v] = center[v];
+        lossName[v] = nameSeed[v];
+        lossCause[v] = cause;
+        lossBecause[v] = because;
+    }
+
+    /**
+     * A vila do reino, mais perto do tile, que perdeu casa ou dono desde a
+     * última conta da terra, ou {@link #NONE}.
+     */
+    int lossNear(int factionId, int tile) {
+        int best = NONE;
+        int bestDistance = 0;
+        for (int v = 0; v < CAPACITY; v++) {
+            if (lossFaction[v] != factionId) {
+                continue;
+            }
+            int dx = tile % world.width() - lossTile[v] % world.width();
+            int dy = tile / world.width() - lossTile[v] / world.width();
+            if (best == NONE || dx * dx + dy * dy < bestDistance) {
+                best = v;
+                bestDistance = dx * dx + dy * dy;
+            }
+        }
+        return best;
+    }
+
+    Chronicle.Cause lossCauseOf(int loss) {
+        return lossCause[loss];
+    }
+
+    int lossNameOf(int loss) {
+        return lossName[loss];
+    }
+
+    int lossBecauseOf(int loss) {
+        return lossBecause[loss];
+    }
+
+    /** A conta da terra foi feita: o que se perdeu daqui em diante é outra coisa. */
+    void forgetLosses() {
+        Arrays.fill(lossFaction, NONE);
     }
 
     // ------------------------------------------------------------------- casas
@@ -414,6 +529,7 @@ public final class Villages {
             siegeSeconds[v] = 0;
             besieger[v] = NONE;
             residents[v] = 0;
+            forgetResidents(v);
             addHouse(v, tile);
             return v;
         }
@@ -441,8 +557,15 @@ public final class Villages {
         houseOwner[tile] = (byte) NONE;
         houses[v]--;
         version++;
+        noteLoss(v, cause, cause == Chronicle.Cause.EMPTINESS ? deserted[v] : NONE);
         if (houses[v] == 0) {
-            chronicle.write(Chronicle.Kind.VILLAGE_ENDED, cause, faction[v], tile).village = nameSeed[v];
+            Chronicle.Entry entry = chronicle.write(Chronicle.Kind.VILLAGE_ENDED, cause, faction[v], tile);
+            entry.village = nameSeed[v];
+            if (cause == Chronicle.Cause.EMPTINESS) {
+                entry.person = lastResident[v];
+                entry.because = deserted[v] != NONE ? deserted[v] : emptiedBecause[v];
+            }
+            lossBecause[v] = entry.id;
             faction[v] = NONE;
         } else if (center[v] == tile) {
             center[v] = nearestHouse(v, tile);
@@ -550,16 +673,31 @@ public final class Villages {
             out.writeByte(siegeSeconds[v]);
             out.writeInt(besieger[v]);
             out.writeInt(residents[v]);
+            out.writeLong(lastResident[v]);
+            out.writeBoolean(emptied[v]);
+            out.writeByte(emptiedBy[v].ordinal());
+            out.writeInt(emptiedBecause[v]);
+            out.writeInt(deserted[v]);
             for (int tile = 0; tile < houseOwner.length; tile++) {
                 if (houseOwner[tile] == v) {
                     out.writeInt(tile);
                 }
             }
         }
+        for (int v = 0; v < CAPACITY; v++) {
+            out.writeInt(lossFaction[v]);
+            if (lossFaction[v] != NONE) {
+                out.writeInt(lossTile[v]);
+                out.writeInt(lossName[v]);
+                out.writeByte(lossCause[v].ordinal());
+                out.writeInt(lossBecause[v]);
+            }
+        }
     }
 
-    public void readFrom(DataInput in, int factionCount) throws IOException {
-        version++;
+    /** @param version a do save: antes da 5, não se guardava quem saiu nem o que se perdeu */
+    public void readFrom(DataInput in, int version, int factionCount) throws IOException {
+        this.version++;
         founded = in.readInt();
         for (int v = 0; v < CAPACITY; v++) {
             houses[v] = in.readByte();
@@ -578,6 +716,13 @@ public final class Villages {
             besieger[v] = in.readInt();
             require(besieger[v] >= NONE && besieger[v] < factionCount, "cerco de " + besieger[v]);
             residents[v] = in.readInt();
+            if (version >= 5) {
+                lastResident[v] = in.readLong();
+                emptied[v] = in.readBoolean();
+                emptiedBy[v] = Chronicle.Cause.VALUES[in.readByte()];
+                emptiedBecause[v] = in.readInt();
+                deserted[v] = in.readInt();
+            }
             for (int i = 0; i < houses[v]; i++) {
                 int tile = in.readInt();
                 require(tile >= 0 && tile < houseOwner.length && houseOwner[tile] == NONE, "casa em " + tile);
@@ -585,6 +730,15 @@ public final class Villages {
             }
             require(center[v] >= 0 && center[v] < houseOwner.length && houseOwner[center[v]] == v,
                     "centro em " + center[v]);
+        }
+        for (int v = 0; version >= 5 && v < CAPACITY; v++) {
+            lossFaction[v] = in.readInt();
+            if (lossFaction[v] != NONE) {
+                lossTile[v] = in.readInt();
+                lossName[v] = in.readInt();
+                lossCause[v] = Chronicle.Cause.VALUES[in.readByte()];
+                lossBecause[v] = in.readInt();
+            }
         }
     }
 

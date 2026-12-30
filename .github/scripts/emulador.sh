@@ -24,6 +24,50 @@ if grep -q "FATAL EXCEPTION" logcat.txt; then
 fi
 echo "::notice title=Emulador::o jogo abriu e continua vivo (pid $pid)"
 
+# A tela tem um mapa desenhado, e não só preto? screencap sem -p devolve
+# largura, altura, formato e os pixels, quatro bytes cada.
+adb exec-out screencap > tela.raw
+medidas=$(python3 - <<'PY'
+import struct
+dados = open("tela.raw", "rb").read()
+largura, altura = struct.unpack("<II", dados[:8])
+pixels = dados[len(dados) - largura * altura * 4:]
+cores = {}
+for i in range(0, len(pixels), 4):
+    cor = pixels[i:i + 3]
+    cores[cor] = cores.get(cor, 0) + 1
+print(largura, altura, len(cores), 100 * max(cores.values()) // (largura * altura))
+PY
+)
+rm -f tela.raw
+read -r largura altura cores dominante <<< "$medidas"
+if [ "${cores:-0}" -lt 100 ] || [ "${dominante:-100}" -gt 90 ]; then
+  echo "::error title=Emulador::a tela parece vazia: $medidas"
+  exit 1
+fi
+echo "::notice title=Emulador::tela de ${largura}x$altura com $cores cores; a mais comum cobre $dominante%"
+
+# Um toque de verdade no meio do mapa abre a crônica; outro, no botão do
+# meio da fileira de baixo, põe o poder do terreno na mão.
+dp=$(adb shell wm density | tail -n 1 | tr -dc '0-9')
+# O texto procurado não tem acento: o logcat pode trocá-los.
+toca() { # x, y, o que o jogo precisa responder, nome da captura
+  adb shell input tap "$1" "$2"
+  sleep 3
+  adb exec-out screencap -p > "$4"
+  if ! adb logcat -d | grep -a "MundoVivo" | grep -a "$3"; then
+    echo "::error title=Emulador::toque em $1,$2 sem resposta: esperava '$3'"
+    exit 1
+  fi
+  echo "::notice title=Emulador::toque em $1,$2 respondeu: $3"
+}
+toca $((largura / 2)) $((altura / 2)) "nica aberta" tela-cronica.png
+toca $((largura / 2)) $((altura - 30 * dp / 160)) "o: TERRAIN" tela-poder.png
+if [ -z "$(adb shell pidof "$PACOTE" | tr -d '\r')" ]; then
+  echo "::error title=Emulador::o jogo caiu depois dos toques"
+  exit 1
+fi
+
 # O mundo volta? Sai do jogo (é quando ele salva), encerra e abre de novo.
 adb shell input keyevent KEYCODE_HOME
 sleep 5

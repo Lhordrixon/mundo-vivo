@@ -11,8 +11,11 @@ import java.util.Arrays;
  * <p>Quem escreve é o próprio lugar onde o fato acontece: a morte em
  * {@code Simulation.die}, a vila em {@link Villages}, a terra em
  * {@link Territory}. A causa vai junto, na hora, e nunca é adivinhada
- * depois. Aqui só há números; as frases são montadas em
- * {@code render/ChronicleText}, quando alguém lê.
+ * depois. Quando um fato provocou outro, a linha do segundo guarda o número
+ * da linha do primeiro ({@link Entry#because}), e dá para seguir a corrente
+ * até a origem. Causa que ninguém mediu fica escrita como desconhecida.
+ * Aqui só há números; as frases são montadas em {@code render/ChronicleText},
+ * quando alguém lê.
  *
  * <p>São dois cadernos, cada um com lugar contado. O das <b>vidas</b>
  * recebe centenas de linhas por minuto e esquece as mais antigas. O da
@@ -29,7 +32,9 @@ public final class Chronicle {
         KINGDOM_FOUNDED, KINGDOM_FELL,
         VILLAGE_FOUNDED, VILLAGE_TAKEN, VILLAGE_ENDED,
         LAND_TAKEN, WAR_BEGAN, WAR_ENDED,
-        BIRTH, DEATH;
+        BIRTH, DEATH,
+        /** O último morador morreu ou foi embora, e as casas começam a cair. */
+        VILLAGE_DESERTED;
 
         static final Kind[] VALUES = values();
 
@@ -58,7 +63,9 @@ public final class Chronicle {
         /** Dois minutos sem ninguém morrer em luta. */
         PEACE,
         /** Um dos lados deixou de existir. */
-        FALL;
+        FALL,
+        /** O último morador está vivo, mas mora longe agora. */
+        DEPARTURE;
 
         static final Cause[] VALUES = values();
     }
@@ -67,12 +74,20 @@ public final class Chronicle {
     public static final class Entry {
         public Kind kind = Kind.BIRTH;
         public Cause cause = Cause.UNKNOWN;
+        /** O número da linha: cresce sempre, nos dois cadernos juntos. */
+        public int id;
+        /**
+         * A linha do fato que provocou este, ou {@link #NONE}: ou a origem é
+         * aqui mesmo, ou a causa não veio de um fato escrito. Leia com
+         * {@link Chronicle#find}.
+         */
+        public int because;
         /** Segundos desde o começo do mundo. */
         public float time;
         /** De quem é o fato, e o outro reino envolvido. */
         public int kingdom;
         public int other;
-        /** Quem nasceu, morreu ou fundou. */
+        /** Quem nasceu, morreu, fundou, ou morava por último na vila. */
         public long person;
         /** Quem matou, ou um dos pais; e o outro dos pais. */
         public long second;
@@ -82,12 +97,14 @@ public final class Chronicle {
         public int village;
         /**
          * Morte: idade em segundos. Vila fundada: gente junta. Terra tomada,
-         * na luta ou não: tiles. Guerra: mortos de cada lado.
+         * na luta ou não: tiles. Guerra: mortos de cada lado. Vila tomada:
+         * também quantos inimigos havia a mais que defensores.
          */
         public int amount;
         public int otherAmount;
 
         private void clear() {
+            because = NONE;
             kingdom = NONE;
             other = NONE;
             person = NONE;
@@ -109,6 +126,8 @@ public final class Chronicle {
         private void writeTo(DataOutput out) throws IOException {
             out.writeByte(kind.ordinal());
             out.writeByte(cause.ordinal());
+            out.writeInt(id);
+            out.writeInt(because);
             out.writeFloat(time);
             out.writeShort(kingdom);
             out.writeShort(other);
@@ -122,9 +141,14 @@ public final class Chronicle {
             out.writeInt(otherAmount);
         }
 
-        private void readFrom(DataInput in, int tileCount, int factionCount) throws IOException {
+        private void readFrom(DataInput in, int version, int tileCount, int factionCount)
+                throws IOException {
             kind = Kind.VALUES[in.readByte()];
             cause = Cause.VALUES[in.readByte()];
+            if (version >= 5) {
+                id = in.readInt();
+                because = in.readInt();
+            }
             time = in.readFloat();
             kingdom = in.readShort();
             other = in.readShort();
@@ -165,6 +189,25 @@ public final class Chronicle {
         Entry recent(int back) {
             return entries[Math.floorMod(next - 1 - back, entries.length)];
         }
+
+        /** Busca binária: os números só crescem. */
+        Entry find(int id) {
+            int low = 0;
+            int high = size - 1;
+            while (low <= high) {
+                int back = (low + high) >>> 1;
+                Entry entry = recent(back);
+                if (entry.id == id) {
+                    return entry;
+                }
+                if (entry.id > id) {
+                    low = back + 1;
+                } else {
+                    high = back - 1;
+                }
+            }
+            return null;
+        }
     }
 
     /** Dois reinos se matando, declarada guerra ou não. */
@@ -177,6 +220,9 @@ public final class Chronicle {
         float lastDeathAt;
         long firstVictim;
         long firstKiller;
+        /** As linhas da primeira morte e da última. */
+        int firstDeath;
+        int lastDeath;
         int tile;
         int village;
     }
@@ -186,6 +232,12 @@ public final class Chronicle {
     static final int LIFE_CAPACITY = 6000;
     static final int HISTORY_CAPACITY = 2000;
     private static final int MAX_WARS = 32;
+
+    /** Quantas causas havia na versão 4 do save. */
+    private static final int CAUSES_IN_VERSION_4 = 15;
+
+    /** Fatos da mesma volta de um segundo das vilas, com folga. */
+    private static final float SAME_SECOND = 1.5f;
 
     /** Uma briga vira guerra na terceira morte e acaba após tanto sossego. */
     static final int DEATHS_FOR_WAR = 3;
@@ -201,6 +253,7 @@ public final class Chronicle {
 
     private float now;
     private float startedAt;
+    private int nextId;
     private int version;
 
     public Chronicle() {
@@ -232,6 +285,7 @@ public final class Chronicle {
         Entry entry = (kind.isLife() ? lives : history).take();
         entry.kind = kind;
         entry.cause = cause;
+        entry.id = nextId++;
         entry.time = now;
         entry.kingdom = kingdom;
         entry.tile = tile;
@@ -271,9 +325,11 @@ public final class Chronicle {
             war.deadOfB++;
         }
         war.lastDeathAt = now;
+        war.lastDeath = death.id;
         if (war.deadOfA + war.deadOfB == 1) {
             war.firstVictim = death.person;
             war.firstKiller = death.second;
+            war.firstDeath = death.id;
             war.tile = death.tile;
             war.village = death.village;
         }
@@ -283,6 +339,7 @@ public final class Chronicle {
             entry.other = war.b;
             entry.person = war.firstVictim;
             entry.second = war.firstKiller;
+            entry.because = war.firstDeath;
             entry.village = war.village;
         }
     }
@@ -318,7 +375,10 @@ public final class Chronicle {
                 continue;
             }
             if (war.declared) {
+                int because = !fallen ? war.lastDeath
+                        : fallOf(factions.isExtinct(war.a) ? war.a : war.b);
                 Entry entry = write(Kind.WAR_ENDED, fallen ? Cause.FALL : Cause.PEACE, war.a, war.tile);
+                entry.because = because;
                 entry.other = war.b;
                 entry.village = war.village;
                 entry.amount = war.deadOfA;
@@ -329,35 +389,72 @@ public final class Chronicle {
         }
     }
 
-    /**
-     * Terra que passou de um reino direto para outro neste segundo. Se foi
-     * junto com uma vila tomada, soma na linha da vila; senão, a causa é a
-     * última perda do antigo dono.
-     */
-    void landTaken(int winner, int loser, int tiles, int tile) {
-        Entry reason = null;
-        for (int back = 0; back < history.size && reason == null; back++) {
+    private int fallOf(int kingdom) {
+        for (int back = 0; back < history.size; back++) {
             Entry entry = history.recent(back);
-            if (now - entry.time > 1.5f) {
-                break;
-            }
-            if (entry.kind == Kind.VILLAGE_TAKEN && entry.other == loser && entry.kingdom == winner) {
-                entry.amount += tiles;
-                version++;
-                return;
-            }
-            if (entry.kind == Kind.VILLAGE_ENDED && entry.kingdom == loser
-                    || entry.kind == Kind.VILLAGE_TAKEN && entry.other == loser) {
-                reason = entry;
+            if (entry.kind == Kind.KINGDOM_FELL && entry.kingdom == kingdom) {
+                return entry.id;
             }
         }
-        // Escrever pode reaproveitar a linha da causa: copia antes.
-        Cause cause = reason == null ? Cause.UNKNOWN : reason.cause;
-        int village = reason == null ? 0 : reason.village;
+        return NONE;
+    }
+
+    /**
+     * Terra que passou de um reino direto para outro neste segundo.
+     *
+     * @param cause   o que a vila que a segurava sofreu neste segundo
+     * @param village o nome dela, em número; zero, se nenhuma sofreu nada
+     * @param because a linha do que houve com ela. Se foi tomada pelo mesmo
+     *                reino que ganha a terra, a terra é somada àquela linha
+     */
+    void landTaken(int winner, int loser, int tiles, int tile, Cause cause, int village, int because) {
+        Entry capture = cause == Cause.SIEGE ? find(because) : null;
+        if (capture != null && capture.kingdom == winner) {
+            capture.amount += tiles;
+            version++;
+            return;
+        }
         Entry entry = write(Kind.LAND_TAKEN, cause, winner, tile);
         entry.other = loser;
         entry.amount = tiles;
         entry.village = village;
+        entry.because = because;
+    }
+
+    /** A linha da morte de alguém que estava vivo há um segundo, ou {@code null}. */
+    Entry justDied(long person) {
+        for (int back = 0; back < lives.size; back++) {
+            Entry entry = lives.recent(back);
+            if (now - entry.time > SAME_SECOND) {
+                return null;
+            }
+            if (entry.kind == Kind.DEATH && entry.person == person) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    /** A linha do nascimento de alguém, ou {@link #NONE} se não há ou foi esquecida. */
+    public int birthOf(long person) {
+        for (int back = 0; back < lives.size; back++) {
+            Entry entry = lives.recent(back);
+            if (entry.kind == Kind.BIRTH && entry.person == person) {
+                return entry.id;
+            }
+        }
+        return NONE;
+    }
+
+    /** A linha em que o reino foi fundado, ou {@link #NONE}. */
+    int foundingOf(int kingdom) {
+        for (int back = 0; back < history.size; back++) {
+            Entry entry = history.recent(back);
+            if (entry.kind == Kind.KINGDOM_FOUNDED && entry.kingdom == kingdom) {
+                return entry.id;
+            }
+        }
+        return NONE;
     }
 
     // -------------------------------------------------------------------- ler
@@ -370,6 +467,15 @@ public final class Chronicle {
     /** Desde que segundo do mundo há crônica: zero, menos em saves antigos. */
     public float startedAt() {
         return startedAt;
+    }
+
+    /** A linha de número {@code id}, ou {@code null} se nunca houve ou foi esquecida. */
+    public Entry find(int id) {
+        if (id == NONE) {
+            return null;
+        }
+        Entry entry = history.find(id);
+        return entry != null ? entry : lives.find(id);
     }
 
     public int lifeCount() {
@@ -427,6 +533,7 @@ public final class Chronicle {
 
     public void writeTo(DataOutput out, int factionCount) throws IOException {
         out.writeFloat(startedAt);
+        out.writeInt(nextId);
         writeBook(out, history);
         writeBook(out, lives);
         for (int f = 0; f < factionCount; f++) {
@@ -445,6 +552,8 @@ public final class Chronicle {
                 out.writeFloat(war.lastDeathAt);
                 out.writeLong(war.firstVictim);
                 out.writeLong(war.firstKiller);
+                out.writeInt(war.firstDeath);
+                out.writeInt(war.lastDeath);
                 out.writeInt(war.tile);
                 out.writeInt(war.village);
             }
@@ -458,21 +567,24 @@ public final class Chronicle {
         }
     }
 
-    public void readFrom(DataInput in, float seconds, int tileCount, int factionCount)
+    /** @param version a do save: na 4, as linhas não tinham número nem ligação */
+    public void readFrom(DataInput in, int version, float seconds, int tileCount, int factionCount)
             throws IOException {
         now = seconds;
         startedAt = in.readFloat();
-        readBook(in, history, tileCount, factionCount);
-        readBook(in, lives, tileCount, factionCount);
+        nextId = version >= 5 ? in.readInt() : 0;
+        readBook(in, version, history, tileCount, factionCount);
+        readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
+        int causes = version >= 5 ? Cause.VALUES.length : CAUSES_IN_VERSION_4;
         if (factionCount > 0) {
             makeRoomFor(factionCount - 1);
         }
         for (int f = 0; f < factionCount; f++) {
             births[f] = in.readInt();
-            for (Cause cause : Cause.VALUES) {
-                deaths[f * Cause.VALUES.length + cause.ordinal()] = in.readInt();
+            for (int cause = 0; cause < causes; cause++) {
+                deaths[f * Cause.VALUES.length + cause] = in.readInt();
             }
         }
         for (War war : wars) {
@@ -487,21 +599,29 @@ public final class Chronicle {
             war.lastDeathAt = in.readFloat();
             war.firstVictim = in.readLong();
             war.firstKiller = in.readLong();
+            war.firstDeath = version >= 5 ? in.readInt() : NONE;
+            war.lastDeath = version >= 5 ? in.readInt() : NONE;
             war.tile = in.readInt();
             war.village = in.readInt();
             require(war.a >= 0 && war.a < factionCount && war.b >= 0 && war.b < factionCount,
                     "guerra entre " + war.a + " e " + war.b);
             require(war.tile >= 0 && war.tile < tileCount, "guerra em " + war.tile);
         }
-        version++;
+        this.version++;
     }
 
-    private static void readBook(DataInput in, Book book, int tileCount, int factionCount)
+    private void readBook(DataInput in, int version, Book book, int tileCount, int factionCount)
             throws IOException {
         int size = in.readInt();
         require(size >= 0 && size <= book.entries.length, "linhas " + size);
         for (int i = 0; i < size; i++) {
-            book.take().readFrom(in, tileCount, factionCount);
+            Entry entry = book.take();
+            entry.readFrom(in, version, tileCount, factionCount);
+            if (version < 5) {
+                entry.id = nextId++;
+            }
+            require(entry.id < nextId && entry.because < entry.id
+                    && (i == 0 || entry.id > book.recent(1).id), "linha " + entry.id);
         }
     }
 

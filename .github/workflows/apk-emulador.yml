@@ -3,7 +3,8 @@ name: APK no emulador
 # Sem aparelho real para testar, este workflow baixa o mundo-vivo.apk da
 # Release ultima-versao (o mesmo que o Alan instala), abre num emulador
 # Android, espera 20 segundos e confere: o processo continua vivo e o
-# logcat não tem "FATAL EXCEPTION". Guarda a captura de tela e o logcat
+# logcat não tem "FATAL EXCEPTION". Depois toca no mapa e num botão e confere
+# se o jogo respondeu. Guarda a captura de tela e o logcat
 # como artefato "emulador".
 #
 # Roda depois de cada "Compilar APK" verde na main, e à mão. Como roda
@@ -60,6 +61,8 @@ jobs:
           path: |
             tela.png
             logcat.txt
+            tela-cronica.png
+            tela-poder.png
             tela-volta.png
             logcat-volta.txt
           if-no-files-found: warn

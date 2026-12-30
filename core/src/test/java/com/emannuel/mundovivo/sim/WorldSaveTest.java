@@ -2,11 +2,13 @@ package com.emannuel.mundovivo.sim;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -20,7 +22,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Arrays;
+import java.util.zip.GZIPInputStream;
 import java.util.zip.CRC32;
 
 class WorldSaveTest {
@@ -115,22 +119,44 @@ class WorldSaveTest {
     }
 
     @Test
-    @DisplayName("um save da versão 3, sem crônica, ainda abre, e ela começa dali")
+    @DisplayName("um mundo gravado pelo jogo na versão 3, sem crônica, ainda abre, e ela começa dali")
     void thirdVersionStillOpens() throws IOException {
-        Simulation original = played(12345L, 200f);
-        ByteArrayOutputStream chronicle = new ByteArrayOutputStream();
-        original.chronicle().writeTo(new DataOutputStream(chronicle), original.factions().factionCount());
-        byte[] now = WorldSave.toBytes(original);
-        byte[] old = Arrays.copyOf(now, now.length - chronicle.size());
-        old[7] = 3;
+        Simulation world = opened("mundo-versao-3.save.gz");
+        assertEquals(92, world.population());
+        assertEquals(6, world.villages().countOf(0));
+        assertEquals(0, world.chronicle().historyCount());
+        assertEquals(world.elapsedSeconds(), world.chronicle().startedAt());
+        run(world, 60f);
+        assertTrue(world.chronicle().lifeCount() > 0);
+    }
 
-        Simulation reloaded = WorldSave.fromBytes(resealed(old), new CreatureConfig());
+    @Test
+    @DisplayName("um mundo gravado na versão 4 abre com a crônica que tinha, e segue escrevendo")
+    void fourthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-4.save.gz");
+        Chronicle chronicle = world.chronicle();
+        assertEquals(92, world.population());
+        assertEquals(0f, chronicle.startedAt());
+        long births = 0;
+        for (int f = 0; f < world.factions().factionCount(); f++) {
+            births += chronicle.birthsOf(f);
+        }
+        assertEquals(world.births(), births);
+        assertEquals(Chronicle.Kind.KINGDOM_FOUNDED, chronicle.history(chronicle.historyCount() - 1).kind);
 
-        assertEquals(original.villages().countOf(0), reloaded.villages().countOf(0));
-        assertEquals(0, reloaded.chronicle().historyCount());
-        assertEquals(original.elapsedSeconds(), reloaded.chronicle().startedAt());
-        run(reloaded, 60f);
-        assertTrue(reloaded.chronicle().lifeCount() > 0);
+        run(world, 300f);
+        for (int i = 0; i < chronicle.historyCount(); i++) {
+            Chronicle.Entry entry = chronicle.history(i);
+            assertSame(entry, chronicle.find(entry.id));
+        }
+        Simulation again = reload(world);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+    }
+
+    private static Simulation opened(String resource) throws IOException {
+        try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
+            return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());
+        }
     }
 
     /** Troca o fim do save, onde ficam terra, vilas e crônica, pelo de uma versão antiga. */

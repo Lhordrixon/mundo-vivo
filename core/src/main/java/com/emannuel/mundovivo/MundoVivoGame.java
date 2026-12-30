@@ -269,6 +269,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             brush = button;
         } else if (button.isPower()) {
             power = button == power ? null : button; // tocar de novo solta
+            Gdx.app.log("MundoVivo", "poder na mão: " + power);
             chronicle.close();
             messageSecondsLeft = 0f; // a dica do poder novo vale mais que o aviso
         } else {
@@ -392,14 +393,17 @@ public final class MundoVivoGame extends ApplicationAdapter {
         Creature person = personAt(touchPoint.x, touchPoint.y);
         if (person != null) {
             chronicle.openPerson(person);
+            Gdx.app.log("MundoVivo", "crônica aberta: pessoa " + person.id);
             return;
         }
         int owner = simulation.world().inBounds(x, y)
                 ? simulation.territory().ownerAt(x, y) : Territory.UNCLAIMED;
         if (owner != Territory.UNCLAIMED) {
             chronicle.openKingdom(owner);
+            Gdx.app.log("MundoVivo", "crônica aberta: reino " + owner);
         } else {
             chronicle.openWorld();
+            Gdx.app.log("MundoVivo", "crônica aberta: mundo");
         }
     }
 

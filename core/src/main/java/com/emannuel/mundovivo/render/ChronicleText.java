@@ -207,15 +207,17 @@ public final class ChronicleText {
                         + (e.amount == 1 ? "alguém morava ali." : e.amount + " pessoas viviam juntas ali.");
             case VILLAGE_TAKEN:
                 return kingdom(e.kingdom) + " toma " + village(e) + " de " + kingdom(e.other)
-                        + ": havia mais inimigos que defensores."
+                        + ": havia " + (e.otherAmount > 0 ? count(e.otherAmount, "inimigo", "inimigos")
+                        + " a mais que defensores." : "mais inimigos que defensores.")
                         + (e.amount > 0 ? " Terra tomada: " + e.amount + "." : "");
             case VILLAGE_ENDED:
-                return village(e) + ", de " + kingdom(e.kingdom) + ", acaba: " + villageEnd(e.cause) + ".";
+                return village(e) + ", de " + kingdom(e.kingdom) + ", acaba: " + villageEnd(e) + ".";
+            case VILLAGE_DESERTED:
+                return village(e) + ", de " + kingdom(e.kingdom) + ", fica vazia e perde casas: "
+                        + lastResident(e) + ".";
             case LAND_TAKEN:
                 return kingdom(e.kingdom) + " fica com " + e.amount + " de terra que era de "
-                        + kingdom(e.other) + ": " + (e.village == 0
-                        ? "a vila que a segurava deixou de alcançá-la"
-                        : village(e) + (e.cause == Cause.SIEGE ? " foi tomada" : " acabou")) + ".";
+                        + kingdom(e.other) + ": " + landLoss(e) + ".";
             case WAR_BEGAN:
                 return "Guerra entre " + kingdom(e.kingdom) + " e " + kingdom(e.other)
                         + ". Começou quando " + nameOf(e.person) + ", de " + kingdom(e.kingdom)
@@ -257,12 +259,47 @@ public final class ChronicleText {
         }
     }
 
-    private static String villageEnd(Cause cause) {
-        switch (cause) {
-            case EMPTINESS: return "não morava mais ninguém lá";
+    /** Por que a terra ficou sem quem a segurasse. */
+    private String landLoss(Entry e) {
+        if (e.village == 0) {
+            return "a vila que a segurava deixou de alcançá-la, por causa desconhecida";
+        }
+        Entry reason = chronicle.find(e.because);
+        if (reason != null && reason.kind == Chronicle.Kind.VILLAGE_ENDED) {
+            return village(e) + " acabou";
+        }
+        switch (e.cause) {
+            case SIEGE:     return village(e) + " foi tomada";
+            case EMPTINESS: return village(e) + " ficou vazia e perdeu casas";
+            case LIGHTNING: return "um raio seu derrubou uma casa de " + village(e);
+            case TERRAIN:   return "o chão de uma casa de " + village(e) + " virou água ou montanha";
+            default:        return "causa desconhecida";
+        }
+    }
+
+    /** O que houve com quem morava por último na vila. */
+    private String lastResident(Entry e) {
+        if (e.person == Chronicle.NONE) {
+            return "não se sabe quem morava lá";
+        }
+        String who = nameOf(e.person) + ", o último morador, ";
+        Entry death = chronicle.find(e.because);
+        if (death != null && death.kind == Chronicle.Kind.DEATH) {
+            return who + "morreu " + deathCause(death);
+        }
+        return who + (e.because == Chronicle.NONE ? "foi embora" : "morreu");
+    }
+
+    private String villageEnd(Entry e) {
+        switch (e.cause) {
+            case EMPTINESS:
+                Entry reason = chronicle.find(e.because);
+                return reason != null && reason.kind == Chronicle.Kind.VILLAGE_DESERTED
+                        ? "ninguém voltou desde " + clock(reason.time)
+                        : e.person == Chronicle.NONE ? "não morava mais ninguém lá" : lastResident(e);
             case LIGHTNING: return "um raio seu derrubou a última casa";
             case TERRAIN:   return "o chão embaixo dela virou água ou montanha";
-            default:        return "sem causa anotada";
+            default:        return "causa desconhecida";
         }
     }
 

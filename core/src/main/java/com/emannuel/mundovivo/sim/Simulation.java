@@ -444,7 +444,9 @@ public final class Simulation {
             // de "um dos dois" e herdar de a são a mesma coisa aqui — e
             // escrever um sorteio sugeriria que podem divergir.
             child.species = a.species;
+            int motherLine = chronicle.birthOf(a.id);
             Chronicle.Entry entry = tell(Chronicle.Kind.BIRTH, Chronicle.Cause.PARENTS, child);
+            entry.because = motherLine;
             entry.second = a.id;
             entry.third = b.id;
         }
@@ -511,6 +513,7 @@ public final class Simulation {
     private void die(Creature c, Chronicle.Cause cause) {
         Chronicle.Entry death = tell(Chronicle.Kind.DEATH, cause, c);
         death.amount = (int) c.age;
+        int deathLine = death.id;
         if (cause == Chronicle.Cause.COMBAT) {
             Creature killer = nearestHostile(c);
             if (killer != null) {
@@ -523,7 +526,7 @@ public final class Simulation {
         if (c.factionId >= 0) {
             factions.leave(c.factionId);
             if (factions.isExtinct(c.factionId)) {
-                tell(Chronicle.Kind.KINGDOM_FELL, cause, c);
+                tell(Chronicle.Kind.KINGDOM_FELL, cause, c).because = deathLine;
             }
         }
         pool.despawn(c);
@@ -1042,9 +1045,9 @@ public final class Simulation {
         }
         if (version >= 3) {
             territory.readFrom(in, factions.factionCount());
-            villages.readFrom(in, factions.factionCount());
+            villages.readFrom(in, version, factions.factionCount());
             if (version >= 4) {
-                chronicle.readFrom(in, elapsedSeconds, world.tileCount(), factions.factionCount());
+                chronicle.readFrom(in, version, elapsedSeconds, world.tileCount(), factions.factionCount());
             } else {
                 chronicle.startNow(elapsedSeconds);
             }
