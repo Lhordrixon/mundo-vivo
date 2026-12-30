@@ -68,10 +68,14 @@ public final class Villages {
     static final int SIEGE_TILES = 7;
     static final int SIEGE_SECONDS = 12;
 
+    /** Até onde um fato aconteceu "perto" de uma vila. */
+    private static final int PLACE_TILES = 20;
+
     /** Até onde do centro cabe uma casa. */
     private static final int HOUSE_REACH = 7;
 
     private final World world;
+    private final Chronicle chronicle;
 
     private final int[] faction = new int[CAPACITY];
     private final int[] center = new int[CAPACITY];
@@ -96,8 +100,9 @@ public final class Villages {
     private int founded;
     private int version;
 
-    public Villages(World world) {
+    public Villages(World world, Chronicle chronicle) {
         this.world = world;
+        this.chronicle = chronicle;
         this.houseOwner = new byte[world.tileCount()];
         Arrays.fill(houseOwner, (byte) NONE);
         Arrays.fill(faction, NONE);
@@ -183,6 +188,19 @@ public final class Villages {
         return best;
     }
 
+    /** O nome, em número, da vila a até 20 tiles do ponto; zero, se não há. */
+    public int nameSeedNear(float x, float y) {
+        int seed = 0;
+        float best = PLACE_TILES * PLACE_TILES;
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v) && squaredDistance(v, x, y) < best) {
+                best = squaredDistance(v, x, y);
+                seed = nameSeed[v];
+            }
+        }
+        return seed;
+    }
+
     /** Distância ao quadrado do ponto ao meio da casa principal, em tiles. */
     public float squaredDistance(int village, float x, float y) {
         float dx = center[village] % world.width() + 0.5f - x;
@@ -210,7 +228,7 @@ public final class Villages {
         int width = world.width();
         for (int tile = 0; tile < houseOwner.length; tile++) {
             if (houseOwner[tile] != NONE && !world.tileAtUnsafe(tile % width, tile / width).walkable()) {
-                destroyHouse(tile);
+                destroyHouse(tile, Chronicle.Cause.TERRAIN);
             }
         }
     }
@@ -263,6 +281,10 @@ public final class Villages {
             siegeSeconds[v] = 0;
         }
         if (++siegeSeconds[v] >= SIEGE_SECONDS) {
+            Chronicle.Entry entry = chronicle.write(Chronicle.Kind.VILLAGE_TAKEN,
+                    Chronicle.Cause.SIEGE, besieger[v], center[v]);
+            entry.other = faction[v];
+            entry.village = nameSeed[v];
             faction[v] = besieger[v];
             siegeSeconds[v] = 0;
             besieger[v] = NONE;
@@ -276,7 +298,7 @@ public final class Villages {
             buildSeconds[v] = 0;
             if (++declineSeconds[v] >= DECLINE_SECONDS) {
                 declineSeconds[v] = 0;
-                destroyHouse(farthestHouse(v));
+                destroyHouse(farthestHouse(v), Chronicle.Cause.EMPTINESS);
             }
             return;
         }
@@ -306,9 +328,15 @@ public final class Villages {
             }
             int tile = world.index(c.tileX(), c.tileY());
             int needed = nearestOf(c.factionId, c.x, c.y) == NONE ? FIRST_VILLAGE_FOUNDERS : FOUNDERS;
-            if (gatheredAround(pool, c) >= needed && found(c.factionId, tile, now) == NONE) {
+            int people = gatheredAround(pool, c);
+            if (people < needed) {
+                continue;
+            }
+            int v = found(c.factionId, tile, now);
+            if (v == NONE) {
                 return; // não cabe mais vila nenhuma no mundo
             }
+            tellFounding(v, Chronicle.Cause.GATHERING, c, people);
         }
     }
 
@@ -354,9 +382,19 @@ public final class Villages {
                 }
             }
             if (best != null) {
-                found(f, world.index(best.tileX(), best.tileY()), now);
+                int v = found(f, world.index(best.tileX(), best.tileY()), now);
+                if (v != NONE) {
+                    tellFounding(v, Chronicle.Cause.WORLD_BEGAN, best, most);
+                }
             }
         }
+    }
+
+    private void tellFounding(int v, Chronicle.Cause cause, Creature founder, int people) {
+        Chronicle.Entry entry = chronicle.write(Chronicle.Kind.VILLAGE_FOUNDED, cause, faction[v], center[v]);
+        entry.person = founder.id;
+        entry.village = nameSeed[v];
+        entry.amount = people;
     }
 
     // ------------------------------------------------------------------- casas
@@ -392,9 +430,10 @@ public final class Villages {
      * Derruba a casa do tile, se houver. Se era a principal, outra toma o
      * lugar dela; se era a última, a vila acaba.
      *
+     * @param cause o que a derrubou: vai para a crônica se a vila acabar
      * @return {@code true} se havia casa
      */
-    public boolean destroyHouse(int tile) {
+    public boolean destroyHouse(int tile, Chronicle.Cause cause) {
         int v = houseOwner[tile];
         if (v == NONE) {
             return false;
@@ -403,6 +442,7 @@ public final class Villages {
         houses[v]--;
         version++;
         if (houses[v] == 0) {
+            chronicle.write(Chronicle.Kind.VILLAGE_ENDED, cause, faction[v], tile).village = nameSeed[v];
             faction[v] = NONE;
         } else if (center[v] == tile) {
             center[v] = nearestHouse(v, tile);
@@ -485,7 +525,7 @@ public final class Villages {
         return true;
     }
 
-    private static int scramble(int seed, int value) {
+    static int scramble(int seed, int value) {
         int h = seed + value * 0x9E3779B1;
         h = (h ^ h >>> 15) * 0x85EBCA6B;
         h = (h ^ h >>> 13) * 0xC2B2AE35;

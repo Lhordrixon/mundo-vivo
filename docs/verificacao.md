@@ -102,6 +102,8 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
 - 👆 **Toque:** onde a criatura é desenhada é onde o toque a encontra.
 - ✋ **Poderes:** cada um muda o que promete e só no seu alcance. Os mesmos
   toques dão a mesma história, com o mundo salvo no meio ou não.
+- 📜 **Crônica:** cada nascimento e cada morte viram uma linha, e a soma das
+  linhas bate com os contadores. Todo fato e toda causa têm frase.
 - 🧬 **Genética:** o filho puxa a média dos pais, com herdabilidade de
   1,008. O esquema ingênuo, testado ao lado, dá 0,020.
 - 👑 **Reinos:** o mundo funda 4 reinos contíguos. A mesma semente funda
@@ -180,7 +182,8 @@ deste documento, é de antes do combate.
   em 780 quadros a 1280×720. Com o território desenhado: 60 FPS, 5,3 ms
   em média e 13,4 ms no pior. Com o terreno em pixel art: 61 FPS, 10,5 ms
   em média e 24,9 ms no pior. Com as vilas: 61 FPS, 13,2 ms
-  em média e 27,8 ms no pior. Falta rodar num PC de verdade, com monitor.
+  em média e 27,8 ms no pior. Numa janela de 2400×1080: 24,8 ms em média, e
+  27,6 ms com a crônica aberta. Falta rodar num PC de verdade, com monitor.
 - **O mapa aparecia de cabeça para baixo** até 30/12/2026, com as
   criaturas no lugar certo: elas pareciam andar no mar. Está corrigido, e o
   `ScreenTest` lê os pixels a cada pull request para não voltar.

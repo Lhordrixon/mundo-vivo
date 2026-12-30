@@ -117,10 +117,9 @@ public final class Creature {
      * Outra criatura, de facção diferente, estava perto o bastante.
      *
      * <p>Primeira causa de dano em que quem fere é alguém de dentro da
-     * simulação — fome e terreno são o mundo, o raio é o jogador. Ainda
-     * não diz <em>quem</em> bateu: a causa é uma {@code String} livre
-     * justamente para caber "morto por Korgard" quando houver motivo, e
-     * hoje não há — nada lê a causa além da contagem de mortes.
+     * simulação — fome e terreno são o mundo, o raio é o jogador. Quem
+     * bateu não fica aqui: na hora da morte, {@code Simulation.die} acha o
+     * inimigo mais perto e o escreve na crônica.
      */
     public static final String CAUSE_COMBAT = "combate";
 

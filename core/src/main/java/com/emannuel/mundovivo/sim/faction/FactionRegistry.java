@@ -60,6 +60,20 @@ public final class FactionRegistry {
         "mir", "nen", "stad", "holm", "wyn", "fell", "rok", "dal",
     };
 
+    private static final String[] PERSON_HEADS = {
+        "A", "Be", "Ca", "Da", "E", "Fi", "Go", "I", "Jo", "La", "Li", "Ma",
+        "Mi", "Na", "No", "O", "Pi", "Ra", "Ro", "Sa", "Si", "Ta", "To", "U",
+        "Va", "Vi", "Ya", "Ze",
+    };
+
+    private static final String[] PERSON_MIDDLES = {
+        "b", "d", "l", "ll", "m", "n", "r", "rr", "s", "t", "v", "z",
+    };
+
+    private static final String[] PERSON_TAILS = {
+        "ai", "an", "ek", "el", "en", "i", "im", "io", "ir", "o", "on", "or", "u", "ur",
+    };
+
     private static final String[] VILLAGE_TAILS = {
         "ova", "iri", "ume", "aná", "oth", "ura", "esk", "elim",
         "orin", "ante", "ipê", "uçu", "ena", "ambi", "orla", "ida",
@@ -239,8 +253,21 @@ public final class FactionRegistry {
         return NAME_HEADS[head] + NAME_TAILS[tail];
     }
 
+    /**
+     * O nome de alguém, sempre o mesmo para o mesmo número no mesmo mundo.
+     * Não é guardado: dá para dizer o nome de quem já morreu.
+     */
+    public static String personName(long worldSeed, long id) {
+        int roll = Villages.scramble((int) worldSeed ^ (int) (worldSeed >>> 32), (int) id) & 0x7FFFFFFF;
+        String head = PERSON_HEADS[roll % PERSON_HEADS.length];
+        roll /= PERSON_HEADS.length;
+        String middle = PERSON_MIDDLES[roll % PERSON_MIDDLES.length];
+        roll /= PERSON_MIDDLES.length;
+        return head + middle + PERSON_TAILS[roll % PERSON_TAILS.length];
+    }
+
     /** Nome de vila: começa como os reinos, e termina de outro jeito. */
-    static String villageName(int seed) {
+    public static String villageName(int seed) {
         int head = (seed & 0xFFFF) % NAME_HEADS.length;
         int tail = (seed >>> 16) % VILLAGE_TAILS.length;
         return NAME_HEADS[head] + VILLAGE_TAILS[tail];

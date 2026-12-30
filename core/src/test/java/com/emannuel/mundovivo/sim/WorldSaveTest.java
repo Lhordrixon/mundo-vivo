@@ -114,12 +114,32 @@ class WorldSaveTest {
         assertOldVersionOpens(original, 2, bytes.toByteArray());
     }
 
-    /** Troca o fim do save, onde ficam terra e vilas, pelo de uma versão antiga. */
+    @Test
+    @DisplayName("um save da versão 3, sem crônica, ainda abre, e ela começa dali")
+    void thirdVersionStillOpens() throws IOException {
+        Simulation original = played(12345L, 200f);
+        ByteArrayOutputStream chronicle = new ByteArrayOutputStream();
+        original.chronicle().writeTo(new DataOutputStream(chronicle), original.factions().factionCount());
+        byte[] now = WorldSave.toBytes(original);
+        byte[] old = Arrays.copyOf(now, now.length - chronicle.size());
+        old[7] = 3;
+
+        Simulation reloaded = WorldSave.fromBytes(resealed(old), new CreatureConfig());
+
+        assertEquals(original.villages().countOf(0), reloaded.villages().countOf(0));
+        assertEquals(0, reloaded.chronicle().historyCount());
+        assertEquals(original.elapsedSeconds(), reloaded.chronicle().startedAt());
+        run(reloaded, 60f);
+        assertTrue(reloaded.chronicle().lifeCount() > 0);
+    }
+
+    /** Troca o fim do save, onde ficam terra, vilas e crônica, pelo de uma versão antiga. */
     private static void assertOldVersionOpens(Simulation original, int version, byte[] tail)
             throws IOException {
         ByteArrayOutputStream newer = new ByteArrayOutputStream();
         original.territory().writeTo(new DataOutputStream(newer));
         original.villages().writeTo(new DataOutputStream(newer));
+        original.chronicle().writeTo(new DataOutputStream(newer), original.factions().factionCount());
         byte[] now = WorldSave.toBytes(original);
         int kept = now.length - Long.BYTES - newer.size(); // sem a soma do fim
         byte[] old = Arrays.copyOf(now, kept + tail.length + Long.BYTES);
@@ -131,6 +151,7 @@ class WorldSaveTest {
         assertEquals(original.population(), reloaded.population());
         for (int f = 0; f < original.factions().factionCount(); f++) {
             boolean alive = original.factions().memberCountOf(f) > 0;
+            assertTrue(reloaded.chronicle().startedAt() > 0f);
             assertEquals(alive ? 1 : 0, reloaded.villages().countOf(f), "vilas do reino " + f);
             assertEquals(alive, reloaded.territory().tileCountOf(f) > 0, "terra do reino " + f);
         }

@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
@@ -104,6 +105,24 @@ class ScreenTest {
             if (bar.at(0f, bar.centerY(button)) != null || bar.at(width, bar.centerY(button)) != null) {
                 buttonProblems.append(screen).append(button).append(": a fileira encosta na borda. ");
             }
+        }
+        ChroniclePanel panel = new ChroniclePanel();
+        panel.show(simulation);
+        panel.layout(labels, bar, height, 54f * density);
+        panel.openPerson(simulation.creatures().activeAt(0));
+        for (ControlBar.Button button : ControlBar.Button.values()) {
+            if (!button.isBrush() && panel.contains(bar.centerX(button), bar.centerY(button))) {
+                buttonProblems.append(screen).append("a crônica tapa ").append(button).append(". ");
+            }
+        }
+        for (ChroniclePanel.Tab tab : ChroniclePanel.Tab.values()) {
+            if (!panel.contains(panel.tabCenterX(tab), panel.tabCenterY())) {
+                buttonProblems.append(screen).append(tab).append(" fora da página. ");
+            }
+            panel.tap(panel.tabCenterX(tab), panel.tabCenterY());
+        }
+        if (panel.isOpen()) {
+            buttonProblems.append(screen).append("a crônica não fecha. ");
         }
         if (bar.at(width / 2f, height / 2f + 20f) != null) {
             buttonProblems.append(screen).append("os botões tapam o meio do mapa. ");

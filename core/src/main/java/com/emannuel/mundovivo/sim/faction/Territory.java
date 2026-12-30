@@ -33,7 +33,11 @@ public final class Territory {
     /** Quanto cada casa a mais empurra a divisa. */
     static final float REACH_PER_HOUSE = 0.75f;
 
+    /** Pares de reinos trocando terra no mesmo segundo; o normal é nenhum. */
+    private static final int MAX_TRANSFERS = 32;
+
     private final World world;
+    private final Chronicle chronicle;
     private final int[] ownerFaction;
 
     /** Rascunhos de {@link #update}. */
@@ -45,10 +49,18 @@ public final class Territory {
     private final int[] queue;
     private int visit;
 
+    /** Terra que foi de um reino direto para outro neste segundo. */
+    private final int[] winners = new int[MAX_TRANSFERS];
+    private final int[] losers = new int[MAX_TRANSFERS];
+    private final int[] transferred = new int[MAX_TRANSFERS];
+    private final int[] transferTile = new int[MAX_TRANSFERS];
+    private int transfers;
+
     private int version;
 
-    public Territory(World world) {
+    public Territory(World world, Chronicle chronicle) {
         this.world = world;
+        this.chronicle = chronicle;
         int size = world.tileCount();
         this.ownerFaction = new int[size];
         this.nearestFaction = new int[size];
@@ -139,11 +151,36 @@ public final class Territory {
                         BASE_REACH + REACH_PER_HOUSE * (villages.housesOf(v) - 1));
             }
         }
+        transfers = 0;
         for (int tile = 0; tile < ownerFaction.length; tile++) {
             if (!held[tile]) {
+                if (ownerFaction[tile] != UNCLAIMED && nearestFaction[tile] != UNCLAIMED) {
+                    countTransfer(nearestFaction[tile], ownerFaction[tile], tile);
+                }
                 ownerFaction[tile] = nearestFaction[tile];
             }
         }
+        for (int i = 0; i < transfers; i++) {
+            chronicle.landTaken(winners[i], losers[i], transferred[i], transferTile[i]);
+        }
+    }
+
+    private void countTransfer(int winner, int loser, int tile) {
+        int i = 0;
+        while (i < transfers && (winners[i] != winner || losers[i] != loser)) {
+            i++;
+        }
+        if (i == transfers) {
+            if (transfers == MAX_TRANSFERS) {
+                return;
+            }
+            winners[i] = winner;
+            losers[i] = loser;
+            transferred[i] = 0;
+            transferTile[i] = tile;
+            transfers++;
+        }
+        transferred[i]++;
     }
 
     private void spreadFrom(int center, int faction, float reach) {

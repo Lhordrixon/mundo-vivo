@@ -6,6 +6,7 @@ import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -675,7 +676,7 @@ public final class SimSelfTest {
 
     private static void emptyTerritoryStartsUnclaimed() {
         World world = flatLand(4, 4);
-        Territory territory = new Territory(world);
+        Territory territory = new Territory(world, new Chronicle());
         boolean allUnclaimed = true;
         for (int i = 0; i < world.tileCount() && allUnclaimed; i++) {
             allUnclaimed = territory.ownerAt(i) == Territory.UNCLAIMED;

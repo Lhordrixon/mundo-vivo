@@ -5,6 +5,8 @@
   cor), `sim/faction/Villages` (vilas e casas), `sim/faction/Territory` (de
   quem é cada tile);
   `Simulation.placeFactionCentres` (fundação).
+- **Também aqui:** `sim/faction/Chronicle`, a [crônica do
+  mundo](../decisoes/0014-cronica-do-mundo.md).
 - **Quem depende:** `Simulation`, `render/TerritoryRenderer` e
   `render/VillageRenderer`. `faction` depende de `creature`,
   `world` e `util`.

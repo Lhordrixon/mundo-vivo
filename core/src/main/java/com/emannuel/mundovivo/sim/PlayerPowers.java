@@ -4,6 +4,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -94,10 +95,12 @@ public final class PlayerPowers {
         c.species = species;
         if (kingdom == Territory.UNCLAIMED) {
             c.factionId = simulation.foundKingdom(); // já conta o fundador
+            simulation.tell(Chronicle.Kind.KINGDOM_FOUNDED, Chronicle.Cause.PLAYER, c);
         } else {
             c.factionId = kingdom;
             factions.join(kingdom);
         }
+        simulation.tell(Chronicle.Kind.BIRTH, Chronicle.Cause.PLAYER, c);
         return c;
     }
 
@@ -172,7 +175,7 @@ public final class PlayerPowers {
         if (!world.inBounds(x, y)) {
             return 0;
         }
-        simulation.villages().destroyHouse(world.index(x, y));
+        simulation.villages().destroyHouse(world.index(x, y), Chronicle.Cause.LIGHTNING);
         // Antes de ferir: o corpo de quem morre ainda vira comida ali.
         burn(x, y);
         burn(x - 1, y);

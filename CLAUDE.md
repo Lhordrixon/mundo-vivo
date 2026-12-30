@@ -17,9 +17,9 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`) |
 | `sim/creature` | criatura, estados, espécie, pool e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
-| `sim/faction` | registro de reinos, vilas (`Villages`) e território |
+| `sim/faction` | registro de reinos, vilas (`Villages`), território e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
-| `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura) |
+| `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, e `ChronicleText`, as frases da crônica) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
 | `GameSpeed` | pausa e velocidade: mais passos por quadro, nunca passos maiores |
 | `WorldStorage` | grava e lê o arquivo do mundo |
