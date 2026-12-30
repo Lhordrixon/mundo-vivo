@@ -67,8 +67,8 @@ flowchart TD
   do tamanho de `Genome.BLOCKS`, e `Phenotype` lê `Creature` e
   `CreatureConfig` para escrever os traços na criatura.
   Quebrar o ciclo está proposto em [dívida técnica](divida-tecnica.md).
-- **Combate e jogador não têm pacote.** Moram em `Simulation.java`
-  (`hostileNeighbours` e `strikeAt`).
+- **Combate e jogador não têm pacote.** O combate mora em
+  `Simulation.hostileNeighbours`; os poderes, em `sim/PlayerPowers`.
 
 ---
 
@@ -109,9 +109,9 @@ flowchart LR
     A["dedo na tela"] --> B["GestureDetector<br/>(libGDX)"]
     B --> C["CameraController.tap"]
     C --> H["MundoVivoGame.onTap<br/>é um botão da ControlBar?"]
-    H -- não --> D["MundoVivoGame.strikeAt<br/>camera.unproject"]
-    D --> E["TileMapping<br/>tileX, tileY"]
-    E --> F["Simulation.strikeAt"]
+    H -- não --> D["MundoVivoGame.usePower<br/>camera.unproject"]
+    D --> E["MundoVivoGame.toTile"]
+    E --> F["PlayerPowers<br/>por exemplo, lightningAt"]
     F --> G["Creature.applyDamage"]
 ```
 
@@ -120,7 +120,7 @@ flowchart LR
 | dedo → ponto na tela | `GestureDetector`, do libGDX | não |
 | tela → ponto no mundo | `camera.unproject` | não |
 | mundo → tile | `TileMapping` | **sim** (`TileMappingTest`) |
-| tile → criatura ferida | `Simulation.strikeAt` | **sim** (`SimulationTest`) |
+| tile → efeito no mundo | `PlayerPowers` | **sim** (`PlayerPowersTest`) |
 
 O `CameraController` só entrega o toque em pixels de tela. Ele não sabe o
 que existe no mundo. Quem junta câmera, desenho e simulação é o
@@ -208,11 +208,11 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 4d. Genoma de blocos, herdável | pronto e testado |
 | 5. Salvar e carregar | pronto e testado |
 | 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
-| 6. Poderes de deus | não começou |
+| 6. Poderes de deus: criar, terreno, raio e chuva | pronto e testado |
 | 7. IA de guerra | não começou |
 | 8. Passo de otimização e medição de FPS | não começou |
 | 9. Dano externo e terreno perigoso | pronto e testado |
-| 10. Primeiro poder do jogador: toque que fere | pronto e testado |
+| 10. Primeiro poder do jogador: toque que fere | trocado pelo raio |
 | 11. Espécie herdável, com acasalamento restrito | pronto e testado |
 | 12. Combate corpo a corpo entre reinos | pronto e testado |
 

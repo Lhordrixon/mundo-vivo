@@ -112,7 +112,7 @@ A causa só decide em qual contador a morte entra. Veja
 |---|---|---|
 | Fome | `CAUSE_STARVATION` | fome no máximo |
 | Terreno perigoso | `CAUSE_HAZARDOUS_TERRAIN` | pisar no oceano profundo |
-| Golpe do jogador | `CAUSE_PLAYER_STRIKE` | um toque na criatura |
+| Raio | `CAUSE_LIGHTNING` | poder do jogador |
 | Combate | `CAUSE_COMBAT` | inimigo ao alcance |
 | Velhice | — | idade máxima; vai direto para `die()` |
 
@@ -174,18 +174,25 @@ extinção. É a fronteira cobrando, não um defeito. Os números estão em
 
 ## ✋ O que o jogador pode fazer?
 
-Um poder só: **tocar numa criatura a fere**. Cada toque tira 0,34 de vida
-(`CreatureConfig.playerStrikeDamage`), então três toques matam.
+Escolher um poder na barra de baixo e tocar no mapa:
 
-- `Simulation.strikeAt(tileX, tileY)` fere a primeira criatura viva no
-  tile tocado.
-- O golpe usa a mesma `applyDamage`, com a causa `CAUSE_PLAYER_STRIKE`, e
-  a morte sai pelo mesmo `die()`.
-- Tocar na água, no vazio ou fora do mundo não faz nada. Não é erro:
-  errar o alvo é parte de mirar.
+| Poder | O que faz | Onde está |
+|---|---|---|
+| Orelhudo, Chifrudo | cria um adulto daquele povo | `PlayerPowers.createAt` |
+| Terreno | pinta o chão com o dedo, em seis tipos | `PlayerPowers.paintAt` |
+| Raio | mata no ponto, fere em volta, queima a mata | `PlayerPowers.lightningAt` |
+| Chuva | enche a comida e esverdeia a terra seca | `PlayerPowers.rainAt` |
+
+- O raio usa a mesma `applyDamage`, com a causa `CAUSE_LIGHTNING`, e a
+  morte sai pelo mesmo `die()`.
+- Quem é criado entra num reino ou funda o seu. Os detalhes estão em
+  [poderes do jogador](../decisoes/0012-poderes-do-jogador.md).
+- Se o chão vira água ou montanha, quem está em cima vai para a terra mais
+  próxima (`Simulation.escape`).
+- Tocar fora do mapa não faz nada, e não é erro.
 
 O caminho do dedo até a criatura está em
 [arquitetura](../arquitetura.md#como-um-toque-chega-até-a-criatura).
 
-Os **botões** no pé da tela pausam, mudam a velocidade, mostram ou
+Os **botões** no alto da tela pausam, mudam a velocidade, mostram ou
 escondem os reinos e criam outro mundo. Este último pede confirmação.

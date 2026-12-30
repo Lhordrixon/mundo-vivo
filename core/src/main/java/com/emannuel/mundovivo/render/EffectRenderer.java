@@ -1,0 +1,177 @@
+package com.emannuel.mundovivo.render;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Disposable;
+
+/**
+ * O que se vê quando um poder cai no mapa: raio, chuva e o brilho de quem
+ * acaba de ser criado.
+ *
+ * <p>Corre no tempo da pessoa, não no do mundo: aparece mesmo com o jogo
+ * pausado. O raio não pisca a tela inteira, porque clarão grande faz mal a
+ * quem tem epilepsia fotossensível.
+ */
+public final class EffectRenderer implements Disposable {
+
+    /** Cada poder e quanto tempo ele fica na tela. */
+    public enum Effect {
+        LIGHTNING(0.7f),
+        RAIN(2.6f),
+        CREATION(0.6f);
+
+        private final float seconds;
+
+        Effect(float seconds) {
+            this.seconds = seconds;
+        }
+    }
+
+    /** Quantos cabem ao mesmo tempo; o mais velho dá lugar ao novo. */
+    private static final int MAX = 24;
+
+    private static final int DROPS = 26;
+    private static final Color DROP = new Color(0.55f, 0.80f, 1f, 0.9f);
+    private static final Color SPARK = new Color(1f, 0.93f, 0.55f, 1f);
+    private static final Color EMBER = new Color(1f, 0.55f, 0.20f, 1f);
+
+    private static final String[] BOLT = {
+            "......wy..",
+            ".....wwy..",
+            ".....wy...",
+            "....wwy...",
+            "....wy....",
+            "...wwy....",
+            "...wwwwwy.",
+            "....wwwy..",
+            ".....wwy..",
+            ".....wy...",
+            "....wwy...",
+            "....wy....",
+            "...wwy....",
+            "...wwwwy..",
+            "....wwwy..",
+            ".....wwy..",
+            ".....wy...",
+            "....wwy...",
+            "....wy....",
+            "....wy....",
+            "...wy.....",
+            "...wy.....",
+            "...y......",
+            "...y......",
+    };
+
+    private final Texture bolt;
+    private final Texture pixel;
+    private final TextureRegion cloud;
+    private final float worldPixelHeight;
+
+    private final Effect[] effects = new Effect[MAX];
+    private final float[] xs = new float[MAX];
+    private final float[] ys = new float[MAX];
+    private final float[] ages = new float[MAX];
+    private int next;
+
+    public EffectRenderer(Icons icons, float worldPixelHeight) {
+        this.cloud = icons.cloud();
+        this.worldPixelHeight = worldPixelHeight;
+
+        Pixmap drawing = new Pixmap(BOLT[0].length(), BOLT.length, Pixmap.Format.RGBA8888);
+        drawing.setBlending(Pixmap.Blending.None);
+        for (int y = 0; y < BOLT.length; y++) {
+            for (int x = 0; x < BOLT[y].length(); x++) {
+                char letter = BOLT[y].charAt(x);
+                drawing.drawPixel(x, y, letter == 'w' ? 0xFFFFF0FF : letter == 'y' ? 0xFFD84AFF : 0);
+            }
+        }
+        bolt = new Texture(drawing);
+        drawing.dispose();
+
+        Pixmap dot = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        dot.setColor(Color.WHITE);
+        dot.fill();
+        pixel = new Texture(dot);
+        dot.dispose();
+    }
+
+    /** Começa um efeito no meio de um tile. */
+    public void start(Effect effect, int tileX, int tileY) {
+        effects[next] = effect;
+        xs[next] = (tileX + 0.5f) * TileMapping.TILE_SIZE;
+        ys[next] = worldPixelHeight - (tileY + 0.5f) * TileMapping.TILE_SIZE;
+        ages[next] = 0f;
+        next = (next + 1) % MAX;
+    }
+
+    /**
+     * @param minScale menor tamanho, em unidades de mundo, de um pixel do
+     *                 desenho, como em {@link CreatureRenderer#render}
+     */
+    public void render(SpriteBatch batch, float minScale, float deltaSeconds) {
+        float scale = Math.max(1f, minScale);
+        for (int i = 0; i < MAX; i++) {
+            if (effects[i] == null) {
+                continue;
+            }
+            ages[i] += deltaSeconds;
+            float progress = ages[i] / effects[i].seconds;
+            if (progress >= 1f) {
+                effects[i] = null;
+                continue;
+            }
+            switch (effects[i]) {
+                case LIGHTNING: drawLightning(batch, xs[i], ys[i], scale, progress); break;
+                case RAIN:      drawRain(batch, xs[i], ys[i], progress); break;
+                default:        drawSparks(batch, xs[i], ys[i], scale, progress, SPARK); break;
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
+    private void drawLightning(SpriteBatch batch, float x, float y, float scale, float progress) {
+        // Aparece inteiro e apaga; não fica piscando.
+        batch.setColor(1f, 1f, 1f, progress < 0.4f ? 1f : (1f - progress) / 0.6f);
+        float size = 2f * scale;
+        batch.draw(bolt, x - 3.5f * size, y, bolt.getWidth() * size, bolt.getHeight() * size);
+        drawSparks(batch, x, y, scale, progress, EMBER);
+    }
+
+    /** Faíscas que saem do chão em volta e somem. */
+    private void drawSparks(SpriteBatch batch, float x, float y, float scale, float progress, Color color) {
+        batch.setColor(color.r, color.g, color.b, 1f - progress);
+        float reach = (3f + 9f * progress) * scale;
+        for (int i = 0; i < 8; i++) {
+            double angle = Math.PI * i / 4d;
+            float dx = Math.round(Math.cos(angle) * reach);
+            float dy = Math.round(Math.sin(angle) * reach * 0.6f + progress * 6f * scale);
+            batch.draw(pixel, x + dx - scale, y + dy - scale, 2f * scale, 2f * scale);
+        }
+    }
+
+    /** A nuvem e as gotas cobrem o mesmo tanto de chão que a chuva molha. */
+    private void drawRain(SpriteBatch batch, float x, float y, float progress) {
+        float fade = Math.min(1f, Math.min(progress, 1f - progress) * 6f);
+        float wide = 9f * TileMapping.TILE_SIZE;
+        float cloudBottom = y + 6f * TileMapping.TILE_SIZE;
+        batch.setColor(DROP.r, DROP.g, DROP.b, DROP.a * fade);
+        for (int i = 0; i < DROPS; i++) {
+            float column = (i * 0.618034f) % 1f;
+            float fall = (progress * 5f + i * 0.37f) % 1f;
+            float ground = y - 4f * TileMapping.TILE_SIZE + ((i * 0.414f) % 1f) * 8f * TileMapping.TILE_SIZE;
+            float dropY = cloudBottom + (ground - cloudBottom) * fall;
+            batch.draw(pixel, (float) Math.floor(x + (column - 0.5f) * wide * 0.9f), dropY, 1f, 4f);
+        }
+        batch.setColor(1f, 1f, 1f, 0.92f * fade);
+        batch.draw(cloud, x - wide / 2f, cloudBottom, wide, wide / 2f);
+    }
+
+    @Override
+    public void dispose() {
+        bolt.dispose();
+        pixel.dispose();
+    }
+}

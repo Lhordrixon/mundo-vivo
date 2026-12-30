@@ -105,16 +105,16 @@ public final class CreatureConfig {
     public float hazardDamagePerSecond = 0.5f;
 
     /**
-     * Vida tirada por um toque do jogador sobre uma criatura.
+     * Vida que um raio do jogador tira de quem está encostado no tile
+     * atingido. Quem está no próprio tile morre.
      *
-     * <p>Único número deste arquivo que <b>não</b> é por segundo: o golpe é
+     * <p>Único número deste arquivo que <b>não</b> é por segundo: o raio é
      * instantâneo, não um processo. Por isso o nome não termina em
      * {@code PerSecond} — se um dia terminar, alguém vai multiplicar por
      * {@code dt} sem pensar e o poder vira cócega.
      *
-     * <p>0.34 mata em três toques. Dois seria pouco para o jogador
-     * perceber que acertou antes de o bicho sumir; muitos mais tornariam
-     * matar de propósito um exercício de paciência.
+     * <p>Com 0.34, três raios ao lado matam: dá para assustar um grupo sem
+     * acabar com ele.
      */
     public float playerStrikeDamage = 0.34f;
 
@@ -134,7 +134,7 @@ public final class CreatureConfig {
      * <p>Entre 0,12 da fome e 0,5 do terreno: uma briga de um contra um
      * mata em pouco mais de cinco segundos, tempo de a criatura se afastar
      * andando se o passeio a levar para longe. Não é instantâneo como o
-     * golpe do jogador porque não é um golpe — é o tempo que as duas
+     * raio do jogador porque não é um golpe — é o tempo que as duas
      * passam perto.
      *
      * <p><b>Multiplicar pelo número de inimigos é a decisão de design

@@ -9,7 +9,8 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 
 | Pacote | Responsabilidade |
 |---|---|
-| `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território, **combate** (`hostileNeighbours`) e **poder do jogador** (`strikeAt`) |
+| `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
+| `sim/PlayerPowers` | os poderes do jogador: criar, pintar terreno, raio e chuva |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/world` | tipos de tile, configuração, grade e gerador |
 | `sim/noise` | ruído fractal determinístico |
@@ -88,8 +89,6 @@ Sem Gradle, só com o JDK: `SimSelfTest` e as outras ferramentas de `tools/`
 
 - `CreatureConfig` e `WorldConfig`: o parâmetro talvez já exista.
 - `Creature.CAUSE_*`: causas de morte já definidas.
-- `FactionRegistry.nameOf` / `colorOf`, `Territory`, `World.setTile`,
-  `FoodMap.retile`: prontos e sem consumidor na tela.
 - O [roadmap](docs/roadmap.md): o item pode já ter evidência parcial.
 - As [decisões](docs/decisoes/README.md) e a
   [arquitetura](docs/arquitetura.md): o porquê de cada escolha grande.

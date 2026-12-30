@@ -41,18 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 43 | 19,8% |
+| 🟢 implementado e testado | 47 | 21,7% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 9 | 4,1% |
-| ⚪ planejado | 165 | 76,0% |
+| 🟡 parcial | 10 | 4,6% |
+| ⚪ planejado | 160 | 73,7% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~21,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(43 + 0 + 4,5) ÷ 217.
-
-Um item está com classificação incerta: o **145**, explicado no próprio
-item.
+**Progresso: ~24,0%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(47 + 0 + 5) ÷ 217.
 
 ---
 
@@ -98,7 +95,7 @@ item.
 
 **20. Transformação de bioma em cadeia** — ⚪ planejado. Biomas que se espalham e transformam os vizinhos (corrupção, congelamento).
 
-**21. Alteração de terreno em tempo de execução** — 🟡 parcial. A base existe e ainda não é usada pelo jogo: `World.setTile()`, `FoodMap.retile()` e `WorldRenderer.tileChanged()`, que repinta só a vizinhança do tile. Depende de: sistema de interação.
+**21. Alteração de terreno em tempo de execução** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* O jogador pinta o mapa durante o jogo: muda o tile, a comida que cabe nele e o desenho da vizinhança. Quem fica na água ou na montanha sai andando ou nadando. Evidência: `PlayerPowers.paintAt()`, `Simulation.escape()`, `WorldRenderer.terrainChanged()`; `PlayerPowersTest`.
 
 **22. Ilhas identificadas como entidade** — ⚪ planejado. Contar as ilhas e mostrar o número nas estatísticas.
 
@@ -370,7 +367,7 @@ item.
 
 ## ✋ 11. Poderes do jogador — terreno e criação
 
-**137. Pincel de terreno** — ⚪ planejado. Pintar terreno com o dedo. Hoje não há poder que altere terreno. O jogador tem um único poder, o toque que fere a criatura tocada (ver item 147).
+**137. Pincel de terreno** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um dedo pinta, dois movem o mapa. Seis pincéis: mar, areia, campo, floresta, montanha e neve. Evidência: `MundoVivoGame.onDrag()`, `PlayerPowers.paintAt()`; `PlayerPowersTest`, `CameraControllerTest`.
 
 **138. Sementes de bioma** — ⚪ planejado.
 
@@ -386,12 +383,11 @@ item.
 
 **144. Demolidor de construções** — ⚪ planejado.
 
-**145. Apagador de vida** — ⚪ planejado. Apagar criaturas numa área, com pincel. Existe um poder que mata criaturas: cada toque tira `CreatureConfig.playerStrikeDamage` (0,34) de vida da criatura no tile tocado, e três toques matam (`Simulation.strikeAt():416`).
-**Classificação incerta:** não está decidido se ferir uma criatura por toque conta como este item, que age em área. Fica ⚪ planejado até essa decisão.
+**145. Apagador de vida** — ⚪ planejado. Apagar criaturas numa área, com pincel. O raio (item 157) mata uma por vez.
 
 **146. Tamanho de pincel ajustável** — ⚪ planejado.
 
-**147. Conversão toque para tile** — 🟢 implementado e testado. *Entregue em 17/09/2026, commit `5b03519`. Antes: classificação incerta.* A conversão foi extraída para `TileMapping.tileX():42` e `TileMapping.tileY():53`, que já compensam a inversão vertical do desenho, e agora é chamada em todo toque: `CameraController.tap():162` → `MundoVivoGame:66` → `Simulation.strikeAt():416`. Testado em `TileMappingTest`, incluindo a ida e volta: onde a criatura é desenhada é onde o toque a encontra.
+**147. Conversão toque para tile** — 🟢 implementado e testado. *Entregue em 17/09/2026, commit `5b03519`. Antes: classificação incerta.* A conversão foi extraída para `TileMapping.tileX():42` e `TileMapping.tileY():53`, que já compensam a inversão vertical do desenho, e agora é chamada em todo toque: `CameraController.tap()` → `MundoVivoGame.usePower()` → `PlayerPowers`. Testado em `TileMappingTest`, incluindo a ida e volta: onde a criatura é desenhada é onde o toque a encontra.
 
 ---
 
@@ -419,7 +415,7 @@ item.
 
 ## ✋ 13. Poderes — natureza e desastres
 
-**157. Raio** — ⚪ planejado.
+**157. Raio** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Mata quem está no tile, fere quem está encostado e queima a mata e a comida em cruz. Evidência: `PlayerPowers.lightningAt()`, `EffectRenderer`; `PlayerPowersTest.lightningKillsAndBurns`.
 
 **158. Meteoro** — ⚪ planejado.
 
@@ -459,7 +455,7 @@ item.
 
 ## ✋ 15. Poderes — civilização e unidades
 
-**173. Spawn de criatura pelo jogador** — ⚪ planejado. Não há nenhuma via de criação manual: toda criatura nasce em `Simulation.spawnInitialPopulation():707`, na construção do mundo, ou em `reproduce():345`.
+**173. Spawn de criatura pelo jogador** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Dois botões, um por povo. Quem é criado entra no reino dono da terra; sem dono, no do vizinho mais próximo; sem ninguém por perto, funda um reino. Evidência: `PlayerPowers.createAt()`; `PlayerPowersTest`.
 
 **174. Remoção de unidade** — ⚪ planejado.
 
@@ -497,9 +493,9 @@ item.
 
 ## 🎨 17. Interface, inspeção e estatísticas
 
-**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há uma fileira de botões, avisos e os nomes dos reinos. Faltam telas, menus e painéis. Evidência: `ControlBar`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
+**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há três fileiras de botões com desenho e nome, avisos, dicas do poder escolhido e os nomes dos reinos. Faltam telas, menus e painéis. Evidência: `ControlBar`, `Icons`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
 
-**189. Barra de poderes com categorias** — ⚪ planejado.
+**189. Barra de poderes com categorias** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A barra existe, com cinco poderes e uma segunda fileira para os terrenos. Faltam categorias, que só fazem sentido com mais poderes. Evidência: `ControlBar`.
 
 **190. Inspeção de criatura** — ⚪ planejado. O `toString()` de `Creature` (linhas 108-116) formata estado, fome, vida, idade e facção, mas isso só aparece em log de terminal, nunca na tela.
 
@@ -513,7 +509,7 @@ item.
 
 **195. Notificações de evento** — ⚪ planejado.
 
-**196. Seleção de unidade** — ⚪ planejado. Tocar para selecionar uma criatura. Hoje o toque fere a criatura tocada (item 147) e não seleciona nada: `CameraController.tap():162` → `MundoVivoGame:66` → `Simulation.strikeAt():416`.
+**196. Seleção de unidade** — ⚪ planejado. Tocar para selecionar uma criatura. Sem poder na mão, o toque ainda não faz nada.
 
 **197. Filtros e modos de visualização** — ⚪ planejado.
 
@@ -555,7 +551,7 @@ item.
 
 **212. Sombreamento e relevo visual** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O terreno é pixel art, com 8 × 8 pixels por tile: chão granulado, costa irregular com espuma, luz do relevo tirada da altitude, picos e uma vegetação para cada bioma. É só desenho: não muda regra nenhuma. Evidência: `TerrainPainter.relief()` e `decorationOf()`; `TerrainPainterTest`, `ScreenTest.terrainIsDrawnWhereTouchFindsIt`.
 
-**213. Efeitos visuais** — ⚪ planejado. Partículas, explosões, fumaça.
+**213. Efeitos visuais** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, chuva e o brilho de quem é criado, sem clarão na tela inteira. Faltam fumaça, explosão e poeira. Evidência: `EffectRenderer`.
 
 **214. Som e música** — ⚪ planejado. Busca por "sound/music/audio": nada.
 
@@ -663,6 +659,10 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 212 — Sombreamento e relevo visual | ⚪ planejado → 🟢 implementado e testado | — | `TerrainPainter`, `WorldRenderer`; `TerrainPainterTest`; o mapa todo é pintado em cerca de 0,13 s no PC, sem placa de vídeo |
 | 30/12/2026 | 211 — Animação | 🟡 parcial, sem mudança | — | O mar ganhou ondas: `WaterRenderer` |
 | 30/12/2026 | 106 — Cor de reino | 🟢 sem mudança | — | A cor deixa de cobrir o bioma e vira uma linha na divisa: `TerritoryRenderer.drawBorders()` |
+| 30/12/2026 | 21, 137 — Alterar e pintar terreno | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `PlayerPowers.paintAt()`, `Simulation.escape()`; tocado de verdade em tela de 2400×1080: 144 tiles num arraste, e a câmera parada |
+| 30/12/2026 | 157 — Raio | ⚪ planejado → 🟢 implementado e testado | — | `PlayerPowers.lightningAt()`; toma o lugar do toque que feria |
+| 30/12/2026 | 173 — Criar criatura | ⚪ planejado → 🟢 implementado e testado | — | `PlayerPowers.createAt()`; antes, criatura sem reino deixou de quebrar o jogo ao ter filho ou morrer |
+| 30/12/2026 | 189, 213 — Barra de poderes e efeitos | ⚪ planejado → 🟡 parcial | — | `ControlBar`, `Icons`, `EffectRenderer`. Há também um poder de chuva, que não tinha item próprio |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

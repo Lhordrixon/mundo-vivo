@@ -53,6 +53,12 @@ public final class Simulation {
      */
     public static final float TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f;
 
+    /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
+    private static final float ESCAPE_SPEED = 0.6f;
+
+    /** Até onde quem está ilhado procura terra firme. */
+    private static final int ESCAPE_RADIUS_TILES = 16;
+
     private final World world;
     private final FoodMap foodMap;
     private final CreaturePool pool;
@@ -256,6 +262,11 @@ public final class Simulation {
             return;
         }
 
+        if (!tileUnder(c).walkable()) {
+            escape(c, dt);
+            return;
+        }
+
         switch (c.state) {
             case WANDERING:    stepWandering(c, dt); break;
             case SEEKING_FOOD: stepSeekingFood(c, dt); break;
@@ -372,8 +383,14 @@ public final class Simulation {
             // óbvio de "misturar" dois ids em um terceiro, então o filho
             // simplesmente puxa um dos dois com metade de chance cada.
             int childFaction = rng.chance(0.5f) ? a.factionId : b.factionId;
+            if (childFaction < 0) {
+                // Só um dos pais tem reino: o filho é de lá.
+                childFaction = Math.max(a.factionId, b.factionId);
+            }
             child.factionId = childFaction;
-            factions.join(childFaction);
+            if (childFaction >= 0) {
+                factions.join(childFaction);
+            }
             // Espécie não sorteia: os dois pais têm sempre a mesma, porque
             // resolveMate não deixa espécies diferentes formarem par. Herdar
             // de "um dos dois" e herdar de a são a mesma coisa aqui — e
@@ -382,46 +399,31 @@ public final class Simulation {
         }
     }
 
-    // --------------------------------------------------------- poder do jogador
+    // ------------------------------------------------- portas para PlayerPowers
 
-    /**
-     * Golpe do jogador sobre um tile.
-     *
-     * <p>Primeiro caminho do jogo em que algo de fora da simulação alcança
-     * uma criatura. Não inventa nada: usa a mesma porta de dano que a fome
-     * e o terreno já usam, com causa própria, e a morte sai pelo mesmo
-     * ponto de sempre.
-     *
-     * <p>Acerta <b>uma</b> criatura por toque — a primeira encontrada no
-     * tile. Duas criaturas podem ocupar o mesmo tile, e escolher a primeira
-     * é arbitrário, mas determinístico enquanto a ordem da lista de ativos
-     * for determinística, que é o que os testes de determinismo garantem.
-     *
-     * <p>Tile fora do mundo ou tile vazio não são erro: não acontece nada e
-     * o retorno é {@code null}. Tocar no oceano é um gesto legítimo do
-     * jogador, não uma exceção.
-     *
-     * <p><b>Quando chamar.</b> Entre passos, a partir do tratamento de
-     * entrada — nunca de dentro do laço de {@link #step(float)}. Um golpe
-     * fatal remove a criatura do pool por troca com a última, e isso
-     * embaralharia uma iteração em curso.
-     *
-     * @return a criatura atingida, que pode já estar morta se o golpe foi
-     *         fatal, ou {@code null} se não havia ninguém ali
-     */
-    public Creature strikeAt(int tileX, int tileY) {
-        if (!world.inBounds(tileX, tileY)) {
-            return null;
+    Rng rng() {
+        return rng;
+    }
+
+    /** Fere fora do passo, com a morte resolvida pelo caminho de sempre. */
+    void hurt(Creature c, float damage, String cause) {
+        c.applyDamage(damage, cause);
+        resolveDeathFromDamage(c);
+    }
+
+    /** Gente sem pais: genoma sorteado inteiro. Falta dar idade, espécie e reino. */
+    Creature spawnFounder(int x, int y, float hunger) {
+        Inheritance.random(genomaDeNascimento, rng);
+        Creature c = pool.spawn(x + 0.5f, y + 0.5f, hunger, 0f, genomaDeNascimento);
+        if (c != null) {
+            Phenotype.apply(c, config);
         }
-        for (int i = 0, n = pool.activeCount(); i < n; i++) {
-            Creature c = pool.activeAt(i);
-            if (c.tileX() == tileX && c.tileY() == tileY) {
-                c.applyDamage(config.playerStrikeDamage, Creature.CAUSE_PLAYER_STRIKE);
-                resolveDeathFromDamage(c);
-                return c;
-            }
-        }
-        return null;
+        return c;
+    }
+
+    /** Funda um reino que já conta com o fundador. */
+    int foundKingdom() {
+        return factions.create(rng);
     }
 
     /**
@@ -429,7 +431,7 @@ public final class Simulation {
      * último dano.
      *
      * <p>O único lugar do jogo que transforma vida zerada em morte. Fome,
-     * terreno, golpe do jogador e combate passam todos por aqui: a
+     * terreno, raio do jogador e combate passam todos por aqui: a
      * estatística é que se separa, não o caminho.
      *
      * @return {@code true} se a criatura morreu nesta chamada
@@ -451,7 +453,9 @@ public final class Simulation {
 
     private void die(Creature c) {
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
-        factions.leave(c.factionId);
+        if (c.factionId >= 0) {
+            factions.leave(c.factionId);
+        }
         pool.despawn(c);
     }
 
@@ -597,6 +601,50 @@ public final class Simulation {
         c.y = y;
     }
 
+    /**
+     * O chão virou água ou montanha embaixo da criatura: ela larga tudo e
+     * vai, devagar, para a terra mais próxima. Se não houver nenhuma por
+     * perto, fica onde está. Só um poder do jogador põe alguém nisso.
+     */
+    private void escape(Creature c, float dt) {
+        c.targetTile = -1;
+        c.targetMateSlot = -1;
+        int shore = nearestWalkable(c.tileX(), c.tileY());
+        if (shore < 0) {
+            return;
+        }
+        float dx = shore % world.width() + 0.5f - c.x;
+        float dy = shore / world.width() + 0.5f - c.y;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        float speed = c.speedTilesPerSecond > 0f ? c.speedTilesPerSecond : config.speedTilesPerSecond;
+        float step = Math.min(1f, speed * ESCAPE_SPEED * dt / distance);
+        c.x += dx * step;
+        c.y += dy * step;
+    }
+
+    /** O tile caminhável mais perto, em linha reta, ou -1 se não há por perto. */
+    private int nearestWalkable(int centerX, int centerY) {
+        int best = -1;
+        int bestDistance = Integer.MAX_VALUE;
+        // Um anel de raio r ainda pode ganhar enquanto r² for menor que o melhor.
+        for (int r = 1; r <= ESCAPE_RADIUS_TILES && r * r < bestDistance; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                int stride = Math.abs(dy) == r ? 1 : 2 * r;
+                for (int dx = -r; dx <= r; dx += stride) {
+                    int x = centerX + dx;
+                    int y = centerY + dy;
+                    int distance = dx * dx + dy * dy;
+                    if (distance < bestDistance && world.inBounds(x, y)
+                            && world.tileAtUnsafe(x, y).walkable()) {
+                        bestDistance = distance;
+                        best = world.index(x, y);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     private int currentTile(Creature c) {
         int x = clamp(c.tileX(), 0, world.width() - 1);
         int y = clamp(c.tileY(), 0, world.height() - 1);
@@ -711,13 +759,11 @@ public final class Simulation {
             // Fundador não tem de quem herdar: genoma sorteado inteiro. É
             // daqui que sai toda a variação genética do mundo — tudo que
             // nascer depois é recombinação disto, mais mutação.
-            Inheritance.random(genomaDeNascimento, rng);
-            Creature c = pool.spawn(x + 0.5f, y + 0.5f, rng.range(0f, 0.35f), 0f,
-                    genomaDeNascimento);
+            Creature c = spawnFounder(x, y, 0f);
             if (c == null) {
                 break;
             }
-            Phenotype.apply(c, config);
+            c.hunger = rng.range(0f, 0.35f);
             c.age = rng.range(0f, config.adultAgeSeconds * 1.5f);
             // A facção é a do centro mais próximo: quem nasce vizinho de
             // alguém nasce compatriota dele. Ver placeFactionCentres.

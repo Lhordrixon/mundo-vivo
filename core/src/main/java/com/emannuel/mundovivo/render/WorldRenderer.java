@@ -96,13 +96,18 @@ public final class WorldRenderer implements Disposable {
         return world.height() * TILE_SIZE;
     }
 
-    /** Avisa que o tile mudou. O repinte acontece no próximo desenho. */
-    public void tileChanged(int x, int y) {
+    /**
+     * Avisa que o terreno mudou em volta de um tile. O repinte acontece no
+     * próximo desenho.
+     *
+     * @param reach até quantos tiles do centro a mudança chega
+     */
+    public void terrainChanged(int x, int y, int reach) {
         // Borda irregular, espuma e copas de árvore vazam para os vizinhos.
-        dirtyLeft = Math.min(dirtyLeft, Math.max(0, x - 1));
-        dirtyRight = Math.max(dirtyRight, Math.min(world.width() - 1, x + 1));
-        dirtyTop = Math.min(dirtyTop, Math.max(0, y - 2));
-        dirtyBottom = Math.max(dirtyBottom, Math.min(world.height() - 1, y + 1));
+        dirtyLeft = Math.min(dirtyLeft, Math.max(0, x - reach - 1));
+        dirtyRight = Math.max(dirtyRight, Math.min(world.width() - 1, x + reach + 1));
+        dirtyTop = Math.min(dirtyTop, Math.max(0, y - reach - 2));
+        dirtyBottom = Math.max(dirtyBottom, Math.min(world.height() - 1, y + reach + 1));
     }
 
     private void clearDirty() {

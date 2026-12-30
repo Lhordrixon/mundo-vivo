@@ -1,3 +1,4 @@
+import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
@@ -1224,6 +1225,11 @@ public final class SimSelfTest {
                 sim.deathsByExternalDamage() + " mortes por dano de terreno");
     }
 
+    /** Coluna vizinha à da criatura, sem sair do mapa. */
+    private static int besideX(Creature c) {
+        return c.tileX() > 0 ? c.tileX() - 1 : 1;
+    }
+
     private static void strikeDamagesCreatureOnThatTile() {
         Simulation sim = loneCreatureOnGrass(4242L);
         if (sim.population() != 1) {
@@ -1231,12 +1237,12 @@ public final class SimSelfTest {
             return;
         }
         Creature c = sim.creatures().activeAt(0);
-        Creature hit = sim.strikeAt(c.tileX(), c.tileY());
+        int hit = new PlayerPowers(sim).lightningAt(besideX(c), c.tileY());
 
-        check("o golpe fere a criatura que está no tile tocado",
-                hit == c
+        check("o raio fere quem está encostado no tile atingido",
+                hit == 1
                         && Math.abs(c.health - (1f - sim.config().playerStrikeDamage)) < 1e-6f
-                        && Creature.CAUSE_PLAYER_STRIKE.equals(c.lastDamageCause)
+                        && Creature.CAUSE_LIGHTNING.equals(c.lastDamageCause)
                         && sim.population() == 1,
                 "vida=" + c.health + " causa=" + c.lastDamageCause + " pop=" + sim.population());
     }
@@ -1257,13 +1263,15 @@ public final class SimSelfTest {
         sim.foodMap().regrowthPerSecond(0f);
         sim.foodMap().consume(tile, 999f);
 
+        PlayerPowers powers = new PlayerPowers(sim);
+        int besideX = besideX(c);
         int strikes = 0;
         while (sim.population() > 0 && strikes < 10) {
-            sim.strikeAt(tileX, tileY);
+            powers.lightningAt(besideX, tileY);
             strikes++;
         }
 
-        check("golpes repetidos matam pelo mesmo caminho de morte da fome e do terreno",
+        check("raios repetidos ao lado matam pelo mesmo caminho de morte da fome e do terreno",
                 sim.population() == 0
                         && sim.deathsByExternalDamage() == 1L
                         && sim.deathsByStarvation() == 0L
@@ -1282,10 +1290,10 @@ public final class SimSelfTest {
         Creature c = sim.creatures().activeAt(0);
         int otherX = (c.tileX() + 3) % sim.world().width();
         int otherY = (c.tileY() + 3) % sim.world().height();
-        Creature hit = sim.strikeAt(otherX, otherY);
+        int hit = new PlayerPowers(sim).lightningAt(otherX, otherY);
 
-        check("golpe em tile vazio não muda nada e não estoura",
-                hit == null && sim.population() == 1 && c.health == 1f
+        check("raio em tile vazio não fere ninguém e não estoura",
+                hit == 0 && sim.population() == 1 && c.health == 1f
                         && c.lastDamageCause == null && sim.deathsByExternalDamage() == 0L,
                 "hit=" + hit + " vida=" + c.health + " causa=" + c.lastDamageCause);
     }
@@ -1299,13 +1307,14 @@ public final class SimSelfTest {
         Creature c = sim.creatures().activeAt(0);
         World world = sim.world();
 
-        boolean allNull = sim.strikeAt(-1, 0) == null
-                && sim.strikeAt(0, -1) == null
-                && sim.strikeAt(world.width(), 0) == null
-                && sim.strikeAt(0, world.height()) == null;
+        PlayerPowers powers = new PlayerPowers(sim);
+        boolean noHits = powers.lightningAt(-1, 0) == 0
+                && powers.lightningAt(0, -1) == 0
+                && powers.lightningAt(world.width(), 0) == 0
+                && powers.lightningAt(0, world.height()) == 0;
 
-        check("golpe fora do mundo é ignorado sem exceção",
-                allNull && sim.population() == 1 && c.health == 1f,
+        check("raio fora do mundo é ignorado sem exceção",
+                noHits && sim.population() == 1 && c.health == 1f,
                 "pop=" + sim.population() + " vida=" + c.health);
     }
 

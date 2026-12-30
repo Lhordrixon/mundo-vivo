@@ -52,7 +52,7 @@ public final class CreatureRenderer implements Disposable {
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final float worldPixelHeight;
-    private final Color[] kingdomColor;
+    private Color[] kingdomColor = new Color[0];
 
     // Memória do quadro anterior, por slot do pool.
     private final long[] seenId;
@@ -74,11 +74,6 @@ public final class CreatureRenderer implements Disposable {
         this.pool = simulation.creatures();
         this.config = simulation.config();
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
-
-        kingdomColor = new Color[simulation.factions().factionCount()];
-        for (int i = 0; i < kingdomColor.length; i++) {
-            kingdomColor[i] = new Color(simulation.factions().colorOf(i));
-        }
 
         int capacity = pool.capacity();
         seenId = new long[capacity];
@@ -104,6 +99,7 @@ public final class CreatureRenderer implements Disposable {
         float now = simulation.elapsedSeconds();
         float scale = Math.max(1f, minScale);
         int count = pool.activeCount();
+        noticeNewKingdoms();
 
         for (int i = 0; i < count; i++) {
             observe(pool.activeAt(i), now);
@@ -119,6 +115,18 @@ public final class CreatureRenderer implements Disposable {
             }
         }
         batch.setColor(Color.WHITE);
+    }
+
+    /** Um poder pode fundar um reino no meio do jogo. */
+    private void noticeNewKingdoms() {
+        int known = kingdomColor.length;
+        int total = simulation.factions().factionCount();
+        if (known < total) {
+            kingdomColor = java.util.Arrays.copyOf(kingdomColor, total);
+            for (int i = known; i < total; i++) {
+                kingdomColor[i] = new Color(simulation.factions().colorOf(i));
+            }
+        }
     }
 
     /** Compara a criatura com o quadro anterior e anota o que mudou. */
@@ -142,7 +150,7 @@ public final class CreatureRenderer implements Disposable {
             if (c.health < lastHealth[slot]) {
                 if (Creature.CAUSE_COMBAT.equals(c.lastDamageCause)) {
                     foughtAt[slot] = now;
-                } else if (Creature.CAUSE_PLAYER_STRIKE.equals(c.lastDamageCause)) {
+                } else if (Creature.CAUSE_LIGHTNING.equals(c.lastDamageCause)) {
                     hurtAt[slot] = now;
                 }
             }

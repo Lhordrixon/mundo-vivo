@@ -25,7 +25,10 @@ public final class LabelRenderer implements Disposable {
     /** Opaca: a borda é desenhada embaixo e apareceria através dela. */
     private static final Color BUTTON_FACE = new Color(0.10f, 0.12f, 0.17f, 1f);
 
-    private static final Color BUTTON_EDGE = new Color(0.62f, 0.67f, 0.76f, 1f);
+    private static final Color BUTTON_FACE_ON = new Color(0.22f, 0.27f, 0.38f, 1f);
+
+    private static final Color BUTTON_EDGE = new Color(0.40f, 0.45f, 0.55f, 1f);
+    private static final Color BUTTON_EDGE_ON = new Color(1f, 0.85f, 0.35f, 1f);
 
     /** Altura de tela que corresponde à fonte no tamanho original. */
     private static final float REFERENCE_HEIGHT = 480f;
@@ -62,23 +65,35 @@ public final class LabelRenderer implements Disposable {
         return font.getLineHeight() + scaled(12f);
     }
 
-    float widthOf(String text) {
+    /** Largura do texto com a letra reduzida ou aumentada {@code size} vezes. */
+    float widthOf(String text, float size) {
+        font.getData().setScale(scale * size);
         layout.setText(font, text);
+        font.getData().setScale(scale);
         return layout.width;
     }
 
-    /** Placa com borda clara, do tamanho pedido, e o texto no meio. */
-    void drawButton(SpriteBatch batch, String text, float left, float bottom,
-                    float width, float height) {
-        float edge = Math.max(1f, scale);
-        batch.setColor(BUTTON_EDGE);
+    /** Altura de uma letra maiúscula nesse tamanho. */
+    float capHeight(float size) {
+        return font.getCapHeight() * size;
+    }
+
+    /** Fundo de um botão; o aceso é mais claro e tem moldura grossa. */
+    void drawPlate(SpriteBatch batch, float left, float bottom, float width, float height, boolean on) {
+        float edge = (float) Math.ceil(on ? 3f * scale : scale);
+        batch.setColor(on ? BUTTON_EDGE_ON : BUTTON_EDGE);
         batch.draw(pixel, left, bottom, width, height);
-        batch.setColor(BUTTON_FACE);
+        batch.setColor(on ? BUTTON_FACE_ON : BUTTON_FACE);
         batch.draw(pixel, left + edge, bottom + edge, width - 2f * edge, height - 2f * edge);
         batch.setColor(Color.WHITE);
+    }
+
+    /** Texto centralizado, sem placa: só sobre um fundo que já é escuro. */
+    void drawPlain(SpriteBatch batch, String text, float size, float centerX, float top) {
+        font.getData().setScale(scale * size);
         layout.setText(font, text);
-        font.draw(batch, layout, left + (width - layout.width) / 2f,
-                bottom + (height + layout.height) / 2f);
+        font.draw(batch, layout, Math.round(centerX - layout.width / 2f), Math.round(top));
+        font.getData().setScale(scale);
     }
 
     /** Escreve o texto centralizado no ponto dado, em pixels, com Y para cima. */
