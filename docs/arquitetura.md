@@ -202,7 +202,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 3b. Comida por tile, com rebrota | pronto e testado |
 | 3c. Pool de criaturas sem alocação | pronto e testado |
 | 4. Facções e território | pronto e testado |
-| 4b. Nome e cor por facção | pronto e testado, sem consumidor na tela |
+| 4b. Nome e cor por facção, e o território no mapa | pronto e testado |
 | 4c. Fundação de reinos contíguos | pronto e testado |
 | 4d. Genoma de blocos, herdável | pronto e testado |
 | 5. Salvar e carregar | pronto e testado |

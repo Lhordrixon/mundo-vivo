@@ -4,7 +4,7 @@
 - **Classes principais:** `sim/faction/FactionRegistry` (reinos, nome e
   cor), `sim/faction/Territory` (de quem é cada tile);
   `Simulation.placeFactionCentres` (fundação).
-- **Quem depende:** `Simulation`. `faction` depende de `creature`,
+- **Quem depende:** `Simulation` e `render/TerritoryRenderer`. `faction` depende de `creature`,
   `world` e `util`.
 - **Testes que cobrem:** `FactionRegistryTest`, `TerritoryTest`,
   `SimulationTest` (fundação e território) e a parte de facções do
@@ -144,14 +144,23 @@ atuais estão em [verificação](../verificacao.md).
 Ainda não. Ninguém evita terra de outro reino, e ninguém disputa fronteira.
 
 As criaturas brigam por **proximidade**, não por território. Um inimigo
-perto é atacado esteja onde estiver. O território também não é desenhado na
-tela.
+perto é atacado esteja onde estiver.
+
+### Como ele aparece na tela?
+
+O `TerritoryRenderer` pinta a terra com a cor do reino, de leve, para o
+bioma continuar visível. O tile que encosta em outro reino sai bem mais
+forte: é a fronteira. No meio da terra fica o nome, com a população entre
+parênteses. O nome existe para ninguém depender só da cor.
+
+A pintura só acontece quando o território é recalculado
+(`Territory.version()` muda).
 
 ---
 
 ## 👑 Os reinos têm nome e cor?
 
-Têm, mas o jogador ainda não vê nenhum dos dois.
+Têm, e os dois aparecem no mapa.
 
 - **Nome:** `FactionRegistry.nameOf` devolve nomes inventados, montados
   com duas tabelas de sílabas. O mundo da semente 12345 tem Dundor, Aelrok,
@@ -161,9 +170,8 @@ Têm, mas o jogador ainda não vê nenhum dos dois.
 Os dois vêm da semente do mundo. A mesma semente dá sempre os mesmos nomes
 e as mesmas cores.
 
-Hoje, só os testes chamam `nameOf` e `colorOf`. A cor de cada criatura na
-tela indica o que ela está fazendo, não o reino. Está anotado em
-[dívida técnica](../divida-tecnica.md).
+A cor de cada criatura na tela indica o que ela está fazendo, não o reino.
+Para saber o reino, olhe a terra em volta.
 
 <details>
 <summary>Como as cores ficam diferentes entre si</summary>

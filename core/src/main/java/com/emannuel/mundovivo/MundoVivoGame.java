@@ -12,6 +12,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.emannuel.mundovivo.render.CameraController;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
+import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
@@ -46,6 +47,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private OrthographicCamera camera;
     private CameraController controller;
     private WorldRenderer worldRenderer;
+    private TerritoryRenderer territoryRenderer;
     private CreatureRenderer creatureRenderer;
     private Simulation simulation;
     private LabelRenderer labels;
@@ -145,12 +147,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
         // vivem na GPU e o coletor de lixo do Java não as alcança.
         disposeRenderers();
         worldRenderer = new WorldRenderer(simulation.world());
+        territoryRenderer = new TerritoryRenderer(simulation);
         creatureRenderer = new CreatureRenderer(worldRenderer);
     }
 
     private void disposeRenderers() {
         if (worldRenderer != null) {
             worldRenderer.dispose();
+        }
+        if (territoryRenderer != null) {
+            territoryRenderer.dispose();
         }
         if (creatureRenderer != null) {
             creatureRenderer.dispose();
@@ -233,11 +239,14 @@ public final class MundoVivoGame extends ApplicationAdapter {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         worldRenderer.render(batch);
+        territoryRenderer.render(batch);
         creatureRenderer.render(batch, simulation);
+
+        // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
+        batch.setProjectionMatrix(screen.setToOrtho2D(
+                0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+        territoryRenderer.renderNames(batch, camera, labels, delta);
         if (messageSecondsLeft > 0f) {
-            // Daqui em diante em pixels de tela: o texto não anda com o mapa.
-            batch.setProjectionMatrix(screen.setToOrtho2D(
-                    0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
             labels.draw(batch, message,
                     Gdx.graphics.getWidth() * 0.5f, Gdx.graphics.getHeight() * 0.12f);
         }

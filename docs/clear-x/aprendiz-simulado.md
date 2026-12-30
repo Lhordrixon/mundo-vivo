@@ -145,3 +145,22 @@ e JUnit fora do Gradle). 22 defeitos; os principais e o que foi feito:
 Conferido sem erro: âncoras do COMECE-AQUI, `applyDamage`, `checkId`,
 `TileMapping`, `World.setTile`, `FoodMap.retile`, `MIN_FATOR`/`MAX_FATOR`.
 O conserto da 3.3 resolve a #10: 44 testes de `SimulationTest` verdes.
+
+## Rodada 4 · 30/12/2026 · Território na tela (4.1 e 3.0)
+
+O jogo passou a desenhar o território, que era o projeto da 4.1. A aula
+virou "Placar de terra". O aprendiz fez o protótipo e o placar em Java
+numa cópia, só com as pistas da aula: compilou de primeira e mudou
+durante o jogo. Seis defeitos, todos corrigidos:
+
+- Não dizia onde desenhar (antes da projeção de tela o texto sai
+  minúsculo) → a pergunta do Investigar leva ao `MundoVivoGame.render()`.
+- Placar criado no `create()` congela ao trocar de mundo → bloco "Não
+  funcionou?" manda criar em `buildRenderers`.
+- O número entre parênteses parecia a terra → dito que é a população.
+- Sem dizer que `tileCountOf` já tem teste, nem qual item do roadmap
+  muda → dito na resposta (191).
+- 3.0: segurar de novo só vale com o aviso na tela → dito.
+- 4.2: "gera outro mundo" → "troca o mundo".
+
+Limite: ele não usou o Gradle nem clicou de verdade.

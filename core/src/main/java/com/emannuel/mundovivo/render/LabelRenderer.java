@@ -49,6 +49,11 @@ public final class LabelRenderer implements Disposable {
 
     /** Escreve o texto centralizado no ponto dado, em pixels, com Y para cima. */
     public void draw(SpriteBatch batch, String text, float centerX, float centerY) {
+        draw(batch, text, null, centerX, centerY);
+    }
+
+    /** O mesmo, com uma faixa da cor dada embaixo da placa; nula, sem faixa. */
+    public void draw(SpriteBatch batch, String text, Color stripe, float centerX, float centerY) {
         layout.setText(font, text);
         float padding = 6f * scale;
         float left = centerX - layout.width / 2f;
@@ -56,6 +61,11 @@ public final class LabelRenderer implements Disposable {
         batch.setColor(PLATE);
         batch.draw(pixel, left - padding, centerY - layout.height / 2f - padding,
                 layout.width + 2f * padding, layout.height + 2f * padding);
+        if (stripe != null) {
+            batch.setColor(stripe);
+            batch.draw(pixel, left - padding, centerY - layout.height / 2f - padding - 3f * scale,
+                    layout.width + 2f * padding, 3f * scale);
+        }
         batch.setColor(Color.WHITE);
         font.draw(batch, layout, left, centerY + layout.height / 2f);
     }

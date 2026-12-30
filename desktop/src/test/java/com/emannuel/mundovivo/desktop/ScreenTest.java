@@ -13,11 +13,13 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.emannuel.mundovivo.render.CreatureRenderer;
+import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.TileMapping;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -43,6 +45,7 @@ class ScreenTest {
 
     /** Cor lida no centro de cada tile, na ordem de {@link World#index}. */
     private static int[] terrainOnly;
+    private static int[] withTerritory;
     private static int[] withCreatures;
 
     @BeforeAll
@@ -62,8 +65,11 @@ class ScreenTest {
             public void create() {
                 WorldRenderer terrain = new WorldRenderer(world);
                 CreatureRenderer creatures = new CreatureRenderer(terrain);
-                terrainOnly = draw(terrain, null);
-                withCreatures = draw(terrain, creatures);
+                TerritoryRenderer territory = new TerritoryRenderer(simulation);
+                terrainOnly = draw(terrain, null, null);
+                withTerritory = draw(terrain, territory, null);
+                withCreatures = draw(terrain, null, creatures);
+                territory.dispose();
                 creatures.dispose();
                 terrain.dispose();
                 Gdx.app.exit();
@@ -71,7 +77,8 @@ class ScreenTest {
         }, config);
     }
 
-    private static int[] draw(WorldRenderer terrain, CreatureRenderer creatures) {
+    private static int[] draw(WorldRenderer terrain, TerritoryRenderer territory,
+                              CreatureRenderer creatures) {
         int width = world.width() * TILE;
         int height = world.height() * TILE;
         OrthographicCamera camera = new OrthographicCamera();
@@ -84,6 +91,9 @@ class ScreenTest {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         terrain.render(batch);
+        if (territory != null) {
+            territory.render(batch);
+        }
         if (creatures != null) {
             creatures.render(batch, simulation);
         }
@@ -119,6 +129,20 @@ class ScreenTest {
             }
         }
         assertEquals(0, wrong, "tiles desenhados fora do lugar");
+    }
+
+    @Test
+    @DisplayName("a cor do reino cobre a terra dele, e só ela")
+    void territoryTintsExactlyTheOwnedLand() {
+        int wrong = 0;
+        for (int i = 0; i < world.tileCount(); i++) {
+            boolean owned = simulation.territory().ownerAt(i) != Territory.UNCLAIMED;
+            boolean tinted = withTerritory[i] != terrainOnly[i];
+            if (owned != tinted) {
+                wrong++;
+            }
+        }
+        assertEquals(0, wrong, "tiles pintados sem dono, ou com dono e sem pintar");
     }
 
     @Test
