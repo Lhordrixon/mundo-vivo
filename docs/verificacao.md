@@ -132,22 +132,40 @@ Medidos com o código de hoje: reinos contíguos, combate e genética.
 | 60 | 233 | 84 – 459 | 0 de 12 |
 | 90 | 195 | 12 – 550 | 0 de 12 |
 
-**Custo por passo da simulação.** Um quadro tem 16,6 ms.
+**Custo por passo do mundo.** Um quadro tem 16,6 ms, e na velocidade 5x
+cabem 5 passos nele. Medido num PC, em 3.600 passos de um mundo de 20
+minutos (semente 42):
 
-| Situação | Custo por passo |
-|---|---|
-| População normal (288 criaturas) | 0,165 ms |
-| Pool cheio (2.999 criaturas) | **8,9 ms** |
+| Pessoas | Antes da grade | Agora |
+|---|---|---|
+| 775 | 1,05 ms | **0,10 ms** |
+| 1.500 | 6,3 ms | **0,30 ms** |
+| 3.000, o máximo | 15,4 ms | **0,48 ms** |
 
-> [!WARNING]
-> Com o pool cheio, o passo usa mais da metade do quadro. A causa é o
-> combate: cada criatura procura inimigos entre todas as outras. Em jogo
-> normal a população fica bem abaixo disso. Está anotado em
-> [dívida técnica](divida-tecnica.md).
+O passo mais lento de cada segundo, o que refaz vilas e guerras, custa 0,7 ms
+com 775 pessoas e uns 2 ms com 1.500 ou mais. A memória não cresce durante o
+jogo.
 
-**Vilas e território:** uma atualização custa 0,54 ms com 416 criaturas, uma
-vez por segundo, num mundo de 49 mil tiles. Repintar o território na tela
-custa mais 1,8 ms.
+- **O que pesava.** Nove décimos do passo iam para cada pessoa procurar
+  inimigo entre todas as outras. Agora ela olha só os quadrados vizinhos de
+  uma grade (`CreatureGrid`).
+- **O mundo não mudou.** O save sai igual, byte a byte, nos três casos da
+  tabela e depois de 20 minutos. Em oito sementes de uma hora, os fatos da
+  crônica são os mesmos.
+
+**Custo do desenho.** Tela de 2400×1080, com 750 pessoas:
+
+| Por quadro | Antes | Agora |
+|---|---|---|
+| Idas à placa de vídeo, de longe | 247 | **39** |
+| Idas à placa de vídeo, de perto | 330 | **41** |
+| Retângulos desenhados, de perto | 5.053 | **521** |
+| Trabalho do processador, de perto, com o mundo andando | 2,0 ms | **0,35 ms** |
+
+Casas e pessoas passaram a morar na mesma folha de desenho, e o que está
+fora da tela não é desenhado. Em doze fotos comparadas ponto a ponto, mudam
+só o número de habitantes, que agora atualiza na hora, e, com o mapa muito
+longe, uma ou outra coluna de pontos nas casas, por arredondamento.
 
 <details>
 <summary>Por que esses números mudaram tantas vezes</summary>
@@ -189,7 +207,13 @@ deste documento, é de antes do combate.
 - **O mapa aparecia de cabeça para baixo** até 30/12/2026, com as
   criaturas no lugar certo: elas pareciam andar no mar. Está corrigido, e o
   `ScreenTest` lê os pixels a cada pull request para não voltar.
-- **Não há medição de FPS em celular.**
+- **A fluidez num celular de verdade.** As medidas daqui são de um PC sem
+  placa de vídeo, e o emulador da CI também não tem uma. Eles provam que o
+  jogo abre, responde e não cai, e que o trabalho por quadro diminuiu. Não
+  provam quantos quadros por segundo um celular faz, se ele esquenta, quanto
+  gasta de bateria, nem o tempo que a placa dele leva para pintar a tela.
+  Por isso o jogo mede no próprio aparelho: toque no mar, sem poder na mão, e
+  a página do mundo diz quantos quadros por segundo ele faz ali.
 - **`CameraController.resize()` não tem teste.** A conta de matriz do
   libGDX exige biblioteca nativa, que não carrega nos testes.
 

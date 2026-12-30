@@ -501,7 +501,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **191. Janela de vila e reino** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar na terra de um reino mostra gente, vilas, terra, guerras, nascimentos, mortes por causa e a história. Falta a página de cada vila. Evidência: `ChronicleText.kingdomPage()`; `ChronicleTextTest.kingdomAndWorldPages`.
 
-**192. Estatísticas de mundo em jogo** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A página do mundo mostra o tempo, a população de cada reino e a história. Faltam as medidas de comida e do mundo todo. Evidência: `ChronicleText.worldPage()`.
+**192. Estatísticas de mundo em jogo** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A página do mundo mostra o tempo, a população de cada reino, a história e quantos quadros por segundo o aparelho faz. Faltam as medidas de comida e do mundo todo. Evidência: `ChronicleText.worldPage()`, `FrameMeter`; `FrameMeterTest`.
 
 **193. Gráficos de população ao longo do tempo** — ⚪ planejado. Existem no relatório de terminal, não no jogo.
 
@@ -666,6 +666,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 35 — Cada fato aponta para o que o provocou | 🟢 implementado e testado | — | `Chronicle.Entry.because`; trocas de terra sem causa: de 90 em 97 para nenhuma, em oito sementes; save na versão 5 |
 | 30/12/2026 | 87, 113, 128 — Guerra que marcha | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `Wars`; vilas tomadas por hora de mundo sobem de 5,9 para 12,1 em oito sementes, com a mesma população; save na versão 6, que ainda abre as 1 a 5 |
 | 30/12/2026 | 83, 86, 126, 130 — Exércitos, recuo, mágoas e tréguas | ⚪ planejado → 🟡 parcial | — | `Wars`, `Relations`; `WarsTest` |
+| 30/12/2026 | 81, 192 — Desempenho com o mundo cheio | 🟢 e 🟡 sem mudança | — | `CreatureGrid`: com 775 pessoas o passo cai de 1,05 para 0,10 ms, e com 3.000, de 15,4 para 0,48, com o mundo igual byte a byte; idas à placa por quadro de 247 para 39; `CreatureGridTest` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

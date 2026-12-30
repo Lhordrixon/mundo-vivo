@@ -183,7 +183,8 @@ public final class ChronicleText {
         }
     }
 
-    public Page worldPage() {
+    /** @param note uma linha a mais, antes da história; nula, sem ela */
+    public Page worldPage(String note) {
         FactionRegistry factions = simulation.factions();
         Page page = new Page("Crônica do mundo");
         page.say(clock(simulation.elapsedSeconds()) + " de mundo, "
@@ -191,6 +192,9 @@ public final class ChronicleText {
         for (int f = 0; f < factions.factionCount(); f++) {
             page.say(kingdom(f) + ": " + (factions.isExtinct(f) ? "acabou"
                     : count(factions.memberCountOf(f), "pessoa", "pessoas")));
+        }
+        if (note != null) {
+            page.say(note);
         }
         page.heading("História");
         addHistory(page, Chronicle.NONE);

@@ -112,12 +112,9 @@ public final class FoodMap {
         float rate = regrowthPerSecond * deltaSeconds;
 
         for (int i = 0; i < amount.length; i++) {
-            float max = capacity[i];
-            if (max <= 0f) {
-                continue;
-            }
-            float current = amount[i] + max * rate;
-            amount[i] = current > max ? max : current;
+            // Sem desvio: onde não nasce nada a conta dá zero, e o processador
+            // consegue fazer vários tiles de uma vez.
+            amount[i] = Math.min(capacity[i], amount[i] + capacity[i] * rate);
         }
     }
 

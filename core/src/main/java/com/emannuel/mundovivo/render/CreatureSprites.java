@@ -101,47 +101,64 @@ final class CreatureSprites implements Disposable {
     private final TextureRegion heart;
     private final TextureRegion hunger;
 
-    CreatureSprites() {
-        int poses = Pose.values().length;
-        int columns = poses * 2;
-        int rows = Species.VALUES.length * 2 + 1;
-        Pixmap sheet = new Pixmap(columns * WIDTH, rows * HEIGHT, Pixmap.Format.RGBA8888);
-        sheet.setBlending(Pixmap.Blending.None);
+    private static final int ICON_ROW = Species.VALUES.length * 2;
 
+    /** Tamanho da folha com todos os quadros. */
+    static final int SHEET_WIDTH = Pose.values().length * 2 * WIDTH;
+    static final int SHEET_HEIGHT = (ICON_ROW + 1) * HEIGHT;
+
+    /** Uma folha só para eles. */
+    CreatureSprites() {
+        this(ownSheet(), 0);
+    }
+
+    private static Texture ownSheet() {
+        Pixmap sheet = new Pixmap(SHEET_WIDTH, SHEET_HEIGHT, Pixmap.Format.RGBA8888);
+        sheet.setBlending(Pixmap.Blending.None);
+        paintAll(sheet, 0);
+        Texture texture = new Texture(sheet);
+        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        sheet.dispose();
+        return texture;
+    }
+
+    /** Desenha todos os quadros na folha, a partir da linha {@code top}. */
+    static void paintAll(Pixmap sheet, int top) {
+        int poses = Pose.values().length;
         char[][] cell = new char[HEIGHT][WIDTH];
         for (Species species : Species.VALUES) {
             for (int child = 0; child < 2; child++) {
                 for (Pose pose : Pose.values()) {
                     compose(cell, species.ordinal(), child == 1, pose);
                     int row = species.ordinal() * 2 + child;
-                    paint(sheet, cell, pose.ordinal() * WIDTH, row * HEIGHT, false);
-                    paint(sheet, cell, (poses + pose.ordinal()) * WIDTH, row * HEIGHT, true);
+                    paint(sheet, cell, pose.ordinal() * WIDTH, top + row * HEIGHT, false);
+                    paint(sheet, cell, (poses + pose.ordinal()) * WIDTH, top + row * HEIGHT, true);
                 }
             }
         }
-        int iconRow = rows - 1;
         clear(cell);
         stamp(cell, HEART, 1, 1);
-        paint(sheet, cell, 0, iconRow * HEIGHT, false);
+        paint(sheet, cell, 0, top + ICON_ROW * HEIGHT, false);
         clear(cell);
         stamp(cell, HUNGER, 1, 1);
-        paint(sheet, cell, WIDTH, iconRow * HEIGHT, false);
+        paint(sheet, cell, WIDTH, top + ICON_ROW * HEIGHT, false);
+    }
 
-        texture = new Texture(sheet);
-        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        sheet.dispose();
-
+    /** Os quadros de uma folha pintada com {@link #paintAll}. */
+    CreatureSprites(Texture texture, int top) {
+        this.texture = texture;
+        int poses = Pose.values().length;
         int count = Species.VALUES.length * 2 * poses;
         bodies = new TextureRegion[count];
         clothes = new TextureRegion[count];
         for (int i = 0; i < count; i++) {
             int x = i % poses;
             int y = i / poses;
-            bodies[i] = new TextureRegion(texture, x * WIDTH, y * HEIGHT, WIDTH, HEIGHT);
-            clothes[i] = new TextureRegion(texture, (poses + x) * WIDTH, y * HEIGHT, WIDTH, HEIGHT);
+            bodies[i] = new TextureRegion(texture, x * WIDTH, top + y * HEIGHT, WIDTH, HEIGHT);
+            clothes[i] = new TextureRegion(texture, (poses + x) * WIDTH, top + y * HEIGHT, WIDTH, HEIGHT);
         }
-        heart = new TextureRegion(texture, 0, iconRow * HEIGHT + HEIGHT - 5, 5, 5);
-        hunger = new TextureRegion(texture, WIDTH, iconRow * HEIGHT + HEIGHT - 5, 7, 5);
+        heart = new TextureRegion(texture, 0, top + SHEET_HEIGHT - 5, 5, 5);
+        hunger = new TextureRegion(texture, WIDTH, top + SHEET_HEIGHT - 5, 7, 5);
     }
 
     TextureRegion body(Species species, boolean child, Pose pose) {

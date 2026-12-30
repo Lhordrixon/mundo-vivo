@@ -58,6 +58,11 @@ public final class Territory {
 
     private int version;
 
+    /** O que a última conta viu: sem vila nem chão novo, ela daria o mesmo. */
+    private Villages seenVillages;
+    private int seenVillagesVersion;
+    private int seenWorldVersion;
+
     public Territory(World world, Chronicle chronicle) {
         this.world = world;
         this.chronicle = chronicle;
@@ -82,7 +87,7 @@ public final class Territory {
         return ownerFaction[world.index(x, y)];
     }
 
-    /** Muda a cada atualização: é como o desenho sabe que precisa repintar. */
+    /** Muda quando a terra é refeita: é como o desenho sabe que precisa repintar. */
     public int version() {
         return version;
     }
@@ -141,6 +146,17 @@ public final class Territory {
 
     /** Refaz a posse a partir das vilas, lembrando quem já era dono. */
     public void update(Villages villages) {
+        if (seenVillages != villages || seenVillagesVersion != villages.version()
+                || seenWorldVersion != world.version()) {
+            seenVillages = villages;
+            seenVillagesVersion = villages.version();
+            seenWorldVersion = world.version();
+            share(villages);
+        }
+        villages.forgetLosses();
+    }
+
+    private void share(Villages villages) {
         version++;
         Arrays.fill(nearestFaction, UNCLAIMED);
         Arrays.fill(nearestDistance, Integer.MAX_VALUE);
@@ -168,7 +184,6 @@ public final class Territory {
                     known ? villages.lossNameOf(loss) : 0,
                     known ? villages.lossBecauseOf(loss) : Chronicle.NONE);
         }
-        villages.forgetLosses();
     }
 
     private void countTransfer(int winner, int loser, int tile) {
