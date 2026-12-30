@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 41 | 18,9% |
+| 🟢 implementado e testado | 42 | 19,4% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 8 | 3,7% |
-| ⚪ planejado | 168 | 77,4% |
+| 🟡 parcial | 9 | 4,1% |
+| ⚪ planejado | 166 | 76,5% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~20,7%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(41 + 0 + 4) ÷ 217.
+**Progresso: ~21,4%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(42 + 0 + 4,5) ÷ 217.
 
 Um item está com classificação incerta: o **145**, explicado no próprio
 item.
@@ -210,7 +210,7 @@ item.
 
 ## 🐾 5. Espécies, raças e monstros
 
-**69. Múltiplas espécies** — 🟡 parcial. *Parcial desde 18/09/2026, commit `a95c4d3`. Antes: ⚪ planejado.* Existe identidade de espécie herdável (`Creature.species:74`, `Species:28`), sorteada nos fundadores (`Simulation:754`) e herdada pelo filho (`Simulation:385`). Ela tem consequência: espécies diferentes não formam par (`Simulation:546` e `Simulation:559`). **Falta:** aparência, atributos e comportamento próprios. Hoje são duas espécies abstratas, idênticas em tudo menos em quem pode ter filho com quem, e o jogador não consegue distingui-las.
+**69. Múltiplas espécies** — 🟡 parcial. *Parcial desde 18/09/2026, commit `a95c4d3`. Antes: ⚪ planejado.* Existe identidade de espécie herdável (`Creature.species:74`, `Species:28`), sorteada nos fundadores (`Simulation:754`) e herdada pelo filho (`Simulation:385`). Ela tem consequência: espécies diferentes não formam par (`Simulation:546` e `Simulation:559`). Desde 30/12/2026 cada uma tem a sua aparência (item 210). **Falta:** atributos e comportamento próprios.
 
 **70. Raças civilizáveis** — ⚪ planejado. Raças com tendências culturais próprias. Hoje existe espécie (ver item 69), mas sem cultura, civilização nem tendência de comportamento associada.
 
@@ -549,9 +549,9 @@ item.
 
 ## 🎨 19. Apresentação
 
-**210. Sprites de criatura** — ⚪ planejado. Cada criatura é um quadrado de cor sólida. Evidência: `CreatureRenderer.SIZE:28` e `batch.draw(pixel, ...)` na linha 60 — a textura é literalmente um pixel branco esticado, criado nas linhas 41-46.
+**210. Sprites de criatura** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Dois povos em pixel art original, adultos e crianças, com a roupa na cor do reino. Desenhados em código, sem arquivo de imagem. Evidência: `CreatureSprites`, `CreatureRenderer.draw()`; `CreatureSpritesTest`.
 
-**211. Animação** — ⚪ planejado. A posição muda, o desenho não.
+**211. Animação** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Criaturas andam, comem, lutam e piscam ao levar o golpe. Falta animar nascimento, morte e o terreno. Evidência: `CreatureRenderer.poseOf()`.
 
 **212. Sombreamento e relevo visual** — ⚪ planejado. `WorldRenderer.paintAll():68-75` escreve `colorRgba8888()` puro, sem modulação por altitude.
 
@@ -563,7 +563,7 @@ item.
 
 **216. Localização** — ⚪ planejado. Textos fixos em português no código.
 
-**217. Distinção visual de estado da criatura** — 🟢 implementado e testado. Branco vagando, âmbar procurando comida, verde comendo, rosa procurando parceiro. Evidência: `CreatureRenderer.colorFor():65-72`. É consequência de não haver sprites, não uma decisão de arte.
+**217. Distinção visual de estado da criatura** — 🟢 implementado e testado. O gesto e um ícone mostram o estado: fruta na mão, arma em punho, coração, tigela vazia. Desde 30/12/2026 é forma, e não cor. Evidência: `CreatureRenderer.poseOf()` e `drawIcon()`; `CreatureSpritesTest.adultFramesAreAllDifferent`.
 
 ---
 
@@ -612,7 +612,7 @@ reino, nomes de criatura.
 |---|---|---|
 | Interação do jogador | item 147, que já existe | 44 funcionalidades |
 | Interface | nada, tecnicamente | acesso a tudo que já existe |
-| Sprites e animação | arte, não arquitetura | apresentação |
+| Desenho do terreno | arte, não arquitetura | apresentação |
 | Busca de caminho | nada | tudo que se move |
 
 **Cadeias de dependência**, que não adianta fazer fora de ordem:
@@ -659,6 +659,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 23, 188 — Camadas do mapa e interface | ⚪ planejado → 🟡 parcial | — | `ControlBar`; `ScreenTest.buttonsFitAndAreFound` em quatro tamanhos de tela |
 | 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial → 🟢 implementado e testado | — | Botão com confirmação, no lugar do toque longo |
 | 30/12/2026 | 103, 113 — Território com memória e expansão | 🟢 sem mudança; ⚪ planejado → 🟡 parcial | — | `Territory.update()`; trocas de dono por minuto caem de 14–49 mil para 0,4–1,2 mil em seis sementes; save na versão 2, que ainda abre a 1 |
+| 30/12/2026 | 210, 211 — Sprites e animação de criatura | ⚪ planejado → 🟢 implementado e testado; ⚪ → 🟡 parcial | — | `CreatureSprites`, `CreatureRenderer`; `CreatureSpritesTest`; espécies passam a se chamar `EARED` e `HORNED` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

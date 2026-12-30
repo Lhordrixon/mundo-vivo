@@ -46,7 +46,7 @@ public final class FactionRegistry {
      * — hoje ela ainda é um id com contador.
      *
      * <p>As sílabas são inventadas e não remetem a nenhum povo real, pela
-     * mesma razão que as espécies se chamam ALPHA e BETA: batizar de
+     * mesma razão que as espécies têm nomes secos: batizar de
      * "Reino Élfico" prometeria cultura e diplomacia que o código não tem.
      */
     private static final String[] NAME_HEADS = {

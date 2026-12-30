@@ -163,7 +163,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
         disposeRenderers();
         worldRenderer = new WorldRenderer(simulation.world());
         territoryRenderer = new TerritoryRenderer(simulation);
-        creatureRenderer = new CreatureRenderer(worldRenderer);
+        creatureRenderer = new CreatureRenderer(worldRenderer, simulation);
+    }
+
+    /** Pixels de tela por pixel de boneco, no mínimo: 1 no PC, 2 num celular. */
+    private static int creaturePixelSize() {
+        return Math.max(1, Math.round(Gdx.graphics.getDensity() / 1.5f));
     }
 
     private void disposeRenderers() {
@@ -309,7 +314,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (showKingdoms) {
             territoryRenderer.render(batch);
         }
-        creatureRenderer.render(batch, simulation);
+        creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
         batch.setProjectionMatrix(screen.setToOrtho2D(

@@ -4,9 +4,9 @@
 
 [![CI](https://github.com/Lhordrixon/mundo-vivo/actions/workflows/build.yml/badge.svg)](https://github.com/Lhordrixon/mundo-vivo/actions/workflows/build.yml) ![Java 17](https://img.shields.io/badge/Java-17-orange) ![libGDX 1.14.2](https://img.shields.io/badge/libGDX-1.14.2-e74a45) ![Android 8+](https://img.shields.io/badge/Android-8%2B-3ddc84)
 
-![Um mundo com quatro reinos, cada um com nome, cor e população](docs/img/capa.png)
-<sub>Um mundo gerado por semente, com quatro reinos. O número é a população
-de cada um.</sub>
+![Um mundo visto de cima: reinos com nome, cor e população, e a gente andando](docs/img/capa.png)
+<sub>Um mundo gerado por semente e dividido entre quatro reinos. O número é a
+população de cada um.</sub>
 
 Um jogo de deus para Android: um mundo inteiro nasce de um número, e
 criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
@@ -32,14 +32,13 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   diferentes se ferem quando ficam perto.
 - ✋ **Jogador** — 🟡 parcial. Dá para pausar, acelerar até 5 vezes e ferir
   uma criatura com um toque. É o único poder por enquanto.
-- 🎨 **Desenho** — 🟡 parcial. Terreno, criaturas, reinos e botões, sem
-  sprites.
+- 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
+  art, que andam, comem e lutam. O terreno ainda é de cores lisas.
 - ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
 
-![Criaturas de perto: cada quadrado colorido é uma criatura](docs/img/criaturas.png)
-<sub>De perto, cada quadrado é uma criatura. A cor diz o que ela está
-fazendo: **branco**, vagando; **amarelo**, procurando comida; **verde**,
-comendo; **rosa**, procurando parceiro.</sub>
+![Bonequinhos de perto: orelhudos e chifrudos, com a roupa na cor do reino](docs/img/criaturas.png)
+<sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa tem a cor
+do reino, e o gesto mostra o que cada um faz.</sub>
 
 O que falta, item por item, está no [roadmap](docs/roadmap.md).
 

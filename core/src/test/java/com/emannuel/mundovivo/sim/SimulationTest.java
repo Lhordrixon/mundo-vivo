@@ -374,8 +374,8 @@ class SimulationTest {
     @DisplayName("duas criaturas de espécies diferentes, grudadas e prontas, não têm filho")
     void differentSpeciesNeverBreed() {
         Simulation sim = emptyGrassWorld(1234L);
-        Creature a = readyToMate(sim, 5.5f, 5.5f, Species.ALPHA);
-        Creature b = readyToMate(sim, 6.0f, 5.5f, Species.BETA);
+        Creature a = readyToMate(sim, 5.5f, 5.5f, Species.EARED);
+        Creature b = readyToMate(sim, 6.0f, 5.5f, Species.HORNED);
 
         sim.step(STEP);
 
@@ -394,8 +394,8 @@ class SimulationTest {
     @DisplayName("as mesmas duas criaturas, mesma espécie, têm filho no mesmo passo")
     void sameSpeciesStillBreed() {
         Simulation sim = emptyGrassWorld(1234L);
-        readyToMate(sim, 5.5f, 5.5f, Species.ALPHA);
-        readyToMate(sim, 6.0f, 5.5f, Species.ALPHA);
+        readyToMate(sim, 5.5f, 5.5f, Species.EARED);
+        readyToMate(sim, 6.0f, 5.5f, Species.EARED);
 
         sim.step(STEP);
 
@@ -409,15 +409,15 @@ class SimulationTest {
     @DisplayName("o filho herda a espécie dos pais")
     void childInheritsSpecies() {
         Simulation sim = emptyGrassWorld(99L);
-        readyToMate(sim, 5.5f, 5.5f, Species.BETA);
-        readyToMate(sim, 6.0f, 5.5f, Species.BETA);
+        readyToMate(sim, 5.5f, 5.5f, Species.HORNED);
+        readyToMate(sim, 6.0f, 5.5f, Species.HORNED);
 
         sim.step(STEP);
         assertEquals(1L, sim.births());
 
         int betas = 0;
         for (int i = 0; i < sim.population(); i++) {
-            if (sim.creatures().activeAt(i).species == Species.BETA) {
+            if (sim.creatures().activeAt(i).species == Species.HORNED) {
                 betas++;
             }
         }

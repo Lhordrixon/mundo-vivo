@@ -26,11 +26,12 @@ comida, comendo ou procurando parceiro.
 - Reproduzir custa fome aos dois pais.
 - Passando da idade máxima, ela morre de velhice.
 
-A cor na tela mostra o estado: **branco**, vagando; **amarelo**,
-procurando comida; **verde**, comendo; **rosa**, procurando parceiro
-(`CreatureRenderer.colorFor`).
+Na tela, o gesto mostra o que cada uma faz: andar, **comer** com a fruta na
+mão, **lutar** com a lança ou o porrete. Um **coração** é quem procura par;
+uma **tigela vazia**, quem está faminto. Quem leva o golpe do jogador pisca
+em vermelho. A roupa tem a cor do reino, e as crianças são menores.
 
-![De perto, cada quadrado é uma criatura](../img/criaturas.png)
+![Uma briga, alguém comendo e uma criança atingida](../img/gestos.png)
 
 > [!TIP]
 > O custo de fome da reprodução é o que prende a população à comida. Sem
@@ -74,7 +75,8 @@ pode demorar. Está na [dívida técnica](../divida-tecnica.md).
 
 ## 🐾 Com quem uma criatura pode ter filhos?
 
-Com quem é da mesma **espécie**. Existem duas: `ALPHA` e `BETA`.
+Com quem é da mesma **espécie**. Existem duas: os
+orelhudos (`EARED`) e os chifrudos (`HORNED`).
 
 - Cada fundador sorteia a sua.
 - Todo filho herda a espécie dos pais, sem sorteio, porque os pais têm
@@ -82,8 +84,8 @@ Com quem é da mesma **espécie**. Existem duas: `ALPHA` e `BETA`.
 - Duas criaturas de espécies diferentes nunca formam par, por mais perto
   que estejam.
 
-As duas espécies são iguais em tudo, menos em quem cruza com quem. Elas
-não aparecem na tela. Veja
+As duas têm aparência própria, mas vivem do mesmo jeito: só muda quem cruza
+com quem. Veja
 [nomes secos de espécie](../decisoes/0009-nomes-secos-de-especie.md) e
 [240 fundadores](../decisoes/0007-240-fundadores.md).
 

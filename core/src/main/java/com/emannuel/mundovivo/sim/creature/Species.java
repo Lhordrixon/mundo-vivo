@@ -3,8 +3,8 @@ package com.emannuel.mundovivo.sim.creature;
 /**
  * A que espécie uma criatura pertence.
  *
- * <p>Hoje a espécie só decide quem pode ter filho com quem. Os nomes são
- * secos para não prometer o que o código não faz:
+ * <p>Decide quem pode ter filho com quem, e a aparência. Os nomes dizem o
+ * que se vê na tela, e nada além:
  * docs/decisoes/0009-nomes-secos-de-especie.md.
  *
  * <p>Uma criatura viva nunca tem espécie nula: {@link Creature#reset} atribui
@@ -18,8 +18,11 @@ package com.emannuel.mundovivo.sim.creature;
  */
 public enum Species {
 
-    ALPHA,
-    BETA;
+    /** Orelhudos: orelhas compridas e pele clara. */
+    EARED,
+
+    /** Chifrudos: chifres e pele verde. */
+    HORNED;
 
     /** Cache de {@code values()} — ver nota na documentação da classe. */
     public static final Species[] VALUES = values();
