@@ -24,6 +24,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
+| `GameSpeed` | pausa e velocidade: mais passos por quadro, nunca passos maiores |
 | `WorldStorage` | grava e lê o arquivo do mundo |
 
 `creature` e `genetics` dependem uma da outra (ciclo conhecido). Combate e

@@ -22,6 +22,11 @@ public final class LabelRenderer implements Disposable {
 
     private static final Color PLATE = new Color(0.05f, 0.06f, 0.09f, 0.85f);
 
+    /** Opaca: a borda é desenhada embaixo e apareceria através dela. */
+    private static final Color BUTTON_FACE = new Color(0.10f, 0.12f, 0.17f, 1f);
+
+    private static final Color BUTTON_EDGE = new Color(0.62f, 0.67f, 0.76f, 1f);
+
     /** Altura de tela que corresponde à fonte no tamanho original. */
     private static final float REFERENCE_HEIGHT = 480f;
 
@@ -45,6 +50,35 @@ public final class LabelRenderer implements Disposable {
     public void resize(int screenHeight) {
         scale = Math.max(1f, screenHeight / REFERENCE_HEIGHT);
         font.getData().setScale(scale);
+    }
+
+    /** Uma medida pensada para a tela de referência, na escala desta tela. */
+    float scaled(float size) {
+        return size * scale;
+    }
+
+    /** Altura de uma linha de texto com a sua placa. */
+    public float lineHeight() {
+        return font.getLineHeight() + scaled(12f);
+    }
+
+    float widthOf(String text) {
+        layout.setText(font, text);
+        return layout.width;
+    }
+
+    /** Placa com borda clara, do tamanho pedido, e o texto no meio. */
+    void drawButton(SpriteBatch batch, String text, float left, float bottom,
+                    float width, float height) {
+        float edge = Math.max(1f, scale);
+        batch.setColor(BUTTON_EDGE);
+        batch.draw(pixel, left, bottom, width, height);
+        batch.setColor(BUTTON_FACE);
+        batch.draw(pixel, left + edge, bottom + edge, width - 2f * edge, height - 2f * edge);
+        batch.setColor(Color.WHITE);
+        layout.setText(font, text);
+        font.draw(batch, layout, left + (width - layout.width) / 2f,
+                bottom + (height + layout.height) / 2f);
     }
 
     /** Escreve o texto centralizado no ponto dado, em pixels, com Y para cima. */

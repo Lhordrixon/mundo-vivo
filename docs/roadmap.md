@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 38 | 17,5% |
+| 🟢 implementado e testado | 41 | 18,9% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 6 | 2,8% |
-| ⚪ planejado | 173 | 79,7% |
+| 🟡 parcial | 7 | 3,2% |
+| ⚪ planejado | 169 | 77,9% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~18,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(38 + 0 + 3) ÷ 217.
+**Progresso: ~20,5%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(41 + 0 + 3,5) ÷ 217.
 
 Um item está com classificação incerta: o **145**, explicado no próprio
 item.
@@ -102,7 +102,7 @@ item.
 
 **22. Ilhas identificadas como entidade** — ⚪ planejado. Contar as ilhas e mostrar o número nas estatísticas.
 
-**23. Camadas de visualização do mapa** — ⚪ planejado. Alternar camadas do mapa (bioma, território, população). Hoje há duas camadas, bioma e território, sempre ligadas juntas: falta poder alternar. Evidência: `WorldRenderer.render()` e `TerritoryRenderer.render()`.
+**23. Camadas de visualização do mapa** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O botão "Reinos" liga e desliga a camada de território por cima do bioma. Falta a de população. Evidência: `MundoVivoGame.onTap()`, `TerritoryRenderer.render()`.
 
 **24. Minimapa** — ⚪ planejado.
 
@@ -122,9 +122,9 @@ item.
 
 **30. Tempo em segundos, independente de quadros** — 🟢 implementado e testado. Entra na lista porque tem efeito observável: a simulação se comporta igual a 30 e a 60 quadros por segundo. Evidência: `Simulation.step(float):188`, `MAX_STEP_SECONDS:45`.
 
-**31. Controle de velocidade da simulação** — ⚪ planejado. Rodar a simulação a 2× e 3×. Hoje roda sempre a 1×: `MundoVivoGame.render():136` passa `Gdx.graphics.getDeltaTime()` direto, sem multiplicador.
+**31. Controle de velocidade da simulação** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Botão que alterna 1×, 2× e 5×. Acelera com mais passos do mesmo tamanho por quadro, para não mudar o equilíbrio; com gente demais, anda menos em vez de travar. Evidência: `GameSpeed`, `MundoVivoGame.advance()`; `GameSpeedTest`.
 
-**32. Pausa** — ⚪ planejado. Mesma evidência acima.
+**32. Pausa** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Botão "Pausar" / "Continuar". Pausado, a câmera e o toque continuam. Evidência: `GameSpeed.togglePause()`; `GameSpeedTest`.
 
 **33. Eventos aleatórios do mundo** — ⚪ planejado.
 
@@ -370,7 +370,7 @@ item.
 
 ## ✋ 11. Poderes do jogador — terreno e criação
 
-**137. Pincel de terreno** — ⚪ planejado. Pintar terreno com o dedo. Hoje não há poder que altere terreno. O jogador tem um único poder, o toque que fere a criatura tocada (ver item 147). O toque longo continua descartando o mundo e gerando outro (`CameraController.longPress():153` → `MundoVivoGame.regenerate():109`).
+**137. Pincel de terreno** — ⚪ planejado. Pintar terreno com o dedo. Hoje não há poder que altere terreno. O jogador tem um único poder, o toque que fere a criatura tocada (ver item 147). É o projeto da [aula 4.2](../aprender/4.2-terreno.md): fica para o Alan.
 
 **138. Sementes de bioma** — ⚪ planejado.
 
@@ -497,7 +497,7 @@ item.
 
 ## 🎨 17. Interface, inspeção e estatísticas
 
-**188. Interface de usuário** — ⚪ planejado. O jogo não tem UI nenhuma. O laço de desenho produz exatamente dois objetos: terreno e criaturas. Evidência: `MundoVivoGame.render():135-146`.
+**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há uma fileira de botões, avisos e os nomes dos reinos. Faltam telas, menus e painéis. Evidência: `ControlBar`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
 
 **189. Barra de poderes com categorias** — ⚪ planejado.
 
@@ -543,7 +543,7 @@ item.
 
 **208. Mods** — ⚪ planejado.
 
-**209. Regenerar mundo** — 🟡 parcial. Segurar o dedo avisa na tela, e segurar de novo em até 4 segundos troca o mundo. Falta um botão: o gesto é escondido. Evidência: `MundoVivoGame.askToRegenerate()`.
+**209. Regenerar mundo** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Botão "Mundo novo", com confirmação: há um mundo salvo a perder. Evidência: `MundoVivoGame.askToRegenerate()`.
 
 ---
 
@@ -574,7 +574,8 @@ item.
 1. **Interação do jogador** (itens 137 a 180): 44 funcionalidades, uma
    implementada (147, o toque que chega à criatura). Sem o resto, o jogo é
    uma simulação que se assiste.
-2. **Interface** (188): sem ela, nenhum sistema pronto fica acessível.
+2. **Interface** (188): há botões e nomes no mapa; faltam painéis de
+   criatura, de reino e de estatísticas.
 3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
    são idênticas em todo o resto. Isso segura raças, monstros, dieta,
    predação e civilizações diferentes.
@@ -656,6 +657,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 204 — Autosave | ⚪ planejado → 🟡 parcial | — | Salva ao sair da frente; falta o periódico |
 | 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial, sem mudança | — | Agora pede confirmação na tela: `MundoVivoGame.askToRegenerate()` |
 | 30/12/2026 | 103, 104, 106 — Território, nome e cor de reino | 🔵 sem consumidor na tela → 🟢 implementado e testado | — | `TerritoryRenderer`, chamado em `MundoVivoGame.render()`; `ScreenTest` confere que a cor cobre a terra do reino, e só ela |
+| 30/12/2026 | 31, 32 — Velocidade e pausa | ⚪ planejado → 🟢 implementado e testado | — | `GameSpeed`, `MundoVivoGame.advance()`; `GameSpeedTest`; medido no jogo: pausado anda 0 s, a 5× anda 10 s em 2 s |
+| 30/12/2026 | 23, 188 — Camadas do mapa e interface | ⚪ planejado → 🟡 parcial | — | `ControlBar`; `ScreenTest.buttonsFitAndAreFound` em quatro tamanhos de tela |
+| 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial → 🟢 implementado e testado | — | Botão com confirmação, no lugar do toque longo |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

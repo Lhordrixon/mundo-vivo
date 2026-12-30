@@ -12,7 +12,9 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
+import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.TileMapping;
 import com.emannuel.mundovivo.render.WorldRenderer;
@@ -48,6 +50,9 @@ class ScreenTest {
     private static int[] withTerritory;
     private static int[] withCreatures;
 
+    /** Por tela testada: descrição do primeiro botão fora do lugar, ou vazio. */
+    private static final StringBuilder buttonProblems = new StringBuilder();
+
     @BeforeAll
     static void drawOnce() {
         String os = System.getProperty("os.name").toLowerCase();
@@ -70,11 +75,35 @@ class ScreenTest {
                 withTerritory = draw(terrain, territory, null);
                 withCreatures = draw(terrain, null, creatures);
                 territory.dispose();
+                checkButtons(1280, 720, 1f);
+                checkButtons(2400, 1080, 2.6f);
+                checkButtons(1280, 720, 2f);
+                checkButtons(800, 480, 1.5f);
                 creatures.dispose();
                 terrain.dispose();
                 Gdx.app.exit();
             }
         }, config);
+    }
+
+    private static void checkButtons(int width, int height, float density) {
+        LabelRenderer labels = new LabelRenderer();
+        labels.resize(height);
+        ControlBar bar = new ControlBar();
+        bar.layout(labels, width, 48f * density);
+        String screen = width + "x" + height + ": ";
+        for (ControlBar.Button button : ControlBar.Button.values()) {
+            if (bar.at(bar.centerX(button), bar.centerY()) != button) {
+                buttonProblems.append(screen).append(button).append(" não se acha no centro. ");
+            }
+        }
+        if (bar.at(0f, bar.centerY()) != null || bar.at(width, bar.centerY()) != null) {
+            buttonProblems.append(screen).append("a barra encosta ou passa da borda. ");
+        }
+        if (bar.at(width / 2f, bar.top() + 1f) != null) {
+            buttonProblems.append(screen).append("pega toque acima dela. ");
+        }
+        labels.dispose();
     }
 
     private static int[] draw(WorldRenderer terrain, TerritoryRenderer territory,
@@ -115,6 +144,12 @@ class ScreenTest {
         buffer.dispose();
         batch.dispose();
         return colors;
+    }
+
+    @Test
+    @DisplayName("os botões cabem na tela, e o toque acha cada um")
+    void buttonsFitAndAreFound() {
+        assertEquals("", buttonProblems.toString());
     }
 
     @Test

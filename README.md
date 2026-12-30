@@ -30,8 +30,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   a terra, o nome e a população de cada um. Ainda não há líderes.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
-- ✋ **Jogador** — 🟡 parcial. Há um poder só: tocar numa criatura a fere.
-- 🎨 **Desenho** — 🟡 parcial. Terreno e criaturas, sem interface nem
+- ✋ **Jogador** — 🟡 parcial. Dá para pausar, acelerar até 5 vezes e ferir
+  uma criatura com um toque. É o único poder por enquanto.
+- 🎨 **Desenho** — 🟡 parcial. Terreno, criaturas, reinos e botões, sem
   sprites.
 - ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
 
