@@ -12,7 +12,9 @@ import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Genome;
 import com.emannuel.mundovivo.sim.genetics.Phenotype;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Relations;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -61,6 +63,13 @@ public final class Simulation {
     private static final float HOMESICKNESS = 0.5f;
     private static final int HOMEWARD_TILES = 5;
 
+    /** De até onde a gente volta para defender a vila. */
+    private static final int DEFENSE_TILES = 24;
+
+    /** Na marcha se aguenta mais fome, e de até onde se parte para cima. */
+    private static final float SOLDIER_HUNGER = 0.7f;
+    private static final float CHARGE_TILES = 5f;
+
     /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
     private static final float ESCAPE_SPEED = 0.6f;
 
@@ -75,7 +84,9 @@ public final class Simulation {
     private final FactionRegistry factions = new FactionRegistry();
     private final Chronicle chronicle = new Chronicle();
     private final Territory territory;
+    private final Relations relations = new Relations();
     private final Villages villages;
+    private final Wars wars;
 
     private float elapsedSeconds;
     private float timeSinceTerritoryRecompute;
@@ -114,7 +125,8 @@ public final class Simulation {
         this.foodMap = new FoodMap(world);
         this.pool = new CreaturePool(config.maxCreatures);
         this.territory = new Territory(world, chronicle);
-        this.villages = new Villages(world, chronicle);
+        this.villages = new Villages(world, chronicle, relations);
+        this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
         // história, e mundos diferentes não compartilham a sequência.
         this.rng = new Rng(world.seed() ^ 0x5EED_1EAFL);
@@ -154,6 +166,14 @@ public final class Simulation {
 
     public Villages villages() {
         return villages;
+    }
+
+    public Wars wars() {
+        return wars;
+    }
+
+    public Relations relations() {
+        return relations;
     }
 
     /** O registro do que houve no mundo. Só para ler: nada aqui decide por ele. */
@@ -216,6 +236,8 @@ public final class Simulation {
         float dt = Math.min(deltaSeconds, MAX_STEP_SECONDS);
         elapsedSeconds += dt;
         chronicle.setTime(elapsedSeconds);
+        relations.setTime(elapsedSeconds);
+        wars.setTime(elapsedSeconds);
 
         foodMap.regrow(dt);
 
@@ -230,6 +252,7 @@ public final class Simulation {
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
+            wars.update(pool, config);
             chronicle.closeWars(factions);
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
@@ -297,6 +320,7 @@ public final class Simulation {
             case SEEKING_FOOD: stepSeekingFood(c, dt); break;
             case EATING:       stepEating(c, dt); break;
             case SEEKING_MATE: stepSeekingMate(c, dt); break;
+            case MARCHING:     stepMarching(c, dt); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
     }
@@ -304,6 +328,11 @@ public final class Simulation {
     private void stepWandering(Creature c, float dt) {
         if (c.hunger >= config.hungerSeekThreshold) {
             c.state = CreatureState.SEEKING_FOOD;
+            c.targetTile = -1;
+            return;
+        }
+        if (c.soldier) {
+            c.state = CreatureState.MARCHING;
             c.targetTile = -1;
             return;
         }
@@ -366,6 +395,39 @@ public final class Simulation {
         }
     }
 
+    /** Desce o caminho da marcha, tile a tile; no destino, vai ao inimigo mais perto. */
+    private void stepMarching(Creature c, float dt) {
+        int march = c.soldier ? wars.marchOf(c.factionId) : Wars.NONE;
+        if (march == Wars.NONE) {
+            c.state = CreatureState.WANDERING;
+            c.targetTile = -1;
+            return;
+        }
+        if (c.hunger >= SOLDIER_HUNGER) {
+            c.state = CreatureState.SEEKING_FOOD;
+            c.targetTile = -1;
+            return;
+        }
+        int tile = currentTile(c);
+        // Param em volta do destino, e não todos no mesmo ponto.
+        if (wars.stepsToGoal(march, tile) <= 2 + c.id % 3) {
+            c.targetTile = -1;
+            if (wars.phaseOf(march) == Wars.Phase.MARCHING) {
+                Creature enemy = nearestHostile(c, CHARGE_TILES);
+                if (enemy != null && c.distanceTo(enemy) > config.combatRangeTiles * 0.7f) {
+                    moveToward(c, enemy.x, enemy.y, dt);
+                }
+            }
+            return;
+        }
+        if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
+            c.targetTile = wars.nextTile(march, tile);
+            if (c.targetTile < 0) {
+                c.targetTile = randomWalkableNear(c.tileX(), c.tileY(), 2);
+            }
+        }
+    }
+
     // ------------------------------------------------------------ comportamento
 
     private void wander(Creature c, float dt) {
@@ -387,7 +449,9 @@ public final class Simulation {
             return -1;
         }
         float distance = (float) Math.sqrt(villages.squaredDistance(home, c.x, c.y));
-        if (distance <= HOME_TILES || !rng.chance(HOMESICKNESS)) {
+        // Vila que vê o inimigo chegar chama os seus: quem está por perto vai.
+        boolean called = (wars.isThreatened(home) || villages.isUnderSiege(home)) && distance > 2f && distance <= DEFENSE_TILES;
+        if (!called && (distance <= HOME_TILES || !rng.chance(HOMESICKNESS))) {
             return -1;
         }
         int center = villages.centerOf(home);
@@ -515,12 +579,17 @@ public final class Simulation {
         death.amount = (int) c.age;
         int deathLine = death.id;
         if (cause == Chronicle.Cause.COMBAT) {
-            Creature killer = nearestHostile(c);
+            Creature killer = nearestHostile(c, config.combatRangeTiles);
             if (killer != null) {
                 death.second = killer.id;
                 death.other = killer.factionId;
                 chronicle.countCombatDeath(death);
+                if (c.factionId >= 0) {
+                    wars.mournCombat(c.factionId, killer.factionId, deathLine);
+                }
             }
+        } else if (cause == Chronicle.Cause.HUNGER && c.factionId >= 0) {
+            wars.mournStarved(c.factionId, deathLine);
         }
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
         if (c.factionId >= 0) {
@@ -550,14 +619,14 @@ public final class Simulation {
         return 0;
     }
 
-    /** O inimigo mais perto de quem acabou de cair em luta. */
-    private Creature nearestHostile(Creature c) {
+    /** O inimigo mais perto, até {@code best} tiles, ou {@code null}. */
+    private Creature nearestHostile(Creature c, float best) {
         Creature nearest = null;
-        float best = config.combatRangeTiles;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature other = pool.activeAt(i);
             if (other.factionId >= 0 && other.factionId != c.factionId
-                    && other.state != CreatureState.SEEKING_MATE && c.distanceTo(other) <= best) {
+                    && other.state != CreatureState.SEEKING_MATE && c.distanceTo(other) <= best
+                    && relations.hostile(c.factionId, other.factionId)) {
                 best = c.distanceTo(other);
                 nearest = other;
             }
@@ -606,7 +675,7 @@ public final class Simulation {
             if (dy > range || dy < -range) {
                 continue;
             }
-            if (dx * dx + dy * dy <= rangeSquared) {
+            if (dx * dx + dy * dy <= rangeSquared && relations.hostile(c.factionId, other.factionId)) {
                 hostiles++;
             }
         }
@@ -1002,6 +1071,8 @@ public final class Simulation {
         territory.writeTo(out);
         villages.writeTo(out);
         chronicle.writeTo(out, factions.factionCount());
+        relations.writeTo(out);
+        wars.writeTo(out);
     }
 
     /**
@@ -1021,7 +1092,8 @@ public final class Simulation {
         this.config = config;
         this.foodMap = new FoodMap(world);
         this.territory = new Territory(world, chronicle);
-        this.villages = new Villages(world, chronicle);
+        this.villages = new Villages(world, chronicle, relations);
+        this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
 
         this.elapsedSeconds = in.readFloat();
         this.timeSinceTerritoryRecompute = in.readFloat();
@@ -1037,7 +1109,7 @@ public final class Simulation {
             amount[i] = in.readFloat();
         }
         factions.readFrom(in);
-        this.pool = CreaturePool.readFrom(in, world.tileCount(), factions.factionCount());
+        this.pool = CreaturePool.readFrom(in, version, world.tileCount(), factions.factionCount());
 
         // Os traços saem do genoma, então não vão no arquivo.
         for (int i = 0; i < pool.activeCount(); i++) {
@@ -1048,6 +1120,10 @@ public final class Simulation {
             villages.readFrom(in, version, factions.factionCount());
             if (version >= 4) {
                 chronicle.readFrom(in, version, elapsedSeconds, world.tileCount(), factions.factionCount());
+                if (version >= 6) {
+                    relations.readFrom(in, elapsedSeconds);
+                    wars.readFrom(in, elapsedSeconds);
+                }
             } else {
                 chronicle.startNow(elapsedSeconds);
             }

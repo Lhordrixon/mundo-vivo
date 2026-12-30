@@ -58,6 +58,9 @@ public final class Creature {
      */
     public int factionId = -1;
 
+    /** Foi chamada para a guerra, mesmo que agora esteja procurando comida. */
+    public boolean soldier;
+
     /** Causa do último dano sofrido, ou {@code null} se ainda não levou nenhum. */
     public String lastDamageCause;
 
@@ -152,6 +155,7 @@ public final class Creature {
         this.targetMateSlot = -1;
         this.reproductionCooldown = cooldown;
         this.factionId = -1;
+        this.soldier = false;
         this.lastDamageCause = null;
         // Valor válido, não sentinela: o slot reciclado não pode carregar a
         // espécie da vida anterior, e também não pode ficar nulo no intervalo

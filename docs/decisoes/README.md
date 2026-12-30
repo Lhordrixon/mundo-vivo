@@ -20,6 +20,7 @@ isso custa e se ainda vale.
 | [0012](0012-poderes-do-jogador.md) | Poderes do jogador | em vigor |
 | [0013](0013-vilas-seguram-a-terra.md) | Vilas seguram a terra | em vigor |
 | [0014](0014-cronica-do-mundo.md) | Crônica do mundo | em vigor |
+| [0015](0015-guerra-que-marcha.md) | Guerra que marcha | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

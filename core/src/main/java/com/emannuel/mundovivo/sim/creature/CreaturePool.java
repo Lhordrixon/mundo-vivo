@@ -198,6 +198,7 @@ public final class CreaturePool {
             out.writeInt(c.factionId);
             out.writeUTF(c.lastDamageCause == null ? "" : c.lastDamageCause);
             out.writeByte(c.species.ordinal());
+            out.writeBoolean(c.soldier);
             for (int block : c.genome) {
                 out.writeInt(block);
             }
@@ -211,10 +212,11 @@ public final class CreaturePool {
      * Refaz o pool salvo com {@link #writeTo}. Os traços não vêm no arquivo:
      * quem chama os recalcula do genoma com {@code Phenotype}.
      *
+     * @param version      a do save: antes da 6 não havia soldados
      * @param tileCount    tiles do mundo, para recusar destino fora dele
      * @param factionCount reinos do mundo, para recusar reino que não existe
      */
-    public static CreaturePool readFrom(DataInput in, int tileCount, int factionCount)
+    public static CreaturePool readFrom(DataInput in, int version, int tileCount, int factionCount)
             throws IOException {
         int capacity = in.readInt();
         int living = in.readInt();
@@ -240,6 +242,7 @@ public final class CreaturePool {
             String cause = in.readUTF();
             c.lastDamageCause = cause.isEmpty() ? null : cause;
             c.species = Species.VALUES[in.readByte()];
+            c.soldier = version >= 6 && in.readBoolean();
             for (int b = 0; b < c.genome.length; b++) {
                 c.genome[b] = in.readInt();
             }

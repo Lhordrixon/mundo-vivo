@@ -34,7 +34,11 @@ public final class Chronicle {
         LAND_TAKEN, WAR_BEGAN, WAR_ENDED,
         BIRTH, DEATH,
         /** O último morador morreu ou foi embora, e as casas começam a cair. */
-        VILLAGE_DESERTED;
+        VILLAGE_DESERTED,
+        /** Um reino junta gente e parte para tomar uma vila. */
+        MARCH_BEGAN,
+        /** A marcha desiste. Quando vence, a linha é a da vila tomada. */
+        MARCH_ENDED;
 
         static final Kind[] VALUES = values();
 
@@ -65,7 +69,21 @@ public final class Chronicle {
         /** Um dos lados deixou de existir. */
         FALL,
         /** O último morador está vivo, mas mora longe agora. */
-        DEPARTURE;
+        DEPARTURE,
+        /** Gente demais para a terra que o reino tem. */
+        LAND,
+        /** O outro reino matou gente deste, ou tomou uma vila dele. */
+        REVENGE,
+        /** Muito mais gente que o outro reino. */
+        STRENGTH,
+        /** Quem marchou tomou a vila que queria. */
+        VICTORY,
+        /** Gente demais morreu na marcha. */
+        LOSSES,
+        /** A marcha não tomou a vila a tempo. */
+        DELAY,
+        /** A vila acabou, ou já era de outro reino. */
+        LOST_TARGET;
 
         static final Cause[] VALUES = values();
     }
@@ -98,7 +116,9 @@ public final class Chronicle {
         /**
          * Morte: idade em segundos. Vila fundada: gente junta. Terra tomada,
          * na luta ou não: tiles. Guerra: mortos de cada lado. Vila tomada:
-         * também quantos inimigos havia a mais que defensores.
+         * também quantos inimigos havia a mais que defensores. Marcha: quantos
+         * soldados, e quantos partiram. Começo de guerra: o que se mediu para
+         * decidir (gente e terra; gente de um e do outro; mortos).
          */
         public int amount;
         public int otherAmount;
@@ -223,6 +243,8 @@ public final class Chronicle {
         /** As linhas da primeira morte e da última. */
         int firstDeath;
         int lastDeath;
+        /** A linha em que ela começou. */
+        int line;
         int tile;
         int village;
     }
@@ -235,6 +257,7 @@ public final class Chronicle {
 
     /** Quantas causas havia na versão 4 do save. */
     private static final int CAUSES_IN_VERSION_4 = 15;
+    private static final int CAUSES_IN_VERSION_5 = 16;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -340,8 +363,81 @@ public final class Chronicle {
             entry.person = war.firstVictim;
             entry.second = war.firstKiller;
             entry.because = war.firstDeath;
+            war.line = entry.id;
             entry.village = war.village;
         }
+    }
+
+    /**
+     * Um reino decide atacar outro. Se já estavam em guerra, nada muda.
+     *
+     * @return a linha em que a guerra começou, ou {@link #NONE} se não coube
+     */
+    int beginWar(int attacker, int defender, Cause cause, int because, int tile,
+                 int amount, int otherAmount) {
+        War war = warBetween(attacker, defender);
+        if (war == null) {
+            return NONE;
+        }
+        war.lastDeathAt = now;
+        if (war.declared) {
+            return war.line;
+        }
+        Entry entry = write(Kind.WAR_BEGAN, cause, attacker, tile);
+        entry.other = defender;
+        entry.amount = amount;
+        entry.otherAmount = otherAmount;
+        entry.because = because;
+        war.declared = true;
+        war.line = entry.id;
+        if (war.deadOfA + war.deadOfB == 0) {
+            war.tile = tile;
+            war.village = 0;
+            war.lastDeath = NONE;
+        }
+        return entry.id;
+    }
+
+    /** Há uma marcha entre os dois: a guerra não acaba por falta de mortes. */
+    void keepWar(int a, int b) {
+        for (War war : wars) {
+            if (war.declared && (war.a == a && war.b == b || war.a == b && war.b == a)) {
+                war.lastDeathAt = now;
+            }
+        }
+    }
+
+    /** A marcha acabou, e a guerra com ela. */
+    void endWar(int attacker, int defender, Cause cause, int because) {
+        for (War war : wars) {
+            if (!war.declared || !(war.a == attacker && war.b == defender
+                    || war.a == defender && war.b == attacker)) {
+                continue;
+            }
+            Entry entry = write(Kind.WAR_ENDED, cause, attacker, war.tile);
+            entry.other = defender;
+            entry.village = war.village;
+            entry.amount = war.a == attacker ? war.deadOfA : war.deadOfB;
+            entry.otherAmount = war.a == attacker ? war.deadOfB : war.deadOfA;
+            entry.because = because;
+            war.a = NONE;
+            war.b = NONE;
+            war.declared = false;
+        }
+    }
+
+    /** A linha da vila tomada neste segundo, ou {@code null}. */
+    Entry captureOf(int village) {
+        for (int back = 0; back < history.size; back++) {
+            Entry entry = history.recent(back);
+            if (now - entry.time > SAME_SECOND) {
+                return null;
+            }
+            if (entry.kind == Kind.VILLAGE_TAKEN && entry.village == village) {
+                return entry;
+            }
+        }
+        return null;
     }
 
     private War warBetween(int a, int b) {
@@ -375,7 +471,7 @@ public final class Chronicle {
                 continue;
             }
             if (war.declared) {
-                int because = !fallen ? war.lastDeath
+                int because = !fallen ? war.deadOfA + war.deadOfB > 0 ? war.lastDeath : war.line
                         : fallOf(factions.isExtinct(war.a) ? war.a : war.b);
                 Entry entry = write(Kind.WAR_ENDED, fallen ? Cause.FALL : Cause.PEACE, war.a, war.tile);
                 entry.because = because;
@@ -386,6 +482,7 @@ public final class Chronicle {
             }
             war.a = NONE;
             war.b = NONE;
+            war.declared = false;
         }
     }
 
@@ -554,6 +651,7 @@ public final class Chronicle {
                 out.writeLong(war.firstKiller);
                 out.writeInt(war.firstDeath);
                 out.writeInt(war.lastDeath);
+                out.writeInt(war.line);
                 out.writeInt(war.tile);
                 out.writeInt(war.village);
             }
@@ -577,7 +675,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 5 ? Cause.VALUES.length : CAUSES_IN_VERSION_4;
+        int causes = version >= 6 ? Cause.VALUES.length
+                : version == 5 ? CAUSES_IN_VERSION_5 : CAUSES_IN_VERSION_4;
         if (factionCount > 0) {
             makeRoomFor(factionCount - 1);
         }
@@ -601,6 +700,7 @@ public final class Chronicle {
             war.firstKiller = in.readLong();
             war.firstDeath = version >= 5 ? in.readInt() : NONE;
             war.lastDeath = version >= 5 ? in.readInt() : NONE;
+            war.line = version >= 6 ? in.readInt() : NONE;
             war.tile = in.readInt();
             war.village = in.readInt();
             require(war.a >= 0 && war.a < factionCount && war.b >= 0 && war.b < factionCount,

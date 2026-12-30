@@ -19,7 +19,7 @@ class VillagesTest {
     private final CreaturePool pool = new CreaturePool(200);
     private final CreatureConfig config = new CreatureConfig();
     private final Chronicle chronicle = new Chronicle();
-    private final Villages villages = new Villages(world, chronicle);
+    private final Villages villages = new Villages(world, chronicle, new Relations());
     private final Territory territory = new Territory(world, chronicle);
     private float now;
 

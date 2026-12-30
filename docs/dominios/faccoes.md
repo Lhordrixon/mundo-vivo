@@ -6,12 +6,13 @@
   quem é cada tile);
   `Simulation.placeFactionCentres` (fundação).
 - **Também aqui:** `sim/faction/Chronicle`, a [crônica do
-  mundo](../decisoes/0014-cronica-do-mundo.md).
+  mundo](../decisoes/0014-cronica-do-mundo.md); `sim/faction/Wars`, as
+  marchas; e `sim/faction/Relations`, as tréguas.
 - **Quem depende:** `Simulation`, `render/TerritoryRenderer` e
   `render/VillageRenderer`. `faction` depende de `creature`,
   `world` e `util`.
 - **Testes que cobrem:** `FactionRegistryTest`, `TerritoryTest`, `VillagesTest`,
-  `SimulationTest` (fundação e território) e a parte de facções do
+  `WarsTest`, `SimulationTest` (fundação e território) e a parte de facções do
   `tools/SimSelfTest`.
 
 **Em resumo:** o mundo funda 4 reinos vizinhos entre si. Cada criatura
@@ -162,11 +163,11 @@ reaproveitados. Atualizar não aloca memória. O custo está em
 ### O território muda o comportamento de alguém?
 
 A vila muda: quem passeia longe dela toma o rumo de casa em metade das
-vezes. A terra em si, ainda não. Ninguém evita a de outro reino, e ninguém
-marcha para tomar a do vizinho.
+vezes. A falta de terra também: ela é um dos motivos de guerra. Mas ninguém
+evita a terra de outro reino.
 
 As criaturas brigam por **proximidade**, não por território. Um inimigo
-perto é atacado esteja onde estiver.
+perto é atacado esteja onde estiver, a não ser durante uma trégua.
 
 ### Como ele aparece na tela?
 
@@ -176,6 +177,24 @@ o nome, com a população entre parênteses. O nome existe para ninguém depende
 
 A pintura só acontece quando o território é atualizado
 (`Territory.version()` muda).
+
+---
+
+## 👑 Por que um reino vai à guerra?
+
+Por vingança, fome, falta de terra ou força de sobra, nessa ordem. O reino
+escolhe uma vila aonde se chega a pé, junta de 7 a 26 pessoas e marcha.
+
+1. **Junta gente** numa vila sua.
+2. **Marcha** em fila até o alvo. Quem vai leva uma lança, e o primeiro leva
+   o estandarte do reino, que aparece até de longe.
+3. **Cerca.** A vila que vê o exército chama quem é dela.
+4. **Toma ou recua.** Se morre gente demais, a marcha volta para casa.
+5. **Trégua.** Por 90 segundos os dois reinos não se ferem.
+
+A página do reino mostra as guerras, as tréguas e os soldados. A crônica diz
+o motivo de cada guerra e a causa de cada paz. As medições e o que falhou:
+[guerra que marcha](../decisoes/0015-guerra-que-marcha.md).
 
 ---
 

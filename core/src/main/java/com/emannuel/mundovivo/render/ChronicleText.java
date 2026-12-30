@@ -9,6 +9,7 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
+import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.util.ArrayList;
@@ -74,7 +75,8 @@ public final class ChronicleText {
         if (c != null) {
             page.say(speciesOf(c.species) + (c.factionId >= 0 ? ", de " + kingdom(c.factionId) : ", sem reino"));
             page.say((c.isAdult(simulation.config()) ? "Adulto" : "Criança") + ", " + duration((int) c.age));
-            page.say("Agora: " + stateOf(c.state));
+            page.say("Agora: " + stateOf(c.state) + (c.soldier && c.state != CreatureState.MARCHING
+                    ? ", chamado para a guerra" : ""));
             page.say("Fome: " + percent(c.hunger) + ". Saúde: " + percent(c.health));
         }
 
@@ -136,8 +138,11 @@ public final class ChronicleText {
         for (int other = 0; other < factions.factionCount(); other++) {
             if (chronicle.atWar(id, other)) {
                 page.say("Em guerra com " + kingdom(other));
+            } else if (simulation.relations().atTruce(id, other) && !factions.isExtinct(other)) {
+                page.say("Em trégua com " + kingdom(other));
             }
         }
+        addMarches(page, id);
         page.say("Nasceram " + chronicle.birthsOf(id) + ". " + deathsOf(id));
 
         page.heading("História");
@@ -155,6 +160,27 @@ public final class ChronicleText {
             page.say("Nada ainda.");
         }
         return page;
+    }
+
+    /** As marchas que saem do reino e as que vêm contra ele. */
+    private void addMarches(Page page, int id) {
+        Wars wars = simulation.wars();
+        for (int m = 0; m < Wars.CAPACITY; m++) {
+            boolean attacks = wars.attackerOf(m) == id;
+            if (wars.attackerOf(m) == Wars.NONE || !attacks && wars.defenderOf(m) != id) {
+                continue;
+            }
+            String army = count(wars.aliveIn(m), "soldado", "soldados");
+            if (wars.phaseOf(m) == Wars.Phase.RETURNING) {
+                if (attacks) {
+                    page.say(army + " de volta para casa");
+                }
+            } else {
+                String village = simulation.villages().nameOf(wars.targetOf(m));
+                page.say(army + (attacks ? " contra " + village + ", de " + kingdom(wars.defenderOf(m))
+                        : " de " + kingdom(wars.attackerOf(m)) + " contra " + village));
+            }
+        }
     }
 
     public Page worldPage() {
@@ -219,15 +245,22 @@ public final class ChronicleText {
                 return kingdom(e.kingdom) + " fica com " + e.amount + " de terra que era de "
                         + kingdom(e.other) + ": " + landLoss(e) + ".";
             case WAR_BEGAN:
-                return "Guerra entre " + kingdom(e.kingdom) + " e " + kingdom(e.other)
-                        + ". Começou quando " + nameOf(e.person) + ", de " + kingdom(e.kingdom)
-                        + ", morreu em luta com " + nameOf(e.second) + ", " + place(e) + ".";
+                return e.cause == Cause.COMBAT
+                        ? "Guerra entre " + sides(e) + ". Começou quando " + nameOf(e.person) + ", de "
+                        + kingdom(e.kingdom) + ", morreu em luta com " + nameOf(e.second) + ", " + place(e) + "."
+                        : kingdom(e.kingdom) + " declara guerra a " + kingdom(e.other) + ": " + motive(e) + ".";
             case WAR_ENDED:
-                return (e.cause == Cause.FALL
-                        ? "Acaba a guerra entre " + sides(e) + ": um dos reinos deixou de existir."
-                        : "Paz entre " + sides(e) + ": dois minutos sem mortes em luta.")
+                return (e.cause == Cause.FALL ? "Acaba a guerra entre " : "Paz entre ") + sides(e)
+                        + ": " + peaceReason(e) + "."
                         + " Mortos: " + e.amount + " de " + kingdom(e.kingdom) + " e "
                         + e.otherAmount + " de " + kingdom(e.other) + ".";
+            case MARCH_BEGAN:
+                return count(e.amount, "pessoa", "pessoas") + " de " + kingdom(e.kingdom)
+                        + (e.amount == 1 ? " marcha" : " marcham") + " para tomar " + village(e)
+                        + ", de " + kingdom(e.other) + ": " + urge(e.cause) + ".";
+            case MARCH_ENDED:
+                return "A marcha de " + kingdom(e.kingdom) + " contra " + village(e) + " desiste: "
+                        + defeat(e) + ".";
             case BIRTH:
                 return e.cause == Cause.PLAYER
                         ? "Você cria " + nameOf(e.person) + " " + place(e) + "."
@@ -238,6 +271,62 @@ public final class ChronicleText {
                         + ", com " + duration(e.amount) + ".";
             default:
                 throw new IllegalStateException("fato sem frase: " + e.kind);
+        }
+    }
+
+    /** Por que o reino decidiu atacar, com o que ele mediu. */
+    private String motive(Entry e) {
+        switch (e.cause) {
+            case LAND:
+                return "são " + count(e.amount, "pessoa", "pessoas") + " em só " + e.otherAmount + " de terra";
+            case HUNGER:
+                return "a fome matou gente sua há pouco";
+            case STRENGTH:
+                return "tem " + count(e.amount, "pessoa", "pessoas") + ", e o vizinho, " + e.otherAmount;
+            case REVENGE:
+                Entry harm = chronicle.find(e.because);
+                if (harm == null) {
+                    return "quer vingança";
+                }
+                return harm.kind == Chronicle.Kind.VILLAGE_TAKEN
+                        ? "quer vingar " + village(harm) + ", que perdeu"
+                        : "quer vingar os seus, como " + nameOf(harm.person) + ", que morreu em luta";
+            default:
+                return "causa desconhecida";
+        }
+    }
+
+    private static String urge(Cause cause) {
+        switch (cause) {
+            case LAND:     return "falta terra";
+            case HUNGER:   return "há fome no reino";
+            case STRENGTH: return "têm muito mais gente";
+            case REVENGE:  return "querem vingança";
+            default:       return "causa desconhecida";
+        }
+    }
+
+    private String peaceReason(Entry e) {
+        Entry end = chronicle.find(e.because);
+        switch (e.cause) {
+            case FALL:        return "um dos reinos deixou de existir";
+            case PEACE:       return "dois minutos sem mortes em luta";
+            case VICTORY:     return kingdom(e.kingdom) + " tomou "
+                    + (end == null ? "a vila que queria" : village(end));
+            case LOSSES:      return kingdom(e.kingdom) + " perdeu gente demais e recuou";
+            case DELAY:       return "a marcha de " + kingdom(e.kingdom) + " demorou demais e voltou";
+            case LOST_TARGET: return "a vila que " + kingdom(e.kingdom) + " queria já não existe ou mudou de dono";
+            default:          return "causa desconhecida";
+        }
+    }
+
+    private static String defeat(Entry e) {
+        switch (e.cause) {
+            case LOSSES:      return "de " + e.otherAmount + " que partiram, "
+                    + (e.amount == 0 ? "ninguém seguiu de pé" : e.amount + " seguiam de pé");
+            case DELAY:       return "demorou demais";
+            case LOST_TARGET: return "a vila acabou ou mudou de dono antes";
+            default:          return "causa desconhecida";
         }
     }
 
@@ -368,6 +457,7 @@ public final class ChronicleText {
             case SEEKING_FOOD: return "procura comida";
             case EATING:       return "come";
             case SEEKING_MATE: return "procura par";
+            case MARCHING:     return "marcha para a guerra";
             default:           return "passeia";
         }
     }

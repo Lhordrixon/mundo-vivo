@@ -10,6 +10,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -92,30 +93,32 @@ class WorldSaveTest {
         }
     }
 
-    @Test
-    @DisplayName("um save da versão 1, sem terra nem vilas, ainda abre")
-    void firstVersionStillOpens() throws IOException {
-        Simulation original = played(12345L, 30f);
-        assertOldVersionOpens(original, 1, new byte[0]);
+    @ParameterizedTest
+    @DisplayName("um mundo gravado pelo jogo antes de haver vilas ainda abre, e cada reino funda a sua")
+    @ValueSource(ints = {1, 2})
+    void savesOlderThanVillagesStillOpen(int version) throws IOException {
+        Simulation world = opened("mundo-versao-" + version + ".save.gz");
+        assertTrue(world.population() > 20);
+        assertTrue(world.chronicle().startedAt() > 0f);
+        for (int f = 0; f < world.factions().factionCount(); f++) {
+            boolean alive = world.factions().memberCountOf(f) > 0;
+            assertEquals(alive ? 1 : 0, world.villages().countOf(f), "vilas do reino " + f);
+            assertEquals(alive, world.territory().tileCountOf(f) > 0, "terra do reino " + f);
+        }
+        run(world, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
     }
 
     @Test
-    @DisplayName("um save da versão 2, com terra e sem vilas, ainda abre")
-    void secondVersionStillOpens() throws IOException {
-        Simulation original = played(12345L, 30f);
-        // Por tile: dono, segundos de abandono, segundos de ocupação e, se
-        // houver ocupação, por quem.
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        DataOutputStream out = new DataOutputStream(bytes);
-        for (int i = 0; i < original.world().tileCount(); i++) {
-            out.writeShort(original.territory().ownerAt(i));
-            out.writeByte(i % 7);
-            out.writeByte(i % 3);
-            if (i % 3 > 0) {
-                out.writeShort(1);
-            }
+    @DisplayName("um mundo gravado antes de haver marchas abre em paz, e depois pode guerrear")
+    void fifthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-5.save.gz");
+        assertEquals(92, world.population());
+        for (int m = 0; m < Wars.CAPACITY; m++) {
+            assertEquals(Wars.NONE, world.wars().attackerOf(m));
         }
-        assertOldVersionOpens(original, 2, bytes.toByteArray());
+        run(world, 300f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
     }
 
     @Test
@@ -157,31 +160,6 @@ class WorldSaveTest {
         try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
             return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());
         }
-    }
-
-    /** Troca o fim do save, onde ficam terra, vilas e crônica, pelo de uma versão antiga. */
-    private static void assertOldVersionOpens(Simulation original, int version, byte[] tail)
-            throws IOException {
-        ByteArrayOutputStream newer = new ByteArrayOutputStream();
-        original.territory().writeTo(new DataOutputStream(newer));
-        original.villages().writeTo(new DataOutputStream(newer));
-        original.chronicle().writeTo(new DataOutputStream(newer), original.factions().factionCount());
-        byte[] now = WorldSave.toBytes(original);
-        int kept = now.length - Long.BYTES - newer.size(); // sem a soma do fim
-        byte[] old = Arrays.copyOf(now, kept + tail.length + Long.BYTES);
-        System.arraycopy(tail, 0, old, kept, tail.length);
-        old[7] = (byte) version;
-
-        Simulation reloaded = WorldSave.fromBytes(resealed(old), new CreatureConfig());
-
-        assertEquals(original.population(), reloaded.population());
-        for (int f = 0; f < original.factions().factionCount(); f++) {
-            boolean alive = original.factions().memberCountOf(f) > 0;
-            assertTrue(reloaded.chronicle().startedAt() > 0f);
-            assertEquals(alive ? 1 : 0, reloaded.villages().countOf(f), "vilas do reino " + f);
-            assertEquals(alive, reloaded.territory().tileCountOf(f) > 0, "terra do reino " + f);
-        }
-        run(reloaded, 5f);
     }
 
     @Test

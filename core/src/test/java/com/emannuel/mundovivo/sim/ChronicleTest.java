@@ -252,13 +252,38 @@ class ChronicleTest {
                 assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
                 break;
             case WAR_BEGAN:
+                if (e.cause == Cause.REVENGE) {
+                    // O que se vinga é uma morte dos seus, ou uma vila perdida.
+                    assertEquals(e.kingdom, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
+                    assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.kingdom : reason.other);
+                    break;
+                }
                 assertEquals(Kind.DEATH, reason.kind);
+                if (e.cause == Cause.HUNGER) {
+                    assertEquals(Cause.HUNGER, reason.cause);
+                    assertEquals(e.kingdom, reason.kingdom);
+                    break;
+                }
                 assertEquals(Cause.COMBAT, reason.cause);
                 assertEquals(e.person, reason.person);
                 assertEquals(e.second, reason.second);
                 break;
+            case MARCH_BEGAN:
+                assertEquals(Kind.WAR_BEGAN, reason.kind);
+                assertTrue(reason.involvesKingdom(e.kingdom) && reason.involvesKingdom(e.other));
+                break;
+            case VILLAGE_TAKEN:
+            case MARCH_ENDED:
+                assertEquals(Kind.MARCH_BEGAN, reason.kind);
+                assertEquals(e.kingdom, reason.kingdom);
+                assertEquals(e.village, reason.village);
+                break;
             case WAR_ENDED:
-                if (e.cause == Cause.PEACE) {
+                if (e.cause == Cause.VICTORY) {
+                    assertEquals(Kind.VILLAGE_TAKEN, reason.kind);
+                } else if (reason.kind == Kind.MARCH_ENDED) {
+                    assertEquals(e.cause, reason.cause);
+                } else if (e.cause == Cause.PEACE) {
                     assertEquals(Kind.DEATH, reason.kind);
                     assertTrue(e.time - reason.time >= PEACE_SECONDS);
                 } else {

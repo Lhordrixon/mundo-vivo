@@ -16,8 +16,9 @@ acontece, na hora. A causa nunca é adivinhada depois.
 | Vila que esvazia | o último morador, e se ele morreu (de quê) ou foi embora |
 | Vila que acaba | sem moradores, raio, ou o chão que mudou |
 | Terra tomada | a vila que encolheu, acabou ou foi tomada |
-| Guerra | a primeira morte, com quem morreu e quem matou |
-| Paz | dois minutos sem mortes em luta, e os mortos de cada lado |
+| Guerra | o motivo de quem atacou, ou a primeira morte de uma briga |
+| Marcha | o motivo, quantos partiram e, se recua, por quê |
+| Paz | a vila tomada, o recuo, ou dois minutos sem mortes; e os mortos de cada lado |
 | Reino que surge ou cai | o fundador, ou a última pessoa e do que morreu |
 
 - **Um fato aponta para o que o provocou.** Cada linha tem número, e guarda
@@ -36,10 +37,10 @@ acontece, na hora. A causa nunca é adivinhada depois.
 - **Ler é tocar.** Sem poder na mão, tocar numa pessoa abre a vida dela; na
   terra de um reino, a do reino; no resto, a história do mundo.
 
-**O que é guerra, aqui.** Ninguém declara guerra neste jogo: a gente briga
-quando se encontra. A crônica chama de guerra quando dois reinos somam três
-mortes em luta sem dois minutos de sossego entre elas. É uma leitura do que
-houve, não uma intenção de alguém.
+**O que é guerra, aqui.** Há dois jeitos de começar. Um reino decide atacar
+([0015](0015-guerra-que-marcha.md)), e a linha diz o motivo. Ou a gente briga
+quando se encontra, e a crônica chama de guerra quando dois reinos somam três
+mortes em luta sem dois minutos de sossego entre elas.
 
 **Medição.** Em 20 minutos, um mundo escreve umas 120 linhas de história
 (média de oito sementes) e de 3.613 a 5.916 de vidas (quatro sementes).

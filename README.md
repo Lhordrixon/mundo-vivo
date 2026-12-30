@@ -32,6 +32,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   palhoça a pedra e seguram a terra do reino. Ainda não produzem nada.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
+- 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
+  força, cerca uma vila e a toma ou recua. Faltam as alianças.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa ou num reino
   e leia quem nasceu, morreu, lutou ou fundou, onde e por qual causa.
 - ✋ **Jogador** — 🟡 parcial. Cria gente, pinta o terreno com o dedo,
@@ -44,6 +46,10 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 ![Uma vila de perto: casas em volta de um castelo com bandeira, e chifrudos na mata](docs/img/criaturas.png)
 <sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e os
 telhados têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
+
+![Um exército em fila sai da vila, com lanças e o estandarte do reino na frente, rumo à divisa](docs/img/guerra.png)
+<sub>Um exército parte. As lanças mostram quem é soldado, e o estandarte vai
+com quem está na frente.</sub>
 
 ![Página da crônica: a história do mundo, com vilas que nascem e esvaziam, e a causa de cada fato](docs/img/cronica.png)
 <sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>
