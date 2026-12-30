@@ -164,3 +164,21 @@ durante o jogo. Seis defeitos, todos corrigidos:
 - 4.2: "gera outro mundo" → "troca o mundo".
 
 Limite: ele não usou o Gradle nem clicou de verdade.
+
+## Rodada 5 · 30/12/2026 · Botões na tela (3.0 e 4.2)
+
+"Mundo novo" virou botão e o toque longo ficou livre. O aprendiz fez o
+modo "terreno" em cópias, pelos dois caminhos, e rodou em tela virtual.
+Seis defeitos, todos corrigidos na resposta da aula ou no MAPA:
+
+- 4.2: "o toque longo está livre", mas o `onLongPress` não diz onde foi o
+  toque → como trocar por `TapListener`, e conferir os botões antes.
+- 4.2: um botão só no `enum` compila e fecha o jogo ao clicar → falta o
+  `case` no `onTap`.
+- 4.2: tocar fora do mapa lança exceção → conferir `World.inBounds`.
+- 4.2: pedia teste em `sim/` sem haver o que testar lá → um método na
+  `Simulation` que muda terreno e comida juntos.
+- MAPA: "O que o toque longo faz?" abria a v0.1.0 → a pergunta diz isso.
+- 3.0: um clique duplo não confirma → "leia e clique de novo".
+
+Limite: sem celular e sem o detector de gestos real.

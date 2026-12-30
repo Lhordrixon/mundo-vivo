@@ -14,8 +14,10 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 
 - O que acontece a cada quadro da tela? → [MundoVivoGame.java:135](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/MundoVivoGame.java#L135-L146)
 - De onde vem a semente de cada partida? → [MundoVivoGame.java:61](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/MundoVivoGame.java#L61)
-- O que o toque longo faz? → [MundoVivoGame.java:65](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/MundoVivoGame.java#L65)
+- O que o toque longo fazia na v0.1.0? → [MundoVivoGame.java:65](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/MundoVivoGame.java#L65)
 - 📚 🟨 [1.7 Loop](1.7-loop.md)
+
+**[GameSpeed.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/GameSpeed.java)** — a pausa e a velocidade do jogo.
 
 **[WorldStorage.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/WorldStorage.java)** — guarda o mundo num arquivo e o traz de volta.
 
@@ -159,6 +161,8 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 **[TerritoryRenderer.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/TerritoryRenderer.java)** — pinta a terra de cada reino e escreve o nome dele.
 
 - 📚 🟪 [4.1 Placar de terra](4.1-territorio.md)
+
+**[ControlBar.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/ControlBar.java)** — os botões no pé da tela.
 
 **[LabelRenderer.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/LabelRenderer.java)** — escreve textos na tela, sobre uma placa escura.
 

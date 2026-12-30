@@ -108,7 +108,8 @@ ninguém é pulado nem processado duas vezes.
 flowchart LR
     A["dedo na tela"] --> B["GestureDetector<br/>(libGDX)"]
     B --> C["CameraController.tap"]
-    C --> D["MundoVivoGame.strikeAt<br/>camera.unproject"]
+    C --> H["MundoVivoGame.onTap<br/>é um botão da ControlBar?"]
+    H -- não --> D["MundoVivoGame.strikeAt<br/>camera.unproject"]
     D --> E["TileMapping<br/>tileX, tileY"]
     E --> F["Simulation.strikeAt"]
     F --> G["Creature.applyDamage"]
@@ -206,6 +207,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 4c. Fundação de reinos contíguos | pronto e testado |
 | 4d. Genoma de blocos, herdável | pronto e testado |
 | 5. Salvar e carregar | pronto e testado |
+| 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
 | 6. Poderes de deus | não começou |
 | 7. IA de guerra | não começou |
 | 8. Passo de otimização e medição de FPS | não começou |

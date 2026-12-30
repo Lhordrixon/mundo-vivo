@@ -92,8 +92,9 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 - **O mundo só é salvo quando o app sai da frente.** Se o jogo travar no
   meio, volta o último save. A correção é salvar também de tempos em
   tempos, sem engasgar o quadro.
-- **Segurar o dedo troca de mundo.** Agora pede confirmação, mas continua
-  sendo um gesto escondido. Vira botão quando houver interface.
+- **O toque longo não faz nada.** `CameraController.onLongPress` existe e
+  tem teste, mas ninguém o usa desde que "Mundo novo" virou botão. Está
+  livre para a aula 4.2.
 - **O `minifyEnabled` está desligado na versão final.** As regras do
   ProGuard existem, mas ligar sem testar quebra o app ao abrir, não ao
   compilar.
@@ -120,5 +121,6 @@ verdadeira, não só mais bonita.
 
 1. **Medir o FPS num celular.** No PC, com tela virtual, já foi medido:
    veja [verificação](verificacao.md).
-2. **Dar controles ao jogador:** pausar, mudar a velocidade e escolher o
-   que ver. Depois, os poderes de terreno.
+2. **Dar poderes ao jogador** (itens 137 a 180 do roadmap). O pincel de
+   terreno é o projeto da aula 4.2 e fica para o Alan. Criar uma criatura
+   esbarra antes no bug da criatura sem reino, que é a aula 3.3.

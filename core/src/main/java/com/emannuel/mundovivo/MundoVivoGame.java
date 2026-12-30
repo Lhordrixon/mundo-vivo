@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.emannuel.mundovivo.render.CameraController;
+import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
@@ -32,8 +33,9 @@ import java.io.IOException;
  * <p>O mundo é salvo sozinho quando o app sai da frente (no celular) ou a
  * janela fecha (no PC), e volta na próxima abertura. Ver {@link WorldStorage}.
  *
- * <p>Segurar o dedo cria outro mundo, mas só na segunda vez seguida: a
- * primeira avisa. Sem o aviso, um gesto distraído apagaria o mundo salvo.
+ * <p>A {@link ControlBar} pausa, muda a velocidade, mostra ou esconde os
+ * reinos e cria outro mundo. Este último pede confirmação: há um mundo
+ * salvo a perder.
  *
  * <p>Toque simples fere a criatura tocada. É o primeiro poder do jogador, e
  * é aqui que as três peças se encontram: a câmera converte tela em mundo, o
@@ -55,6 +57,19 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** Quanto tempo um aviso fica na tela, e quanto vale a confirmação. */
     private static final float MESSAGE_SECONDS = 4f;
+
+    /** Tempo mínimo entre pedir e confirmar um mundo novo. */
+    private static final float READING_SECONDS = 0.6f;
+
+    /** Quanto de um quadro de 16,6 ms a simulação pode usar antes de parar. */
+    private static final long SIMULATION_BUDGET_NANOS = 10_000_000L;
+
+    /** Menor botão confortável para o dedo, em dp. */
+    private static final float TOUCH_TARGET_DP = 48f;
+
+    private final GameSpeed speed = new GameSpeed();
+    private final ControlBar controls = new ControlBar();
+    private boolean showKingdoms = true;
 
     private String message;
     private float messageSecondsLeft;
@@ -85,8 +100,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
         controller = new CameraController(
                 camera, worldRenderer.worldPixelWidth(), worldRenderer.worldPixelHeight());
-        controller.onLongPress(this::askToRegenerate);
-        controller.onTap(this::strikeAt);
+        controller.onTap(this::onTap);
+        refreshControls();
 
         Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
     }
@@ -168,15 +183,66 @@ public final class MundoVivoGame extends ApplicationAdapter {
         messageSecondsLeft = MESSAGE_SECONDS;
     }
 
-    /** Primeiro toque longo avisa; o segundo, com o aviso na tela, confirma. */
+    /**
+     * O primeiro toque em "Mundo novo" avisa; o segundo, com o aviso na
+     * tela, confirma. Um toque duplo sem querer não vale: o segundo precisa
+     * de tempo para a pessoa ter lido.
+     */
     private void askToRegenerate() {
-        if (confirmSecondsLeft > 0f) {
+        if (confirmSecondsLeft <= 0f) {
+            confirmSecondsLeft = MESSAGE_SECONDS;
+            say("Toque de novo em Mundo novo para apagar este");
+        } else if (confirmSecondsLeft < MESSAGE_SECONDS - READING_SECONDS) {
             confirmSecondsLeft = 0f;
             regenerate();
             say("Mundo novo");
-        } else {
-            confirmSecondsLeft = MESSAGE_SECONDS;
-            say("Segure de novo para trocar este mundo por outro");
+        }
+    }
+
+    /** Todo toque simples entra aqui: primeiro os botões, depois o mundo. */
+    private void onTap(float screenX, float screenY) {
+        // O toque vem com Y para baixo; os botões usam Y para cima.
+        ControlBar.Button button = controls.at(screenX, Gdx.graphics.getHeight() - screenY);
+        if (button == null) {
+            strikeAt(screenX, screenY);
+            return;
+        }
+        switch (button) {
+            case PAUSE:
+                speed.togglePause();
+                break;
+            case SPEED:
+                speed.next();
+                break;
+            case KINGDOMS:
+                showKingdoms = !showKingdoms;
+                break;
+            case NEW_WORLD:
+                askToRegenerate();
+                break;
+            default:
+                throw new IllegalStateException("botão desconhecido: " + button);
+        }
+        refreshControls();
+    }
+
+    private void refreshControls() {
+        controls.setText(ControlBar.Button.PAUSE, speed.paused() ? "Continuar" : "Pausar");
+        controls.setText(ControlBar.Button.SPEED, "Velocidade " + speed.multiplier() + "x");
+        controls.setText(ControlBar.Button.KINGDOMS, showKingdoms ? "Reinos: sim" : "Reinos: não");
+    }
+
+    /**
+     * Avança o mundo na velocidade escolhida, sem deixar o jogo engasgar:
+     * com gente demais, ele anda menos do que o pedido em vez de travar.
+     */
+    private void advance(float delta) {
+        long start = System.nanoTime();
+        for (int i = speed.stepsPerFrame(); i > 0; i--) {
+            simulation.step(delta);
+            if (System.nanoTime() - start > SIMULATION_BUDGET_NANOS) {
+                break;
+            }
         }
     }
 
@@ -220,6 +286,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         controller.resize(width, height);
         labels.resize(height);
+        controls.layout(labels, width, TOUCH_TARGET_DP * Gdx.graphics.getDensity());
         if (!framed) {
             controller.fitWorld();
             framed = true;
@@ -229,7 +296,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     @Override
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
-        simulation.step(delta);
+        advance(delta);
         messageSecondsLeft -= delta;
         confirmSecondsLeft -= delta;
 
@@ -239,16 +306,21 @@ public final class MundoVivoGame extends ApplicationAdapter {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         worldRenderer.render(batch);
-        territoryRenderer.render(batch);
+        if (showKingdoms) {
+            territoryRenderer.render(batch);
+        }
         creatureRenderer.render(batch, simulation);
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
         batch.setProjectionMatrix(screen.setToOrtho2D(
                 0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
-        territoryRenderer.renderNames(batch, camera, labels, delta);
+        if (showKingdoms) {
+            territoryRenderer.renderNames(batch, camera, labels, delta);
+        }
+        controls.render(batch, labels);
         if (messageSecondsLeft > 0f) {
             labels.draw(batch, message,
-                    Gdx.graphics.getWidth() * 0.5f, Gdx.graphics.getHeight() * 0.12f);
+                    Gdx.graphics.getWidth() * 0.5f, controls.top() + labels.lineHeight());
         }
         batch.end();
     }
