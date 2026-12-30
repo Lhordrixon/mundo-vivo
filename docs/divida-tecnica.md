@@ -122,8 +122,8 @@ verdadeira, não só mais bonita.
 
 ## O que vem depois?
 
-1. **Olhar o jogo na tela com atenção.** O APK já abriu num celular, mas
-   ninguém mediu FPS nem rodou `./gradlew desktop:run`.
+1. **Medir o FPS num celular.** No PC, com tela virtual, já foi medido:
+   veja [verificação](verificacao.md).
 2. **Salvar e carregar o mundo.** Conferir que um mundo recarregado
    recalcula o mesmo território, já que ele deriva da posição das
    criaturas em vez de ser salvo.

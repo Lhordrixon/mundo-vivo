@@ -50,6 +50,13 @@ jobs:
       - name: Rodar os testes da simulação
         run: ./gradlew core:test
 
+      # Desenha o jogo numa tela virtual e confere os pixels. Também é o
+      # único passo que compila o módulo desktop.
+      - name: Rodar o teste de tela
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a -s "-screen 0 1280x800x24" ./gradlew desktop:test
+
   apk:
     name: APK de depuração
     if: github.event.action != 'closed'

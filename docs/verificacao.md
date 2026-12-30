@@ -27,9 +27,9 @@ baixa as dependências, então precisa de internet. No fim, deve aparecer:
 BUILD SUCCESSFUL
 ```
 
-É esse comando que a CI roda em todo pull request. A CI também gera o
-APK com `./gradlew android:assembleDebug`. Ela não compila o módulo
-`desktop`. Uma tag `v*` roda os mesmos testes antes de publicar o APK
+É esse comando que a CI roda em todo pull request. A CI também roda o
+teste de tela (`./gradlew desktop:test`) numa tela virtual e gera o APK
+com `./gradlew android:assembleDebug`. Uma tag `v*` roda os mesmos testes antes de publicar o APK
 numa Release.
 
 ### Só com o JDK, sem Gradle
@@ -104,6 +104,8 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
   1,008. O esquema ingênuo, testado ao lado, dá 0,020.
 - 👑 **Reinos:** o mundo funda 4 reinos contíguos. A mesma semente funda
   os mesmos reinos.
+- 🖥️ **Tela:** cada tile e cada criatura aparecem onde o toque os
+  encontra (`ScreenTest`, que desenha de verdade e lê os pixels).
 - 📈 **População:** três sementes sobrevivem 20 minutos sem extinguir e sem
   lotar o pool.
 
@@ -169,13 +171,13 @@ deste documento, é de antes do combate.
 
 - **O APK já abriu num celular Android**, com o mapa e as criaturas na
   tela: são as capturas do README. Isso está provado.
-- **`./gradlew desktop:run` não tem registro de execução.** A CI não
-  compila o módulo `desktop`.
-- **A orientação do mapa não foi comparada com o `WorldPreview`** da
-  mesma semente. O jogo sorteia a semente com o relógio, então as capturas
-  não servem para isso. Os testes provam que desenho e toque concordam
-  entre si.
-- **Não há medição de FPS real**, em celular ou no PC.
+- **A versão de PC já abriu**, num Linux com tela virtual e sem placa de
+  vídeo (30/12/2026): 60 FPS, 3,4 ms por quadro em média e 8,3 ms no pior,
+  em 780 quadros a 1280×720. Falta rodar num PC de verdade, com monitor.
+- **O mapa aparecia de cabeça para baixo** até 30/12/2026, com as
+  criaturas no lugar certo: elas pareciam andar no mar. Está corrigido, e o
+  `ScreenTest` lê os pixels a cada pull request para não voltar.
+- **Não há medição de FPS em celular.**
 - **`CameraController.resize()` não tem teste.** A conta de matriz do
   libGDX exige biblioteca nativa, que não carrega nos testes.
 

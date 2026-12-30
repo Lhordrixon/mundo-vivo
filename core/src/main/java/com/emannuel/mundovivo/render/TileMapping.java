@@ -13,11 +13,10 @@ package com.emannuel.mundovivo.render;
  * vídeo; {@code WorldRenderer.tileX} e {@code tileY} delegam para cá. Por
  * quê: docs/decisoes/0001-simulacao-sem-libgdx.md.
  *
- * <p><b>A inversão vertical.</b> A linha 0 do mundo é o topo, mas a origem
- * do desenho na GPU fica embaixo — por isso o mapa é desenhado com
- * {@code flipY}. Sem desfazer esse flip na volta, tocar no alto da tela
- * acertaria o tile do rodapé do mundo, e o erro passaria despercebido em
- * qualquer mapa vagamente simétrico.
+ * <p><b>A inversão vertical.</b> A linha 0 do mundo é o topo, mas o Y do
+ * desenho cresce para cima, com a origem embaixo. Sem inverter na volta,
+ * tocar no alto da tela acertaria o tile do rodapé do mundo, e o erro
+ * passaria despercebido em qualquer mapa vagamente simétrico.
  */
 public final class TileMapping {
 
