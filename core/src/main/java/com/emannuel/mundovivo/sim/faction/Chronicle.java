@@ -40,7 +40,9 @@ public final class Chronicle {
         /** A marcha desiste. Quando vence, a linha é a da vila tomada. */
         MARCH_ENDED,
         /** Dois reinos se juntam contra um terceiro, que fica em {@code amount}. */
-        ALLIANCE_MADE, ALLIANCE_ENDED;
+        ALLIANCE_MADE, ALLIANCE_ENDED,
+        /** Morre o último bicho de uma espécie, que fica em {@code amount}. */
+        ANIMALS_GONE;
 
         static final Kind[] VALUES = values();
 
@@ -91,7 +93,9 @@ public final class Chronicle {
         /** O mesmo vizinho mais forte feriu os dois. */
         COMMON_ENEMY,
         /** Os aliados juntos já são bem mais fortes que o inimigo. */
-        THREAT_OVER;
+        THREAT_OVER,
+        /** Um lobo faminto. */
+        WOLF;
 
         static final Cause[] VALUES = values();
     }
@@ -270,6 +274,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_4 = 15;
     private static final int CAUSES_IN_VERSION_5 = 16;
     private static final int CAUSES_IN_VERSION_6 = 23;
+    private static final int CAUSES_IN_VERSION_7 = 26;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -468,6 +473,15 @@ public final class Chronicle {
             free.deadOfA = 0;
             free.deadOfB = 0;
             free.declared = false;
+            // Nada da guerra que usou esta vaga antes: o save gravaria o resto dela.
+            free.lastDeathAt = 0f;
+            free.firstVictim = 0L;
+            free.firstKiller = 0L;
+            free.firstDeath = 0;
+            free.lastDeath = 0;
+            free.line = 0;
+            free.tile = 0;
+            free.village = 0;
         }
         return free;
     }
@@ -693,7 +707,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 7 ? Cause.VALUES.length : version == 6 ? CAUSES_IN_VERSION_6
+        int causes = version >= 8 ? Cause.VALUES.length : version == 7 ? CAUSES_IN_VERSION_7
+                : version == 6 ? CAUSES_IN_VERSION_6
                 : version == 5 ? CAUSES_IN_VERSION_5 : CAUSES_IN_VERSION_4;
         if (factionCount > 0) {
             makeRoomFor(factionCount - 1);

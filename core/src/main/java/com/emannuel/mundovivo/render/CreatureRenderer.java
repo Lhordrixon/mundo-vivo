@@ -81,6 +81,7 @@ public final class CreatureRenderer {
     private final int[] rowStart;
 
     private final VillageRenderer houses;
+    private final AnimalRenderer animals;
 
     public CreatureRenderer(WorldRenderer worldRenderer, VillageRenderer houses, Simulation simulation) {
         this.houses = houses;
@@ -91,6 +92,7 @@ public final class CreatureRenderer {
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
         this.painter = worldRenderer.painter();
         this.world = simulation.world();
+        this.animals = new AnimalRenderer(simulation, houses.animals(), worldPixelHeight);
         this.hidesSomeone = new int[world.tileCount()];
 
         int capacity = pool.capacity();
@@ -127,13 +129,24 @@ public final class CreatureRenderer {
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
         houses.prepare();
+        animals.prepare();
         int next = 0;
+        int nextAnimal = 0;
         for (int row = 0; row < rowStart.length - 1; row++) {
             // Depois da ordenação, rowStart guarda onde cada linha acaba.
             for (; next < rowStart[row]; next++) {
                 Creature c = pool.activeAt(order[next]);
                 if (isSeen(view, c, scale)) {
                     draw(batch, c, now, scale);
+                    if (near) {
+                        markCrowns(c);
+                    }
+                }
+            }
+            for (; nextAnimal < animals.endOf(row); nextAnimal++) {
+                Creature c = animals.at(nextAnimal);
+                if (isSeen(view, c, scale)) {
+                    animals.draw(batch, c, scale);
                     if (near) {
                         markCrowns(c);
                     }

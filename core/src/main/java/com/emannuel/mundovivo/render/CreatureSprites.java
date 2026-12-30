@@ -77,7 +77,7 @@ final class CreatureSprites {
     static final String[] HEART = {"r.r", "rrr", ".r."};
     static final String[] HUNGER = {"nnnnn", "n...n", ".nnn."};
 
-    private final Sheet.Piece[] bodies = new Sheet.Piece[Species.VALUES.length * 2 * Pose.values().length];
+    private final Sheet.Piece[] bodies = new Sheet.Piece[Species.PEOPLE.length * 2 * Pose.values().length];
     private final Sheet.Piece[] clothes = new Sheet.Piece[bodies.length];
     private final Sheet.Piece shadow;
     private final Sheet.Piece heart;
@@ -86,7 +86,7 @@ final class CreatureSprites {
     /** Põe todos os quadros numa folha, que ainda precisa ser enviada. */
     CreatureSprites(Sheet sheet) {
         char[][] cell = new char[HEIGHT][WIDTH];
-        for (Species species : Species.VALUES) {
+        for (Species species : Species.PEOPLE) {
             for (int child = 0; child < 2; child++) {
                 for (Pose pose : Pose.values()) {
                     compose(cell, species.ordinal(), child == 1, pose);

@@ -30,7 +30,7 @@ core/
     Simulation.java o passo de vida, o combate e o poder do jogador
     WorldSave.java  transforma a simulação em bytes, e de volta
     creature/       criatura, estados, espécie, pool, parâmetros
-    ecology/        comida por tile e rebrota
+    ecology/        comida por tile e rebrota; árvores, arbustos e pedras
     faction/        reinos, vilas, território e crônica
     genetics/       genoma, herança e traços
     noise/          ruído fractal determinístico

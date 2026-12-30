@@ -69,6 +69,13 @@ public final class CreatureConfig {
      */
     public int initialFactions = 4;
 
+    /**
+     * Teto de bichos vivos. Zero é um mundo sem bichos, que é o que os testes
+     * de gente usam. Quantos nascem com o mundo depende da terra boa que ele
+     * tem: ver {@code Wildlife}.
+     */
+    public int maxAnimals = 600;
+
     // --- genética ---
 
     /**
@@ -223,6 +230,7 @@ public final class CreatureConfig {
         c.maxCreatures = maxCreatures;
         c.initialPopulation = initialPopulation;
         c.initialFactions = initialFactions;
+        c.maxAnimals = maxAnimals;
         c.mutationRatePerBlock = mutationRatePerBlock;
         c.hungerPerSecond = hungerPerSecond;
         c.starvationDamagePerSecond = starvationDamagePerSecond;
@@ -254,6 +262,7 @@ public final class CreatureConfig {
         require(maxCreatures > 0, "maxCreatures deve ser > 0");
         require(initialPopulation >= 0 && initialPopulation <= maxCreatures,
                 "initialPopulation deve caber em maxCreatures");
+        require(maxAnimals >= 0, "maxAnimals não pode ser negativo");
         // Só o mínimo. Pedir mais reinos que fundadores não é erro: o
         // povoamento funda quantos couberem (um mundo de uma criatura tem um
         // reino). Recusar isso quebraria mundos pequenos legítimos, como os

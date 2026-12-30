@@ -83,7 +83,7 @@ public final class VillageRenderer implements Disposable {
     /** Casas por fase e aparência, e depois as principais. */
     private final Sheet.Piece[] walls;
     private final Sheet.Piece[] cloth;
-    private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.Kind.VALUES.length * FloraArt.VARIANTS];
+    private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
     private final Sheet.Piece swords;
     private final Sheet.Piece bannerPole;
     private final Sheet.Piece bannerCloth;
@@ -92,6 +92,7 @@ public final class VillageRenderer implements Disposable {
     private final Creature[] leader = new Creature[Wars.CAPACITY];
     private final int[] leaderSteps = new int[Wars.CAPACITY];
     private final CreatureSprites people;
+    private final AnimalSprites animals;
 
     /** As casas de pé, de cima para baixo no mapa. */
     private final int[] houseTiles = new int[MAX_HOUSES];
@@ -121,9 +122,9 @@ public final class VillageRenderer implements Disposable {
             walls[i] = sheet.add(art.body);
             cloth[i] = sheet.add(art.cloth);
         }
-        Drawing[][] plants = FloraArt.all();
+        Drawing[] plants = FloraArt.all();
         for (int i = 0; i < flora.length; i++) {
-            flora[i] = sheet.add(plants[i / FloraArt.VARIANTS][i % FloraArt.VARIANTS]);
+            flora[i] = sheet.add(plants[i]);
         }
         swords = sheet.add(stamp(SWORDS, false));
         bannerPole = sheet.add(stamp(BANNER, false));
@@ -133,6 +134,7 @@ public final class VillageRenderer implements Disposable {
         dot.set(0, 0, 0xFFFFFFFF);
         white = sheet.add(dot);
         people = new CreatureSprites(sheet);
+        animals = new AnimalSprites(sheet);
         sheet.build();
     }
 
@@ -211,6 +213,10 @@ public final class VillageRenderer implements Disposable {
     /** Os bonecos, que moram na mesma folha das casas. */
     CreatureSprites people() {
         return people;
+    }
+
+    AnimalSprites animals() {
+        return animals;
     }
 
     /** Uma planta ou pedra, pelo número de {@link TerrainPainter#thingIndexAt}. */

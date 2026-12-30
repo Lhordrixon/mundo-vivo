@@ -14,7 +14,8 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/world` | tipos de tile, configuração, grade e gerador |
 | `sim/noise` | ruído fractal determinístico |
-| `sim/ecology` | comida por tile e rebrota (`FoodMap`) |
+| `sim/Wildlife` | cervos e lobos: pastar, fugir, caçar, nascer |
+| `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`) |
 | `sim/creature` | criatura, estados, espécie, pool, grade de vizinhos (`CreatureGrid`) e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
 | `sim/faction` | registro de reinos, vilas (`Villages`), território, marchas de guerra (`Wars`), revoltas, divisões e alianças (`Politics`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |

@@ -126,6 +126,9 @@ public final class Creature {
      */
     public static final String CAUSE_COMBAT = "combate";
 
+    /** Um lobo com fome a mordeu. Vale para cervo e para gente. */
+    public static final String CAUSE_WOLF = "lobo";
+
     Creature(int slot) {
         this.slot = slot;
     }

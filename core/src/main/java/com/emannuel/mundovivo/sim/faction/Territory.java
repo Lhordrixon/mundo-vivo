@@ -16,8 +16,10 @@ import java.util.Arrays;
  * uma casa nova, uma vila fundada, tomada ou abandonada.
  *
  * <p><b>A terra tem memória.</b> Onde o alcance de dois reinos se cruza, o
- * tile é de quem chegou primeiro, enquanto a vila que o segura existir. Por
- * quê: docs/decisoes/0013-vilas-seguram-a-terra.md.
+ * tile é de quem chegou primeiro, enquanto a vila que o segura existir. A
+ * exceção é a vila que troca de dono: leva consigo o chão mais perto dela, ou
+ * as casas ficariam em terra alheia. Por quê:
+ * docs/decisoes/0013-vilas-seguram-a-terra.md.
  *
  * <p>Uma busca em largura por vila, só até o alcance dela, com os arrays já
  * alocados. Água e montanha nunca têm dono.
@@ -41,7 +43,7 @@ public final class Territory {
     private final int[] ownerFaction;
 
     /** Rascunhos de {@link #update}. */
-    private final int[] nearestFaction;
+    private final int[] nearestVillage;
     private final int[] nearestDistance;
     private final boolean[] held;
     private final int[] visitedBy;
@@ -68,7 +70,7 @@ public final class Territory {
         this.chronicle = chronicle;
         int size = world.tileCount();
         this.ownerFaction = new int[size];
-        this.nearestFaction = new int[size];
+        this.nearestVillage = new int[size];
         this.nearestDistance = new int[size];
         this.held = new boolean[size];
         this.visitedBy = new int[size];
@@ -158,22 +160,24 @@ public final class Territory {
 
     private void share(Villages villages) {
         version++;
-        Arrays.fill(nearestFaction, UNCLAIMED);
+        Arrays.fill(nearestVillage, Villages.NONE);
         Arrays.fill(nearestDistance, Integer.MAX_VALUE);
         Arrays.fill(held, false);
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (villages.exists(v)) {
-                spreadFrom(villages.centerOf(v), villages.factionOf(v),
+                spreadFrom(v, villages.centerOf(v), villages.factionOf(v),
                         BASE_REACH + REACH_PER_HOUSE * (villages.housesOf(v) - 1));
             }
         }
         transfers = 0;
         for (int tile = 0; tile < ownerFaction.length; tile++) {
-            if (!held[tile]) {
-                if (ownerFaction[tile] != UNCLAIMED && nearestFaction[tile] != UNCLAIMED) {
-                    countTransfer(nearestFaction[tile], ownerFaction[tile], tile);
+            int village = nearestVillage[tile];
+            if (!held[tile] || villages.leftKingdom(village, ownerFaction[tile])) {
+                int faction = village == Villages.NONE ? UNCLAIMED : villages.factionOf(village);
+                if (ownerFaction[tile] != UNCLAIMED && faction != UNCLAIMED && ownerFaction[tile] != faction) {
+                    countTransfer(faction, ownerFaction[tile], tile);
                 }
-                ownerFaction[tile] = nearestFaction[tile];
+                ownerFaction[tile] = faction;
             }
         }
         for (int i = 0; i < transfers; i++) {
@@ -204,7 +208,7 @@ public final class Territory {
         transferred[i]++;
     }
 
-    private void spreadFrom(int center, int faction, float reach) {
+    private void spreadFrom(int village, int center, int faction, float reach) {
         int width = world.width();
         int centerX = center % width;
         int centerY = center / width;
@@ -222,7 +226,7 @@ public final class Territory {
             }
             if (distance[tile] < nearestDistance[tile]) {
                 nearestDistance[tile] = distance[tile];
-                nearestFaction[tile] = faction;
+                nearestVillage[tile] = village;
             }
             int x = tile % width;
             int y = tile / width;

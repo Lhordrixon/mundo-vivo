@@ -62,6 +62,11 @@ Nenhum em aberto que a gente conheça.
 - **O filho de pais de reinos diferentes tira o reino na moeda.**
   Funciona porque é raro: vizinhos tendem a ser parentes. Com guerra de
   verdade, talvez esse casal nem devesse existir.
+- **Gente não corta árvore nem quebra pedra.** `FloraMap.harvest` existe e tem
+  teste, mas só a fruta é colhida. É a próxima entrega.
+- **Tocar num bicho não abre página dele.** O toque acha só gente e reino.
+- **Duas vilas do mesmo reino podem ter o mesmo nome.** Os nomes saem de um
+  número, e dois números podem dar o mesmo. Na página, elas se confundem.
 - **Temperatura e umidade são descartadas depois de gerar o mundo.** Só a
   altura fica guardada. Crescimento de vegetação ou migração por estação
   vão precisar delas.

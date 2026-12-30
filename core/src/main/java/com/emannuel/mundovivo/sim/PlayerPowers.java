@@ -3,6 +3,7 @@ package com.emannuel.mundovivo.sim;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
@@ -66,6 +67,7 @@ public final class PlayerPowers {
     private final Simulation simulation;
     private final World world;
     private final FoodMap foodMap;
+    private final FloraMap flora;
     private final CreaturePool pool;
     private final FactionRegistry factions;
 
@@ -73,6 +75,7 @@ public final class PlayerPowers {
         this.simulation = simulation;
         this.world = simulation.world();
         this.foodMap = simulation.foodMap();
+        this.flora = simulation.flora();
         this.pool = simulation.creatures();
         this.factions = simulation.factions();
     }
@@ -161,6 +164,7 @@ public final class PlayerPowers {
     private void change(int x, int y, TileType type) {
         world.setTile(x, y, type);
         foodMap.retile(x, y, type);
+        flora.retile(world.index(x, y), simulation.rng());
     }
 
     // ------------------------------------------------------------------- raio
@@ -204,6 +208,7 @@ public final class PlayerPowers {
             return;
         }
         foodMap.consume(world.index(x, y), Float.MAX_VALUE);
+        flora.clear(world.index(x, y));
         switch (world.tileAt(x, y)) {
             case FOREST: change(x, y, TileType.GRASSLAND); break;
             case JUNGLE: change(x, y, TileType.SAVANNA); break;
@@ -234,6 +239,7 @@ public final class PlayerPowers {
                 }
                 int tile = world.index(x, y);
                 foodMap.deposit(tile, foodMap.capacityAt(tile));
+                flora.water(tile);
             }
         }
     }

@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 59 | 27,2% |
+| 🟢 implementado e testado | 63 | 29,0% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 21 | 9,7% |
-| ⚪ planejado | 137 | 63,1% |
+| 🟡 parcial | 22 | 10,1% |
+| ⚪ planejado | 132 | 60,8% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~32,0%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(59 + 0 + 10,5) ÷ 217.
+**Progresso: ~34,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(63 + 0 + 11) ÷ 217.
 
 ---
 
@@ -79,11 +79,11 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **12. Lagos como entidade** — ⚪ planejado. Água interior existe por acidente do ruído, sem modelagem própria.
 
-**13. Vegetação como entidade** — ⚪ planejado. Árvores individuais, contáveis, que crescem e queimam. Desde 30/12/2026 há árvores no desenho (item 212), mas são só aparência: ninguém as conta nem as corta. O que a simulação conhece é a fertilidade de cada tile. Evidência: `TileType.fertility()`, `TerrainPainter.decorationOf()`.
+**13. Vegetação como entidade** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Árvore, arbusto, pedra e minério existem um a um, por tile: crescem, dão fruta, acabam e vão no save. Falta queimar, que é o item do fogo. Evidência: `FloraMap`, `TerrainPainter.thingIndexAt()`; `FloraMapTest`, `TerrainPainterTest.agesLookDifferent`.
 
-**14. Crescimento e propagação de vegetação** — ⚪ planejado. Existe apenas regeneração numérica de comida. Evidência: `FoodMap.regrow():108`.
+**14. Crescimento e propagação de vegetação** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A planta brota de semente vizinha e cresce de broto a adulta: um corte se fecha da borda para o meio. A comida rebrota à parte. Evidência: `FloraMap.update()`, `FoodMap.regrow()`; `FloraMapTest.aClearedForestGrowsBackFromItsEdge`.
 
-**15. Recursos de terreno** — ⚪ planejado. Minérios e materiais (cobre, ferro, prata) ligados ao conhecimento de cada cultura. Busca por "resource/minério/ore": nada.
+**15. Recursos de terreno** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Pedra e minério existem no mapa e não voltam depois de tirados. Falta alguém os tirar e usar, e falta mais de um minério. Evidência: `FloraMap.Kind`, `FloraMap.harvest()`; `FloraMapTest.fruitComesBackAndStoneDoesNot`.
 
 **16. Estradas** — ⚪ planejado. Tiles de estrada que aceleram quem anda sobre eles.
 
@@ -163,7 +163,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **50. Reprodução assexuada e partenogênese** — ⚪ planejado. Mais de um jeito de reproduzir.
 
-**51. Dieta e cadeia alimentar** — ⚪ planejado. Herbívoros, carnívoros e morte por predação. Hoje toda criatura come do mesmo `FoodMap`; não há predador nem outra fonte de alimento.
+**51. Dieta e cadeia alimentar** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O cervo come capim, o lobo come cervo, e a gente come capim e fruta. Morrer por predação tem causa própria na crônica. Evidência: `Wildlife`, `Simulation.berriesNear()`; `WildlifeTest.aHungryWolfHunts`, `WildlifeTest.aStarvingWolfAttacksPeople`.
 
 **52. Sede** — ⚪ planejado.
 
@@ -213,7 +213,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **71. Atributos raciais e hostilidade entre raças** — ⚪ planejado. Hostilidade definida pela raça, e não só pelo reino.
 
-**72. Animais não civilizados** — ⚪ planejado. Animais que não formam reino, com contagem própria.
+**72. Animais não civilizados** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cervos e lobos não formam reino e têm contagem própria, que aparece na página do mundo. A crônica conta quando uma espécie acaba. Evidência: `Wildlife.count()`, `AnimalRenderer`; `WildlifeTest.huntersAndPreyLiveTogether`, `WildlifeTest.extinctionIsTold`.
 
 **73. Criação de espécie pelo jogador** — ⚪ planejado.
 
@@ -671,6 +671,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 127, 131 — Alianças | ⚪ planejado → 🟡 parcial | — | `Relations`; `PoliticsTest` |
 | 30/12/2026 | 212, 94, 106 — Escala e arte | 🟢 sem mudança | — | Pessoa de 8 pixels, árvore de 14 a 27, prédio principal de 30 a 38; escolhida entre três escalas em três distâncias ([decisão 0017](decisoes/0017-escala-do-mundo.md)). Cor do reino só em pano |
 | 30/12/2026 | 6 — Ilhas e arquipélagos | 🟢 sem mudança | — | Nenhuma terra encosta na beirada: `WorldConfig.coastMargin`; em 16 sementes de uma hora, a gente média vai de 451 para 433 |
+| 30/12/2026 | 13, 14, 51, 72 — Natureza viva | ⚪ planejado → 🟢 implementado e testado | — | `FloraMap` e `Wildlife`: mata que cresce, fruta, cervos e lobos; vivos em 16 de 16 mundos depois de uma hora ([decisão 0018](decisoes/0018-natureza-viva.md)). Save na versão 8, que ainda abre as antigas |
+| 30/12/2026 | 15 — Recursos de terreno | ⚪ planejado → 🟡 parcial | — | Pedra e minério contados por tile em `FloraMap`; ninguém os colhe ainda |
+| 30/12/2026 | Vilas e crônica — três consertos | 🟢 sem mudança | — | A vila que se separa leva o chão das casas dela (`Territory.share()`); a vaga de uma guerra antiga não deixa resto no save (`Chronicle.warBetween()`); o cenário de revolta dos testes não depende mais de sorte |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

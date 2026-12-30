@@ -28,7 +28,7 @@ class CreatureSpritesTest {
     @Test
     @DisplayName("todo quadro cabe na folha, com folga para o contorno, e tem roupa")
     void framesFitAndWearClothes() {
-        for (Species species : Species.VALUES) {
+        for (Species species : Species.PEOPLE) {
             for (Pose pose : Pose.values()) {
                 for (boolean child : new boolean[] {false, true}) {
                     String name = species + " " + pose + (child ? " criança" : "");
@@ -52,7 +52,7 @@ class CreatureSpritesTest {
     void adultFramesAreAllDifferent() {
         Set<String> seen = new HashSet<>();
         int expected = 0;
-        for (Species species : Species.VALUES) {
+        for (Species species : Species.PEOPLE) {
             for (Pose pose : Pose.values()) {
                 seen.add(String.join("\n", frame(species, false, pose)));
                 expected++;

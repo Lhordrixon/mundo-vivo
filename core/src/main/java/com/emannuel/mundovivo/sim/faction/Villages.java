@@ -164,7 +164,7 @@ public final class Villages {
     }
 
     /** O nome, em número: é o que distingue duas vilas que usaram o mesmo lugar. */
-    int nameSeedOf(int village) {
+    public int nameSeedOf(int village) {
         return nameSeed[village];
     }
 
@@ -536,6 +536,11 @@ public final class Villages {
             }
         }
         return best;
+    }
+
+    /** A vila era deste reino na última conta da terra, e foi tomada ou se separou dele. */
+    boolean leftKingdom(int v, int old) {
+        return exists(v) && lossFaction[v] == old && faction[v] != old && lossName[v] == nameSeed[v];
     }
 
     Chronicle.Cause lossCauseOf(int loss) {

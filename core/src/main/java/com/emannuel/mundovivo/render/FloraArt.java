@@ -46,15 +46,83 @@ final class FloraArt {
     private FloraArt() {
     }
 
-    /** Todos os desenhos: [espécie][variante]. */
-    static Drawing[][] all() {
-        Drawing[][] all = new Drawing[Kind.VALUES.length][VARIANTS];
+    /** Depois das adultas: uma muda de cada espécie, os arbustos com fruta e os brotos. */
+    private static final int SAPLINGS = Kind.VALUES.length * VARIANTS;
+    private static final int BERRIES = SAPLINGS + Kind.VALUES.length;
+    private static final int SPROUTS = BERRIES + VARIANTS;
+    static final int COUNT = SPROUTS + 2;
+
+    static int adult(Kind kind, int variant) {
+        return kind.ordinal() * VARIANTS + variant;
+    }
+
+    static int sapling(Kind kind) {
+        return SAPLINGS + kind.ordinal();
+    }
+
+    static int withBerries(int variant) {
+        return BERRIES + variant;
+    }
+
+    static int sprout(int look) {
+        return SPROUTS + (look & 1);
+    }
+
+    /** Todos os desenhos, na ordem dos números acima. */
+    static Drawing[] all() {
+        Drawing[] all = new Drawing[COUNT];
         for (Kind kind : Kind.VALUES) {
             for (int v = 0; v < VARIANTS; v++) {
-                all[kind.ordinal()][v] = draw(kind, v);
+                all[adult(kind, v)] = draw(kind, v);
+            }
+            all[sapling(kind)] = young(kind);
+        }
+        for (int v = 0; v < VARIANTS; v++) {
+            all[withBerries(v)] = berries(draw(Kind.BUSH, v), v);
+        }
+        all[sprout(0)] = sproutDrawing(0);
+        all[sprout(1)] = sproutDrawing(1);
+        return all;
+    }
+
+    /** A planta com metade do tamanho: a mesma cor e a mesma forma. */
+    private static Drawing young(Kind kind) {
+        int salt = 900 + kind.ordinal();
+        switch (kind) {
+            case BROADLEAF: return round(OAK[1], 3.4f, 0.9f, 2, salt);
+            case TALL:      return round(OAK[2], 2.7f, 1.4f, 1, salt);
+            case JUNGLE:    return round(WET[1], 3.7f, 0.85f, 2, salt);
+            case CONIFER:   return conifer(PINE[1], null, 7, salt);
+            case SNOWY_CONIFER: return conifer(PINE[1], SNOW, 7, salt);
+            case ACACIA:    return round(DRY, 4.2f, 0.5f, 2, salt);
+            case DEAD:      return dead(-4, salt);
+            case PALM:      return round(WET[0], 3f, 0.6f, 2, salt);
+            case CACTUS:    return cactus(-3);
+            case BUSH:      return round(OAK[1], 2.4f, 0.7f, -1, salt);
+            default:        return rock(0, kind == Kind.SNOWY_ROCK, salt);
+        }
+    }
+
+    private static Drawing sproutDrawing(int look) {
+        Drawing d = new Drawing(3, 4, 1, 3);
+        d.set(1, 3, OAK[1][0]);
+        d.set(1, 2, OAK[1][2]);
+        d.set(look == 0 ? 0 : 2, 1, OAK[1][4]);
+        d.set(look == 0 ? 2 : 0, 2, OAK[1][3]);
+        return d;
+    }
+
+    /** Frutas vermelhas, espalhadas e com brilho: dá para ver que está maduro. */
+    private static Drawing berries(Drawing bush, int salt) {
+        for (int y = 1; y < bush.height - 1; y++) {
+            for (int x = 1; x < bush.width - 1; x++) {
+                if (bush.at(x, y) != 0 && (x * 3 + y * 5 + salt) % 8 == 0 && bush.at(x + 1, y) != 0) {
+                    bush.set(x, y, 0xE8505AFF);
+                    bush.set(x + 1, y, 0x9C2A3CFF);
+                }
             }
         }
-        return all;
+        return bush;
     }
 
     private static Drawing draw(Kind kind, int v) {

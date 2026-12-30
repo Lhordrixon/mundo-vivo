@@ -9,7 +9,6 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Simulation;
-import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
@@ -36,9 +35,12 @@ public final class WorldRenderer implements Disposable {
     /** Linhas de tiles pintadas por vez, para não pedir o mapa todo à memória. */
     private static final int STRIP_TILES = 16;
 
-    /** O quintal de uma casa, em tiles: para cada lado e para a frente. */
-    private static final int YARD_SIDE = 1;
-    private static final int YARD_FRONT = 2;
+    /** Em quantos quadros o mapa todo é conferido, e quantos tiles se repintam por quadro. */
+    private static final int LOOK_FRAMES = 60;
+    private static final int REPAINTS = 2;
+
+    /** De quantos em quantos quadros as cópias menores acompanham as plantas. */
+    private static final int COPY_FRAMES = 300;
 
     private final World world;
     private final TerrainPainter painter;
@@ -56,20 +58,16 @@ public final class WorldRenderer implements Disposable {
     /** A volta do mapa, para a terra da beirada acabar em praia. */
     private final Rim[] rims;
 
-    /** Onde havia casa na última pintura: perto delas não há árvore. */
-    private final Villages villages;
-    private final boolean[] houses;
-    private int seenVillages;
+    /** O desenho que cada tile tinha quando foi pintado: planta cresce, cai e brota. */
+    private final short[] drawn;
+    private int nextLook;
+    private int framesSinceCopy;
+    private boolean copiesAreOld;
 
     public WorldRenderer(Simulation simulation) {
         this.world = simulation.world();
-        this.villages = simulation.villages();
-        this.houses = new boolean[world.tileCount()];
-        for (int tile = 0; tile < houses.length; tile++) {
-            houses[tile] = villages.villageAt(tile) != Villages.NONE;
-        }
-        seenVillages = villages.version();
-        this.painter = new TerrainPainter(world, this::isCleared);
+        this.drawn = new short[world.tileCount()];
+        this.painter = new TerrainPainter(world, simulation.flora());
         // Lado em potência de 2: em celular com OpenGL ES 2, textura com
         // cópias menores e outro tamanho pode sair toda preta.
         int width = world.width() * TerrainPainter.PIXELS;
@@ -82,6 +80,7 @@ public final class WorldRenderer implements Disposable {
         // De longe, a média das cores; de perto, pixels quadrados.
         texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Nearest);
         makeSmallerCopies(texture);
+        remember(0, 0, world.width() - 1, world.height() - 1);
         clearDirty();
         int rim = TerrainPainter.RIM;
         rims = new Rim[] {
@@ -134,39 +133,42 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
-    /** Casa e quintal: o próprio tile, os dos lados e os da frente, que a tapariam. */
-    private boolean isCleared(int tile) {
-        int x = tile % world.width();
-        int y = tile / world.width();
-        for (int dy = -YARD_FRONT; dy <= 0; dy++) {
-            for (int dx = -YARD_SIDE; dx <= YARD_SIDE; dx++) {
-                if (world.inBounds(x + dx, y + dy) && houses[world.index(x + dx, y + dy)]) {
-                    return true;
-                }
+    /**
+     * Repinta onde uma planta ou pedra mudou de cara. Confere uma parte do
+     * mapa por quadro e repinta poucos tiles por vez, para nunca pesar.
+     */
+    private void followNature() {
+        int slice = drawn.length / LOOK_FRAMES + 1;
+        int repaints = 0;
+        for (int i = 0; i < slice && repaints < REPAINTS; i++) {
+            int x = nextLook % world.width();
+            int y = nextLook / world.width();
+            if (drawn[nextLook] != painter.thingIndexAt(x, y)) {
+                repaint(x, y, x, y);
+                repaints++;
+                copiesAreOld = true;
             }
+            nextLook = (nextLook + 1) % drawn.length;
         }
-        return false;
+        if (++framesSinceCopy >= COPY_FRAMES && copiesAreOld) {
+            makeSmallerCopies(texture);
+            copiesAreOld = false;
+            framesSinceCopy = 0;
+        }
     }
 
-    /** Casa nova abre clareira; casa que cai devolve a mata. */
-    private void followVillages() {
-        if (seenVillages == villages.version()) {
-            return;
-        }
-        seenVillages = villages.version();
-        for (int tile = 0; tile < houses.length; tile++) {
-            if (houses[tile] != (villages.villageAt(tile) != Villages.NONE)) {
-                houses[tile] = !houses[tile];
-                int x = tile % world.width();
-                int y = tile / world.width();
-                repaint(x - YARD_SIDE, y, x + YARD_SIDE, y + YARD_FRONT);
+    /** Anota o que foi pintado em cada tile: só vale onde a planta inteira foi pintada. */
+    private void remember(int left, int top, int right, int bottom) {
+        for (int y = Math.max(0, top); y <= Math.min(world.height() - 1, bottom); y++) {
+            for (int x = Math.max(0, left); x <= Math.min(world.width() - 1, right); x++) {
+                drawn[world.index(x, y)] = (short) painter.thingIndexAt(x, y);
             }
         }
-        makeSmallerCopies(texture);
     }
 
     /** Repinta o que uma mudança nestes tiles pode alcançar. */
     private void repaint(int left, int top, int right, int bottom) {
+        remember(left, top, right, bottom);
         left = Math.max(0, left - TerrainPainter.REACH_SIDE);
         top = Math.max(0, top - TerrainPainter.REACH_UP);
         right = Math.min(world.width() - 1, right + TerrainPainter.REACH_SIDE);
@@ -245,7 +247,8 @@ public final class WorldRenderer implements Disposable {
             makeSmallerCopies(texture);
             clearDirty();
         }
-        followVillages();
+        batch.flush();
+        followNature();
         for (Rim rim : rims) {
             if (rim.isSeen(view)) {
                 rim.render(batch);

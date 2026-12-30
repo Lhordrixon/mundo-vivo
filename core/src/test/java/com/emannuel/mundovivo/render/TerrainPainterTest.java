@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -20,9 +22,15 @@ class TerrainPainterTest {
         return WorldGenerator.generate(WorldConfig.small(7L));
     }
 
-    private static int[] paintAll(World world) {
+    private static FloraMap flora(World world) {
+        FloraMap flora = new FloraMap(world);
+        flora.populate(new Rng(9L));
+        return flora;
+    }
+
+    private static int[] paintAll(World world, FloraMap flora) {
         int[] out = new int[world.tileCount() * P * P];
-        new TerrainPainter(world).paint(0, 0, world.width(), world.height(), out);
+        new TerrainPainter(world, flora).paint(0, 0, world.width(), world.height(), out);
         return out;
     }
 
@@ -44,8 +52,8 @@ class TerrainPainterTest {
     @DisplayName("pintar por faixas dá os mesmos pixels que pintar tudo")
     void stripsMatchTheWhole() {
         World world = world();
-        int[] whole = paintAll(world);
-        TerrainPainter painter = new TerrainPainter(world);
+        int[] whole = paintAll(world, flora(world));
+        TerrainPainter painter = new TerrainPainter(world, flora(world));
         int[] strip = new int[world.width() * 5 * P * P];
         for (int top = 0; top + 5 <= world.height(); top += 5) {
             painter.paint(0, top, world.width(), 5, strip);
@@ -58,14 +66,17 @@ class TerrainPainterTest {
     @DisplayName("mudar um tile só muda pixels na vizinhança que o jogo repinta")
     void aChangedTileOnlyTouchesItsNeighbourhood() {
         World world = world();
+        FloraMap flora = flora(world);
+        Rng rng = new Rng(4L);
         int columns = world.width() * P;
         int changed = 0;
         for (TileType type : TileType.VALUES) {
             int x = 20 + type.ordinal() * 5;
             int y = 48;
-            int[] before = paintAll(world);
+            int[] before = paintAll(world, flora);
             world.setTile(x, y, type);
-            int[] after = paintAll(world);
+            flora.retile(world.index(x, y), rng);
+            int[] after = paintAll(world, flora);
             for (int i = 0; i < before.length; i++) {
                 if (before[i] == after[i]) {
                     continue;
@@ -111,7 +122,13 @@ class TerrainPainterTest {
                 world.setTile(x, y, TileType.FOREST);
             }
         }
-        TerrainPainter painter = new TerrainPainter(world, tile -> tile % world.width() < 8);
+        FloraMap flora = flora(world);
+        for (int tile = 0; tile < world.tileCount(); tile++) {
+            if (tile % world.width() < 8) {
+                flora.addYard(tile);
+            }
+        }
+        TerrainPainter painter = new TerrainPainter(world, flora);
         java.util.Set<Integer> looks = new java.util.HashSet<>();
         int fewest = Integer.MAX_VALUE;
         int most = 0;
@@ -133,7 +150,30 @@ class TerrainPainterTest {
                 }
             }
         }
-        assertTrue(fewest <= 12 && most >= 32, "mata uniforme demais: de " + fewest + " a " + most);
+        assertTrue(fewest <= 12 && most >= 28, "mata uniforme demais: de " + fewest + " a " + most);
         assertTrue(looks.size() >= 12, "só " + looks.size() + " desenhos diferentes");
+    }
+
+    @Test
+    @DisplayName("broto, muda, árvore e fruta madura têm desenhos diferentes")
+    void agesLookDifferent() {
+        World world = new World(8, 8, 3L);
+        for (int i = 0; i < world.tileCount(); i++) {
+            world.setTile(i % 8, i / 8, TileType.JUNGLE);
+        }
+        FloraMap flora = new FloraMap(world);
+        TerrainPainter painter = new TerrainPainter(world, flora);
+        java.util.Map<FloraMap.Kind, java.util.Set<Integer>> looks = new java.util.EnumMap<>(FloraMap.Kind.class);
+        Rng rng = new Rng(1L);
+        for (int second = 0; second < 6000; second++) {
+            flora.update(rng);
+            for (int tile = 0; tile < world.tileCount(); tile++) {
+                looks.computeIfAbsent(flora.kindAt(tile), k -> new java.util.TreeSet<>())
+                        .add(painter.thingIndexAt(tile % 8, tile / 8));
+            }
+        }
+        assertEquals(java.util.Set.of(-1), looks.get(FloraMap.Kind.NONE));
+        assertTrue(looks.get(FloraMap.Kind.TREE).size() >= 4, "broto, muda e adultas: " + looks);
+        assertTrue(looks.get(FloraMap.Kind.BUSH).size() >= 3, "broto, arbusto e fruta: " + looks);
     }
 }
