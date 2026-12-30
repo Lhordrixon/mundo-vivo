@@ -11,6 +11,7 @@ import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Genome;
 import com.emannuel.mundovivo.sim.genetics.Phenotype;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -45,13 +46,19 @@ public final class Simulation {
     public static final float MAX_STEP_SECONDS = 0.1f;
 
     /**
-     * Intervalo entre atualizações do território.
+     * Intervalo entre atualizações das vilas e do território.
      *
-     * <p>Uma fronteira não precisa reagir em 16 ms a uma criatura que andou
-     * meio tile, e a atualização percorre o mapa inteiro. {@link Territory}
-     * conta o tempo nestas batidas de um segundo.
+     * <p>Uma casa não sobe em 16 ms, e a atualização percorre o mapa
+     * inteiro. {@link Villages} conta o tempo nestas batidas de um segundo.
      */
     public static final float TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f;
+
+    /** Até aqui da vila a pessoa se sente em casa e passeia à vontade. */
+    private static final int HOME_TILES = 12;
+
+    /** Mais longe que isso, a chance de o próximo passeio ser rumo a ela. */
+    private static final float HOMESICKNESS = 0.5f;
+    private static final int HOMEWARD_TILES = 5;
 
     /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
     private static final float ESCAPE_SPEED = 0.6f;
@@ -66,6 +73,7 @@ public final class Simulation {
     private final Rng rng;
     private final FactionRegistry factions = new FactionRegistry();
     private final Territory territory;
+    private final Villages villages;
 
     private float elapsedSeconds;
     private float timeSinceTerritoryRecompute;
@@ -104,15 +112,15 @@ public final class Simulation {
         this.foodMap = new FoodMap(world);
         this.pool = new CreaturePool(config.maxCreatures);
         this.territory = new Territory(world);
+        this.villages = new Villages(world);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
         // história, e mundos diferentes não compartilham a sequência.
         this.rng = new Rng(world.seed() ^ 0x5EED_1EAFL);
 
         spawnInitialPopulation();
-        // Território calculado uma vez de saída: sem isso, o mapa fica sem
-        // dono nenhum, e um mundo recém-nascido já tem gente que reivindica
-        // terra. Daqui em diante os reinos guardam o que é deles.
-        territory.divide(pool);
+        // Cada reino começa com uma vila, e a terra em volta dela já é dele.
+        villages.foundCapitals(pool, factions.factionCount(), elapsedSeconds);
+        territory.update(villages);
     }
 
     public World world() {
@@ -137,6 +145,10 @@ public final class Simulation {
 
     public Territory territory() {
         return territory;
+    }
+
+    public Villages villages() {
+        return villages;
     }
 
     public float elapsedSeconds() {
@@ -205,7 +217,8 @@ public final class Simulation {
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
-            territory.update(pool);
+            villages.update(pool, config, territory, elapsedSeconds);
+            territory.update(villages);
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
             // inteiro de novo, só o que sobrou.
@@ -345,8 +358,31 @@ public final class Simulation {
 
     private void wander(Creature c, float dt) {
         if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
-            c.targetTile = randomWalkableNear(c.tileX(), c.tileY(), 5);
+            int home = tileTowardsHome(c);
+            c.targetTile = home >= 0 ? home : randomWalkableNear(c.tileX(), c.tileY(), 5);
         }
+    }
+
+    /**
+     * Quem passeia longe da vila do seu reino às vezes toma o rumo dela. É o
+     * que faz a gente viver junto das casas, e não espalhada pelo mapa.
+     *
+     * @return um tile no caminho, ou -1 para passear sem rumo
+     */
+    private int tileTowardsHome(Creature c) {
+        int home = c.factionId < 0 ? Villages.NONE : villages.nearestOf(c.factionId, c.x, c.y);
+        if (home == Villages.NONE) {
+            return -1;
+        }
+        float distance = (float) Math.sqrt(villages.squaredDistance(home, c.x, c.y));
+        if (distance <= HOME_TILES || !rng.chance(HOMESICKNESS)) {
+            return -1;
+        }
+        int center = villages.centerOf(home);
+        float step = Math.min(1f, HOMEWARD_TILES / distance);
+        int x = c.tileX() + Math.round((center % world.width() - c.tileX()) * step);
+        int y = c.tileY() + Math.round((center / world.width() - c.tileY()) * step);
+        return world.tileAtUnsafe(x, y).walkable() ? world.index(x, y) : -1;
     }
 
     private void reproduce(Creature a, Creature b) {
@@ -894,6 +930,7 @@ public final class Simulation {
         factions.writeTo(out);
         pool.writeTo(out);
         territory.writeTo(out);
+        villages.writeTo(out);
     }
 
     /**
@@ -902,16 +939,17 @@ public final class Simulation {
      * <p>Não povoa e não sorteia nada: o sorteador volta ao estado em que
      * parou, e o mundo segue como se nunca tivesse sido fechado.
      *
-     * @param hasTerritory {@code false} nos saves da versão 1, de quando a
-     *                     terra não tinha memória: ela é repartida de novo
+     * @param version a versão do save; antes da 3 não havia vilas, e cada
+     *                reino funda a sua agora
      */
-    Simulation(World world, CreatureConfig config, java.io.DataInput in, boolean hasTerritory)
+    Simulation(World world, CreatureConfig config, java.io.DataInput in, int version)
             throws java.io.IOException {
         config.validate();
         this.world = world;
         this.config = config;
         this.foodMap = new FoodMap(world);
         this.territory = new Territory(world);
+        this.villages = new Villages(world);
 
         this.elapsedSeconds = in.readFloat();
         this.timeSinceTerritoryRecompute = in.readFloat();
@@ -933,10 +971,15 @@ public final class Simulation {
         for (int i = 0; i < pool.activeCount(); i++) {
             Phenotype.apply(pool.activeAt(i), config);
         }
-        if (hasTerritory) {
+        if (version >= 3) {
             territory.readFrom(in, factions.factionCount());
-        } else {
-            territory.divide(pool);
+            villages.readFrom(in, factions.factionCount());
+            return;
         }
+        if (version == 2) {
+            territory.skipVersion2(in, factions.factionCount());
+        }
+        villages.foundCapitals(pool, factions.factionCount(), elapsedSeconds);
+        territory.update(villages);
     }
 }

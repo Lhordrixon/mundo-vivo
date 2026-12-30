@@ -163,8 +163,8 @@ public final class PlayerPowers {
     // ------------------------------------------------------------------- raio
 
     /**
-     * Um raio: mata quem está no tile, fere quem está encostado nele e
-     * queima a comida e a mata em cruz.
+     * Um raio: mata quem está no tile, fere quem está encostado nele,
+     * derruba a casa atingida e queima a comida e a mata em cruz.
      *
      * @return quantas criaturas ele atingiu
      */
@@ -172,6 +172,7 @@ public final class PlayerPowers {
         if (!world.inBounds(x, y)) {
             return 0;
         }
+        simulation.villages().destroyHouse(world.index(x, y));
         // Antes de ferir: o corpo de quem morre ainda vira comida ali.
         burn(x, y);
         burn(x - 1, y);

@@ -30,9 +30,9 @@ public final class WorldSave {
     /** Primeiros bytes de todo save: "MVSM", de Mundo Vivo Save do Mundo. */
     private static final int MAGIC = 0x4D56534D;
 
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
-    /** A mais antiga que ainda abre. A 1 não tinha a posse da terra. */
+    /** A mais antiga que ainda abre. A 1 não tinha posse da terra; a 2, vilas. */
     private static final int OLDEST_VERSION = 1;
 
     private static final int CHECKSUM_BYTES = Long.BYTES;
@@ -90,7 +90,7 @@ public final class WorldSave {
         }
 
         try {
-            Simulation simulation = new Simulation(readWorld(in), config, in, version >= 2);
+            Simulation simulation = new Simulation(readWorld(in), config, in, version);
             if (in.available() != CHECKSUM_BYTES) {
                 throw new IOException("save com sobra de " + in.available() + " bytes");
             }

@@ -31,7 +31,7 @@ core/
     WorldSave.java  transforma a simulação em bytes, e de volta
     creature/       criatura, estados, espécie, pool, parâmetros
     ecology/        comida por tile e rebrota
-    faction/        reinos e território
+    faction/        reinos, vilas e território
     genetics/       genoma, herança e traços
     noise/          ruído fractal determinístico
     world/          tipos de tile, configuração, mundo, gerador
@@ -203,6 +203,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 3b. Comida por tile, com rebrota | pronto e testado |
 | 3c. Pool de criaturas sem alocação | pronto e testado |
 | 4. Facções e território | pronto e testado |
+| 4a. Vilas que crescem e seguram a terra | pronto e testado |
 | 4b. Nome e cor por facção, e o território no mapa | pronto e testado |
 | 4c. Fundação de reinos contíguos | pronto e testado |
 | 4d. Genoma de blocos, herdável | pronto e testado |

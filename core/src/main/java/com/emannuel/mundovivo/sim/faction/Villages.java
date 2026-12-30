@@ -1,0 +1,556 @@
+package com.emannuel.mundovivo.sim.faction;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.world.World;
+
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+import java.util.Arrays;
+
+/**
+ * As vilas: onde ficam, de quem são e quantas casas têm.
+ *
+ * <p>Uma vez por segundo, {@link #update} olha quem mora perto de cada uma
+ * e decide quatro coisas, sempre por causa de gente:
+ *
+ * <ul>
+ *   <li>gente do mesmo reino junta, longe das outras vilas, <b>funda</b>;</li>
+ *   <li>com moradores bastantes, a vila <b>ergue</b> mais uma casa;</li>
+ *   <li>sem morador nenhum, ela <b>perde</b> uma casa de cada vez;</li>
+ *   <li>cercada por mais inimigos do que defensores, é <b>tomada</b>.</li>
+ * </ul>
+ *
+ * <p>A terra de um reino é a que cerca as vilas dele: quem cuida disso é
+ * {@link Territory}. Nada aqui sorteia pelo sorteador da simulação: a mesma
+ * gente nos mesmos lugares dá as mesmas vilas. Os prazos e o porquê estão
+ * em docs/decisoes/0013-vilas-seguram-a-terra.md.
+ *
+ * <p>Uma vila é um número, de 0 a {@link #CAPACITY}; os dados ficam em
+ * arrays, e o número de uma vila que acabou é reaproveitado.
+ */
+public final class Villages {
+
+    /** Quantas vilas cabem no mundo ao mesmo tempo. */
+    public static final int CAPACITY = 64;
+
+    /** Nenhuma vila, ou nenhum reino. */
+    public static final int NONE = -1;
+
+    public static final int MAX_HOUSES = 14;
+
+    /** A partir de quantas casas a vila vira aldeia, e a aldeia, cidade. */
+    private static final int WOOD_HOUSES = 4;
+    private static final int STONE_HOUSES = 9;
+
+    /**
+     * Menor distância entre duas vilas, em tiles. É maior que o alcance da
+     * maior vila: por isso ninguém funda na terra dos outros.
+     */
+    static final int SPACING_TILES = 18;
+
+    /** Até onde alguém conta como morador da vila mais próxima do seu reino. */
+    static final int RESIDENT_TILES = 16;
+
+    /** Gente junta para fundar, e o que é "junta". */
+    static final int FOUNDERS = 5;
+    static final int FIRST_VILLAGE_FOUNDERS = 2;
+    static final int GATHERING_TILES = 8;
+
+    static final int RESIDENTS_PER_HOUSE = 2;
+    static final int BUILD_SECONDS = 12;
+    static final int DECLINE_SECONDS = 25;
+
+    /** Inimigos a mais que defensores, a que distância do centro e por quanto tempo. */
+    static final int BESIEGERS = 2;
+    static final int SIEGE_TILES = 7;
+    static final int SIEGE_SECONDS = 12;
+
+    /** Até onde do centro cabe uma casa. */
+    private static final int HOUSE_REACH = 7;
+
+    private final World world;
+
+    private final int[] faction = new int[CAPACITY];
+    private final int[] center = new int[CAPACITY];
+    private final int[] houses = new int[CAPACITY];
+    private final float[] foundedAt = new float[CAPACITY];
+    private final int[] nameSeed = new int[CAPACITY];
+    private final int[] buildSeconds = new int[CAPACITY];
+    private final int[] declineSeconds = new int[CAPACITY];
+    private final int[] siegeSeconds = new int[CAPACITY];
+    private final int[] besieger = new int[CAPACITY];
+
+    /** De que vila é a casa de cada tile, ou {@link #NONE}. */
+    private final byte[] houseOwner;
+
+    /** Contagens do segundo atual. */
+    private final int[] residents = new int[CAPACITY];
+    private final int[] guards = new int[CAPACITY];
+    private final int[] foes = new int[CAPACITY];
+    private final int[] foeVotes = new int[CAPACITY];
+    private final int[] foeLeader = new int[CAPACITY];
+
+    private int founded;
+    private int version;
+
+    public Villages(World world) {
+        this.world = world;
+        this.houseOwner = new byte[world.tileCount()];
+        Arrays.fill(houseOwner, (byte) NONE);
+        Arrays.fill(faction, NONE);
+        Arrays.fill(besieger, NONE);
+    }
+
+    // --------------------------------------------------------------- consultas
+
+    public boolean exists(int village) {
+        return houses[village] > 0;
+    }
+
+    public int factionOf(int village) {
+        return faction[village];
+    }
+
+    /** O tile da casa principal. */
+    public int centerOf(int village) {
+        return center[village];
+    }
+
+    public int housesOf(int village) {
+        return houses[village];
+    }
+
+    public int residentsOf(int village) {
+        return residents[village];
+    }
+
+    /** Mais inimigos que defensores em volta: falta pouco para cair. */
+    public boolean isUnderSiege(int village) {
+        return siegeSeconds[village] > 0;
+    }
+
+    /** Em que segundo do mundo a vila foi fundada. */
+    public float foundedAt(int village) {
+        return foundedAt[village];
+    }
+
+    /** 0: palhoças; 1: casas de madeira; 2: casas de pedra. */
+    public int stageOf(int village) {
+        return houses[village] >= STONE_HOUSES ? 2 : houses[village] >= WOOD_HOUSES ? 1 : 0;
+    }
+
+    /** Monta o texto a cada chamada: guarde, em vez de pedir por quadro. */
+    public String nameOf(int village) {
+        return FactionRegistry.villageName(nameSeed[village]);
+    }
+
+    /** A vila da casa que está no tile, ou {@link #NONE}. */
+    public int villageAt(int tile) {
+        return houseOwner[tile];
+    }
+
+    public int countOf(int factionId) {
+        int total = 0;
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v) && faction[v] == factionId) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    /** Muda quando alguma casa ou algum dono muda: é quando redesenhar. */
+    public int version() {
+        return version;
+    }
+
+    /** A vila do reino mais perto do ponto, em linha reta, ou {@link #NONE}. */
+    public int nearestOf(int factionId, float x, float y) {
+        int best = NONE;
+        float bestDistance = Float.MAX_VALUE;
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v) && faction[v] == factionId) {
+                float distance = squaredDistance(v, x, y);
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = v;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Distância ao quadrado do ponto ao meio da casa principal, em tiles. */
+    public float squaredDistance(int village, float x, float y) {
+        float dx = center[village] % world.width() + 0.5f - x;
+        float dy = center[village] / world.width() + 0.5f - y;
+        return dx * dx + dy * dy;
+    }
+
+    // --------------------------------------------------------------- um segundo
+
+    /** Avança as vilas em um segundo. */
+    public void update(CreaturePool pool, CreatureConfig config, Territory territory, float now) {
+        dropLostHouses();
+        countPeople(pool);
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v)) {
+                pressSiege(v);
+                growOrDecline(v, territory);
+            }
+        }
+        foundWherePeopleGather(pool, config, now);
+    }
+
+    /** Casa não fica de pé na água nem dentro da montanha. */
+    private void dropLostHouses() {
+        int width = world.width();
+        for (int tile = 0; tile < houseOwner.length; tile++) {
+            if (houseOwner[tile] != NONE && !world.tileAtUnsafe(tile % width, tile / width).walkable()) {
+                destroyHouse(tile);
+            }
+        }
+    }
+
+    private void countPeople(CreaturePool pool) {
+        Arrays.fill(residents, 0);
+        Arrays.fill(guards, 0);
+        Arrays.fill(foes, 0);
+        Arrays.fill(foeVotes, 0);
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            if (c.factionId < 0) {
+                continue;
+            }
+            int home = nearestOf(c.factionId, c.x, c.y);
+            if (home != NONE && squaredDistance(home, c.x, c.y) <= RESIDENT_TILES * RESIDENT_TILES) {
+                residents[home]++;
+            }
+            for (int v = 0; v < CAPACITY; v++) {
+                if (exists(v) && squaredDistance(v, c.x, c.y) <= SIEGE_TILES * SIEGE_TILES) {
+                    if (c.factionId == faction[v]) {
+                        guards[v]++;
+                    } else {
+                        foes[v]++;
+                        voteForLeader(v, c.factionId);
+                    }
+                }
+            }
+        }
+    }
+
+    /** Voto da maioria: com mais de um inimigo no cerco, toma o mais numeroso. */
+    private void voteForLeader(int v, int factionId) {
+        if (foeVotes[v] == 0) {
+            foeLeader[v] = factionId;
+            foeVotes[v] = 1;
+        } else {
+            foeVotes[v] += foeLeader[v] == factionId ? 1 : -1;
+        }
+    }
+
+    private void pressSiege(int v) {
+        if (foes[v] - guards[v] < BESIEGERS || foeVotes[v] == 0) {
+            siegeSeconds[v] = 0;
+            besieger[v] = NONE;
+            return;
+        }
+        if (besieger[v] != foeLeader[v]) {
+            besieger[v] = foeLeader[v];
+            siegeSeconds[v] = 0;
+        }
+        if (++siegeSeconds[v] >= SIEGE_SECONDS) {
+            faction[v] = besieger[v];
+            siegeSeconds[v] = 0;
+            besieger[v] = NONE;
+            residents[v] = foes[v];
+            version++;
+        }
+    }
+
+    private void growOrDecline(int v, Territory territory) {
+        if (residents[v] == 0) {
+            buildSeconds[v] = 0;
+            if (++declineSeconds[v] >= DECLINE_SECONDS) {
+                declineSeconds[v] = 0;
+                destroyHouse(farthestHouse(v));
+            }
+            return;
+        }
+        declineSeconds[v] = 0;
+        int wanted = Math.min(MAX_HOUSES, 1 + residents[v] / RESIDENTS_PER_HOUSE);
+        if (houses[v] >= wanted || siegeSeconds[v] > 0) {
+            buildSeconds[v] = 0;
+            return;
+        }
+        if (++buildSeconds[v] >= BUILD_SECONDS) {
+            buildSeconds[v] = 0;
+            int spot = nextSpot(v, territory);
+            if (spot >= 0) {
+                addHouse(v, spot);
+            }
+        }
+    }
+
+    private void foundWherePeopleGather(CreaturePool pool, CreatureConfig config, float now) {
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            if (c.factionId < 0 || !c.isAdult(config) || !roomAround(c)) {
+                continue;
+            }
+            if (!world.tileAtUnsafe(c.tileX(), c.tileY()).walkable()) {
+                continue;
+            }
+            int tile = world.index(c.tileX(), c.tileY());
+            int needed = nearestOf(c.factionId, c.x, c.y) == NONE ? FIRST_VILLAGE_FOUNDERS : FOUNDERS;
+            if (gatheredAround(pool, c) >= needed && found(c.factionId, tile, now) == NONE) {
+                return; // não cabe mais vila nenhuma no mundo
+            }
+        }
+    }
+
+    private boolean roomAround(Creature c) {
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v) && squaredDistance(v, c.x, c.y) < SPACING_TILES * SPACING_TILES) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Gente do mesmo reino em volta, contando a própria criatura. */
+    private static int gatheredAround(CreaturePool pool, Creature c) {
+        int people = 0;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature other = pool.activeAt(i);
+            if (other.factionId == c.factionId
+                    && Math.abs(other.x - c.x) <= GATHERING_TILES
+                    && Math.abs(other.y - c.y) <= GATHERING_TILES) {
+                people++;
+            }
+        }
+        return people;
+    }
+
+    /**
+     * Dá a cada reino vivo uma vila, onde ele tem mais gente junta. É o
+     * começo de um mundo novo, e de um salvo antes de haver vilas.
+     */
+    public void foundCapitals(CreaturePool pool, int factionCount, float now) {
+        for (int f = 0; f < factionCount; f++) {
+            Creature best = null;
+            int most = 0;
+            for (int i = 0, n = pool.activeCount(); i < n; i++) {
+                Creature c = pool.activeAt(i);
+                if (c.factionId == f && world.tileAt(c.tileX(), c.tileY()).walkable()) {
+                    int people = gatheredAround(pool, c);
+                    if (people > most) {
+                        most = people;
+                        best = c;
+                    }
+                }
+            }
+            if (best != null) {
+                found(f, world.index(best.tileX(), best.tileY()), now);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------- casas
+
+    /** @return a vila nova, ou {@link #NONE} se o mundo já tem o máximo */
+    int found(int factionId, int tile, float now) {
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v)) {
+                continue;
+            }
+            faction[v] = factionId;
+            center[v] = tile;
+            foundedAt[v] = now;
+            nameSeed[v] = scramble((int) world.seed() ^ (int) (world.seed() >>> 32), ++founded);
+            buildSeconds[v] = 0;
+            declineSeconds[v] = 0;
+            siegeSeconds[v] = 0;
+            besieger[v] = NONE;
+            residents[v] = 0;
+            addHouse(v, tile);
+            return v;
+        }
+        return NONE;
+    }
+
+    private void addHouse(int v, int tile) {
+        houseOwner[tile] = (byte) v;
+        houses[v]++;
+        version++;
+    }
+
+    /**
+     * Derruba a casa do tile, se houver. Se era a principal, outra toma o
+     * lugar dela; se era a última, a vila acaba.
+     *
+     * @return {@code true} se havia casa
+     */
+    public boolean destroyHouse(int tile) {
+        int v = houseOwner[tile];
+        if (v == NONE) {
+            return false;
+        }
+        houseOwner[tile] = (byte) NONE;
+        houses[v]--;
+        version++;
+        if (houses[v] == 0) {
+            faction[v] = NONE;
+        } else if (center[v] == tile) {
+            center[v] = nearestHouse(v, tile);
+        }
+        return true;
+    }
+
+    private int nearestHouse(int v, int from) {
+        return pickHouse(v, from, -1);
+    }
+
+    private int farthestHouse(int v) {
+        return pickHouse(v, center[v], 1);
+    }
+
+    /** A casa da vila mais longe ({@code sign} 1) ou mais perto (-1) do tile. */
+    private int pickHouse(int v, int from, int sign) {
+        int width = world.width();
+        int best = NONE;
+        int bestDistance = 0;
+        for (int tile = 0; tile < houseOwner.length; tile++) {
+            if (houseOwner[tile] != v) {
+                continue;
+            }
+            int dx = tile % width - from % width;
+            int dy = tile / width - from / width;
+            int distance = sign * (dx * dx + dy * dy);
+            if (best == NONE || distance > bestDistance) {
+                best = tile;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * O lugar da próxima casa: o anel livre mais perto do centro e, nele, um
+     * canto qualquer, para a vila não crescer em fila.
+     */
+    private int nextSpot(int v, Territory territory) {
+        int centerX = center[v] % world.width();
+        int centerY = center[v] / world.width();
+        for (int r = 2; r <= HOUSE_REACH; r++) {
+            int best = NONE;
+            int bestRoll = 0;
+            for (int dy = -r; dy <= r; dy++) {
+                int stride = Math.abs(dy) == r ? 1 : 2 * r;
+                for (int dx = -r; dx <= r; dx += stride) {
+                    int x = centerX + dx;
+                    int y = centerY + dy;
+                    if (!hasRoomForHouse(x, y, faction[v], territory)) {
+                        continue;
+                    }
+                    int roll = scramble(nameSeed[v], world.index(x, y));
+                    if (best == NONE || roll > bestRoll) {
+                        best = world.index(x, y);
+                        bestRoll = roll;
+                    }
+                }
+            }
+            if (best != NONE) {
+                return best;
+            }
+        }
+        return NONE;
+    }
+
+    private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()
+                || territory.ownerAt(x, y) != factionId) {
+            return false;
+        }
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (world.inBounds(x + dx, y + dy) && houseOwner[world.index(x + dx, y + dy)] != NONE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static int scramble(int seed, int value) {
+        int h = seed + value * 0x9E3779B1;
+        h = (h ^ h >>> 15) * 0x85EBCA6B;
+        h = (h ^ h >>> 13) * 0xC2B2AE35;
+        return h ^ h >>> 16;
+    }
+
+    // ------------------------------------------------------ salvar e carregar
+
+    public void writeTo(DataOutput out) throws IOException {
+        out.writeInt(founded);
+        for (int v = 0; v < CAPACITY; v++) {
+            out.writeByte(houses[v]);
+            if (houses[v] == 0) {
+                continue;
+            }
+            out.writeInt(faction[v]);
+            out.writeInt(center[v]);
+            out.writeFloat(foundedAt[v]);
+            out.writeInt(nameSeed[v]);
+            out.writeByte(buildSeconds[v]);
+            out.writeByte(declineSeconds[v]);
+            out.writeByte(siegeSeconds[v]);
+            out.writeInt(besieger[v]);
+            out.writeInt(residents[v]);
+            for (int tile = 0; tile < houseOwner.length; tile++) {
+                if (houseOwner[tile] == v) {
+                    out.writeInt(tile);
+                }
+            }
+        }
+    }
+
+    public void readFrom(DataInput in, int factionCount) throws IOException {
+        version++;
+        founded = in.readInt();
+        for (int v = 0; v < CAPACITY; v++) {
+            houses[v] = in.readByte();
+            if (houses[v] == 0) {
+                continue;
+            }
+            require(houses[v] > 0 && houses[v] <= MAX_HOUSES, "casas " + houses[v]);
+            faction[v] = in.readInt();
+            require(faction[v] >= 0 && faction[v] < factionCount, "reino " + faction[v]);
+            center[v] = in.readInt();
+            foundedAt[v] = in.readFloat();
+            nameSeed[v] = in.readInt();
+            buildSeconds[v] = in.readByte();
+            declineSeconds[v] = in.readByte();
+            siegeSeconds[v] = in.readByte();
+            besieger[v] = in.readInt();
+            require(besieger[v] >= NONE && besieger[v] < factionCount, "cerco de " + besieger[v]);
+            residents[v] = in.readInt();
+            for (int i = 0; i < houses[v]; i++) {
+                int tile = in.readInt();
+                require(tile >= 0 && tile < houseOwner.length && houseOwner[tile] == NONE, "casa em " + tile);
+                houseOwner[tile] = (byte) v;
+            }
+            require(center[v] >= 0 && center[v] < houseOwner.length && houseOwner[center[v]] == v,
+                    "centro em " + center[v]);
+        }
+    }
+
+    private static void require(boolean condition, String what) throws IOException {
+        if (!condition) {
+            throw new IOException("vila impossível no save: " + what);
+        }
+    }
+}

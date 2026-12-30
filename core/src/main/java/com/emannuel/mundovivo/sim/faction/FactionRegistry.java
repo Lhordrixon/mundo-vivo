@@ -60,6 +60,11 @@ public final class FactionRegistry {
         "mir", "nen", "stad", "holm", "wyn", "fell", "rok", "dal",
     };
 
+    private static final String[] VILLAGE_TAILS = {
+        "ova", "iri", "ume", "aná", "oth", "ura", "esk", "elim",
+        "orin", "ante", "ipê", "uçu", "ena", "ambi", "orla", "ida",
+    };
+
     /**
      * Inverso da razão áurea, usado para espalhar os matizes.
      * Ver a nota sobre distinção de cor em {@link #create(Rng)}.
@@ -232,6 +237,13 @@ public final class FactionRegistry {
         int head = (int) ((roll >>> 1) % NAME_HEADS.length);
         int tail = (int) ((roll >>> 21) % NAME_TAILS.length);
         return NAME_HEADS[head] + NAME_TAILS[tail];
+    }
+
+    /** Nome de vila: começa como os reinos, e termina de outro jeito. */
+    static String villageName(int seed) {
+        int head = (seed & 0xFFFF) % NAME_HEADS.length;
+        int tail = (seed >>> 16) % VILLAGE_TAILS.length;
+        return NAME_HEADS[head] + VILLAGE_TAILS[tail];
     }
 
     private static int paletteColor(int index, long roll) {

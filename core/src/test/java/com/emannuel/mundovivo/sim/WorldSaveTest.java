@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -61,13 +62,20 @@ class WorldSaveTest {
     }
 
     @Test
-    @DisplayName("a posse da terra e os traços voltam iguais")
+    @DisplayName("a posse da terra, as vilas e os traços voltam iguais")
     void derivedStateComesBack() throws IOException {
         Simulation original = played(12345L, 200f);
         Simulation reloaded = reload(original);
 
         for (int i = 0; i < original.world().tileCount(); i++) {
             assertEquals(original.territory().ownerAt(i), reloaded.territory().ownerAt(i));
+            assertEquals(original.villages().villageAt(i), reloaded.villages().villageAt(i));
+        }
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (original.villages().exists(v)) {
+                assertEquals(original.villages().nameOf(v), reloaded.villages().nameOf(v));
+                assertEquals(original.villages().residentsOf(v), reloaded.villages().residentsOf(v));
+            }
         }
         for (int i = 0; i < original.population(); i++) {
             Creature a = original.creatures().activeAt(i);
@@ -81,22 +89,52 @@ class WorldSaveTest {
     }
 
     @Test
-    @DisplayName("um save da versão 1, sem a posse da terra, ainda abre")
+    @DisplayName("um save da versão 1, sem terra nem vilas, ainda abre")
     void firstVersionStillOpens() throws IOException {
         Simulation original = played(12345L, 30f);
-        ByteArrayOutputStream territory = new ByteArrayOutputStream();
-        original.territory().writeTo(new DataOutputStream(territory));
-        byte[] now = WorldSave.toBytes(original);
-        byte[] first = Arrays.copyOf(now, now.length - territory.size());
-        first[7] = 1;
+        assertOldVersionOpens(original, 1, new byte[0]);
+    }
 
-        Simulation reloaded = WorldSave.fromBytes(resealed(first), new CreatureConfig());
+    @Test
+    @DisplayName("um save da versão 2, com terra e sem vilas, ainda abre")
+    void secondVersionStillOpens() throws IOException {
+        Simulation original = played(12345L, 30f);
+        // Por tile: dono, segundos de abandono, segundos de ocupação e, se
+        // houver ocupação, por quem.
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        DataOutputStream out = new DataOutputStream(bytes);
+        for (int i = 0; i < original.world().tileCount(); i++) {
+            out.writeShort(original.territory().ownerAt(i));
+            out.writeByte(i % 7);
+            out.writeByte(i % 3);
+            if (i % 3 > 0) {
+                out.writeShort(1);
+            }
+        }
+        assertOldVersionOpens(original, 2, bytes.toByteArray());
+    }
+
+    /** Troca o fim do save, onde ficam terra e vilas, pelo de uma versão antiga. */
+    private static void assertOldVersionOpens(Simulation original, int version, byte[] tail)
+            throws IOException {
+        ByteArrayOutputStream newer = new ByteArrayOutputStream();
+        original.territory().writeTo(new DataOutputStream(newer));
+        original.villages().writeTo(new DataOutputStream(newer));
+        byte[] now = WorldSave.toBytes(original);
+        int kept = now.length - Long.BYTES - newer.size(); // sem a soma do fim
+        byte[] old = Arrays.copyOf(now, kept + tail.length + Long.BYTES);
+        System.arraycopy(tail, 0, old, kept, tail.length);
+        old[7] = (byte) version;
+
+        Simulation reloaded = WorldSave.fromBytes(resealed(old), new CreatureConfig());
 
         assertEquals(original.population(), reloaded.population());
-        original.territory().divide(original.creatures());
-        for (int i = 0; i < original.world().tileCount(); i++) {
-            assertEquals(original.territory().ownerAt(i), reloaded.territory().ownerAt(i));
+        for (int f = 0; f < original.factions().factionCount(); f++) {
+            boolean alive = original.factions().memberCountOf(f) > 0;
+            assertEquals(alive ? 1 : 0, reloaded.villages().countOf(f), "vilas do reino " + f);
+            assertEquals(alive, reloaded.territory().tileCountOf(f) > 0, "terra do reino " + f);
         }
+        run(reloaded, 5f);
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.genetics.Genome;
 import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Phenotype;
@@ -94,10 +95,8 @@ public final class SimSelfTest {
 
         System.out.println("\n-- Territory --");
         emptyTerritoryStartsUnclaimed();
-        singleCreatureClaimsAllReachableLand();
-        corridorSplitsAtTheMidpoint();
-        waterIsNeverClaimed();
-        territoryRoutesAroundWaterAndBreaksTiesByPoolOrder();
+        bordersOnlyMoveWithVillages();
+        villagesGrowWithTheKingdom();
 
         System.out.println("\n-- Especies --");
         differentSpeciesNeverBreed();
@@ -684,79 +683,43 @@ public final class SimSelfTest {
         check("antes da fundação, todo tile está sem dono", allUnclaimed, "sobrou dono");
     }
 
-    private static void singleCreatureClaimsAllReachableLand() {
-        World world = flatLand(5, 3);
-        Territory territory = new Territory(world);
-        CreaturePool pool = new CreaturePool(4);
-        Creature c = pool.spawn(2.5f, 1.5f, 0f, 0f);
-        c.factionId = 7;
-        territory.divide(pool);
-
-        boolean allClaimed = true;
-        for (int i = 0; i < world.tileCount() && allClaimed; i++) {
-            allClaimed = territory.ownerAt(i) == 7;
+    private static void bordersOnlyMoveWithVillages() {
+        Simulation sim = simulation(12345L);
+        run(sim, 60f);
+        int[] owners = new int[sim.world().tileCount()];
+        int moved = 0;
+        int still = 0;
+        for (int second = 0; second < 120; second++) {
+            for (int i = 0; i < owners.length; i++) {
+                owners[i] = sim.territory().ownerAt(i);
+            }
+            int villages = sim.villages().version();
+            run(sim, 1f);
+            if (sim.villages().version() == villages) {
+                still++;
+                for (int i = 0; i < owners.length; i++) {
+                    moved += owners[i] == sim.territory().ownerAt(i) ? 0 : 1;
+                }
+            }
         }
-        check("uma única criatura reivindica toda a terra que alcança",
-                allClaimed && territory.tileCountOf(7) == world.tileCount(),
-                "tileCountOf(7)=" + territory.tileCountOf(7) + "/" + world.tileCount());
+        check("a terra só muda de dono quando uma vila muda", moved == 0 && still > 0,
+                moved + " tiles em " + still + " segundos parados");
     }
 
-    private static void corridorSplitsAtTheMidpoint() {
-        World world = flatLand(10, 1);
-        Territory territory = new Territory(world);
-        CreaturePool pool = new CreaturePool(4);
-        Creature a = pool.spawn(0.5f, 0.5f, 0f, 0f);
-        a.factionId = 0;
-        Creature b = pool.spawn(9.5f, 0.5f, 0f, 0f);
-        b.factionId = 1;
-        territory.divide(pool);
-
-        boolean ok = true;
-        for (int x = 0; x <= 4 && ok; x++) ok = territory.ownerAt(x, 0) == 0;
-        for (int x = 5; x <= 9 && ok; x++) ok = territory.ownerAt(x, 0) == 1;
-        check("corredor reto se divide exatamente na metade entre duas facções",
-                ok && territory.tileCountOf(0) == 5 && territory.tileCountOf(1) == 5,
-                "5=" + territory.tileCountOf(0) + " 5=" + territory.tileCountOf(1));
+    private static void villagesGrowWithTheKingdom() {
+        Simulation sim = simulation(12345L);
+        int before = houses(sim);
+        run(sim, 300f);
+        check("as vilas crescem com o reino", before == sim.factions().factionCount() && houses(sim) > 40,
+                before + " -> " + houses(sim) + " casas");
     }
 
-    private static void waterIsNeverClaimed() {
-        World world = flatLand(5, 1);
-        world.setTile(2, 0, TileType.OCEAN);
-        Territory territory = new Territory(world);
-        CreaturePool pool = new CreaturePool(4);
-        Creature a = pool.spawn(0.5f, 0.5f, 0f, 0f);
-        a.factionId = 0;
-        Creature b = pool.spawn(4.5f, 0.5f, 0f, 0f);
-        b.factionId = 1;
-        territory.divide(pool);
-
-        boolean ok = territory.ownerAt(2, 0) == Territory.UNCLAIMED
-                && territory.ownerAt(0, 0) == 0 && territory.ownerAt(1, 0) == 0
-                && territory.ownerAt(3, 0) == 1 && territory.ownerAt(4, 0) == 1;
-        check("água nunca é reivindicada, mesmo cercada de território dos dois lados", ok, "divergiu");
-    }
-
-    private static void territoryRoutesAroundWaterAndBreaksTiesByPoolOrder() {
-        World world = flatLand(3, 3);
-        world.setTile(1, 1, TileType.OCEAN);
-        Territory territory = new Territory(world);
-        CreaturePool pool = new CreaturePool(4);
-        Creature a = pool.spawn(0.5f, 1.5f, 0f, 0f);
-        a.factionId = 0;
-        Creature b = pool.spawn(2.5f, 1.5f, 0f, 0f);
-        b.factionId = 1;
-        territory.divide(pool);
-
-        // (1,0) e (1,2) estão a distância 2 dos dois lados, contornando a
-        // água; o empate vai para A, semeado primeiro na lista de ativos.
-        boolean ok = territory.ownerAt(0, 0) == 0 && territory.ownerAt(0, 1) == 0
-                && territory.ownerAt(0, 2) == 0 && territory.ownerAt(1, 0) == 0
-                && territory.ownerAt(1, 2) == 0 && territory.ownerAt(1, 1) == Territory.UNCLAIMED
-                && territory.ownerAt(2, 0) == 1 && territory.ownerAt(2, 1) == 1
-                && territory.ownerAt(2, 2) == 1;
-        check("território contorna água e empates vão para quem entrou primeiro no pool",
-                ok && territory.tileCountOf(0) == 5 && territory.tileCountOf(1) == 3,
-                "5=" + territory.tileCountOf(0) + " 3=" + territory.tileCountOf(1));
+    private static int houses(Simulation sim) {
+        int houses = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            houses += sim.villages().housesOf(v);
+        }
+        return houses;
     }
 
     // ------------------------------------------------------------ simulação
@@ -1050,14 +1013,15 @@ public final class SimSelfTest {
 
         long startedAt = System.nanoTime();
         for (int i = 0; i < 30; i++) {
-            sim.territory().update(sim.creatures());
+            sim.villages().update(sim.creatures(), new CreatureConfig(), sim.territory(), sim.elapsedSeconds());
+            sim.territory().update(sim.villages());
         }
         double msPerRecompute = (System.nanoTime() - startedAt) / 1_000_000.0 / 30.0;
 
         // O recálculo só acontece uma vez por segundo (TERRITORY_RECOMPUTE_
         // INTERVAL_SECONDS), então mesmo bem mais caro que um passo normal
         // ele não pode custar perto de um segundo inteiro de quadros.
-        check("recálculo de território cabe folgado no intervalo de um segundo",
+        check("recálculo de vilas e território cabe folgado no intervalo de um segundo",
                 msPerRecompute < 50.0, String.format("%.2f ms", msPerRecompute));
         System.out.printf("   (%.3f ms por recálculo com %d criaturas)%n", msPerRecompute, population);
     }

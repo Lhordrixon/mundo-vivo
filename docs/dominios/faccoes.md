@@ -1,19 +1,21 @@
 # 👑 Facções
 
-- **O que é:** o reino de cada criatura e o território de cada reino.
+- **O que é:** o reino de cada criatura, e as vilas e a terra de cada reino.
 - **Classes principais:** `sim/faction/FactionRegistry` (reinos, nome e
-  cor), `sim/faction/Territory` (de quem é cada tile);
+  cor), `sim/faction/Villages` (vilas e casas), `sim/faction/Territory` (de
+  quem é cada tile);
   `Simulation.placeFactionCentres` (fundação).
-- **Quem depende:** `Simulation` e `render/TerritoryRenderer`. `faction` depende de `creature`,
+- **Quem depende:** `Simulation`, `render/TerritoryRenderer` e
+  `render/VillageRenderer`. `faction` depende de `creature`,
   `world` e `util`.
-- **Testes que cobrem:** `FactionRegistryTest`, `TerritoryTest`,
+- **Testes que cobrem:** `FactionRegistryTest`, `TerritoryTest`, `VillagesTest`,
   `SimulationTest` (fundação e território) e a parte de facções do
   `tools/SimSelfTest`.
 
 **Em resumo:** o mundo funda 4 reinos vizinhos entre si. Cada criatura
 pertence a um deles e passa o reino para os filhos. Criaturas de reinos
 diferentes brigam quando se encontram (veja [combate](criaturas.md)).
-A terra é do reino até alguém tomá-la ou o lugar ficar abandonado.
+A terra de um reino é a que fica em volta das vilas dele.
 
 ---
 
@@ -105,49 +107,61 @@ cria longe de todos funda o seu.
 
 ---
 
+## 👑 Como nasce e cresce uma vila?
+
+Todo reino começa com uma vila de uma casa só, onde ele tem mais gente
+junta. Uma vez por segundo, `Villages.update` olha quem está perto:
+
+- **Fundar:** 5 pessoas do reino juntas, longe das outras vilas.
+- **Crescer:** uma casa para cada 2 moradores, até 14. Cada obra leva 12
+  segundos.
+- **Esvaziar:** sem morador nenhum, some uma casa a cada 25 segundos.
+- **Ser tomada:** com mais inimigos que defensores em volta durante 12
+  segundos, a vila e a terra dela mudam de reino.
+
+A vila começa com palhoças. Com 4 casas elas viram casas de madeira, e com
+9, de pedra. A casa principal é maior e tem a bandeira do reino. O nome da
+vila aparece quando a câmera chega perto.
+
+Raio derruba a casa em que cai. Pintar água ou montanha embaixo de uma casa
+também. Por quê, e as medições: [vilas seguram a
+terra](../decisoes/0013-vilas-seguram-a-terra.md).
+
+---
+
 ## 👑 De quem é cada tile?
 
-Na fundação, cada tile fica com a criatura que chega nele primeiro,
-**andando**. Depois disso, a terra tem memória: ela é do reino, não de quem
-está perto. Uma vez por segundo, um tile muda de dono só em três casos:
+Da vila mais próxima que o alcança **andando**. Uma vila de uma casa alcança
+6 tiles; com 14 casas, quase 16. Terra longe de toda vila não tem dono, e a
+água nunca tem.
 
-- **Ocupar:** terra vazia, com gente do reino por perto durante 15 segundos.
-- **Tomar:** terra de outro reino, na divisa, sem ninguém para defendê-la.
-  Avança um tile a cada 10 segundos.
-- **Abandonar:** ninguém do dono por perto durante 2 minutos.
+Onde as terras de dois reinos se cruzam, vale quem chegou primeiro. Por
+isso a divisa fica parada até uma vila crescer, nascer, cair ou acabar.
 
-Enquanto houver um defensor por perto, a terra não muda de mãos. Por quê, e
-as medições: [território com memória](../decisoes/0011-territorio-com-memoria.md).
-
-"Perto" é andando, e não em linha reta. Duas criaturas nos dois lados de
-uma baía não ocupam a água nem a outra margem. A água nunca tem dono.
-
-O cálculo é uma **busca em largura**: todas as criaturas começam ao mesmo
-tempo, e cada tile fica com quem chega primeiro. O custo depende do número
-de tiles, não do número de criaturas.
+"Perto" é andando, e não em linha reta. Uma vila na beira de uma baía não
+segura a outra margem.
 
 <details>
 <summary>Detalhes da busca em largura</summary>
 
-Varrer o mundo uma vez custa cerca de 49 mil operações. Varrer uma vez por
-criatura custaria dezenas de milhões.
+`Territory.update` faz uma busca em largura por vila, que para no alcance
+dela. A busca passa por cada tile uma vez, então a primeira chegada é a
+mais curta.
+
+A borda do alcance varia até um tile, sempre igual no mesmo pedaço de mapa.
+Sem isso, a divisa sairia um círculo perfeito, com cara de compasso.
 
 Os arrays de apoio são criados uma vez, no tamanho do mundo, e
-reaproveitados. Atualizar não aloca memória.
-
-Num empate exato de distância, o tile fica com quem aparece primeiro na
-lista de criaturas. É arbitrário, mas determinístico, e é isso que importa.
-
-Um recálculo custa cerca de 0,3 ms (medido no `SimSelfTest` com pouco
-mais de 350 criaturas), com folga no segundo de intervalo. Os números
-atuais estão em [verificação](../verificacao.md).
+reaproveitados. Atualizar não aloca memória. O custo está em
+[verificação](../verificacao.md).
 
 </details>
 
 ### O território muda o comportamento de alguém?
 
-Ainda não. Ninguém evita terra de outro reino, e ninguém marcha para tomar
-a do vizinho.
+A vila muda: quem passeia longe dela toma o rumo de casa em metade das
+vezes. A terra em si, ainda não. Ninguém evita a de outro reino, e ninguém
+marcha para tomar a do vizinho.
 
 As criaturas brigam por **proximidade**, não por território. Um inimigo
 perto é atacado esteja onde estiver.
@@ -155,9 +169,8 @@ perto é atacado esteja onde estiver.
 ### Como ele aparece na tela?
 
 O `TerritoryRenderer` pinta a terra com a cor do reino, de leve, para o
-bioma continuar visível. O tile que encosta em outro reino sai bem mais
-forte: é a fronteira. A divisa com terra vazia sai mais fraca. No meio da terra fica o nome, com a população entre
-parênteses. O nome existe para ninguém depender só da cor.
+bioma continuar visível, e traça uma linha na divisa. No meio da terra fica
+o nome, com a população entre parênteses. O nome existe para ninguém depender só da cor.
 
 A pintura só acontece quando o território é atualizado
 (`Territory.version()` muda).

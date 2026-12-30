@@ -17,6 +17,7 @@ import com.emannuel.mundovivo.render.EffectRenderer;
 import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
+import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.PlayerPowers;
@@ -54,6 +55,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private WorldRenderer worldRenderer;
     private WaterRenderer waterRenderer;
     private TerritoryRenderer territoryRenderer;
+    private VillageRenderer villageRenderer;
     private CreatureRenderer creatureRenderer;
     private EffectRenderer effects;
     private Icons icons;
@@ -192,7 +194,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         worldRenderer = new WorldRenderer(simulation.world());
         waterRenderer = new WaterRenderer(simulation.world());
         territoryRenderer = new TerritoryRenderer(simulation);
-        creatureRenderer = new CreatureRenderer(worldRenderer, simulation);
+        villageRenderer = new VillageRenderer(simulation);
+        creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
     }
 
@@ -211,6 +214,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         if (creatureRenderer != null) {
             creatureRenderer.dispose();
+            villageRenderer.dispose();
             effects.dispose();
         }
     }
@@ -445,12 +449,14 @@ public final class MundoVivoGame extends ApplicationAdapter {
             territoryRenderer.render(batch, camera.zoom * creaturePixelSize());
         }
         creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
+        villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
         batch.setProjectionMatrix(screen.setToOrtho2D(
                 0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
         if (showKingdoms) {
+            villageRenderer.renderNames(batch, camera, labels, camera.zoom * creaturePixelSize());
             territoryRenderer.renderNames(batch, camera, labels, delta);
         }
         controls.render(batch, labels, icons);
