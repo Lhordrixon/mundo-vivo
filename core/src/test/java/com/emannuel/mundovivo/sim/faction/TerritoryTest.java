@@ -33,8 +33,8 @@ class TerritoryTest {
     @DisplayName("sem vila nenhuma, a terra não tem dono")
     void noVillagesNoOwners() {
         World world = flatLand(12, 12);
-        Territory territory = new Territory(world);
-        territory.update(new Villages(world));
+        Territory territory = new Territory(world, new Chronicle());
+        territory.update(new Villages(world, new Chronicle()));
 
         for (int owner : owners(world, territory)) {
             assertEquals(Territory.UNCLAIMED, owner);
@@ -45,8 +45,8 @@ class TerritoryTest {
     @DisplayName("a vila segura a terra em volta, e só até o alcance dela")
     void villageHoldsLandAround() {
         World world = flatLand(60, 60);
-        Villages villages = new Villages(world);
-        Territory territory = new Territory(world);
+        Villages villages = new Villages(world, new Chronicle());
+        Territory territory = new Territory(world, new Chronicle());
         villages.found(2, world.index(30, 30), 0f);
         territory.update(villages);
 
@@ -60,8 +60,8 @@ class TerritoryTest {
     @DisplayName("sem mudar vila nenhuma, a divisa não anda um tile")
     void bordersStandStillWithoutACause() {
         World world = flatLand(60, 30);
-        Villages villages = new Villages(world);
-        Territory territory = new Territory(world);
+        Villages villages = new Villages(world, new Chronicle());
+        Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 15), 0f);
         villages.found(1, world.index(28, 15), 0f);
         territory.update(villages);
@@ -78,8 +78,8 @@ class TerritoryTest {
     @DisplayName("vila nova não tira terra de quem já estava lá")
     void newVillageTakesNothingFromTheOldOne() {
         World world = flatLand(60, 30);
-        Villages villages = new Villages(world);
-        Territory territory = new Territory(world);
+        Villages villages = new Villages(world, new Chronicle());
+        Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 15), 0f);
         territory.update(villages);
         int[] before = owners(world, territory);
@@ -99,15 +99,15 @@ class TerritoryTest {
     @DisplayName("a vila que acaba solta a terra, e a vizinha herda o que alcança")
     void fallenVillageLetsGo() {
         World world = flatLand(60, 30);
-        Villages villages = new Villages(world);
-        Territory territory = new Territory(world);
+        Villages villages = new Villages(world, new Chronicle());
+        Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 15), 0f);
         territory.update(villages);
         villages.found(1, world.index(28, 15), 0f);
         territory.update(villages);
         assertEquals(0, territory.ownerAt(24, 15));
 
-        villages.destroyHouse(world.index(20, 15));
+        villages.destroyHouse(world.index(20, 15), Chronicle.Cause.LIGHTNING);
         territory.update(villages);
 
         assertEquals(0, territory.tileCountOf(0));
@@ -122,8 +122,8 @@ class TerritoryTest {
         for (int y = 0; y < 20; y++) {
             world.setTile(22, y, TileType.OCEAN);
         }
-        Villages villages = new Villages(world);
-        Territory territory = new Territory(world);
+        Villages villages = new Villages(world, new Chronicle());
+        Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 10), 0f);
         territory.update(villages);
 
@@ -141,10 +141,10 @@ class TerritoryTest {
                 world.setTile(x, y, TileType.OCEAN);
             }
         }
-        Villages villages = new Villages(world);
+        Villages villages = new Villages(world, new Chronicle());
         villages.found(3, world.index(0, 0), 0f);
         villages.found(3, world.index(8, 8), 0f);
-        Territory territory = new Territory(world);
+        Territory territory = new Territory(world, new Chronicle());
         territory.update(villages);
 
         assertEquals(3, territory.ownerAt(territory.centralTileOf(3)));
@@ -153,19 +153,19 @@ class TerritoryTest {
     @Test
     @DisplayName("reino sem terra não tem lugar para o nome")
     void landlessKingdomHasNoCentralTile() {
-        assertEquals(-1, new Territory(flatLand(4, 4)).centralTileOf(0));
+        assertEquals(-1, new Territory(flatLand(4, 4), new Chronicle()).centralTileOf(0));
     }
 
     @Test
     @DisplayName("a versão muda a cada atualização, e só nela")
     void versionChangesOnUpdate() {
         World world = flatLand(4, 4);
-        Territory territory = new Territory(world);
+        Territory territory = new Territory(world, new Chronicle());
         int before = territory.version();
         territory.tileCountOf(0);
         assertEquals(before, territory.version());
 
-        territory.update(new Villages(world));
+        territory.update(new Villages(world, new Chronicle()));
         assertNotEquals(before, territory.version());
     }
 }

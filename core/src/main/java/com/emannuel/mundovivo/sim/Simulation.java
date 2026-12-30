@@ -6,6 +6,7 @@ import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Genome;
@@ -72,6 +73,7 @@ public final class Simulation {
     private final CreatureConfig config;
     private final Rng rng;
     private final FactionRegistry factions = new FactionRegistry();
+    private final Chronicle chronicle = new Chronicle();
     private final Territory territory;
     private final Villages villages;
 
@@ -111,13 +113,16 @@ public final class Simulation {
         this.config = config;
         this.foodMap = new FoodMap(world);
         this.pool = new CreaturePool(config.maxCreatures);
-        this.territory = new Territory(world);
-        this.villages = new Villages(world);
+        this.territory = new Territory(world, chronicle);
+        this.villages = new Villages(world, chronicle);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
         // história, e mundos diferentes não compartilham a sequência.
         this.rng = new Rng(world.seed() ^ 0x5EED_1EAFL);
 
         spawnInitialPopulation();
+        for (int f = 0; f < factions.factionCount(); f++) {
+            chronicle.write(Chronicle.Kind.KINGDOM_FOUNDED, Chronicle.Cause.WORLD_BEGAN, f, capitalTile(f));
+        }
         // Cada reino começa com uma vila, e a terra em volta dela já é dele.
         villages.foundCapitals(pool, factions.factionCount(), elapsedSeconds);
         territory.update(villages);
@@ -149,6 +154,11 @@ public final class Simulation {
 
     public Villages villages() {
         return villages;
+    }
+
+    /** O registro do que houve no mundo. Só para ler: nada aqui decide por ele. */
+    public Chronicle chronicle() {
+        return chronicle;
     }
 
     public float elapsedSeconds() {
@@ -205,6 +215,7 @@ public final class Simulation {
         }
         float dt = Math.min(deltaSeconds, MAX_STEP_SECONDS);
         elapsedSeconds += dt;
+        chronicle.setTime(elapsedSeconds);
 
         foodMap.regrow(dt);
 
@@ -219,6 +230,7 @@ public final class Simulation {
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
+            chronicle.closeWars(factions);
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
             // inteiro de novo, só o que sobrou.
@@ -271,7 +283,7 @@ public final class Simulation {
         }
         if (c.age >= (c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds)) {
             deathsByOldAge++;
-            die(c);
+            die(c, Chronicle.Cause.OLD_AGE);
             return;
         }
 
@@ -432,6 +444,9 @@ public final class Simulation {
             // de "um dos dois" e herdar de a são a mesma coisa aqui — e
             // escrever um sorteio sugeriria que podem divergir.
             child.species = a.species;
+            Chronicle.Entry entry = tell(Chronicle.Kind.BIRTH, Chronicle.Cause.PARENTS, child);
+            entry.second = a.id;
+            entry.third = b.id;
         }
     }
 
@@ -476,23 +491,75 @@ public final class Simulation {
         if (c.health > 0f) {
             return false;
         }
+        Chronicle.Cause cause;
         if (Creature.CAUSE_STARVATION.equals(c.lastDamageCause)) {
             deathsByStarvation++;
+            cause = Chronicle.Cause.HUNGER;
         } else if (Creature.CAUSE_COMBAT.equals(c.lastDamageCause)) {
             deathsByCombat++;
+            cause = Chronicle.Cause.COMBAT;
         } else {
             deathsByExternalDamage++;
+            cause = Creature.CAUSE_LIGHTNING.equals(c.lastDamageCause) ? Chronicle.Cause.LIGHTNING
+                    : Creature.CAUSE_HAZARDOUS_TERRAIN.equals(c.lastDamageCause) ? Chronicle.Cause.DROWNING
+                    : Chronicle.Cause.UNKNOWN;
         }
-        die(c);
+        die(c, cause);
         return true;
     }
 
-    private void die(Creature c) {
+    private void die(Creature c, Chronicle.Cause cause) {
+        Chronicle.Entry death = tell(Chronicle.Kind.DEATH, cause, c);
+        death.amount = (int) c.age;
+        if (cause == Chronicle.Cause.COMBAT) {
+            Creature killer = nearestHostile(c);
+            if (killer != null) {
+                death.second = killer.id;
+                death.other = killer.factionId;
+                chronicle.countCombatDeath(death);
+            }
+        }
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
         if (c.factionId >= 0) {
             factions.leave(c.factionId);
+            if (factions.isExtinct(c.factionId)) {
+                tell(Chronicle.Kind.KINGDOM_FELL, cause, c);
+            }
         }
         pool.despawn(c);
+    }
+
+    /** Escreve na crônica algo que houve com {@code c}, onde ela está. */
+    Chronicle.Entry tell(Chronicle.Kind kind, Chronicle.Cause cause, Creature c) {
+        Chronicle.Entry entry = chronicle.write(kind, cause, c.factionId, currentTile(c));
+        entry.person = c.id;
+        entry.village = villages.nameSeedNear(c.x, c.y);
+        return entry;
+    }
+
+    /** O tile de alguém do reino: onde ele começa. */
+    private int capitalTile(int factionId) {
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            if (pool.activeAt(i).factionId == factionId) {
+                return currentTile(pool.activeAt(i));
+            }
+        }
+        return 0;
+    }
+
+    /** O inimigo mais perto de quem acabou de cair em luta. */
+    private Creature nearestHostile(Creature c) {
+        Creature nearest = null;
+        float best = config.combatRangeTiles;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature other = pool.activeAt(i);
+            if (other.factionId >= 0 && other.factionId != c.factionId
+                    && other.state != CreatureState.SEEKING_MATE && c.distanceTo(other) <= best) {
+                best = c.distanceTo(other);
+                nearest = other;
+            }
+        }
+        return nearest;
     }
 
     /**
@@ -931,6 +998,7 @@ public final class Simulation {
         pool.writeTo(out);
         territory.writeTo(out);
         villages.writeTo(out);
+        chronicle.writeTo(out, factions.factionCount());
     }
 
     /**
@@ -940,7 +1008,8 @@ public final class Simulation {
      * parou, e o mundo segue como se nunca tivesse sido fechado.
      *
      * @param version a versão do save; antes da 3 não havia vilas, e cada
-     *                reino funda a sua agora
+     *                reino funda a sua agora; antes da 4, crônica, que
+     *                começa em branco
      */
     Simulation(World world, CreatureConfig config, java.io.DataInput in, int version)
             throws java.io.IOException {
@@ -948,8 +1017,8 @@ public final class Simulation {
         this.world = world;
         this.config = config;
         this.foodMap = new FoodMap(world);
-        this.territory = new Territory(world);
-        this.villages = new Villages(world);
+        this.territory = new Territory(world, chronicle);
+        this.villages = new Villages(world, chronicle);
 
         this.elapsedSeconds = in.readFloat();
         this.timeSinceTerritoryRecompute = in.readFloat();
@@ -974,8 +1043,14 @@ public final class Simulation {
         if (version >= 3) {
             territory.readFrom(in, factions.factionCount());
             villages.readFrom(in, factions.factionCount());
+            if (version >= 4) {
+                chronicle.readFrom(in, elapsedSeconds, world.tileCount(), factions.factionCount());
+            } else {
+                chronicle.startNow(elapsedSeconds);
+            }
             return;
         }
+        chronicle.startNow(elapsedSeconds);
         if (version == 2) {
             territory.skipVersion2(in, factions.factionCount());
         }

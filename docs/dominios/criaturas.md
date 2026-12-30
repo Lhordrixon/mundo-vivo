@@ -189,7 +189,9 @@ Escolher um poder na barra de baixo e tocar no mapa:
   [poderes do jogador](../decisoes/0012-poderes-do-jogador.md).
 - Se o chão vira água ou montanha, quem está em cima vai para a terra mais
   próxima (`Simulation.escape`).
-- Tocar fora do mapa não faz nada, e não é erro.
+- Com um poder na mão, tocar fora do mapa não faz nada, e não é erro.
+- Sem poder, tocar numa pessoa abre a vida dela: nome, pais, filhos e o que
+  houve ([crônica](../decisoes/0014-cronica-do-mundo.md)).
 
 O caminho do dedo até a criatura está em
 [arquitetura](../arquitetura.md#como-um-toque-chega-até-a-criatura).

@@ -39,6 +39,10 @@ Nenhum em aberto que a gente conheça.
   inteiras: cerca de 7 ms por quadro com mudança, no PC sem placa de vídeo.
   Só pesa enquanto alguém pinta terreno. Falta medir num celular.
 
+- **A página aberta refaz todas as frases** uma vez por segundo, mesmo sem
+  fato novo, e isso aloca texto. Pesa pouco e só com a página aberta. Se
+  engasgar num celular, basta refazer quando `Chronicle.version()` mudar.
+
 ---
 
 ## O que está pronto mas ainda não aparece?

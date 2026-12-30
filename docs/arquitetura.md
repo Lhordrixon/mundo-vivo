@@ -18,7 +18,7 @@ de uma semente: o mesmo número gera sempre o mesmo mundo.
 | Camada | Onde | Usa libGDX? | Testável sem tela? |
 |---|---|---|---|
 | Simulação | `core/.../sim/` | não | sim |
-| Desenho e entrada | `core/.../render/` | sim, menos `TileMapping` | só `TileMapping` e parte da câmera |
+| Desenho e entrada | `core/.../render/` | sim, menos `TileMapping` e `ChronicleText` | só esses dois e parte da câmera |
 | Cola | `core/.../MundoVivoGame.java` | sim | não |
 | Arquivo do mundo | `core/.../WorldStorage.java` | não | sim |
 | Lançadores | `android/`, `desktop/` | sim | não; o `ScreenTest`, em `desktop/`, abre uma tela e confere o desenho |
@@ -31,7 +31,7 @@ core/
     WorldSave.java  transforma a simulação em bytes, e de volta
     creature/       criatura, estados, espécie, pool, parâmetros
     ecology/        comida por tile e rebrota
-    faction/        reinos, vilas e território
+    faction/        reinos, vilas, território e crônica
     genetics/       genoma, herança e traços
     noise/          ruído fractal determinístico
     world/          tipos de tile, configuração, mundo, gerador
@@ -110,6 +110,7 @@ flowchart LR
     B --> C["CameraController.tap"]
     C --> H["MundoVivoGame.onTap<br/>é um botão da ControlBar?"]
     H -- não --> D["MundoVivoGame.usePower<br/>camera.unproject"]
+    D -- sem poder na mão --> I["ChroniclePanel<br/>abre a página"]
     D --> E["MundoVivoGame.toTile"]
     E --> F["PlayerPowers<br/>por exemplo, lightningAt"]
     F --> G["Creature.applyDamage"]
@@ -121,6 +122,9 @@ flowchart LR
 | tela → ponto no mundo | `camera.unproject` | não |
 | mundo → tile | `TileMapping` | **sim** (`TileMappingTest`) |
 | tile → efeito no mundo | `PlayerPowers` | **sim** (`PlayerPowersTest`) |
+
+Sem poder na mão, o toque só pergunta: numa pessoa ou num reino, abre a
+página dela na [crônica](decisoes/0014-cronica-do-mundo.md).
 
 O `CameraController` só entrega o toque em pixels de tela. Ele não sabe o
 que existe no mundo. Quem junta câmera, desenho e simulação é o
@@ -208,6 +212,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 4c. Fundação de reinos contíguos | pronto e testado |
 | 4d. Genoma de blocos, herdável | pronto e testado |
 | 5. Salvar e carregar | pronto e testado |
+| 5a. Crônica: quem, onde, o que houve e por quê | pronto e testado |
 | 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
 | 6. Poderes de deus: criar, terreno, raio e chuva | pronto e testado |
 | 7. IA de guerra | não começou |

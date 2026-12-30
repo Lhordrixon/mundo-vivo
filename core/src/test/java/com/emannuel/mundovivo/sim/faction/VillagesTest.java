@@ -18,8 +18,9 @@ class VillagesTest {
     private final World world = TerritoryTest.flatLand(80, 80);
     private final CreaturePool pool = new CreaturePool(200);
     private final CreatureConfig config = new CreatureConfig();
-    private final Villages villages = new Villages(world);
-    private final Territory territory = new Territory(world);
+    private final Chronicle chronicle = new Chronicle();
+    private final Villages villages = new Villages(world, chronicle);
+    private final Territory territory = new Territory(world, chronicle);
     private float now;
 
     private void people(int faction, int howMany, float x, float y) {
@@ -33,6 +34,7 @@ class VillagesTest {
 
     private void wait(int seconds) {
         for (int i = 0; i < seconds; i++) {
+            chronicle.setTime(now);
             villages.update(pool, config, territory, now++);
             territory.update(villages);
         }
@@ -55,6 +57,11 @@ class VillagesTest {
         assertEquals(1, total());
         assertEquals(1, villages.countOf(0));
         assertEquals(0, territory.ownerAt(40, 40));
+        assertEquals(1, chronicle.historyCount());
+        Chronicle.Entry entry = chronicle.history(0);
+        assertEquals(Chronicle.Kind.VILLAGE_FOUNDED, entry.kind);
+        assertEquals(Chronicle.Cause.GATHERING, entry.cause);
+        assertEquals(Villages.FOUNDERS, entry.amount);
     }
 
     @Test
@@ -148,6 +155,30 @@ class VillagesTest {
         wait(Villages.DECLINE_SECONDS * houses);
         assertFalse(villages.exists(v));
         assertEquals(0, territory.tileCountOf(0));
+        assertEquals(Chronicle.Kind.VILLAGE_ENDED, chronicle.history(0).kind);
+        assertEquals(Chronicle.Cause.EMPTINESS, chronicle.history(0).cause);
+    }
+
+    @Test
+    @DisplayName("terra que passa a outro reino vai para a crônica com a causa")
+    void landTakenIsWritten() {
+        villages.found(0, world.index(40, 40), 0f);
+        territory.update(villages);
+        villages.found(1, world.index(50, 40), 0f);
+        territory.update(villages);
+        assertEquals(0, chronicle.historyCount());
+        int before = territory.tileCountOf(1);
+
+        villages.destroyHouse(world.index(40, 40), Chronicle.Cause.LIGHTNING);
+        territory.update(villages);
+
+        Chronicle.Entry entry = chronicle.history(0);
+        assertEquals(Chronicle.Kind.LAND_TAKEN, entry.kind);
+        assertEquals(Chronicle.Cause.LIGHTNING, entry.cause);
+        assertEquals(1, entry.kingdom);
+        assertEquals(0, entry.other);
+        assertEquals(territory.tileCountOf(1) - before, entry.amount);
+        assertTrue(entry.amount > 0);
     }
 
     @Test
@@ -167,6 +198,16 @@ class VillagesTest {
         assertEquals(name, villages.nameOf(v));
         assertEquals(land, territory.tileCountOf(1));
         assertEquals(0, territory.tileCountOf(0));
+
+        // Uma linha só: quem, de quem, por quê e quanta terra foi junto.
+        Chronicle.Entry entry = chronicle.history(0);
+        assertEquals(1, chronicle.historyCount());
+        assertEquals(Chronicle.Kind.VILLAGE_TAKEN, entry.kind);
+        assertEquals(Chronicle.Cause.SIEGE, entry.cause);
+        assertEquals(1, entry.kingdom);
+        assertEquals(0, entry.other);
+        assertEquals(land, entry.amount);
+        assertEquals(name, FactionRegistry.villageName(entry.village));
     }
 
     @Test
@@ -202,13 +243,13 @@ class VillagesTest {
         wait(100);
         int v = villages.nearestOf(0, 40f, 40f);
         int center = villages.centerOf(v);
-        assertTrue(villages.destroyHouse(center));
-        assertFalse(villages.destroyHouse(center));
+        assertTrue(villages.destroyHouse(center, Chronicle.Cause.LIGHTNING));
+        assertFalse(villages.destroyHouse(center, Chronicle.Cause.LIGHTNING));
         assertNotEquals(center, villages.centerOf(v));
         assertEquals(v, villages.villageAt(villages.centerOf(v)));
 
         while (villages.exists(v)) {
-            villages.destroyHouse(villages.centerOf(v));
+            villages.destroyHouse(villages.centerOf(v), Chronicle.Cause.LIGHTNING);
         }
         assertEquals(0, villages.countOf(0));
     }

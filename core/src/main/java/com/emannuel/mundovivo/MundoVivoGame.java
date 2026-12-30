@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.emannuel.mundovivo.render.CameraController;
+import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.EffectRenderer;
@@ -22,8 +23,10 @@ import com.emannuel.mundovivo.render.WaterRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -62,6 +65,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private Simulation simulation;
     private PlayerPowers powers;
     private LabelRenderer labels;
+    private ChroniclePanel chronicle;
     private WorldStorage storage;
 
     /** Quanto tempo um aviso fica na tela, e quanto vale a confirmação. */
@@ -79,6 +83,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** De quanto em quanto o arraste dá uma pincelada: menos que o pincel, sem vãos. */
     private static final float BRUSH_STEP_TILES = 1.5f;
 
+    /** Folga para acertar uma pessoa com o dedo, sem engolir a terra em volta. */
+    private static final float FINGER_DP = 20f;
+    private static final float MAX_FINGER_TILES = 2f;
+
     private final GameSpeed speed = new GameSpeed();
     private final ControlBar controls = new ControlBar();
     private boolean showKingdoms = true;
@@ -87,6 +95,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private ControlBar.Button power;
     private ControlBar.Button brush = ControlBar.Button.FOREST;
 
+    private static final String HINT_READ = "Mundo novo. Toque numa pessoa ou num reino para ler a história";
     private static final String HINT_CREATE = "Toque em terra firme para criar";
     private static final String HINT_PAINT = "Arraste um dedo para pintar. Dois dedos movem o mapa";
     private static final String HINT_LIGHTNING = "Toque no mapa para soltar um raio";
@@ -122,6 +131,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
         labels = new LabelRenderer();
         icons = new Icons();
+        chronicle = new ChroniclePanel();
         storage = new WorldStorage(Gdx.files.local("").file());
 
         openWorld();
@@ -158,6 +168,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 setUnreadableAside();
             }
         }
+        if (message == null) {
+            say(HINT_READ);
+        }
         createWorld(System.nanoTime());
     }
 
@@ -177,6 +190,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void show(Simulation next, String how) {
         simulation = next;
         powers = new PlayerPowers(next);
+        chronicle.show(next);
         World world = next.world();
         buildRenderers();
 
@@ -236,12 +250,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
         } else if (confirmSecondsLeft < MESSAGE_SECONDS - READING_SECONDS) {
             confirmSecondsLeft = 0f;
             regenerate();
-            say("Mundo novo");
+            say(HINT_READ);
         }
     }
 
     /** Todo toque simples entra aqui: primeiro os botões, depois o mundo. */
     private void onTap(float screenX, float screenY) {
+        if (chronicle.contains(screenX, Gdx.graphics.getHeight() - screenY)) {
+            chronicle.tap(screenX, Gdx.graphics.getHeight() - screenY);
+            return;
+        }
         ControlBar.Button button = buttonAt(screenX, screenY);
         if (button == null) {
             usePower(screenX, screenY);
@@ -251,6 +269,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             brush = button;
         } else if (button.isPower()) {
             power = button == power ? null : button; // tocar de novo solta
+            chronicle.close();
             messageSecondsLeft = 0f; // a dica do poder novo vale mais que o aviso
         } else {
             pressGameButton(button);
@@ -333,7 +352,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int x = (int) Math.floor(touchPoint.x);
         int y = (int) Math.floor(touchPoint.y);
         if (power == null) {
-            say("Escolha um poder na barra de baixo");
+            inspect(x, y);
             return;
         }
         if (!simulation.world().inBounds(x, y)) {
@@ -364,6 +383,43 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
     }
 
+    /**
+     * Sem poder na mão, tocar é perguntar: numa pessoa, abre a vida dela;
+     * na terra de um reino, a dele; no resto, a história do mundo.
+     */
+    private void inspect(int x, int y) {
+        messageSecondsLeft = 0f; // o aviso cairia em cima da página
+        Creature person = personAt(touchPoint.x, touchPoint.y);
+        if (person != null) {
+            chronicle.openPerson(person);
+            return;
+        }
+        int owner = simulation.world().inBounds(x, y)
+                ? simulation.territory().ownerAt(x, y) : Territory.UNCLAIMED;
+        if (owner != Territory.UNCLAIMED) {
+            chronicle.openKingdom(owner);
+        } else {
+            chronicle.openWorld();
+        }
+    }
+
+    /** A pessoa sob o dedo, ou {@code null}. O ponto vem em tiles. */
+    private Creature personAt(float x, float y) {
+        float reach = FINGER_DP * Gdx.graphics.getDensity() * camera.zoom / WorldRenderer.TILE_SIZE;
+        float best = Math.max(0.8f, Math.min(MAX_FINGER_TILES, reach));
+        Creature found = null;
+        for (int i = 0; i < simulation.population(); i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            // O ponto da criatura é o pé; o dedo mira o corpo, logo acima.
+            float distance = (float) Math.hypot(c.x - x, c.y - 0.6f - y);
+            if (distance < best) {
+                best = distance;
+                found = c;
+            }
+        }
+        return found;
+    }
+
     private void create(int x, int y, Species species) {
         if (powers.createAt(x, y, species) != null) {
             effects.start(EffectRenderer.Effect.CREATION, x, y);
@@ -379,8 +435,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
         worldRenderer.terrainChanged(x, y, PlayerPowers.BRUSH_REACH);
     }
 
-    /** Com o terreno na mão, um dedo pinta; dois continuam movendo o mapa. */
+    /** A crônica rola; com o terreno na mão, um dedo pinta; dois movem o mapa. */
     private boolean onDrag(float startX, float startY, float fromX, float fromY, float toX, float toY) {
+        if (chronicle.contains(startX, Gdx.graphics.getHeight() - startY)) {
+            chronicle.scroll(fromY - toY);
+            return true;
+        }
         if (power != ControlBar.Button.TERRAIN || buttonAt(startX, startY) != null) {
             return false;
         }
@@ -425,6 +485,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         controller.resize(width, height);
         labels.resize(height);
         controls.layout(labels, width, height, BUTTON_DP * Gdx.graphics.getDensity());
+        chronicle.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
         if (!framed) {
             controller.fillScreen();
             framed = true;
@@ -451,6 +512,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
+        chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
         batch.setProjectionMatrix(screen.setToOrtho2D(
@@ -459,6 +521,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             villageRenderer.renderNames(batch, camera, labels, camera.zoom * creaturePixelSize());
             territoryRenderer.renderNames(batch, camera, labels, delta);
         }
+        chronicle.render(batch, labels);
         controls.render(batch, labels, icons);
         String text = messageSecondsLeft > 0f ? message : hint();
         if (text != null) {

@@ -32,6 +32,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   palhoça a pedra e seguram a terra do reino. Ainda não produzem nada.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
+- 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa ou num reino
+  e leia quem nasceu, morreu, lutou ou fundou, onde e por qual causa.
 - ✋ **Jogador** — 🟡 parcial. Cria gente, pinta o terreno com o dedo,
   solta raio e faz chover. Também pausa e acelera até 5 vezes.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
@@ -42,6 +44,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 ![Uma vila de perto: casas em volta de um castelo com bandeira, e chifrudos na mata](docs/img/criaturas.png)
 <sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e os
 telhados têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
+
+![Página da crônica: a história do reino, com guerras, vilas e a causa de cada fato](docs/img/cronica.png)
+<sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>
 
 O que falta, item por item, está no [roadmap](docs/roadmap.md).
 

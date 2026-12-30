@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 50 | 23,0% |
+| 🟢 implementado e testado | 54 | 24,9% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 14 | 6,5% |
-| ⚪ planejado | 153 | 70,5% |
+| 🟡 parcial | 18 | 8,3% |
+| ⚪ planejado | 145 | 66,8% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~26,3%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(50 + 0 + 7) ÷ 217.
+**Progresso: ~29,0%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(54 + 0 + 9) ÷ 217.
 
 ---
 
@@ -127,7 +127,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **34. Invasões** — ⚪ planejado.
 
-**35. Histórico de acontecimentos** — ⚪ planejado. Registro de fundações, guerras, tratados e mortes de líderes. Hoje há só contadores globais: `Simulation.births():148`, `deathsByStarvation()`, `deathsByOldAge():156` e `deathsByCombat():176`.
+**35. Histórico de acontecimentos** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tudo o que importa fica escrito com quem, onde, quando e por qual causa, e vai no save. Evidência: `Chronicle`, `ChronicleText`; `ChronicleTest`, `ChronicleTextTest`.
 
 ---
 
@@ -299,7 +299,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **108. Sucessão** — ⚪ planejado.
 
-**109. Famílias e árvore genealógica** — ⚪ planejado. O filho não guarda referência aos pais. Evidência: `Creature.reset():146-177` não registra ascendência.
+**109. Famílias e árvore genealógica** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A crônica guarda os dois pais de quem nasce, e a página da pessoa mostra pais e filhos. Falta a árvore, e nascimentos antigos são esquecidos. Evidência: `Chronicle.Entry`, `ChronicleText.personPage()`.
 
 **110. Linhagem e dinastia** — ⚪ planejado.
 
@@ -309,7 +309,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **113. Expansão territorial ativa** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos crescem com casas e vilas novas e tomam vilas mal defendidas. Falta a vontade: ninguém marcha para conquistar. Evidência: `Villages.update()`; `VillagesTest`.
 
-**114. Queda de reino com consequência** — ⚪ planejado. `FactionRegistry.isExtinct():156` existe, mas nada acontece quando uma facção zera.
+**114. Queda de reino com consequência** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A queda fica na crônica, com a última pessoa e a causa, e encerra as guerras do reino. As vilas somem aos poucos. Falta efeito nos vizinhos. Evidência: `Simulation.die()`; `ChronicleTest.fallOfAKingdomIsWritten`.
 
 ---
 
@@ -335,7 +335,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **124. Identidade coletiva com efeito mecânico** — ⚪ planejado. A facção não altera comportamento nenhum: duas criaturas de facções diferentes se reproduzem normalmente. Evidência: `Simulation.resolveMate():542-572` não filtra por `factionId`.
 
-**125. Onomástica** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos e vilas têm nome gerado da semente. Faltam nomes de pessoas. Evidência: `FactionRegistry.villageName()`.
+**125. Onomástica** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Pessoas, vilas e reinos têm nome gerado da semente. Evidência: `FactionRegistry.personName()`, `FactionRegistry.villageName()`; `ChronicleTextTest.namesAreStable`.
 
 ---
 
@@ -357,7 +357,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **133. Pilhagem de fronteira** — ⚪ planejado.
 
-**134. Histórico de guerras** — ⚪ planejado.
+**134. Histórico de guerras** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada guerra tem começo, com a primeira morte, e fim, com os mortos de cada lado. Evidência: `Chronicle.countCombatDeath()`, `Chronicle.closeWars()`; `ChronicleTest.warBeginsAndEnds`.
 
 **135. Multidões revoltadas** — ⚪ planejado.
 
@@ -493,15 +493,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## 🎨 17. Interface, inspeção e estatísticas
 
-**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há três fileiras de botões com desenho e nome, avisos, dicas do poder escolhido e os nomes dos reinos. Faltam telas, menus e painéis. Evidência: `ControlBar`, `Icons`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
+**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há botões com desenho e nome, avisos, dicas, nomes no mapa e a página da crônica. Faltam telas e menus. Evidência: `ControlBar`, `ChroniclePanel`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
 
 **189. Barra de poderes com categorias** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A barra existe, com cinco poderes e uma segunda fileira para os terrenos. Faltam categorias, que só fazem sentido com mais poderes. Evidência: `ControlBar`.
 
-**190. Inspeção de criatura** — ⚪ planejado. O `toString()` de `Creature` (linhas 108-116) formata estado, fome, vida, idade e facção, mas isso só aparece em log de terminal, nunca na tela.
+**190. Inspeção de criatura** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar numa pessoa mostra povo, reino, idade, o que faz, fome, saúde, pais, filhos e o que houve com ela. Faltam os traços herdados. Evidência: `ChronicleText.personPage()`, `ChroniclePanel`; `ChronicleTextTest.everyLivingPersonHasAPage`.
 
-**191. Janela de vila e reino** — ⚪ planejado. A conta da terra de cada reino já existe (`Territory.tileCountOf`).
+**191. Janela de vila e reino** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar na terra de um reino mostra gente, vilas, terra, guerras, nascimentos, mortes por causa e a história. Falta a página de cada vila. Evidência: `ChronicleText.kingdomPage()`; `ChronicleTextTest.kingdomAndWorldPages`.
 
-**192. Estatísticas de mundo em jogo** — ⚪ planejado. Os dados existem em memória — `population()`, `births()`, contadores de morte por causa, `foodMap.totalFood()` —, mas não há tela que os mostre. Só as ferramentas de linha de comando `tools/SimulationReport.java` e `tools/SimulationPreview.java`, que rodam fora do jogo.
+**192. Estatísticas de mundo em jogo** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A página do mundo mostra o tempo, a população de cada reino e a história. Faltam as medidas de comida e do mundo todo. Evidência: `ChronicleText.worldPage()`.
 
 **193. Gráficos de população ao longo do tempo** — ⚪ planejado. Existem no relatório de terminal, não no jogo.
 
@@ -509,7 +509,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **195. Notificações de evento** — ⚪ planejado.
 
-**196. Seleção de unidade** — ⚪ planejado. Tocar para selecionar uma criatura. Sem poder na mão, o toque ainda não faz nada.
+**196. Seleção de unidade** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar escolhe uma pessoa, que ganha uma seta em cima enquanto a página está aberta. Evidência: `MundoVivoGame.personAt()`, `ChroniclePanel.renderMarker()`.
 
 **197. Filtros e modos de visualização** — ⚪ planejado.
 
@@ -567,11 +567,10 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## O que falta de mais importante?
 
-1. **Interação do jogador** (itens 137 a 180): 44 funcionalidades, uma
-   implementada (147, o toque que chega à criatura). Sem o resto, o jogo é
-   uma simulação que se assiste.
-2. **Interface** (188): há botões e nomes no mapa; faltam painéis de
-   criatura, de reino e de estatísticas.
+1. **Interação do jogador** (itens 137 a 180): há criar, pintar terreno,
+   raio e chuva. Faltam os outros poderes, de destruir e de abençoar.
+2. **Interface** (188): há botões, nomes no mapa e páginas de pessoa, reino
+   e mundo; faltam gráficos, menus e a página de cada vila.
 3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
    são idênticas em todo o resto. Isso segura raças, monstros, dieta,
    predação e civilizações diferentes.
@@ -580,12 +579,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **Pronto e sem uso na tela:**
 
-- **Edição de terreno** (21): `setTile` e `retile` escritos para os
-  poderes, nunca chamados por código de jogo.
 - **Taxa de rebrota ajustável** (187): um setter sem nada que o ajuste.
-- **Estatísticas** (192): seis medidas em memória (população, nascimentos e
-  mortes por fome, velhice, dano externo e combate), visíveis só em
-  ferramenta de terminal.
 - **Genética** (56, 59, 65, 66): muda velocidade, visão, metabolismo e
   longevidade, sem nenhuma forma de o jogador ver.
 
@@ -666,6 +660,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 89, 93, 94 — Vilas e casas | ⚪ planejado → 🟢 implementado e testado | — | `Villages`, `VillageRenderer`; `VillagesTest`; em oito sementes a população média foi de 260 para 388 |
 | 30/12/2026 | 87, 92, 99, 125 — Cerco, colonos, casa destruída, nomes | ⚪ planejado → 🟡 parcial | — | `Villages.pressSiege()`, `Villages.destroyHouse()` |
 | 30/12/2026 | 103, 113 — Território preso às vilas | 🟢 e 🟡 sem mudança | — | `Territory.update(Villages)`; save na versão 3, que ainda abre as 1 e 2 |
+| 30/12/2026 | 35, 134 — Crônica do mundo e das guerras | ⚪ planejado → 🟢 implementado e testado | — | `Chronicle`; `ChronicleTest` confere cada linha com os contadores da simulação; save na versão 4, que ainda abre as 1, 2 e 3 |
+| 30/12/2026 | 125, 196 — Nome de gente e tocar para escolher | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `FactionRegistry.personName()`, `MundoVivoGame.personAt()`; tocado de verdade em tela de 2400×1080 |
+| 30/12/2026 | 109, 114, 190, 191, 192 — Família, queda de reino e páginas | ⚪ planejado → 🟡 parcial | — | `ChronicleText`, `ChroniclePanel` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

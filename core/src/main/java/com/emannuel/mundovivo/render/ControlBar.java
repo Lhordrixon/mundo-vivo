@@ -70,6 +70,7 @@ public final class ControlBar {
     private final float[] lefts = new float[BUTTONS.length];
     private final float[] bottoms = new float[BUTTONS.length];
     private final float[] widths = new float[BUTTONS.length];
+    private float screenWidth;
     private float height;
     private float gap;
     private float iconSize;
@@ -102,6 +103,7 @@ public final class ControlBar {
      * @param minimumHeight altura mínima de um botão, para caber o dedo
      */
     public void layout(LabelRenderer labels, float screenWidth, float screenHeight, float minimumHeight) {
+        this.screenWidth = screenWidth;
         gap = labels.scaled(5f);
         height = Math.max(minimumHeight, labels.scaled(46f));
         labelHeight = labels.capHeight(LABEL_SCALE);
@@ -151,6 +153,15 @@ public final class ControlBar {
     /** Onde os botões de baixo acabam: avisos entram daqui para cima. */
     public float top() {
         return brushesOpen ? 2f * (height + gap) : height + gap;
+    }
+
+    float screenWidth() {
+        return screenWidth;
+    }
+
+    /** Onde começa a fileira do alto; à esquerda dela o canto é livre. */
+    public float gameRowLeft() {
+        return lefts[Button.PAUSE.ordinal()];
     }
 
     public float centerX(Button button) {

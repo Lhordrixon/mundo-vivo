@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
 
 /**
@@ -94,6 +95,30 @@ public final class LabelRenderer implements Disposable {
         layout.setText(font, text);
         font.draw(batch, layout, Math.round(centerX - layout.width / 2f), Math.round(top));
         font.getData().setScale(scale);
+    }
+
+    /** Altura que o texto ocupa quebrado em linhas dessa largura. */
+    float heightOf(String text, float size, float width) {
+        font.getData().setScale(scale * size);
+        layout.setText(font, text, Color.WHITE, width, Align.left, true);
+        font.getData().setScale(scale);
+        return layout.height;
+    }
+
+    /** Texto em várias linhas, da esquerda, sem placa. */
+    void drawWrapped(SpriteBatch batch, String text, Color color, float size,
+                     float left, float top, float width) {
+        font.getData().setScale(scale * size);
+        layout.setText(font, text, color, width, Align.left, true);
+        font.draw(batch, layout, left, top);
+        font.getData().setScale(scale);
+    }
+
+    /** Um retângulo de uma cor só. */
+    void fill(SpriteBatch batch, Color color, float left, float bottom, float width, float height) {
+        batch.setColor(color);
+        batch.draw(pixel, left, bottom, width, height);
+        batch.setColor(Color.WHITE);
     }
 
     /** Escreve o texto centralizado no ponto dado, em pixels, com Y para cima. */

@@ -30,9 +30,9 @@ public final class WorldSave {
     /** Primeiros bytes de todo save: "MVSM", de Mundo Vivo Save do Mundo. */
     private static final int MAGIC = 0x4D56534D;
 
-    static final int VERSION = 3;
+    static final int VERSION = 4;
 
-    /** A mais antiga que ainda abre. A 1 não tinha posse da terra; a 2, vilas. */
+    /** A mais antiga que ainda abre. A 1 não tinha posse da terra; a 2, vilas; a 3, crônica. */
     private static final int OLDEST_VERSION = 1;
 
     private static final int CHECKSUM_BYTES = Long.BYTES;
