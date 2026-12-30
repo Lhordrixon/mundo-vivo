@@ -60,5 +60,7 @@ jobs:
           path: |
             tela.png
             logcat.txt
+            tela-volta.png
+            logcat-volta.txt
           if-no-files-found: warn
           retention-days: 14

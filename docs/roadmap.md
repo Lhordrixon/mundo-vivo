@@ -7,8 +7,9 @@ Este é o **único lugar** com números de progresso do projeto. Os outros
 documentos apontam para cá.
 
 **Levantamento inicial:** 17/09/2026, commit `093b09a`.
-**Atualizado até:** commit `e35143b`. Veja o [histórico de entregas](#histórico-de-entregas).
-**Referências de linha:** conferidas contra `e35143b`. O histórico mantém as
+**Atualizado até:** 30/12/2026. Veja o [histórico de entregas](#histórico-de-entregas).
+**Referências de linha:** conferidas contra `e35143b`; as entregas de
+dezembro de 2026 em diante citam o método, que não muda de lugar. O histórico mantém as
 linhas da época em que cada registro foi escrito.
 
 ---
@@ -40,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 32 | 14,7% |
+| 🟢 implementado e testado | 35 | 16,1% |
 | 🔵 implementado, sem consumidor na tela | 3 | 1,4% |
 | 🟡 parcial | 6 | 2,8% |
-| ⚪ planejado | 176 | 81,1% |
+| ⚪ planejado | 173 | 79,7% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~17,5%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(32 + 3 + 3) ÷ 217.
+**Progresso: ~18,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(35 + 3 + 3) ÷ 217.
 
 Um item está com classificação incerta: o **145**, explicado no próprio
 item.
@@ -524,15 +525,15 @@ item.
 
 ## ⚙️ 18. Persistência, editor e compartilhamento
 
-**200. Salvar mundo** — ⚪ planejado. Não há código de gravação.
+**200. Salvar mundo** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O mundo inteiro vai para `mundo.save` quando o app sai da frente ou a janela fecha: terreno, comida, criaturas com genoma, reinos e estado do sorteador. Evidência: `WorldSave.toBytes()`, `Simulation.writeTo()`, `WorldStorage.save()`, chamado em `MundoVivoGame.pause()`. Testes: `WorldSaveTest`, `WorldStorageTest`. Formato: [decisão 0010](decisoes/0010-formato-do-save.md).
 
-**201. Carregar mundo** — ⚪ planejado.
+**201. Carregar mundo** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Ao abrir, o jogo continua o mundo salvo; em três sementes, ele segue idêntico, byte a byte, ao que nunca fechou. Arquivo estragado é posto de lado e outro mundo começa. Evidência: `WorldSave.fromBytes()`, `MundoVivoGame.openWorld()`; `WorldSaveTest.reloadedWorldContinuesTheSameHistory`.
 
-**202. Fundação para serialização** — 🟡 parcial. Os acessos brutos ao estado já estão expostos de propósito: `World.rawTiles():117`, `FoodMap.rawAmount():147`, estado interno do `Rng` na linha 23, e a semente é guardada. Falta o formato e o código de escrita e leitura. Classificado como parcial por ser preparação deliberada e verificável, não funcionalidade.
+**202. Fundação para serialização** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Os acessos brutos que esperavam uso (`World.rawTiles()`, `FoodMap.rawAmount()`, `Rng.state()`) agora são lidos pelo salvamento, num formato com versão e soma de verificação. Evidência: `WorldSave`.
 
 **203. Múltiplos slots de save** — ⚪ planejado.
 
-**204. Autosave** — ⚪ planejado.
+**204. Autosave** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O jogo salva sozinho ao sair da frente (`MundoVivoGame.pause()`). Falta salvar de tempos em tempos, para o caso de o jogo travar.
 
 **205. Editor de mapa** — ⚪ planejado.
 
@@ -542,7 +543,7 @@ item.
 
 **208. Mods** — ⚪ planejado.
 
-**209. Regenerar mundo** — 🟡 parcial. Existe, mas amarrado a um atalho de desenvolvimento: toque longo em qualquer lugar apaga tudo sem confirmação. Evidência: `MundoVivoGame.regenerate():109`, documentado na própria classe nas linhas 27-28 como atalho que "sai quando a interface de verdade entrar".
+**209. Regenerar mundo** — 🟡 parcial. Segurar o dedo avisa na tela, e segurar de novo em até 4 segundos troca o mundo. Falta um botão: o gesto é escondido. Evidência: `MundoVivoGame.askToRegenerate()`.
 
 ---
 
@@ -574,12 +575,10 @@ item.
    implementada (147, o toque que chega à criatura). Sem o resto, o jogo é
    uma simulação que se assiste.
 2. **Interface** (188): sem ela, nenhum sistema pronto fica acessível.
-3. **Salvar e carregar** (200 a 204): o jogador perde o mundo ao fechar o
-   app.
-4. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
+3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
    são idênticas em todo o resto. Isso segura raças, monstros, dieta,
    predação e civilizações diferentes.
-5. **Assentamentos** (89 a 101): sem vila não há economia, construção,
+4. **Assentamentos** (89 a 101): sem vila não há economia, construção,
    lealdade nem colonização.
 
 **Pronto e sem uso na tela:**
@@ -614,7 +613,6 @@ reino, nomes de criatura.
 | Sistema | Depende de | Destrava |
 |---|---|---|
 | Interação do jogador | item 147, que já existe | 44 funcionalidades |
-| Salvar e carregar | decidir o formato; o estado já está exposto | persistência inteira |
 | Interface | nada, tecnicamente | acesso a tudo que já existe |
 | Sprites e animação | arte, não arquitetura | apresentação |
 | Busca de caminho | nada | tudo que se move |
@@ -657,6 +655,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 19/09/2026 | 66 — Variação individual | ⚪ planejado → 🟢 implementado e testado | `e35143b` | Quatro traços por criatura (`Creature:96-105`) lidos em `Simulation:221`, `:257`, `:592` e `visionOf():654` |
 | 22/09/2026 | 103 — Território de facção | 🟡 parcial → 🔵 implementado, sem consumidor na tela | — | Mudança de legenda: `Territory.recompute():87-117` está pronto; o que faltava era consumidor, e 🔵 diz isso com exatidão |
 | 30/12/2026 | 147 — Conversão toque para tile | 🟢 sem mudança, defeito corrigido no desenho | — | O terreno era desenhado com um `flipY` a mais, de cabeça para baixo em relação às criaturas e ao toque. Corrigido em `WorldRenderer.render()`; `ScreenTest` lê os pixels e reprova o código antigo. Criaturas ganharam contorno escuro (`CreatureRenderer.COLOR_OUTLINE`) |
+| 30/12/2026 | 200, 201, 202 — Salvar, carregar e fundação | ⚪, ⚪ e 🟡 → 🟢 implementado e testado | — | `WorldSave`, `WorldStorage`, `MundoVivoGame.pause()` e `openWorld()`; `WorldSaveTest` e `WorldStorageTest`; fechar e reabrir conferido no jogo de PC |
+| 30/12/2026 | 204 — Autosave | ⚪ planejado → 🟡 parcial | — | Salva ao sair da frente; falta o periódico |
+| 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial, sem mudança | — | Agora pede confirmação na tela: `MundoVivoGame.askToRegenerate()` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

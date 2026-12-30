@@ -1,5 +1,9 @@
 package com.emannuel.mundovivo.sim.creature;
 
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+
 /**
  * Pool de criaturas pré-alocadas.
  *
@@ -157,6 +161,114 @@ public final class CreaturePool {
         freeCount = slots.length;
         for (int i = 0; i < slots.length; i++) {
             freeStack[i] = slots.length - 1 - i;
+        }
+    }
+
+    // --------------------------------------------------- salvar e carregar
+
+    /** Teto só para um arquivo estragado não pedir gigabytes de memória. */
+    private static final int MAX_SAVED_CAPACITY = 1_000_000;
+
+    /**
+     * Escreve as criaturas vivas e a organização do pool.
+     *
+     * <p>A ordem da lista de ativos e a da pilha de livres vão juntas de
+     * propósito. A primeira decide quem age antes; a segunda, qual slot o
+     * próximo nascimento usa. Sem elas o mundo recarregado estaria certo e
+     * mesmo assim contaria outra história.
+     */
+    public void writeTo(DataOutput out) throws IOException {
+        out.writeInt(slots.length);
+        out.writeInt(activeCount);
+        out.writeLong(nextId);
+        out.writeLong(totalSpawns);
+        for (int i = 0; i < activeCount; i++) {
+            Creature c = active[i];
+            out.writeInt(c.slot);
+            out.writeLong(c.id);
+            out.writeFloat(c.x);
+            out.writeFloat(c.y);
+            out.writeFloat(c.age);
+            out.writeFloat(c.hunger);
+            out.writeFloat(c.health);
+            out.writeByte(c.state.ordinal());
+            out.writeInt(c.targetTile);
+            out.writeInt(c.targetMateSlot);
+            out.writeFloat(c.reproductionCooldown);
+            out.writeInt(c.factionId);
+            out.writeUTF(c.lastDamageCause == null ? "" : c.lastDamageCause);
+            out.writeByte(c.species.ordinal());
+            for (int block : c.genome) {
+                out.writeInt(block);
+            }
+        }
+        for (int i = 0; i < freeCount; i++) {
+            out.writeInt(freeStack[i]);
+        }
+    }
+
+    /**
+     * Refaz o pool salvo com {@link #writeTo}. Os traços não vêm no arquivo:
+     * quem chama os recalcula do genoma com {@code Phenotype}.
+     *
+     * @param tileCount    tiles do mundo, para recusar destino fora dele
+     * @param factionCount reinos do mundo, para recusar reino que não existe
+     */
+    public static CreaturePool readFrom(DataInput in, int tileCount, int factionCount)
+            throws IOException {
+        int capacity = in.readInt();
+        int living = in.readInt();
+        require(capacity > 0 && capacity <= MAX_SAVED_CAPACITY, "capacidade " + capacity);
+        require(living >= 0 && living <= capacity, "criaturas vivas " + living);
+
+        CreaturePool pool = new CreaturePool(capacity);
+        pool.nextId = in.readLong();
+        pool.totalSpawns = in.readLong();
+        for (int i = 0; i < living; i++) {
+            Creature c = pool.takeSlot(in.readInt());
+            c.id = in.readLong();
+            c.x = in.readFloat();
+            c.y = in.readFloat();
+            c.age = in.readFloat();
+            c.hunger = in.readFloat();
+            c.health = in.readFloat();
+            c.state = CreatureState.VALUES[in.readByte()];
+            c.targetTile = in.readInt();
+            c.targetMateSlot = in.readInt();
+            c.reproductionCooldown = in.readFloat();
+            c.factionId = in.readInt();
+            String cause = in.readUTF();
+            c.lastDamageCause = cause.isEmpty() ? null : cause;
+            c.species = Species.VALUES[in.readByte()];
+            for (int b = 0; b < c.genome.length; b++) {
+                c.genome[b] = in.readInt();
+            }
+            require(c.targetTile >= -1 && c.targetTile < tileCount, "destino " + c.targetTile);
+            require(c.targetMateSlot >= -1 && c.targetMateSlot < capacity,
+                    "parceiro " + c.targetMateSlot);
+            require(c.factionId >= -1 && c.factionId < factionCount, "reino " + c.factionId);
+        }
+        pool.freeCount = capacity - living;
+        for (int i = 0; i < pool.freeCount; i++) {
+            int slot = in.readInt();
+            require(slot >= 0 && slot < capacity && !pool.isAlive(slot), "slot livre " + slot);
+            pool.freeStack[i] = slot;
+        }
+        return pool;
+    }
+
+    /** Põe o slot no fim da lista de ativos, sem passar pela pilha de livres. */
+    private Creature takeSlot(int slot) throws IOException {
+        require(slot >= 0 && slot < slots.length && !isAlive(slot), "slot " + slot);
+        Creature creature = slots[slot];
+        creature.activeIndex = activeCount;
+        active[activeCount++] = creature;
+        return creature;
+    }
+
+    private static void require(boolean condition, String what) throws IOException {
+        if (!condition) {
+            throw new IOException("save com valor impossível: " + what);
         }
     }
 }

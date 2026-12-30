@@ -828,4 +828,66 @@ public final class Simulation {
         if (value > max) return max;
         return value;
     }
+
+    // ------------------------------------------------------ salvar e carregar
+
+    /**
+     * Escreve tudo que não dá para recalcular. O formato e a conferência do
+     * arquivo são de {@link WorldSave}; por quê cada parte está aqui:
+     * docs/decisoes/0010-formato-do-save.md.
+     */
+    void writeTo(java.io.DataOutput out) throws java.io.IOException {
+        out.writeFloat(elapsedSeconds);
+        out.writeFloat(timeSinceTerritoryRecompute);
+        out.writeLong(births);
+        out.writeLong(deathsByStarvation);
+        out.writeLong(deathsByOldAge);
+        out.writeLong(deathsByExternalDamage);
+        out.writeLong(deathsByCombat);
+        out.writeLong(rng.state());
+        out.writeFloat(foodMap.regrowthPerSecond());
+        for (float amount : foodMap.rawAmount()) {
+            out.writeFloat(amount);
+        }
+        factions.writeTo(out);
+        pool.writeTo(out);
+    }
+
+    /**
+     * Refaz uma simulação salva, na mesma ordem de {@link #writeTo}.
+     *
+     * <p>Não povoa e não sorteia nada: o sorteador volta ao estado em que
+     * parou, e o mundo segue como se nunca tivesse sido fechado.
+     */
+    Simulation(World world, CreatureConfig config, java.io.DataInput in)
+            throws java.io.IOException {
+        config.validate();
+        this.world = world;
+        this.config = config;
+        this.foodMap = new FoodMap(world);
+        this.territory = new Territory(world);
+
+        this.elapsedSeconds = in.readFloat();
+        this.timeSinceTerritoryRecompute = in.readFloat();
+        this.births = in.readLong();
+        this.deathsByStarvation = in.readLong();
+        this.deathsByOldAge = in.readLong();
+        this.deathsByExternalDamage = in.readLong();
+        this.deathsByCombat = in.readLong();
+        this.rng = new Rng(in.readLong());
+        foodMap.regrowthPerSecond(in.readFloat());
+        float[] amount = foodMap.rawAmount();
+        for (int i = 0; i < amount.length; i++) {
+            amount[i] = in.readFloat();
+        }
+        factions.readFrom(in);
+        this.pool = CreaturePool.readFrom(in, world.tileCount(), factions.factionCount());
+
+        // Os traços saem do genoma, então não vão no arquivo; o território
+        // sai da posição das criaturas, idem.
+        for (int i = 0; i < pool.activeCount(); i++) {
+            Phenotype.apply(pool.activeAt(i), config);
+        }
+        territory.recompute(pool);
+    }
 }

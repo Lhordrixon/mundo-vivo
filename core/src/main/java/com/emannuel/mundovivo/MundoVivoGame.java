@@ -6,10 +6,12 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.input.GestureDetector;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.emannuel.mundovivo.render.CameraController;
 import com.emannuel.mundovivo.render.CreatureRenderer;
+import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
@@ -17,16 +19,20 @@ import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
 
+import java.io.IOException;
+
 /**
  * Ponto de entrada do jogo, comum a Android e desktop.
  *
  * <p>Estado atual: sistemas 1 a 3 — grade e geração de mundo, câmera
  * navegável, e criaturas autônomas que procuram comida, comem, procuram
- * parceiro, se reproduzem e morrem. Ainda não há facções, poderes de deus
- * nem save.
+ * parceiro, se reproduzem e morrem.
  *
- * <p>Toque longo gera um mundo novo. É um atalho de desenvolvimento para
- * avaliar muitas sementes rápido; sai quando a interface de verdade entrar.
+ * <p>O mundo é salvo sozinho quando o app sai da frente (no celular) ou a
+ * janela fecha (no PC), e volta na próxima abertura. Ver {@link WorldStorage}.
+ *
+ * <p>Segurar o dedo cria outro mundo, mas só na segunda vez seguida: a
+ * primeira avisa. Sem o aviso, um gesto distraído apagaria o mundo salvo.
  *
  * <p>Toque simples fere a criatura tocada. É o primeiro poder do jogador, e
  * é aqui que as três peças se encontram: a câmera converte tela em mundo, o
@@ -42,6 +48,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private WorldRenderer worldRenderer;
     private CreatureRenderer creatureRenderer;
     private Simulation simulation;
+    private LabelRenderer labels;
+    private WorldStorage storage;
+
+    /** Quanto tempo um aviso fica na tela, e quanto vale a confirmação. */
+    private static final float MESSAGE_SECONDS = 4f;
+
+    private String message;
+    private float messageSecondsLeft;
+    private float confirmSecondsLeft;
 
     /** O enquadramento inicial só acontece uma vez; girar a tela não deve resetar o zoom. */
     private boolean framed;
@@ -53,32 +68,110 @@ public final class MundoVivoGame extends ApplicationAdapter {
      */
     private final Vector3 touchPoint = new Vector3();
 
+    /** Projeção em pixels de tela, para os textos. */
+    private final Matrix4 screen = new Matrix4();
+
     @Override
     public void create() {
         batch = new SpriteBatch();
         camera = new OrthographicCamera();
 
-        buildWorld(System.nanoTime());
+        labels = new LabelRenderer();
+        storage = new WorldStorage(Gdx.files.local("").file());
+
+        openWorld();
 
         controller = new CameraController(
                 camera, worldRenderer.worldPixelWidth(), worldRenderer.worldPixelHeight());
-        controller.onLongPress(this::regenerate);
+        controller.onLongPress(this::askToRegenerate);
         controller.onTap(this::strikeAt);
 
         Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
     }
 
-    private void buildWorld(long seed) {
+    /**
+     * Traz o mundo salvo ou, se não houver um que preste, cria outro.
+     *
+     * <p>Nada aqui pode derrubar o jogo: um arquivo estragado que fechasse o
+     * app fecharia de novo a cada abertura, para sempre.
+     */
+    private void openWorld() {
+        if (storage.exists()) {
+            try {
+                Simulation saved = storage.load(new CreatureConfig());
+                if (saved.population() > 0) {
+                    show(saved, "mundo carregado");
+                    say("Seu mundo voltou de onde parou");
+                    return;
+                }
+                // Todos morreram: não há mais o que acontecer nele.
+                Gdx.app.log("MundoVivo", "mundo salvo sem ninguém vivo; criando outro");
+            } catch (IOException e) {
+                Gdx.app.error("MundoVivo", "não consegui abrir o mundo salvo", e);
+                say("Não consegui abrir o mundo salvo. Criei outro");
+                setUnreadableAside();
+            }
+        }
+        createWorld(System.nanoTime());
+    }
+
+    private void setUnreadableAside() {
+        try {
+            storage.setAside();
+        } catch (IOException e) {
+            Gdx.app.error("MundoVivo", "não consegui guardar o save estragado", e);
+        }
+    }
+
+    private void createWorld(long seed) {
         World world = WorldGenerator.generate(WorldConfig.medium(seed));
+        show(new Simulation(world, new CreatureConfig()), "mundo criado");
+    }
 
-        worldRenderer = new WorldRenderer(world);
-        creatureRenderer = new CreatureRenderer(worldRenderer);
-        simulation = new Simulation(world, new CreatureConfig());
+    private void show(Simulation next, String how) {
+        simulation = next;
+        World world = next.world();
+        buildRenderers();
 
-        Gdx.app.log("MundoVivo", "mundo " + world.width() + "x" + world.height()
-                + " seed=" + seed
+        Gdx.app.log("MundoVivo", how + ": " + world.width() + "x" + world.height()
+                + " seed=" + world.seed()
                 + " terra=" + Math.round(world.landFraction() * 100f) + "%"
                 + " populacao=" + simulation.population());
+    }
+
+    /** Troca o desenho pelo do mundo atual, liberando o anterior. */
+    private void buildRenderers() {
+        // As texturas antigas precisam ser liberadas explicitamente: elas
+        // vivem na GPU e o coletor de lixo do Java não as alcança.
+        disposeRenderers();
+        worldRenderer = new WorldRenderer(simulation.world());
+        creatureRenderer = new CreatureRenderer(worldRenderer);
+    }
+
+    private void disposeRenderers() {
+        if (worldRenderer != null) {
+            worldRenderer.dispose();
+        }
+        if (creatureRenderer != null) {
+            creatureRenderer.dispose();
+        }
+    }
+
+    private void say(String text) {
+        message = text;
+        messageSecondsLeft = MESSAGE_SECONDS;
+    }
+
+    /** Primeiro toque longo avisa; o segundo, com o aviso na tela, confirma. */
+    private void askToRegenerate() {
+        if (confirmSecondsLeft > 0f) {
+            confirmSecondsLeft = 0f;
+            regenerate();
+            say("Mundo novo");
+        } else {
+            confirmSecondsLeft = MESSAGE_SECONDS;
+            say("Segure de novo para trocar este mundo por outro");
+        }
     }
 
     /**
@@ -107,12 +200,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** Descarta o mundo atual e gera outro com uma semente nova. */
     public void regenerate() {
-        // As texturas antigas precisam ser liberadas explicitamente: elas
-        // vivem na GPU e o coletor de lixo do Java não as alcança.
-        worldRenderer.dispose();
-        creatureRenderer.dispose();
-
-        buildWorld(System.nanoTime());
+        createWorld(System.nanoTime());
 
         // A câmera é reaproveitada porque o tamanho do mundo não muda entre
         // gerações. Se um dia o jogador puder escolher o tamanho do mapa,
@@ -125,6 +213,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             return;
         }
         controller.resize(width, height);
+        labels.resize(height);
         if (!framed) {
             controller.fitWorld();
             framed = true;
@@ -133,7 +222,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     @Override
     public void render() {
-        simulation.step(Gdx.graphics.getDeltaTime());
+        float delta = Gdx.graphics.getDeltaTime();
+        simulation.step(delta);
+        messageSecondsLeft -= delta;
+        confirmSecondsLeft -= delta;
 
         ScreenUtils.clear(0.04f, 0.06f, 0.09f, 1f);
 
@@ -142,16 +234,40 @@ public final class MundoVivoGame extends ApplicationAdapter {
         batch.begin();
         worldRenderer.render(batch);
         creatureRenderer.render(batch, simulation);
+        if (messageSecondsLeft > 0f) {
+            // Daqui em diante em pixels de tela: o texto não anda com o mapa.
+            batch.setProjectionMatrix(screen.setToOrtho2D(
+                    0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+            labels.draw(batch, message,
+                    Gdx.graphics.getWidth() * 0.5f, Gdx.graphics.getHeight() * 0.12f);
+        }
         batch.end();
+    }
+
+    /** O app saiu da frente, ou a janela está fechando: é a hora de salvar. */
+    @Override
+    public void pause() {
+        try {
+            storage.save(simulation);
+            Gdx.app.log("MundoVivo", "mundo salvo: seed=" + simulation.world().seed()
+                    + " populacao=" + simulation.population());
+        } catch (IOException e) {
+            Gdx.app.error("MundoVivo", "não consegui salvar o mundo", e);
+            say("Não consegui salvar o mundo");
+        }
+    }
+
+    /** O Android pode ter jogado as texturas fora enquanto o app dormia. */
+    @Override
+    public void resume() {
+        buildRenderers();
     }
 
     @Override
     public void dispose() {
-        if (worldRenderer != null) {
-            worldRenderer.dispose();
-        }
-        if (creatureRenderer != null) {
-            creatureRenderer.dispose();
+        disposeRenderers();
+        if (labels != null) {
+            labels.dispose();
         }
         if (batch != null) {
             batch.dispose();

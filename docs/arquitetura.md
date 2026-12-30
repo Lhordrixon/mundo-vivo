@@ -20,6 +20,7 @@ de uma semente: o mesmo número gera sempre o mesmo mundo.
 | Simulação | `core/.../sim/` | não | sim |
 | Desenho e entrada | `core/.../render/` | sim, menos `TileMapping` | só `TileMapping` e parte da câmera |
 | Cola | `core/.../MundoVivoGame.java` | sim | não |
+| Arquivo do mundo | `core/.../WorldStorage.java` | não | sim |
 | Lançadores | `android/`, `desktop/` | sim | não; o `ScreenTest`, em `desktop/`, abre uma tela e confere o desenho |
 | Ferramentas | `tools/` | não | sim, só com o JDK |
 
@@ -27,6 +28,7 @@ de uma semente: o mesmo número gera sempre o mesmo mundo.
 core/
   sim/              simulação pura — nenhuma linha de libGDX
     Simulation.java o passo de vida, o combate e o poder do jogador
+    WorldSave.java  transforma a simulação em bytes, e de volta
     creature/       criatura, estados, espécie, pool, parâmetros
     ecology/        comida por tile e rebrota
     faction/        reinos e território
@@ -143,6 +145,7 @@ Cada decisão grande tem um registro curto em [decisões](decisoes/):
 - [240 fundadores](decisoes/0007-240-fundadores.md)
 - [Porta única de dano](decisoes/0008-porta-unica-de-dano.md)
 - [Nomes secos de espécie](decisoes/0009-nomes-secos-de-especie.md)
+- [Formato do save](decisoes/0010-formato-do-save.md)
 
 ---
 
@@ -202,7 +205,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 4b. Nome e cor por facção | pronto e testado, sem consumidor na tela |
 | 4c. Fundação de reinos contíguos | pronto e testado |
 | 4d. Genoma de blocos, herdável | pronto e testado |
-| 5. Save/load | não começou |
+| 5. Salvar e carregar | pronto e testado |
 | 6. Poderes de deus | não começou |
 | 7. IA de guerra | não começou |
 | 8. Passo de otimização e medição de FPS | não começou |
