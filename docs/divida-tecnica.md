@@ -46,9 +46,10 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 - **O território percorre o mundo inteiro**, uma vez por segundo, mesmo
   sem ninguém ter se mexido. A mesma correção da rebrota serviria:
   atualizar uma fatia por vez.
-- **Mudar um tile reenvia a textura inteira** para a placa de vídeo
-  (196 KB), não só a parte que mudou. Vai pesar quando os poderes pintarem
-  terreno. A correção é acumular a região suja e enviar só ela.
+- **Mudar um tile refaz as cópias reduzidas do mapa todo.** O repinte é só
+  da vizinhança, mas as cópias que a tela usa de longe são refeitas
+  inteiras: cerca de 7 ms por quadro com mudança, no PC sem placa de vídeo.
+  Só pesa enquanto alguém pinta terreno. Falta medir num celular.
 
 ---
 
@@ -63,7 +64,7 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 - 🔵 **O dano de terreno.** Funciona e tem teste, mas nada muda o chão
   debaixo de uma criatura durante o jogo. Espera um poder ou um desastre.
   Enquanto isso, custa uma consulta de tile por criatura por passo.
-- 🔵 **Edição de terreno.** `World.setTile`, `WorldRenderer.setTile` e
+- 🔵 **Edição de terreno.** `World.setTile`, `WorldRenderer.tileChanged` e
   `FoodMap.retile` existem, mas nenhum código de jogo os chama.
 
 ---

@@ -3,6 +3,7 @@ package com.emannuel.mundovivo;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputMultiplexer;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.input.GestureDetector;
@@ -14,9 +15,11 @@ import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
+import com.emannuel.mundovivo.render.WaterRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -49,6 +52,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private OrthographicCamera camera;
     private CameraController controller;
     private WorldRenderer worldRenderer;
+    private WaterRenderer waterRenderer;
     private TerritoryRenderer territoryRenderer;
     private CreatureRenderer creatureRenderer;
     private Simulation simulation;
@@ -74,6 +78,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private String message;
     private float messageSecondsLeft;
     private float confirmSecondsLeft;
+
+    /** Em volta do mapa também é mar. */
+    private static final Color SEA = new Color(TileType.DEEP_OCEAN.colorRgba8888());
 
     /** O enquadramento inicial só acontece uma vez; girar a tela não deve resetar o zoom. */
     private boolean framed;
@@ -162,6 +169,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         // vivem na GPU e o coletor de lixo do Java não as alcança.
         disposeRenderers();
         worldRenderer = new WorldRenderer(simulation.world());
+        waterRenderer = new WaterRenderer(simulation.world());
         territoryRenderer = new TerritoryRenderer(simulation);
         creatureRenderer = new CreatureRenderer(worldRenderer, simulation);
     }
@@ -174,6 +182,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void disposeRenderers() {
         if (worldRenderer != null) {
             worldRenderer.dispose();
+            waterRenderer.dispose();
         }
         if (territoryRenderer != null) {
             territoryRenderer.dispose();
@@ -293,7 +302,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         labels.resize(height);
         controls.layout(labels, width, TOUCH_TARGET_DP * Gdx.graphics.getDensity());
         if (!framed) {
-            controller.fitWorld();
+            controller.fillScreen();
             framed = true;
         }
     }
@@ -305,14 +314,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
         messageSecondsLeft -= delta;
         confirmSecondsLeft -= delta;
 
-        ScreenUtils.clear(0.04f, 0.06f, 0.09f, 1f);
+        ScreenUtils.clear(SEA);
 
         controller.update();
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         worldRenderer.render(batch);
+        waterRenderer.render(batch, camera, delta);
         if (showKingdoms) {
-            territoryRenderer.render(batch);
+            territoryRenderer.render(batch, camera.zoom * creaturePixelSize());
         }
         creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
 

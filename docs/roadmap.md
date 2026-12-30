@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 42 | 19,4% |
+| 🟢 implementado e testado | 43 | 19,8% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
 | 🟡 parcial | 9 | 4,1% |
-| ⚪ planejado | 166 | 76,5% |
+| ⚪ planejado | 165 | 76,0% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~21,4%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(42 + 0 + 4,5) ÷ 217.
+**Progresso: ~21,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(43 + 0 + 4,5) ÷ 217.
 
 Um item está com classificação incerta: o **145**, explicado no próprio
 item.
@@ -82,7 +82,7 @@ item.
 
 **12. Lagos como entidade** — ⚪ planejado. Água interior existe por acidente do ruído, sem modelagem própria.
 
-**13. Vegetação como entidade** — ⚪ planejado. Árvores individuais, contáveis, que crescem e queimam. Hoje a vegetação é só a fertilidade de cada tile. Evidência: `TileType.fertility():77`.
+**13. Vegetação como entidade** — ⚪ planejado. Árvores individuais, contáveis, que crescem e queimam. Desde 30/12/2026 há árvores no desenho (item 212), mas são só aparência: ninguém as conta nem as corta. O que a simulação conhece é a fertilidade de cada tile. Evidência: `TileType.fertility()`, `TerrainPainter.decorationOf()`.
 
 **14. Crescimento e propagação de vegetação** — ⚪ planejado. Existe apenas regeneração numérica de comida. Evidência: `FoodMap.regrow():108`.
 
@@ -98,7 +98,7 @@ item.
 
 **20. Transformação de bioma em cadeia** — ⚪ planejado. Biomas que se espalham e transformam os vizinhos (corrupção, congelamento).
 
-**21. Alteração de terreno em tempo de execução** — 🟡 parcial. A base existe e não é usada: `World.setTile()`, `WorldRenderer.setTile():81` e `FoodMap.retile():129` estão escritos, e o comentário em `WorldRenderer.java:79` diz textualmente "é por aqui que os poderes de deus deverão modificar o terreno" — mas nenhum código de jogo os chama. Verificação: os únicos chamadores são `SimSelfTest.java:510,563,580`, `TerritoryTest` e o próprio `WorldGenerator:125`. Depende de: sistema de interação.
+**21. Alteração de terreno em tempo de execução** — 🟡 parcial. A base existe e ainda não é usada pelo jogo: `World.setTile()`, `FoodMap.retile()` e `WorldRenderer.tileChanged()`, que repinta só a vizinhança do tile. Depende de: sistema de interação.
 
 **22. Ilhas identificadas como entidade** — ⚪ planejado. Contar as ilhas e mostrar o número nas estatísticas.
 
@@ -296,7 +296,7 @@ item.
 
 **105. Bandeiras e símbolos** — ⚪ planejado. Bandeiras e símbolos de reino, personalizáveis.
 
-**106. Cor de reino** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A cor de `FactionRegistry.colorOf()` pinta a terra, a fronteira e a faixa embaixo do nome, em `TerritoryRenderer`. A cor da criatura continua indicando estado, não reino.
+**106. Cor de reino** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A cor de `FactionRegistry.colorOf()` pinta a terra, a fronteira e a faixa embaixo do nome, em `TerritoryRenderer`. A roupa da criatura também tem essa cor.
 
 **107. Reis e líderes** — ⚪ planejado. Líderes com atributos de diplomacia, liderança e guerra. Busca por "king/leader/líder": nada.
 
@@ -551,9 +551,9 @@ item.
 
 **210. Sprites de criatura** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Dois povos em pixel art original, adultos e crianças, com a roupa na cor do reino. Desenhados em código, sem arquivo de imagem. Evidência: `CreatureSprites`, `CreatureRenderer.draw()`; `CreatureSpritesTest`.
 
-**211. Animação** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Criaturas andam, comem, lutam e piscam ao levar o golpe. Falta animar nascimento, morte e o terreno. Evidência: `CreatureRenderer.poseOf()`.
+**211. Animação** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Criaturas andam, comem, lutam e piscam ao levar o golpe. O mar tem ondas. Falta animar nascimento e morte. Evidência: `CreatureRenderer.poseOf()`, `WaterRenderer.render()`.
 
-**212. Sombreamento e relevo visual** — ⚪ planejado. `WorldRenderer.paintAll():68-75` escreve `colorRgba8888()` puro, sem modulação por altitude.
+**212. Sombreamento e relevo visual** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O terreno é pixel art, com 8 × 8 pixels por tile: chão granulado, costa irregular com espuma, luz do relevo tirada da altitude, picos e uma vegetação para cada bioma. É só desenho: não muda regra nenhuma. Evidência: `TerrainPainter.relief()` e `decorationOf()`; `TerrainPainterTest`, `ScreenTest.terrainIsDrawnWhereTouchFindsIt`.
 
 **213. Efeitos visuais** — ⚪ planejado. Partículas, explosões, fumaça.
 
@@ -660,6 +660,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial → 🟢 implementado e testado | — | Botão com confirmação, no lugar do toque longo |
 | 30/12/2026 | 103, 113 — Território com memória e expansão | 🟢 sem mudança; ⚪ planejado → 🟡 parcial | — | `Territory.update()`; trocas de dono por minuto caem de 14–49 mil para 0,4–1,2 mil em seis sementes; save na versão 2, que ainda abre a 1 |
 | 30/12/2026 | 210, 211 — Sprites e animação de criatura | ⚪ planejado → 🟢 implementado e testado; ⚪ → 🟡 parcial | — | `CreatureSprites`, `CreatureRenderer`; `CreatureSpritesTest`; espécies passam a se chamar `EARED` e `HORNED` |
+| 30/12/2026 | 212 — Sombreamento e relevo visual | ⚪ planejado → 🟢 implementado e testado | — | `TerrainPainter`, `WorldRenderer`; `TerrainPainterTest`; o mapa todo é pintado em cerca de 0,13 s no PC, sem placa de vídeo |
+| 30/12/2026 | 211 — Animação | 🟡 parcial, sem mudança | — | O mar ganhou ondas: `WaterRenderer` |
+| 30/12/2026 | 106 — Cor de reino | 🟢 sem mudança | — | A cor deixa de cobrir o bioma e vira uma linha na divisa: `TerritoryRenderer.drawBorders()` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

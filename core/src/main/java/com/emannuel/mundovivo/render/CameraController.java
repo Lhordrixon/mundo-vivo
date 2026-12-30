@@ -90,12 +90,13 @@ public final class CameraController extends InputAdapter implements GestureDetec
         camera.update();
     }
 
-    /** Enquadra o mundo inteiro. */
-    public void fitWorld() {
-        camera.zoom = maxZoom;
+    /** Enche a tela de mundo, sem sobra nas bordas. Dá para afastar mais. */
+    public void fillScreen() {
+        camera.zoom = MathUtils.clamp(
+                Math.min(worldWidth / camera.viewportWidth, worldHeight / camera.viewportHeight),
+                MIN_ZOOM, maxZoom);
         camera.position.set(worldWidth / 2f, worldHeight / 2f, 0f);
-        clampPosition();
-        camera.update();
+        update();
     }
 
     /**

@@ -33,7 +33,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - ✋ **Jogador** — 🟡 parcial. Dá para pausar, acelerar até 5 vezes e ferir
   uma criatura com um toque. É o único poder por enquanto.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
-  art, que andam, comem e lutam. O terreno ainda é de cores lisas.
+  art, que andam, comem e lutam. O terreno tem árvores, picos, relevo e
+  mar com ondas. Faltam casas e efeitos.
 - ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
 
 ![Bonequinhos de perto: orelhudos e chifrudos, com a roupa na cor do reino](docs/img/criaturas.png)
