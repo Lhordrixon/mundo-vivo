@@ -32,6 +32,15 @@ public final class CreatureRenderer implements Disposable {
     private static final Color COLOR_EATING = new Color(0.42f, 0.92f, 0.45f, 1f);
     private static final Color COLOR_SEEKING_MATE = new Color(1.00f, 0.45f, 0.70f, 1f);
 
+    /**
+     * Contorno escuro atrás de cada criatura. Sem ele, quem vaga (branco)
+     * some na neve e na praia, e a cor do estado depende do bioma embaixo.
+     */
+    private static final Color COLOR_OUTLINE = new Color(0.05f, 0.06f, 0.09f, 1f);
+
+    /** Espessura do contorno, em unidades de mundo. */
+    private static final float OUTLINE = WorldRenderer.TILE_SIZE * 0.25f;
+
     private final Texture pixel;
     private final float worldPixelHeight;
 
@@ -47,6 +56,18 @@ public final class CreatureRenderer implements Disposable {
     }
 
     public void render(SpriteBatch batch, Simulation simulation) {
+        // Contornos primeiro, todos juntos: assim o contorno de uma criatura
+        // nunca cobre a cor da vizinha.
+        batch.setColor(COLOR_OUTLINE);
+        for (int i = 0, n = simulation.population(); i < n; i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            float side = SIZE + 2f * OUTLINE;
+            batch.draw(pixel,
+                    c.x * WorldRenderer.TILE_SIZE - side * 0.5f,
+                    worldPixelHeight - c.y * WorldRenderer.TILE_SIZE - side * 0.5f,
+                    side, side);
+        }
+
         for (int i = 0, n = simulation.population(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
 

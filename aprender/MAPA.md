@@ -170,6 +170,8 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 
 Os testes ficam em `core/src/test/java/com/emannuel/mundovivo/`. O nome diz o que testam: `CreatureTest.java` testa `Creature.java`. A comida ainda não tem teste próprio: é a issue [#9](https://github.com/Lhordrixon/mundo-vivo/issues/9).
 
+O `desktop/src/test/java/com/emannuel/mundovivo/desktop/ScreenTest.java` abre o jogo e confere os pixels: o mapa e as criaturas estão no lugar certo?
+
 Também há o `tools/SimSelfTest.java`, que testa a simulação inteira de uma vez.
 
 ➡️ Volte ao [COMECE-AQUI](COMECE-AQUI.md).

@@ -1,0 +1,137 @@
+package com.emannuel.mundovivo.desktop;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import com.badlogic.gdx.ApplicationAdapter;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.emannuel.mundovivo.render.CreatureRenderer;
+import com.emannuel.mundovivo.render.TileMapping;
+import com.emannuel.mundovivo.render.WorldRenderer;
+import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.world.World;
+import com.emannuel.mundovivo.sim.world.WorldConfig;
+import com.emannuel.mundovivo.sim.world.WorldGenerator;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Desenha o jogo de verdade e confere os pixels.
+ *
+ * <p>Os testes de {@code core} rodam sem tela, e por isso nenhum viu que o
+ * terreno saía de cabeça para baixo. Este abre uma janela, desenha num
+ * buffer e lê de volta. Precisa de um monitor: na CI, um virtual
+ * ({@code xvfb-run}); num Linux sem nenhum, é pulado.
+ */
+class ScreenTest {
+
+    private static final int TILE = (int) TileMapping.TILE_SIZE;
+
+    private static World world;
+    private static Simulation simulation;
+
+    /** Cor lida no centro de cada tile, na ordem de {@link World#index}. */
+    private static int[] terrainOnly;
+    private static int[] withCreatures;
+
+    @BeforeAll
+    static void drawOnce() {
+        String os = System.getProperty("os.name").toLowerCase();
+        assumeTrue(!os.contains("mac"), "no macOS a janela exige a primeira thread");
+        assumeTrue(!os.contains("linux") || System.getenv("DISPLAY") != null, "sem tela");
+
+        world = WorldGenerator.generate(WorldConfig.small(7L));
+        simulation = new Simulation(world, new CreatureConfig());
+
+        Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
+        config.setInitialVisible(false);
+        config.disableAudio(true);
+        new Lwjgl3Application(new ApplicationAdapter() {
+            @Override
+            public void create() {
+                WorldRenderer terrain = new WorldRenderer(world);
+                CreatureRenderer creatures = new CreatureRenderer(terrain);
+                terrainOnly = draw(terrain, null);
+                withCreatures = draw(terrain, creatures);
+                creatures.dispose();
+                terrain.dispose();
+                Gdx.app.exit();
+            }
+        }, config);
+    }
+
+    private static int[] draw(WorldRenderer terrain, CreatureRenderer creatures) {
+        int width = world.width() * TILE;
+        int height = world.height() * TILE;
+        OrthographicCamera camera = new OrthographicCamera();
+        camera.setToOrtho(false, width, height);
+
+        SpriteBatch batch = new SpriteBatch();
+        FrameBuffer buffer = new FrameBuffer(Pixmap.Format.RGBA8888, width, height, false);
+        buffer.begin();
+        ScreenUtils.clear(0f, 0f, 0f, 1f);
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        terrain.render(batch);
+        if (creatures != null) {
+            creatures.render(batch, simulation);
+        }
+        batch.end();
+        // A linha 0 lida da GPU é a base da tela: o mesmo sentido do Y de
+        // mundo, que é o que TileMapping espera.
+        Pixmap pixels = Pixmap.createFromFrameBuffer(0, 0, width, height);
+        buffer.end();
+
+        int[] colors = new int[world.tileCount()];
+        for (int py = TILE / 2; py < height; py += TILE) {
+            for (int px = TILE / 2; px < width; px += TILE) {
+                int x = TileMapping.tileX(px);
+                int y = TileMapping.tileY(py, world.height());
+                colors[world.index(x, y)] = pixels.getPixel(px, py) | 0xFF;
+            }
+        }
+        pixels.dispose();
+        buffer.dispose();
+        batch.dispose();
+        return colors;
+    }
+
+    @Test
+    @DisplayName("cada tile aparece onde o toque o encontra")
+    void terrainIsDrawnWhereTouchFindsIt() {
+        int wrong = 0;
+        for (int y = 0; y < world.height(); y++) {
+            for (int x = 0; x < world.width(); x++) {
+                if (terrainOnly[world.index(x, y)] != world.tileAt(x, y).colorRgba8888()) {
+                    wrong++;
+                }
+            }
+        }
+        assertEquals(0, wrong, "tiles desenhados fora do lugar");
+    }
+
+    @Test
+    @DisplayName("cada criatura aparece sobre o próprio tile")
+    void creaturesAreDrawnOnTheirTile() {
+        int hidden = 0;
+        for (int i = 0; i < simulation.population(); i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            int tile = world.index(c.tileX(), c.tileY());
+            if (withCreatures[tile] == terrainOnly[tile]) {
+                hidden++;
+            }
+        }
+        assertEquals(0, hidden, "criaturas que não apareceram no próprio tile");
+    }
+}

@@ -656,6 +656,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 19/09/2026 | 65 — Herança de características | ⚪ planejado → 🟢 implementado e testado | `a95c4d3`, `e35143b` | Espécie herdada em `Simulation:385`, genoma em `:364`, traços recalculados em `:371` |
 | 19/09/2026 | 66 — Variação individual | ⚪ planejado → 🟢 implementado e testado | `e35143b` | Quatro traços por criatura (`Creature:96-105`) lidos em `Simulation:221`, `:257`, `:592` e `visionOf():654` |
 | 22/09/2026 | 103 — Território de facção | 🟡 parcial → 🔵 implementado, sem consumidor na tela | — | Mudança de legenda: `Territory.recompute():87-117` está pronto; o que faltava era consumidor, e 🔵 diz isso com exatidão |
+| 30/12/2026 | 147 — Conversão toque para tile | 🟢 sem mudança, defeito corrigido no desenho | — | O terreno era desenhado com um `flipY` a mais, de cabeça para baixo em relação às criaturas e ao toque. Corrigido em `WorldRenderer.render()`; `ScreenTest` lê os pixels e reprova o código antigo. Criaturas ganharam contorno escuro (`CreatureRenderer.COLOR_OUTLINE`) |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

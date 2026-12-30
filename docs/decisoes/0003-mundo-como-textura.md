@@ -16,7 +16,10 @@ flexível para arte, muito mais caro para uma grade que muda pouco.
   envio acontecer só nos quadros em que algo mudou.
 - Hoje o envio é da textura inteira (196 KB), não só da parte que mudou.
   Está na [dívida técnica](../divida-tecnica.md).
-- A textura é desenhada com o eixo vertical invertido. `TileMapping`
-  desfaz a inversão para o toque, e há teste de ida e volta.
+- A linha 0 do mundo é o topo, mas o Y do desenho cresce para cima.
+  `TileMapping` faz essa inversão para o toque, com teste de ida e volta.
+  O `SpriteBatch` já põe a linha 0 da textura no topo: ela é desenhada
+  **sem** `flipY`. Até 30/12/2026 havia um `flipY` a mais, e o terreno
+  saía de cabeça para baixo; o `ScreenTest` agora lê os pixels e confere.
 
 **Estado.** Em vigor.
