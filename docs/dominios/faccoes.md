@@ -13,7 +13,7 @@
 **Em resumo:** o mundo funda 4 reinos vizinhos entre si. Cada criatura
 pertence a um deles e passa o reino para os filhos. Criaturas de reinos
 diferentes brigam quando se encontram (veja [combate](criaturas.md)).
-O território de cada reino é recalculado uma vez por segundo.
+A terra é do reino até alguém tomá-la ou o lugar ficar abandonado.
 
 ---
 
@@ -107,19 +107,24 @@ garante isso.
 
 ## 👑 De quem é cada tile?
 
-Cada tile pertence ao reino da criatura viva que chega nele primeiro,
-**andando**. Não vale linha reta.
+Na fundação, cada tile fica com a criatura que chega nele primeiro,
+**andando**. Depois disso, a terra tem memória: ela é do reino, não de quem
+está perto. Uma vez por segundo, um tile muda de dono só em três casos:
 
-Andar importa. Duas criaturas nos dois lados de uma baía não dividem a água
-ao meio. O território de cada lado cresce contornando a baía, como uma
-criatura andaria de verdade. A água nunca tem dono.
+- **Ocupar:** terra vazia, com gente do reino por perto durante 15 segundos.
+- **Tomar:** terra de outro reino, na divisa, sem ninguém para defendê-la.
+  Avança um tile a cada 10 segundos.
+- **Abandonar:** ninguém do dono por perto durante 2 minutos.
+
+Enquanto houver um defensor por perto, a terra não muda de mãos. Por quê, e
+as medições: [território com memória](../decisoes/0011-territorio-com-memoria.md).
+
+"Perto" é andando, e não em linha reta. Duas criaturas nos dois lados de
+uma baía não ocupam a água nem a outra margem. A água nunca tem dono.
 
 O cálculo é uma **busca em largura**: todas as criaturas começam ao mesmo
 tempo, e cada tile fica com quem chega primeiro. O custo depende do número
 de tiles, não do número de criaturas.
-
-`Simulation` recalcula o território uma vez por segundo. Uma fronteira não
-precisa reagir em 16 ms a alguém que andou meio tile.
 
 <details>
 <summary>Detalhes da busca em largura</summary>
@@ -128,7 +133,7 @@ Varrer o mundo uma vez custa cerca de 49 mil operações. Varrer uma vez por
 criatura custaria dezenas de milhões.
 
 Os arrays de apoio são criados uma vez, no tamanho do mundo, e
-reaproveitados. Recalcular não aloca memória.
+reaproveitados. Atualizar não aloca memória.
 
 Num empate exato de distância, o tile fica com quem aparece primeiro na
 lista de criaturas. É arbitrário, mas determinístico, e é isso que importa.
@@ -141,7 +146,8 @@ atuais estão em [verificação](../verificacao.md).
 
 ### O território muda o comportamento de alguém?
 
-Ainda não. Ninguém evita terra de outro reino, e ninguém disputa fronteira.
+Ainda não. Ninguém evita terra de outro reino, e ninguém marcha para tomar
+a do vizinho.
 
 As criaturas brigam por **proximidade**, não por território. Um inimigo
 perto é atacado esteja onde estiver.
@@ -150,10 +156,10 @@ perto é atacado esteja onde estiver.
 
 O `TerritoryRenderer` pinta a terra com a cor do reino, de leve, para o
 bioma continuar visível. O tile que encosta em outro reino sai bem mais
-forte: é a fronteira. No meio da terra fica o nome, com a população entre
+forte: é a fronteira. A divisa com terra vazia sai mais fraca. No meio da terra fica o nome, com a população entre
 parênteses. O nome existe para ninguém depender só da cor.
 
-A pintura só acontece quando o território é recalculado
+A pintura só acontece quando o território é atualizado
 (`Territory.version()` muda).
 
 ---

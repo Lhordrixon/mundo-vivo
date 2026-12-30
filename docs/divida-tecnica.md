@@ -43,9 +43,9 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 - **A rebrota de comida percorre o mapa inteiro a cada passo.** São 49 mil
   tiles por passo. Daria para crescer uma fatia do mapa por quadro, com o
   `dt` multiplicado.
-- **O território é sempre recalculado do mundo inteiro**, uma vez por
-  segundo, mesmo sem ninguém ter se mexido. A mesma correção da rebrota
-  serviria: recalcular uma fatia por vez.
+- **O território percorre o mundo inteiro**, uma vez por segundo, mesmo
+  sem ninguém ter se mexido. A mesma correção da rebrota serviria:
+  atualizar uma fatia por vez.
 - **Mudar um tile reenvia a textura inteira** para a placa de vídeo
   (196 KB), não só a parte que mudou. Vai pesar quando os poderes pintarem
   terreno. A correção é acumular a região suja e enviar só ela.
@@ -57,9 +57,9 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 - 🔵 **O tamanho da criatura.** `Creature.size` sai do genoma, como os
   outros traços, mas nada o lê. O uso natural seria no combate ou na
   comida. **Bom para começar.**
-- 🔵 **O território não muda o comportamento de ninguém.** Ele aparece no
-  mapa, mas ninguém evita terra de outro reino. As criaturas brigam por
-  proximidade, não por território.
+- 🔵 **O território não muda o comportamento de ninguém.** Cada reino
+  guarda e perde a sua terra, mas ninguém marcha para tomar a do vizinho.
+  As criaturas brigam por proximidade, não por território.
 - 🔵 **O dano de terreno.** Funciona e tem teste, mas nada muda o chão
   debaixo de uma criatura durante o jogo. Espera um poder ou um desastre.
   Enquanto isso, custa uma consulta de tile por criatura por passo.
@@ -94,7 +94,7 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
   tempos, sem engasgar o quadro.
 - **O toque longo não faz nada.** `CameraController.onLongPress` existe e
   tem teste, mas ninguém o usa desde que "Mundo novo" virou botão. Está
-  livre para a aula 4.2.
+  livre para um poder.
 - **O `minifyEnabled` está desligado na versão final.** As regras do
   ProGuard existem, mas ligar sem testar quebra o app ao abrir, não ao
   compilar.
@@ -121,6 +121,5 @@ verdadeira, não só mais bonita.
 
 1. **Medir o FPS num celular.** No PC, com tela virtual, já foi medido:
    veja [verificação](verificacao.md).
-2. **Dar poderes ao jogador** (itens 137 a 180 do roadmap). O pincel de
-   terreno é o projeto da aula 4.2 e fica para o Alan. Criar uma criatura
-   esbarra antes no bug da criatura sem reino, que é a aula 3.3.
+2. **Dar poderes ao jogador** (itens 137 a 180 do roadmap). Criar
+   uma criatura esbarra antes no bug da criatura sem reino.

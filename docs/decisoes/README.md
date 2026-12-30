@@ -16,6 +16,7 @@ isso custa e se ainda vale.
 | [0008](0008-porta-unica-de-dano.md) | Porta única de dano | em vigor |
 | [0009](0009-nomes-secos-de-especie.md) | Nomes secos de espécie | em vigor |
 | [0010](0010-formato-do-save.md) | Formato do save | em vigor |
+| [0011](0011-territorio-com-memoria.md) | Território com memória | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

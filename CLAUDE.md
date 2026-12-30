@@ -3,10 +3,6 @@
 Guia para agentes e pessoas que vão mexer no código. O que o jogo é e
 como rodá-lo está no [README](README.md); aqui ficam as regras.
 
-**Ao iniciar qualquer sessão, antes de qualquer tarefa:** leia as issues
-abertas com rótulo `duvida`. Para cada uma: responda o Alan, corrija a
-causa na aula e feche a issue citando o commit.
-
 ## Pacotes
 
 Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
@@ -47,8 +43,9 @@ Cada um foi conferido no código. Não quebre sem discutir antes.
    jogador passam por ela.
 5. **Caminho único de morte.** Toda morte termina em `Simulation.die()`:
    vira comida, sai do reino, devolve o slot.
-6. **Território uma vez por segundo.**
-   `Simulation.TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f`.
+6. **Território uma vez por segundo, e com memória.**
+   `Simulation.TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f`. Só
+   `Territory.divide` reparte do zero, na fundação do mundo.
 
 ## Regras de modificação
 
@@ -62,8 +59,8 @@ Cada um foi conferido no código. Não quebre sem discutir antes.
 - Números de progresso só no roadmap.
 - Refatoração estrutural (dividir `Simulation`, criar pacotes, quebrar o
   ciclo) só com aprovação do dono do projeto.
-- PR que cria ou move arquivo Java atualiza o [mapa](aprender/MAPA.md).
-- Java citado nos Níveis 2 a 4 mudou? Atualize a aula e `aprender/referencias.json`.
+- `aprender/` está parada: as aulas apontam para o código do commit
+  `a66a58f`. Não as mantenha nem as apague.
 
 ## Regras para agentes
 
@@ -71,13 +68,6 @@ Cada um foi conferido no código. Não quebre sem discutir antes.
   ordem Correção > Aprendizagem > Usabilidade > Acessibilidade >
   Clareza > Performance > Manutenibilidade > Estética >
   Entretenimento, e escreva o porquê no PR.
-- Commit e PR nunca escrevem palavra de fechamento (`Resolve`, `Fecha`,
-  `Closes`) junto de `#12`: a trilha do Alan fecharia no merge.
-- Toda aula alterada passa pelo aprendiz simulado; o resultado vai para
-  `docs/clear-x/aprendiz-simulado.md`. Ele é filtro de defeitos, não
-  prova de aprendizagem.
-- Nunca aumente as palavras visíveis de uma aula nem o `TETO_PALAVRAS`
-  do `aprender/verificar.py`.
 - Nada de neurociência pop, estilos de aprendizagem ou gamificação
   (pontos, sequência, medalha, ranking, contagem regressiva).
 - Documentos de agente ficam em `docs/clear-x/`, fora das aulas.

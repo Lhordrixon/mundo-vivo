@@ -680,7 +680,7 @@ public final class SimSelfTest {
         for (int i = 0; i < world.tileCount() && allUnclaimed; i++) {
             allUnclaimed = territory.ownerAt(i) == Territory.UNCLAIMED;
         }
-        check("antes do primeiro recálculo, todo tile está sem dono", allUnclaimed, "sobrou dono");
+        check("antes da fundação, todo tile está sem dono", allUnclaimed, "sobrou dono");
     }
 
     private static void singleCreatureClaimsAllReachableLand() {
@@ -689,7 +689,7 @@ public final class SimSelfTest {
         CreaturePool pool = new CreaturePool(4);
         Creature c = pool.spawn(2.5f, 1.5f, 0f, 0f);
         c.factionId = 7;
-        territory.recompute(pool);
+        territory.divide(pool);
 
         boolean allClaimed = true;
         for (int i = 0; i < world.tileCount() && allClaimed; i++) {
@@ -708,7 +708,7 @@ public final class SimSelfTest {
         a.factionId = 0;
         Creature b = pool.spawn(9.5f, 0.5f, 0f, 0f);
         b.factionId = 1;
-        territory.recompute(pool);
+        territory.divide(pool);
 
         boolean ok = true;
         for (int x = 0; x <= 4 && ok; x++) ok = territory.ownerAt(x, 0) == 0;
@@ -727,7 +727,7 @@ public final class SimSelfTest {
         a.factionId = 0;
         Creature b = pool.spawn(4.5f, 0.5f, 0f, 0f);
         b.factionId = 1;
-        territory.recompute(pool);
+        territory.divide(pool);
 
         boolean ok = territory.ownerAt(2, 0) == Territory.UNCLAIMED
                 && territory.ownerAt(0, 0) == 0 && territory.ownerAt(1, 0) == 0
@@ -744,7 +744,7 @@ public final class SimSelfTest {
         a.factionId = 0;
         Creature b = pool.spawn(2.5f, 1.5f, 0f, 0f);
         b.factionId = 1;
-        territory.recompute(pool);
+        territory.divide(pool);
 
         // (1,0) e (1,2) estão a distância 2 dos dois lados, contornando a
         // água; o empate vai para A, semeado primeiro na lista de ativos.
@@ -1049,7 +1049,7 @@ public final class SimSelfTest {
 
         long startedAt = System.nanoTime();
         for (int i = 0; i < 30; i++) {
-            sim.territory().recompute(sim.creatures());
+            sim.territory().update(sim.creatures());
         }
         double msPerRecompute = (System.nanoTime() - startedAt) / 1_000_000.0 / 30.0;
 

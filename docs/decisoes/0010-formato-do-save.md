@@ -9,10 +9,9 @@ verificação (CRC32). O jogo salva sozinho quando sai da frente e carrega
 ao abrir (`MundoVivoGame.pause` e `openWorld`).
 
 - **Vai no arquivo** o que não dá para recalcular: terreno, altura,
-  comida, criaturas com genoma, reinos, contadores e o estado do
-  sorteador.
-- **Não vai** o que sai do resto: o território (da posição das criaturas)
-  e os traços (do genoma).
+  comida, criaturas com genoma, reinos, a posse da terra (desde a versão
+  2), contadores e o estado do sorteador.
+- **Não vai** o que sai do resto: os traços (do genoma).
 - **A ordem do pool vai junto.** Ela decide quem age primeiro. Com ela, o
   mundo recarregado conta a mesma história, criatura por criatura.
 
@@ -23,13 +22,13 @@ ao abrir (`MundoVivoGame.pause` e `openWorld`).
 - A serialização do Java: quebra quando uma classe muda de campo.
 
 **Consequências.**
-- São uns 470 KB. No PC sem placa de vídeo, salvar levou cerca de 20 ms.
+- São uns 670 KB. No PC sem placa de vídeo, salvar levou cerca de 20 ms.
 - O arquivo é gravado ao lado e depois troca de nome. Se o celular
   desligar no meio, o save anterior continua inteiro.
 - Um arquivo que não abre nunca derruba o jogo. Ele vira
   `mundo-que-nao-abriu.save`, e outro mundo começa.
-- Mudou o que é salvo? Suba `WorldSave.VERSION`. Hoje um save de outra
-  versão não abre. Quando houver a versão 2, ela deve ler a 1.
+- Mudou o que é salvo? Suba `WorldSave.VERSION`. A
+  versão 2 ainda lê a 1: a terra é repartida de novo ao abrir.
 - Tile, estado e espécie são gravados pela posição no enum: constante nova
   entra sempre no fim.
 - Os números de `CreatureConfig` não vão no arquivo: um mundo antigo passa
