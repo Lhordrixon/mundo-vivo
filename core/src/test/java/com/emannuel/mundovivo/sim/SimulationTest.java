@@ -6,6 +6,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.render.TileMapping;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -670,6 +671,45 @@ class SimulationTest {
                 }
             }
         }
+    }
+
+    @Test
+    @DisplayName("a terra só muda de dono no segundo em que uma vila muda")
+    void landOnlyMovesWhenVillagesDo() {
+        Simulation sim = simulation(12345L);
+        run(sim, 60f);
+        int[] owners = new int[sim.world().tileCount()];
+        int still = 0;
+        for (int second = 0; second < 240; second++) {
+            for (int i = 0; i < owners.length; i++) {
+                owners[i] = sim.territory().ownerAt(i);
+            }
+            int villages = sim.villages().version();
+            run(sim, 1f);
+            if (sim.villages().version() != villages) {
+                continue;
+            }
+            still++;
+            for (int i = 0; i < owners.length; i++) {
+                assertEquals(owners[i], sim.territory().ownerAt(i), "tile " + i + " no segundo " + second);
+            }
+        }
+        assertTrue(still > 10, "só " + still + " segundos sem mudança: o teste não prova nada");
+    }
+
+    @Test
+    @DisplayName("todo reino começa com uma vila, e elas crescem com o tempo")
+    void kingdomsStartWithAVillageAndGrow() {
+        Simulation sim = simulation(12345L);
+        int houses = 0;
+        for (int f = 0; f < sim.factions().factionCount(); f++) {
+            assertEquals(1, sim.villages().countOf(f));
+        }
+        run(sim, 300f);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            houses += sim.villages().housesOf(v);
+        }
+        assertTrue(houses > 40, "só " + houses + " casas em 5 minutos");
     }
 
     // ------------------------------------------------------ combate corpo a corpo

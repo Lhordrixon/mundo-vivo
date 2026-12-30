@@ -28,18 +28,20 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   velocidade, a visão, o metabolismo e a longevidade.
 - 👑 **Facções** — 🟡 parcial. Toda criatura nasce num reino. O mapa mostra
   a terra, o nome e a população de cada um. Ainda não há líderes.
+- 🏠 **Vilas** — 🟡 parcial. Nascem onde a gente se junta, crescem de
+  palhoça a pedra e seguram a terra do reino. Ainda não produzem nada.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
 - ✋ **Jogador** — 🟡 parcial. Cria gente, pinta o terreno com o dedo,
   solta raio e faz chover. Também pausa e acelera até 5 vezes.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
   art, que andam, comem e lutam. O terreno tem árvores, picos, relevo e
-  mar com ondas. Faltam casas e efeitos.
+  mar com ondas. Faltam mais efeitos.
 - ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
 
-![Bonequinhos de perto: orelhudos e chifrudos, com a roupa na cor do reino](docs/img/criaturas.png)
-<sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa tem a cor
-do reino, e o gesto mostra o que cada um faz.</sub>
+![Uma vila de perto: casas em volta de um castelo com bandeira, e chifrudos na mata](docs/img/criaturas.png)
+<sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e os
+telhados têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
 
 O que falta, item por item, está no [roadmap](docs/roadmap.md).
 

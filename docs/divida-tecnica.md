@@ -31,9 +31,9 @@ Nenhum em aberto que a gente conheça.
 - **A rebrota de comida percorre o mapa inteiro a cada passo.** São 49 mil
   tiles por passo. Daria para crescer uma fatia do mapa por quadro, com o
   `dt` multiplicado.
-- **O território percorre o mundo inteiro**, uma vez por segundo, mesmo
-  sem ninguém ter se mexido. A mesma correção da rebrota serviria:
-  atualizar uma fatia por vez.
+- **Vilas e território percorrem o mundo inteiro**, uma vez por segundo,
+  mesmo sem vila nenhuma ter mudado. Bastaria pular quando
+  `Villages.version()` e o terreno forem os mesmos.
 - **Mudar um tile refaz as cópias reduzidas do mapa todo.** O repinte é só
   da vizinhança, mas as cópias que a tela usa de longe são refeitas
   inteiras: cerca de 7 ms por quadro com mudança, no PC sem placa de vídeo.
@@ -46,9 +46,9 @@ Nenhum em aberto que a gente conheça.
 - 🔵 **O tamanho da criatura.** `Creature.size` sai do genoma, como os
   outros traços, mas nada o lê. O uso natural seria no combate ou na
   comida. **Bom para começar.**
-- 🔵 **O território não muda o comportamento de ninguém.** Cada reino
-  guarda e perde a sua terra, mas ninguém marcha para tomar a do vizinho.
-  As criaturas brigam por proximidade, não por território.
+- 🔵 **Ninguém marcha para tomar uma vila.** O cerco funciona, mas só
+  acontece por acaso: menos de um a cada 10 minutos por mundo. As criaturas
+  brigam por proximidade, não por território.
 
 ---
 

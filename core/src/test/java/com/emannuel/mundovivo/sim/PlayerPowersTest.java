@@ -13,6 +13,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -211,6 +212,27 @@ class PlayerPowersTest {
     }
 
     // ----------------------------------------------------------- raio e chuva
+
+    @Test
+    @DisplayName("o raio derruba só a casa atingida")
+    void lightningBringsAHouseDown() {
+        Simulation sim = new Simulation(
+                WorldGenerator.generate(WorldConfig.small(7L)), new CreatureConfig());
+        run(sim, 60f);
+        int width = sim.world().width();
+        int v = 0;
+        while (sim.villages().housesOf(v) < 2) {
+            v++;
+        }
+        int houses = sim.villages().housesOf(v);
+        int center = sim.villages().centerOf(v);
+
+        new PlayerPowers(sim).lightningAt(center % width, center / width);
+
+        assertEquals(houses - 1, sim.villages().housesOf(v));
+        assertEquals(Villages.NONE, sim.villages().villageAt(center));
+        assertNotEquals(center, sim.villages().centerOf(v));
+    }
 
     @Test
     @DisplayName("o raio mata no ponto, fere em volta, poupa quem está longe e queima a mata")

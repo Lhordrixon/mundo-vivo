@@ -17,6 +17,7 @@ import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.TileMapping;
+import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -69,7 +70,8 @@ class ScreenTest {
             @Override
             public void create() {
                 WorldRenderer terrain = new WorldRenderer(world);
-                CreatureRenderer creatures = new CreatureRenderer(terrain, simulation);
+                VillageRenderer villages = new VillageRenderer(simulation);
+                CreatureRenderer creatures = new CreatureRenderer(terrain, villages, simulation);
                 TerritoryRenderer territory = new TerritoryRenderer(simulation);
                 terrainOnly = draw(terrain, null, null);
                 withTerritory = draw(terrain, territory, null);
@@ -80,6 +82,7 @@ class ScreenTest {
                 checkButtons(1280, 720, 2f);
                 checkButtons(800, 480, 1.5f);
                 creatures.dispose();
+                villages.dispose();
                 terrain.dispose();
                 Gdx.app.exit();
             }

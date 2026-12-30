@@ -78,8 +78,9 @@ public final class SimulationReport {
         System.out.printf("%ntiles que trocam de dono por minuto: %.0f%n",
                 ownerChangesInTotal / minutes);
         for (int f = 0; f < sim.factions().factionCount(); f++) {
-            System.out.printf("%-10s pop=%4d  terra=%6d%n", sim.factions().nameOf(f),
-                    sim.factions().memberCountOf(f), sim.territory().tileCountOf(f));
+            System.out.printf("%-10s pop=%4d  terra=%6d  vilas=%2d%n", sim.factions().nameOf(f),
+                    sim.factions().memberCountOf(f), sim.territory().tileCountOf(f),
+                    sim.villages().countOf(f));
         }
 
         System.out.println("\n--- estados no fim ---");

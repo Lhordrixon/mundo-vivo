@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 47 | 21,7% |
+| 🟢 implementado e testado | 50 | 23,0% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 10 | 4,6% |
-| ⚪ planejado | 160 | 73,7% |
+| 🟡 parcial | 14 | 6,5% |
+| ⚪ planejado | 153 | 70,5% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~24,0%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(47 + 0 + 5) ÷ 217.
+**Progresso: ~26,3%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(50 + 0 + 7) ÷ 217.
 
 ---
 
@@ -247,7 +247,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **86. Moral e lealdade em batalha** — ⚪ planejado.
 
-**87. Cerco a assentamentos** — ⚪ planejado.
+**87. Cerco a assentamentos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Vila com mais inimigos que defensores em volta por 12 segundos muda de reino, com a terra. É raro, porque ninguém marcha para cercar. Evidência: `Villages.pressSiege()`; `VillagesTest.undefendedVillageIsTaken`.
 
 **88. Magia usada por unidades** — ⚪ planejado. Ritos e feitiços lançados pelas próprias criaturas.
 
@@ -255,17 +255,17 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## 👑 7. Assentamentos e construção
 
-**89. Vilas como entidade** — ⚪ planejado. Vilas com área definida, que crescem. Busca por "village/vila": nada.
+**89. Vilas como entidade** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Nascem onde a gente se junta, têm nome, crescem com os moradores e somem quando esvaziam. Evidência: `Villages.update()`, `VillageRenderer`; `VillagesTest`.
 
 **90. Cidades** — ⚪ planejado.
 
 **91. Capitais** — ⚪ planejado. Capital permanente, que dá lealdade ao reino. Hoje a capital só existe durante a fundação (ver item 102).
 
-**92. Fundação de assentamento por colonos** — ⚪ planejado.
+**92. Fundação de assentamento por colonos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Gente do reino que se junta longe das vilas funda outra. Falta a intenção: ninguém parte para colonizar. Evidência: `Villages.foundWherePeopleGather()`; `VillagesTest.gatheringFoundsOneVillage`.
 
-**93. Casas com níveis de evolução** — ⚪ planejado. Casas que evoluem em níveis, de tenda a pedra.
+**93. Casas com níveis de evolução** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Palhoça, casa de madeira e casa de pedra, conforme o tamanho da vila. Evidência: `Villages.stageOf()`, `VillageRenderer`; `VillagesTest.villageGrowsWithPeople`.
 
-**94. Prefeitura com tiers** — ⚪ planejado.
+**94. Prefeitura com tiers** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A casa principal é maior, tem a bandeira do reino e muda com o tamanho da vila até virar um castelo. Evidência: `Villages.centerOf()`, `VillageRenderer`; `VillagesTest.losingHouses`.
 
 **95. Estruturas militares** — ⚪ planejado. Quartel, torre de vigia.
 
@@ -275,7 +275,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **98. Fogueira como primeiro estágio** — ⚪ planejado.
 
-**99. Destruição de construções** — ⚪ planejado.
+**99. Destruição de construções** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, água e montanha derrubam a casa atingida. Falta gente que destrua. Evidência: `Villages.destroyHouse()`, `PlayerPowers.lightningAt()`; `VillagesTest`, `PlayerPowersTest`.
 
 **100. Ruínas e reconstrução** — ⚪ planejado.
 
@@ -287,7 +287,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **102. Grupos/facções como entidade** — 🟡 parcial. A facção tem nome e cor próprios, visíveis no mapa (itens 104 e 106), e o mundo funda `CreatureConfig.initialFactions` (quatro) reinos contíguos em torno de capitais espaçadas (`Simulation.placeFactionCentres()`). Criaturas de reinos diferentes lutam (item 81). **Falta:** a capital é usada só na fundação e não fica guardada; e não há líder.
 
-**103. Território de facção** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A terra é repartida na fundação e depois tem memória: só muda de dono por ocupação, tomada ou abandono. Desenhada sobre o bioma com a fronteira destacada. Evidência: `Territory.divide()`, `Territory.update()`, `TerritoryRenderer.render()`. Testes: `TerritoryTest`, `ScreenTest.territoryTintsExactlyTheOwnedLand`.
+**103. Território de facção** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A terra de um reino é a que cerca as vilas dele, e só muda de dono quando uma vila muda. Desenhada com a divisa na cor do reino. Evidência: `Territory.update()`, `TerritoryRenderer.render()`. Testes: `TerritoryTest`, `SimulationTest.landOnlyMovesWhenVillagesDo`, `ScreenTest.territoryTintsExactlyTheOwnedLand`.
 
 **104. Nomes de reino gerados** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* Cada reino recebe um nome sorteado da semente (`FactionRegistry.create()`), escrito no meio da terra dele com a população ao lado: `TerritoryRenderer.renderNames()`, `Territory.centralTileOf()`.
 
@@ -307,7 +307,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **112. Lealdade de assentamento** — ⚪ planejado. Lealdade calculada a partir de capital, proximidade, cultura, qualidade do líder e distância.
 
-**113. Expansão territorial ativa** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos guardam a terra, ocupam a vazia onde a gente fica e tomam a que ficou sem defesa. Falta a vontade: ninguém marcha para conquistar. Evidência: `Territory.update()`; `TerritoryTest.undefendedLandFallsTileByTile`.
+**113. Expansão territorial ativa** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos crescem com casas e vilas novas e tomam vilas mal defendidas. Falta a vontade: ninguém marcha para conquistar. Evidência: `Villages.update()`; `VillagesTest`.
 
 **114. Queda de reino com consequência** — ⚪ planejado. `FactionRegistry.isExtinct():156` existe, mas nada acontece quando uma facção zera.
 
@@ -335,7 +335,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **124. Identidade coletiva com efeito mecânico** — ⚪ planejado. A facção não altera comportamento nenhum: duas criaturas de facções diferentes se reproduzem normalmente. Evidência: `Simulation.resolveMate():542-572` não filtra por `factionId`.
 
-**125. Onomástica** — ⚪ planejado. Geração de nomes para pessoas, cidades e reinos.
+**125. Onomástica** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos e vilas têm nome gerado da semente. Faltam nomes de pessoas. Evidência: `FactionRegistry.villageName()`.
 
 ---
 
@@ -575,8 +575,8 @@ entram, mesmo quando são boas decisões. Elas estão em
 3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
    são idênticas em todo o resto. Isso segura raças, monstros, dieta,
    predação e civilizações diferentes.
-4. **Assentamentos** (89 a 101): sem vila não há economia, construção,
-   lealdade nem colonização.
+4. **Assentamentos** (89 a 101): parcial. Há vilas e casas, mas elas não
+   guardam nem produzem nada. Isso segura economia, lealdade e colonização.
 
 **Pronto e sem uso na tela:**
 
@@ -615,8 +615,8 @@ reino, nomes de criatura.
 
 - Exércitos → combate (pronto) → dano (pronto).
 - Guerra → exércitos e reinos com identidade.
-- Assentamentos → espécies e recursos.
-- Construções com níveis → assentamentos e conhecimento.
+- Economia de vila → vilas (prontas) e recursos.
+- Oficinas, quartéis e muralhas → vilas (prontas) e recursos.
 - Cultura, língua e religião → grupos com identidade que dura (pronto: o
   território tem memória).
 - Diplomacia → reinos com identidade e fronteira com consequência.
@@ -663,6 +663,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 157 — Raio | ⚪ planejado → 🟢 implementado e testado | — | `PlayerPowers.lightningAt()`; toma o lugar do toque que feria |
 | 30/12/2026 | 173 — Criar criatura | ⚪ planejado → 🟢 implementado e testado | — | `PlayerPowers.createAt()`; antes, criatura sem reino deixou de quebrar o jogo ao ter filho ou morrer |
 | 30/12/2026 | 189, 213 — Barra de poderes e efeitos | ⚪ planejado → 🟡 parcial | — | `ControlBar`, `Icons`, `EffectRenderer`. Há também um poder de chuva, que não tinha item próprio |
+| 30/12/2026 | 89, 93, 94 — Vilas e casas | ⚪ planejado → 🟢 implementado e testado | — | `Villages`, `VillageRenderer`; `VillagesTest`; em oito sementes a população média foi de 260 para 388 |
+| 30/12/2026 | 87, 92, 99, 125 — Cerco, colonos, casa destruída, nomes | ⚪ planejado → 🟡 parcial | — | `Villages.pressSiege()`, `Villages.destroyHouse()` |
+| 30/12/2026 | 103, 113 — Território preso às vilas | 🟢 e 🟡 sem mudança | — | `Territory.update(Villages)`; save na versão 3, que ainda abre as 1 e 2 |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

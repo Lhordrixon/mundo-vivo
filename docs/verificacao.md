@@ -5,7 +5,7 @@
 - **Onde:** `core/src/test/` (JUnit) e `tools/` (Java puro).
 
 **Em resumo:** o núcleo tem mais de 110 métodos de teste JUnit, que rodam na
-CI a cada pull request. Há também 95 verificações que rodam só com o JDK,
+CI a cada pull request. Há também 93 verificações que rodam só com o JDK,
 sem baixar nada. O APK é gerado na CI e já abriu num celular.
 
 ---
@@ -45,7 +45,7 @@ java -cp build/sim:build/tools SimSelfTest
 Demora cerca de um minuto e meio. No fim, deve aparecer:
 
 ```
-=== 95 passaram, 0 falharam ===
+=== 93 passaram, 0 falharam ===
 ```
 
 > [!TIP]
@@ -63,7 +63,7 @@ Quatro, todas em Java puro. Depois de compilar como no bloco acima:
 | `WorldPreview` | gera uma imagem PNG do mundo de uma semente |
 | `SimulationPreview` | gera uma imagem do mundo com as criaturas em cima |
 | `SimulationReport` | roda a simulação e mostra população, nascimentos e mortes |
-| `SimSelfTest` | roda as 95 verificações |
+| `SimSelfTest` | roda as 93 verificações |
 
 ```bash
 # imagem do mundo da semente 12345, com 3 px por tile
@@ -141,12 +141,9 @@ Medidos com o código de hoje: reinos contíguos, combate e genética.
 > normal a população fica bem abaixo disso. Está anotado em
 > [dívida técnica](divida-tecnica.md).
 
-**Território:** desde que tem memória, uma atualização custa 0,54 ms com 225
-criaturas. A partilha antiga custava 0,284 ms com 403 criaturas e 0,264 ms
-com 3.000, num mundo de 49 mil tiles, uma vez por segundo. O custo quase
-não depende da população, porque a busca varre os tiles uma vez, não uma
-vez por criatura. Repintar o território na tela custa mais 1,8 ms, também uma
-vez por segundo.
+**Vilas e território:** uma atualização custa 0,54 ms com 416 criaturas, uma
+vez por segundo, num mundo de 49 mil tiles. Repintar o território na tela
+custa mais 1,8 ms.
 
 <details>
 <summary>Por que esses números mudaram tantas vezes</summary>
@@ -182,7 +179,8 @@ deste documento, é de antes do combate.
   vídeo (30/12/2026): 60 FPS, 3,4 ms por quadro em média e 8,3 ms no pior,
   em 780 quadros a 1280×720. Com o território desenhado: 60 FPS, 5,3 ms
   em média e 13,4 ms no pior. Com o terreno em pixel art: 61 FPS, 10,5 ms
-  em média e 24,9 ms no pior. Falta rodar num PC de verdade, com monitor.
+  em média e 24,9 ms no pior. Com as vilas: 61 FPS, 13,2 ms
+  em média e 27,8 ms no pior. Falta rodar num PC de verdade, com monitor.
 - **O mapa aparecia de cabeça para baixo** até 30/12/2026, com as
   criaturas no lugar certo: elas pareciam andar no mar. Está corrigido, e o
   `ScreenTest` lê os pixels a cada pull request para não voltar.
@@ -191,11 +189,11 @@ deste documento, é de antes do combate.
   libGDX exige biblioteca nativa, que não carrega nos testes.
 
 <details>
-<summary>A lista completa das 95 verificações do <code>SimSelfTest</code></summary>
+<summary>A lista completa das 93 verificações do <code>SimSelfTest</code></summary>
 
 - Todo o código, incluindo `render/` e os dois launchers, compila com
   `-Xlint:all` sem um único aviso.
-- As 95 verificações de `SimSelfTest` passam. Mundo: determinismo por
+- As 93 verificações de `SimSelfTest` passam. Mundo: determinismo por
   semente, sementes diferentes divergindo, todo tile com tipo válido,
   elevação sempre em [0,1], proporção terra/mar jogável em 6 sementes,
   presença de oceano profundo e de montanha, geração em 18 ms. Comida:
@@ -207,9 +205,8 @@ deste documento, é de antes do combate.
   semente fundando os mesmos nomes e as mesmas cores, sementes diferentes
   divergindo, nome parecendo nome e não índice, cores opacas e espalhadas
   pelo círculo de matiz, `nameOf`/`colorOf` recusando id inexistente.
-  Território: mundo novo sem dono nenhum, uma criatura reivindica tudo que
-  alcança, corredor reto divide exatamente na metade, água nunca é
-  reivindicada, busca contorna água e resolve empate pela ordem do pool.
+  Território: sem dono nenhum antes da fundação, a terra só muda de dono
+  quando uma vila muda, as vilas crescem com o reino.
   Dano: vida cai e a causa fica registrada, golpe fatal se anuncia e a
   vida para em zero, cadáver não morre duas vezes, dano não positivo
   ignorado, causa não vaza entre duas vidas do mesmo slot, criatura em

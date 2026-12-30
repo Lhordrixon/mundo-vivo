@@ -45,4 +45,5 @@ ninguém.
   minutos.
 - Guerra, cultura e diplomacia deixam de esbarrar na falta de memória.
 
-**Estado.** Em vigor.
+**Estado.** Substituída pela [0013](0013-vilas-seguram-a-terra.md). A terra
+continua com memória; o que mudou é quem a segura.

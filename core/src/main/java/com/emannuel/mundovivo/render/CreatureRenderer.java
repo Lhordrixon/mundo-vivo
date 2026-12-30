@@ -69,7 +69,10 @@ public final class CreatureRenderer implements Disposable {
     private final int[] order;
     private final int[] rowStart;
 
-    public CreatureRenderer(WorldRenderer worldRenderer, Simulation simulation) {
+    private final VillageRenderer houses;
+
+    public CreatureRenderer(WorldRenderer worldRenderer, VillageRenderer houses, Simulation simulation) {
+        this.houses = houses;
         this.simulation = simulation;
         this.pool = simulation.creatures();
         this.config = simulation.config();
@@ -104,10 +107,16 @@ public final class CreatureRenderer implements Disposable {
         for (int i = 0; i < count; i++) {
             observe(pool.activeAt(i), now);
         }
-        // De cima para baixo: quem está na frente cobre quem está atrás.
+        // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
-        for (int i = 0; i < count; i++) {
-            draw(batch, pool.activeAt(order[i]), now, scale);
+        houses.prepare();
+        int next = 0;
+        for (int row = 0; row < rowStart.length - 1; row++) {
+            houses.renderRow(batch, row, minScale);
+            // Depois da ordenação, rowStart guarda onde cada linha acaba.
+            for (; next < rowStart[row]; next++) {
+                draw(batch, pool.activeAt(order[next]), now, scale);
+            }
         }
         if (minScale * ICON_ZOOM <= 1f) {
             for (int i = 0; i < count; i++) {

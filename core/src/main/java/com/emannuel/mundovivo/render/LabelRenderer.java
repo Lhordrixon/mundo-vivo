@@ -103,6 +103,18 @@ public final class LabelRenderer implements Disposable {
 
     /** O mesmo, com uma faixa da cor dada embaixo da placa; nula, sem faixa. */
     public void draw(SpriteBatch batch, String text, Color stripe, float centerX, float centerY) {
+        drawScaled(batch, text, stripe, centerX, centerY, scale);
+    }
+
+    /** O mesmo, com letra menor: nome de vila não disputa com o do reino. */
+    void drawSmall(SpriteBatch batch, String text, Color stripe, float centerX, float centerY) {
+        font.getData().setScale(scale * 0.75f);
+        drawScaled(batch, text, stripe, centerX, centerY, scale * 0.6f);
+        font.getData().setScale(scale);
+    }
+
+    private void drawScaled(SpriteBatch batch, String text, Color stripe,
+                            float centerX, float centerY, float scale) {
         layout.setText(font, text);
         float padding = 6f * scale;
         float left = centerX - layout.width / 2f;

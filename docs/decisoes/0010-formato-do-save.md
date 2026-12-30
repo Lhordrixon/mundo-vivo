@@ -10,7 +10,7 @@ ao abrir (`MundoVivoGame.pause` e `openWorld`).
 
 - **Vai no arquivo** o que não dá para recalcular: terreno, altura,
   comida, criaturas com genoma, reinos, a posse da terra (desde a versão
-  2), contadores e o estado do sorteador.
+  2), vilas (desde a 3), contadores e o estado do sorteador.
 - **Não vai** o que sai do resto: os traços (do genoma).
 - **A ordem do pool vai junto.** Ela decide quem age primeiro. Com ela, o
   mundo recarregado conta a mesma história, criatura por criatura.

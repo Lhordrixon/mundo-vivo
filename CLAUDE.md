@@ -17,7 +17,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`) |
 | `sim/creature` | criatura, estados, espécie, pool e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
-| `sim/faction` | registro de reinos e território |
+| `sim/faction` | registro de reinos, vilas (`Villages`) e território |
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
@@ -44,9 +44,9 @@ Cada um foi conferido no código. Não quebre sem discutir antes.
    jogador passam por ela.
 5. **Caminho único de morte.** Toda morte termina em `Simulation.die()`:
    vira comida, sai do reino, devolve o slot.
-6. **Território uma vez por segundo, e com memória.**
-   `Simulation.TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f`. Só
-   `Territory.divide` reparte do zero, na fundação do mundo.
+6. **Vilas e território uma vez por segundo, e a terra com memória.**
+   `Simulation.TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f`. A
+   terra só muda de dono quando uma vila muda (`Villages`).
 
 ## Regras de modificação
 
