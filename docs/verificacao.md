@@ -4,7 +4,7 @@
   números de desempenho atuais.
 - **Onde:** `core/src/test/` (JUnit) e `tools/` (Java puro).
 
-**Em resumo:** a simulação tem 109 métodos de teste JUnit, que rodam na
+**Em resumo:** o núcleo tem mais de 110 métodos de teste JUnit, que rodam na
 CI a cada pull request. Há também 95 verificações que rodam só com o JDK,
 sem baixar nada. O APK é gerado na CI e já abriu num celular.
 
@@ -104,6 +104,9 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
   1,008. O esquema ingênuo, testado ao lado, dá 0,020.
 - 👑 **Reinos:** o mundo funda 4 reinos contíguos. A mesma semente funda
   os mesmos reinos.
+- 💾 **Salvar e carregar:** o mundo recarregado conta a mesma história,
+  byte a byte. Arquivo cortado, de outra versão ou com um bit trocado é
+  recusado sem derrubar o jogo.
 - 🖥️ **Tela:** cada tile e cada criatura aparecem onde o toque os
   encontra (`ScreenTest`, que desenha de verdade e lê os pixels).
 - 📈 **População:** três sementes sobrevivem 20 minutos sem extinguir e sem

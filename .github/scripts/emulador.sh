@@ -23,3 +23,19 @@ if grep -q "FATAL EXCEPTION" logcat.txt; then
   exit 1
 fi
 echo "::notice title=Emulador::o jogo abriu e continua vivo (pid $pid)"
+
+# O mundo volta? Sai do jogo (é quando ele salva), encerra e abre de novo.
+adb shell input keyevent KEYCODE_HOME
+sleep 5
+adb shell am force-stop "$PACOTE"
+adb logcat -c
+adb shell am start -n "$PACOTE/$ATIVIDADE"
+sleep 15
+adb logcat -d > logcat-volta.txt
+adb exec-out screencap -p > tela-volta.png
+if ! grep -q "mundo carregado" logcat-volta.txt; then
+  echo "::error title=Emulador::o mundo salvo não voltou ao reabrir"
+  grep "MundoVivo" logcat-volta.txt | head -n 20
+  exit 1
+fi
+echo "::notice title=Emulador::o mundo salvo voltou ao reabrir"

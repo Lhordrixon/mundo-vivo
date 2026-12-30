@@ -17,6 +17,8 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 - O que o toque longo faz? → [MundoVivoGame.java:65](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/MundoVivoGame.java#L65)
 - 📚 🟨 [1.7 Loop](1.7-loop.md)
 
+**[WorldStorage.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/WorldStorage.java)** — guarda o mundo num arquivo e o traz de volta.
+
 **[AndroidLauncher.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/android/src/main/java/com/emannuel/mundovivo/android/AndroidLauncher.java)** — abre o jogo no celular.
 
 - Onde o jogo começa no Android? → [AndroidLauncher.java:13](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/android/src/main/java/com/emannuel/mundovivo/android/AndroidLauncher.java#L13-L24)
@@ -39,6 +41,8 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 - 📚 🟨 [1.2 Andar](1.2-andar.md) · 🟨 [1.3 Fome](1.3-fome.md) · 🟨 [1.4 Comer](1.4-comer.md) · 🟨 [1.5 Morrer](1.5-morrer.md) · 🟨 [1.6 Reproduzir](1.6-reproduzir.md) · 🟨 [1.7 Loop](1.7-loop.md) · 🟩 [2.1 Ler Java](2.1-ler-java.md)
 
 ## 🌍 Mundo
+
+**[WorldSave.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/sim/WorldSave.java)** — transforma o mundo inteiro em bytes, e de volta.
 
 **[WorldGenerator.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/sim/world/WorldGenerator.java)** — cria o mapa a partir da semente.
 
@@ -151,6 +155,8 @@ Quase tudo fica em `core/src/main/java/com/emannuel/mundovivo/`.
 **[WorldRenderer.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/WorldRenderer.java)** — desenha o mapa.
 
 - Como o mapa vai para a tela? → [WorldRenderer.java:90](https://github.com/Lhordrixon/mundo-vivo/blob/348baea45f64869ab0d96f224d2b8c19e5cce7aa/core/src/main/java/com/emannuel/mundovivo/render/WorldRenderer.java#L90-L102)
+
+**[LabelRenderer.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/LabelRenderer.java)** — escreve textos na tela, sobre uma placa escura.
 
 **[CameraController.java](https://github.com/Lhordrixon/mundo-vivo/blob/main/core/src/main/java/com/emannuel/mundovivo/render/CameraController.java)** — arrastar, aproximar e tocar.
 

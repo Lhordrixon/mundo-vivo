@@ -32,7 +32,7 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - ✋ **Jogador** — 🟡 parcial. Há um poder só: tocar numa criatura a fere.
 - 🎨 **Desenho** — 🟡 parcial. Terreno e criaturas, sem interface nem
   sprites.
-- ⚙️ **Salvar e carregar** — ⚪ planejado.
+- ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
 
 ![Criaturas de perto: cada quadrado colorido é uma criatura](docs/img/criaturas.png)
 <sub>De perto, cada quadrado é uma criatura. A cor diz o que ela está

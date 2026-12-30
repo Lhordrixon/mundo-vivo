@@ -14,6 +14,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | Pacote | Responsabilidade |
 |---|---|
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território, **combate** (`hostileNeighbours`) e **poder do jogador** (`strikeAt`) |
+| `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/world` | tipos de tile, configuração, grade e gerador |
 | `sim/noise` | ruído fractal determinístico |
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`) |
@@ -23,6 +24,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
+| `WorldStorage` | grava e lê o arquivo do mundo |
 
 `creature` e `genetics` dependem uma da outra (ciclo conhecido). Combate e
 jogador não têm pacote próprio.
@@ -35,8 +37,9 @@ Cada um foi conferido no código. Não quebre sem discutir antes.
 2. **Determinismo pela semente.** Todo sorteio passa por `sim/util/Rng.java`.
    Nada de `java.util.Random`, `Math.random()` ou relógio em `sim/`.
 3. **Zero alocação por passo, criatura ou nascimento.** Em `sim/`, `new`
-   só aparece em construtores e na fundação do mundo
-   (`Simulation.spawnInitialPopulation`). O pool
+   só aparece em construtores, na fundação do mundo
+   (`Simulation.spawnInitialPopulation`) e ao salvar e carregar
+   (`WorldSave`, fora do passo). O pool
    (`sim/creature/CreaturePool.java`) recicla slots.
 4. **Porta única de dano.** A vida só diminui em `Creature.applyDamage`
    (`sim/creature/Creature.java`). Fome, terreno, combate e golpe do

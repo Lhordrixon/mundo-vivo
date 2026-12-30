@@ -92,12 +92,11 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 
 ## E no app Android?
 
-- **Não existe salvar e carregar.** `World`, `FoodMap` e `Rng` já expõem o
-  estado bruto para isso, e a semente é guardada. Falta o formato do
-  arquivo.
-- **Toque longo apaga o mundo e gera outro.** É um atalho de
-  desenvolvimento, e vai atrapalhar quando houver outros gestos. **Bom
-  para começar.**
+- **O mundo só é salvo quando o app sai da frente.** Se o jogo travar no
+  meio, volta o último save. A correção é salvar também de tempos em
+  tempos, sem engasgar o quadro.
+- **Segurar o dedo troca de mundo.** Agora pede confirmação, mas continua
+  sendo um gesto escondido. Vira botão quando houver interface.
 - **O `minifyEnabled` está desligado na versão final.** As regras do
   ProGuard existem, mas ligar sem testar quebra o app ao abrir, não ao
   compilar.
@@ -124,8 +123,5 @@ verdadeira, não só mais bonita.
 
 1. **Medir o FPS num celular.** No PC, com tela virtual, já foi medido:
    veja [verificação](verificacao.md).
-2. **Salvar e carregar o mundo.** Conferir que um mundo recarregado
-   recalcula o mesmo território, já que ele deriva da posição das
-   criaturas em vez de ser salvo.
-3. **Desenhar o território com o nome e a cor de cada reino.** Isso dá
+2. **Desenhar o território com o nome e a cor de cada reino.** Isso dá
    uso a três coisas prontas que hoje não aparecem.

@@ -2,6 +2,9 @@ package com.emannuel.mundovivo.sim.faction;
 
 import com.emannuel.mundovivo.sim.util.Rng;
 
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -77,6 +80,9 @@ public final class FactionRegistry {
         {0.95f, 0.75f},
         {0.68f, 1.00f},
     };
+
+    /** Teto só para um arquivo estragado não pedir gigabytes de memória. */
+    private static final int MAX_SAVED_FACTIONS = 100_000;
 
     private int[] memberCount = new int[16];
     private String[] names = new String[16];
@@ -186,6 +192,33 @@ public final class FactionRegistry {
         if (memberCount[factionId] > 0) {
             memberCount[factionId]--;
         }
+    }
+
+    // --------------------------------------------------- salvar e carregar
+
+    /** Nome e cor vão no arquivo: mudar as sílabas não rebatiza um mundo salvo. */
+    public void writeTo(DataOutput out) throws IOException {
+        out.writeInt(count);
+        for (int i = 0; i < count; i++) {
+            out.writeInt(memberCount[i]);
+            out.writeUTF(names[i]);
+            out.writeInt(colors[i]);
+        }
+    }
+
+    /** Troca o registro inteiro pelo que foi salvo com {@link #writeTo}. */
+    public void readFrom(DataInput in) throws IOException {
+        int saved = in.readInt();
+        if (saved < 0 || saved > MAX_SAVED_FACTIONS) {
+            throw new IOException("número de reinos impossível: " + saved);
+        }
+        ensureCapacity(saved);
+        for (int i = 0; i < saved; i++) {
+            memberCount[i] = in.readInt();
+            names[i] = in.readUTF();
+            colors[i] = in.readInt();
+        }
+        count = saved;
     }
 
     // ------------------------------------------------------------- geração

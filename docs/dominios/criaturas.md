@@ -185,5 +185,5 @@ Um poder só: **tocar numa criatura a fere**. Cada toque tira 0,34 de vida
 O caminho do dedo até a criatura está em
 [arquitetura](../arquitetura.md#como-um-toque-chega-até-a-criatura).
 
-**Toque longo** descarta o mundo e gera outro. É um atalho de
-desenvolvimento e vai sair quando houver interface.
+**Toque longo** avisa na tela; segurar de novo em até 4 segundos descarta
+o mundo e gera outro. Vira botão quando houver interface.
