@@ -3,7 +3,6 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.render.CreatureSprites.Pose;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -22,7 +21,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureState;
  * deduzidos aqui, comparando cada criatura com o quadro anterior. O relógio
  * da animação é o do mundo: com o jogo pausado, todos param.
  */
-public final class CreatureRenderer implements Disposable {
+public final class CreatureRenderer {
 
     /** Tiles andados entre um pé e o outro. */
     private static final float STRIDE_TILES = 0.45f;
@@ -47,7 +46,7 @@ public final class CreatureRenderer implements Disposable {
 
     private static final Color HURT = new Color(1f, 0.45f, 0.45f, 1f);
 
-    private final CreatureSprites sprites = new CreatureSprites();
+    private final CreatureSprites sprites;
     private final Simulation simulation;
     private final CreaturePool pool;
     private final CreatureConfig config;
@@ -73,6 +72,7 @@ public final class CreatureRenderer implements Disposable {
 
     public CreatureRenderer(WorldRenderer worldRenderer, VillageRenderer houses, Simulation simulation) {
         this.houses = houses;
+        this.sprites = houses.people();
         this.simulation = simulation;
         this.pool = simulation.creatures();
         this.config = simulation.config();
@@ -98,7 +98,7 @@ public final class CreatureRenderer implements Disposable {
      *                 desenho. Com o mapa afastado, o boneco para de encolher
      *                 aqui: de longe ainda se vê onde tem gente
      */
-    public void render(SpriteBatch batch, float minScale) {
+    public void render(SpriteBatch batch, View view, float minScale) {
         float now = simulation.elapsedSeconds();
         float scale = Math.max(1f, minScale);
         int count = pool.activeCount();
@@ -112,18 +112,28 @@ public final class CreatureRenderer implements Disposable {
         houses.prepare();
         int next = 0;
         for (int row = 0; row < rowStart.length - 1; row++) {
-            houses.renderRow(batch, row, minScale);
+            houses.renderRow(batch, view, row, minScale);
             // Depois da ordenação, rowStart guarda onde cada linha acaba.
             for (; next < rowStart[row]; next++) {
-                draw(batch, pool.activeAt(order[next]), now, scale);
+                Creature c = pool.activeAt(order[next]);
+                if (isSeen(view, c, scale)) {
+                    draw(batch, c, now, scale);
+                }
             }
         }
         if (minScale * ICON_ZOOM <= 1f) {
             for (int i = 0; i < count; i++) {
-                drawIcon(batch, pool.activeAt(i), now, scale);
+                if (isSeen(view, pool.activeAt(i), scale)) {
+                    drawIcon(batch, pool.activeAt(i), now, scale);
+                }
             }
         }
         batch.setColor(Color.WHITE);
+    }
+
+    private boolean isSeen(View view, Creature c, float scale) {
+        return view.shows(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE,
+                VillageRenderer.OVERHANG * scale);
     }
 
     /** Um poder pode fundar um reino no meio do jogo. */
@@ -266,10 +276,5 @@ public final class CreatureRenderer implements Disposable {
                 worldPixelHeight - c.y * TileMapping.TILE_SIZE
                         + (CreatureSprites.HEIGHT - CreatureSprites.ANCHOR) * scale + bob,
                 width, icon.getRegionHeight() * scale);
-    }
-
-    @Override
-    public void dispose() {
-        sprites.dispose();
     }
 }

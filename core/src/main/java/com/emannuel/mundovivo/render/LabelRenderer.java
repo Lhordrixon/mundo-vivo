@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
@@ -30,6 +31,9 @@ public final class LabelRenderer implements Disposable {
 
     private static final Color BUTTON_EDGE = new Color(0.40f, 0.45f, 0.55f, 1f);
     private static final Color BUTTON_EDGE_ON = new Color(1f, 0.85f, 0.35f, 1f);
+
+    /** Metade da maior placa, com folga, na tela de referência. */
+    private static final float WIDEST_LABEL = 320f;
 
     /** Altura de tela que corresponde à fonte no tamanho original. */
     private static final float REFERENCE_HEIGHT = 480f;
@@ -140,6 +144,12 @@ public final class LabelRenderer implements Disposable {
 
     private void drawScaled(SpriteBatch batch, String text, Color stripe,
                             float centerX, float centerY, float scale) {
+        // Nome de lugar fora da tela: nem a placa mais larga chegaria até ela.
+        float margin = scaled(WIDEST_LABEL);
+        if (centerX < -margin || centerX > Gdx.graphics.getWidth() + margin
+                || centerY < -margin || centerY > Gdx.graphics.getHeight() + margin) {
+            return;
+        }
         layout.setText(font, text);
         float padding = 6f * scale;
         float left = centerX - layout.width / 2f;

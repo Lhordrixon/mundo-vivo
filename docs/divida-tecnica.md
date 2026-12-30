@@ -4,7 +4,7 @@ Só o que está em aberto: o que já se sabe que está incompleto, lento ou
 provisório. Está escrito aqui de propósito, para não virar surpresa.
 
 **Em resumo:** o jogo funciona, com três tipos de pendência. Há código
-lento que só pesa com muitas criaturas. Há código pronto que ainda não
+que pode pesar num celular fraco. Há código pronto que ainda não
 aparece na tela. E há propostas de mudança estrutural que esperam aprovação.
 
 > [!TIP]
@@ -21,23 +21,18 @@ Nenhum em aberto que a gente conheça.
 
 ## O que fica lento com muita criatura?
 
-- **A busca de inimigos compara cada criatura com todas as outras.** Com
-  288 criaturas, um passo custa 0,165 ms. Com o pool cheio (2.999), custa
-  **8,9 ms**, mais da metade de um quadro. O conserto é guardar as
-  criaturas numa grade por região. O lugar é `Simulation.hostileNeighbours`.
-- **A busca por parceiro também percorre todas as criaturas.** Hoje é
-  barato, porque só quem procura parceiro faz a busca. A mesma grade
-  resolveria. O lugar é `Simulation.resolveMate`.
+- **A busca por parceiro percorre todas as criaturas.** É barato, porque só
+  quem procura parceiro faz a busca: 2% do passo com 1.500 pessoas. O lugar é
+  `Simulation.resolveMate`.
 - **A rebrota de comida percorre o mapa inteiro a cada passo.** São 49 mil
   tiles por passo. Daria para crescer uma fatia do mapa por quadro, com o
   `dt` multiplicado.
-- **Vilas e território percorrem o mundo inteiro**, uma vez por segundo,
-  mesmo sem vila nenhuma ter mudado. Bastaria pular quando
-  `Villages.version()` e o terreno forem os mesmos.
 - **Mudar um tile refaz as cópias reduzidas do mapa todo.** O repinte é só
   da vizinhança, mas as cópias que a tela usa de longe são refeitas
   inteiras: cerca de 7 ms por quadro com mudança, no PC sem placa de vídeo.
-  Só pesa enquanto alguém pinta terreno. Falta medir num celular.
+  Só pesa enquanto alguém pinta terreno. Num celular quem faz isso é a placa
+  de vídeo, então este número não diz nada sobre ele. Falta medir lá antes de
+  mexer.
 
 - **A página aberta refaz todas as frases** uma vez por segundo, mesmo sem
   fato novo, e isso aloca texto. Pesa pouco e só com a página aberta. Se
@@ -105,7 +100,7 @@ verdadeira, não só mais bonita.
 
 ## O que vem depois?
 
-1. **Medir o FPS num celular.** No PC, com tela virtual, já foi medido:
-   veja [verificação](verificacao.md).
+1. **Medir o FPS num celular.** O jogo já mostra o número na página do
+   mundo: veja [verificação](verificacao.md).
 2. **Dar poderes ao jogador** (itens 137 a 180 do roadmap). Criar
    uma criatura esbarra antes no bug da criatura sem reino.

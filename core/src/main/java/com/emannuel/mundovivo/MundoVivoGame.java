@@ -18,6 +18,7 @@ import com.emannuel.mundovivo.render.EffectRenderer;
 import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
+import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
@@ -121,6 +122,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
      */
     private final Vector3 touchPoint = new Vector3();
 
+    private final View view = new View();
+
+    private final FrameMeter meter = new FrameMeter();
+
     /** Projeção em pixels de tela, para os textos. */
     private final Matrix4 screen = new Matrix4();
 
@@ -194,6 +199,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         World world = next.world();
         buildRenderers();
 
+        meter.restart();
+
         Gdx.app.log("MundoVivo", how + ": " + world.width() + "x" + world.height()
                 + " seed=" + world.seed()
                 + " terra=" + Math.round(world.landFraction() * 100f) + "%"
@@ -227,7 +234,6 @@ public final class MundoVivoGame extends ApplicationAdapter {
             territoryRenderer.dispose();
         }
         if (creatureRenderer != null) {
-            creatureRenderer.dispose();
             villageRenderer.dispose();
             effects.dispose();
         }
@@ -499,22 +505,28 @@ public final class MundoVivoGame extends ApplicationAdapter {
     @Override
     public void render() {
         float delta = Gdx.graphics.getDeltaTime();
+        long before = System.nanoTime();
         advance(delta);
+        if (meter.count(delta, System.nanoTime() - before)) {
+            chronicle.setDeviceNote(meter.sentence());
+            Gdx.app.log("MundoVivo", meter.record() + ", " + simulation.population() + " pessoas");
+        }
         messageSecondsLeft -= delta;
         confirmSecondsLeft -= delta;
 
         ScreenUtils.clear(SEA);
 
         controller.update();
+        view.look(camera);
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         worldRenderer.render(batch);
         waterRenderer.render(batch, camera, delta);
         if (showKingdoms) {
-            territoryRenderer.render(batch, camera.zoom * creaturePixelSize());
+            territoryRenderer.render(batch, view, camera.zoom * creaturePixelSize());
         }
-        creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
-        villageRenderer.renderArmies(batch, camera.zoom * creaturePixelSize());
+        creatureRenderer.render(batch, view, camera.zoom * creaturePixelSize());
+        villageRenderer.renderArmies(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
@@ -553,6 +565,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     @Override
     public void resume() {
         buildRenderers();
+        meter.restart();
     }
 
     @Override

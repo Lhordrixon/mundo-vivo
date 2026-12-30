@@ -78,6 +78,7 @@ public final class TerritoryRenderer implements Disposable {
     private float[] nameY = new float[0];
     private int[] nameTile = new int[0];
     private String[] nameText = new String[0];
+    private int[] namePeople = new int[0];
     private Color[] nameColor = new Color[0];
 
     private int paintedVersion;
@@ -127,13 +128,22 @@ public final class TerritoryRenderer implements Disposable {
             if (nameTile[i] < 0) {
                 continue; // reino sem terra: sem nome no mapa
             }
-            nameText[i] = factions.nameOf(i) + " (" + factions.memberCountOf(i) + ")";
+            writeName(i);
             if (appeared) {
                 nameX[i] = targetX(i);
                 nameY[i] = targetY(i);
             }
         }
         paintedVersion = territory.version();
+    }
+
+    /** O nome com a população, refeito só quando ela muda. */
+    private void writeName(int faction) {
+        int people = factions.memberCountOf(faction);
+        if (nameText[faction] == null || namePeople[faction] != people) {
+            namePeople[faction] = people;
+            nameText[faction] = factions.nameOf(faction) + " (" + people + ")";
+        }
     }
 
     /** Um poder pode fundar um reino no meio do jogo. */
@@ -147,6 +157,7 @@ public final class TerritoryRenderer implements Disposable {
         nameY = Arrays.copyOf(nameY, total);
         nameTile = Arrays.copyOf(nameTile, total);
         nameText = Arrays.copyOf(nameText, total);
+        namePeople = Arrays.copyOf(namePeople, total);
         nameColor = Arrays.copyOf(nameColor, total);
         for (int i = known; i < total; i++) {
             nameTile[i] = -1;
@@ -171,17 +182,20 @@ public final class TerritoryRenderer implements Disposable {
     }
 
     /** Cada reino traça a linha do seu lado: na guerra, vê-se uma dupla. */
-    private void drawBorders(SpriteBatch batch, float unitsPerPixel) {
+    private void drawBorders(SpriteBatch batch, View view, float unitsPerPixel) {
         float size = TileMapping.TILE_SIZE;
         float width = Math.max(LINE_UNITS, LINE_PIXELS * unitsPerPixel);
         for (int i = 0; i < borderCount; i++) {
             int tile = borders[i] >> 3;
             int side = borders[i] >> 1 & 3;
+            float left = tile % world.width() * size;
+            float bottom = (world.height() - 1 - tile / world.width()) * size;
+            if (!view.shows(left, bottom, size + width)) {
+                continue;
+            }
             line.set(nameColor[territory.ownerAt(tile)]);
             line.a = (borders[i] & 1) == 1 ? BORDER_ALPHA : EDGE_ALPHA;
             batch.setColor(line);
-            float left = tile % world.width() * size;
-            float bottom = (world.height() - 1 - tile / world.width()) * size;
             switch (side) {
                 case LEFT:  batch.draw(white, left, bottom, width, size); break;
                 case RIGHT: batch.draw(white, left + size - width, bottom, width, size); break;
@@ -206,14 +220,14 @@ public final class TerritoryRenderer implements Disposable {
      * @param unitsPerPixel unidades de mundo em um pixel de desenho: o zoom,
      *                      vezes os pixels de tela que o celular junta em um
      */
-    public void render(SpriteBatch batch, float unitsPerPixel) {
+    public void render(SpriteBatch batch, View view, float unitsPerPixel) {
         if (paintedVersion != territory.version()) {
             paint();
             texture.draw(pixmap, 0, 0);
         }
         batch.draw(texture, 0f, 0f,
                 world.width() * TileMapping.TILE_SIZE, world.height() * TileMapping.TILE_SIZE);
-        drawBorders(batch, unitsPerPixel);
+        drawBorders(batch, view, unitsPerPixel);
     }
 
     /**
@@ -229,6 +243,7 @@ public final class TerritoryRenderer implements Disposable {
             if (nameTile[i] < 0) {
                 continue;
             }
+            writeName(i);
             nameX[i] += (targetX(i) - nameX[i]) * step;
             nameY[i] += (targetY(i) - nameY[i]) * step;
             camera.project(projected.set(nameX[i], nameY[i], 0f));

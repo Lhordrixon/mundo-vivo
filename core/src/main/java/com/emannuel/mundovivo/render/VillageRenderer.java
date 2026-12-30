@@ -29,6 +29,12 @@ public final class VillageRenderer implements Disposable {
     private static final int STAGES = 3;
     private static final int CELL = 22;
 
+    /** Onde, na folha, começam os bonecos. */
+    private static final int PEOPLE_TOP = 3 * CELL;
+
+    /** O que sobra para fora do pé de uma casa ou pessoa, em pixels do desenho. */
+    static final float OVERHANG = 32f;
+
     /** Quanto do chão do tile fica abaixo do pé da casa, em pixels. */
     private static final int ANCHOR = 3;
 
@@ -180,6 +186,7 @@ public final class VillageRenderer implements Disposable {
     private final Creature[] leader = new Creature[Wars.CAPACITY];
     private final int[] leaderSteps = new int[Wars.CAPACITY];
     private final TextureRegion white;
+    private final CreatureSprites people;
 
     /** As casas de pé, de cima para baixo no mapa. */
     private final int[] houseTiles = new int[MAX_HOUSES];
@@ -197,7 +204,10 @@ public final class VillageRenderer implements Disposable {
         this.world = simulation.world();
         this.firstOfRow = new int[world.height() + 1];
 
-        Pixmap sheet = new Pixmap(CELL * STAGES * 2, CELL * 3, Pixmap.Format.RGBA8888);
+        // Casa e gente na mesma folha: elas se alternam a cada linha do mapa, e
+        // cada troca de folha é uma ida a mais à placa de vídeo.
+        Pixmap sheet = new Pixmap(Math.max(CELL * STAGES * 2, CreatureSprites.SHEET_WIDTH),
+                PEOPLE_TOP + CreatureSprites.SHEET_HEIGHT, Pixmap.Format.RGBA8888);
         sheet.setBlending(Pixmap.Blending.None);
         for (int i = 0; i < STAGES * 2; i++) {
             String[] drawing = i < STAGES ? HOUSES[i] : HALLS[i - STAGES];
@@ -210,9 +220,11 @@ public final class VillageRenderer implements Disposable {
         stamp(sheet, SPEAR, 4 * CELL, 2 * CELL, false);
         sheet.setColor(Color.WHITE);
         sheet.fillRectangle(CELL, 2 * CELL, 4, 4);
+        CreatureSprites.paintAll(sheet, PEOPLE_TOP);
         texture = new Texture(sheet);
         texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         sheet.dispose();
+        people = new CreatureSprites(texture, PEOPLE_TOP);
         for (int i = 0; i < STAGES * 2; i++) {
             walls[i] = new TextureRegion(texture, i * CELL, 0, CELL, CELL);
             cloth[i] = new TextureRegion(texture, i * CELL, CELL, CELL, CELL);
@@ -302,11 +314,19 @@ public final class VillageRenderer implements Disposable {
         }
     }
 
+    /** Os bonecos, que moram na mesma folha das casas. */
+    CreatureSprites people() {
+        return people;
+    }
+
     /** As casas de uma linha do mapa. */
-    void renderRow(SpriteBatch batch, int row, float minScale) {
+    void renderRow(SpriteBatch batch, View view, int row, float minScale) {
         float scale = Math.max(1f, minScale * 0.75f);
         for (int i = firstOfRow[row]; i < firstOfRow[row + 1]; i++) {
             int tile = houseTiles[i];
+            if (!view.shows(centerX(tile), centerY(tile), OVERHANG * scale)) {
+                continue;
+            }
             int v = villages.villageAt(tile);
             boolean hall = villages.centerOf(v) == tile;
             int drawing = villages.stageOf(v) + (hall ? STAGES : 0);
@@ -364,7 +384,7 @@ public final class VillageRenderer implements Disposable {
      * vai na frente. De longe só o estandarte aparece. Chamar depois das
      * criaturas.
      */
-    public void renderArmies(SpriteBatch batch, float minScale) {
+    public void renderArmies(SpriteBatch batch, View view, float minScale) {
         Wars wars = simulation.wars();
         float scale = Math.max(1f, minScale);
         float size = CELL * scale;
@@ -375,7 +395,7 @@ public final class VillageRenderer implements Disposable {
             if (march == Wars.NONE) {
                 continue;
             }
-            if (minScale <= 1f) {
+            if (minScale <= 1f && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
                 batch.draw(spear, screenX(c) - size / 2f + 5f * scale, screenY(c) - 2f * scale, size, size);
             }
             int steps = wars.stepsToGoal(march, world.index(c.tileX(), c.tileY()));

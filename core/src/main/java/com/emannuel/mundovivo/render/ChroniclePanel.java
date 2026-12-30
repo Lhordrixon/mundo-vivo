@@ -52,6 +52,9 @@ public final class ChroniclePanel {
     private int kingdomId = Chronicle.NONE;
 
     private ChronicleText.Page page;
+
+    /** A fluidez medida neste aparelho, para a página do mundo; nula sem medida. */
+    private String deviceNote;
     private float[] heights = new float[0];
     private float contentHeight;
     private float builtAt;
@@ -91,6 +94,10 @@ public final class ChroniclePanel {
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.WORLD);
+    }
+
+    public void setDeviceNote(String note) {
+        deviceNote = note;
     }
 
     public void close() {
@@ -246,7 +253,7 @@ public final class ChroniclePanel {
         }
         builtAt = now;
         page = tab == Tab.PERSON ? text.personPage(personId)
-                : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId) : text.worldPage();
+                : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId) : text.worldPage(deviceNote);
         heights = new float[page.lines.size() + 1];
         heights[0] = labels.heightOf(page.title, TITLE_SIZE, width - 5f * gap) + 2f * gap;
         contentHeight = heights[0];

@@ -100,7 +100,7 @@ class ChronicleTextTest {
     @Test
     @DisplayName("a página do reino bate com o reino, e a do mundo tem todos")
     void kingdomAndWorldPages() {
-        String world = all(text.worldPage());
+        String world = all(text.worldPage(null));
         for (int f = 0; f < sim.factions().factionCount(); f++) {
             String name = sim.factions().nameOf(f);
             String page = all(text.kingdomPage(f));

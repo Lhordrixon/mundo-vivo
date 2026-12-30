@@ -85,6 +85,11 @@ public final class CreaturePool {
         return active[index];
     }
 
+    /** A posição da criatura na lista de vivos agora, ou -1. Vale o mesmo aviso de {@link #activeAt}. */
+    public int indexOf(Creature creature) {
+        return creature.activeIndex;
+    }
+
     /** Criatura pelo slot, esteja viva ou não. Use {@link #isAlive(int)} antes. */
     public Creature bySlot(int slot) {
         return slots[slot];

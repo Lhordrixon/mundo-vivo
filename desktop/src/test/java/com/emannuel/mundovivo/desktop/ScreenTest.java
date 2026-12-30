@@ -18,6 +18,7 @@ import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.TileMapping;
+import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
@@ -82,7 +83,6 @@ class ScreenTest {
                 checkButtons(2400, 1080, 2.6f);
                 checkButtons(1280, 720, 2f);
                 checkButtons(800, 480, 1.5f);
-                creatures.dispose();
                 villages.dispose();
                 terrain.dispose();
                 Gdx.app.exit();
@@ -139,6 +139,7 @@ class ScreenTest {
         int height = world.height() * TILE;
         OrthographicCamera camera = new OrthographicCamera();
         camera.setToOrtho(false, width, height);
+        View view = new View().look(camera);
 
         SpriteBatch batch = new SpriteBatch();
         FrameBuffer buffer = new FrameBuffer(Pixmap.Format.RGBA8888, width, height, false);
@@ -148,10 +149,10 @@ class ScreenTest {
         batch.begin();
         terrain.render(batch);
         if (territory != null) {
-            territory.render(batch, 1f);
+            territory.render(batch, view, 1f);
         }
         if (creatures != null) {
-            creatures.render(batch, 1f);
+            creatures.render(batch, view, 1f);
         }
         batch.end();
         // A linha 0 lida da GPU é a base da tela: o mesmo sentido do Y de

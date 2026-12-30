@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.sim;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.CreatureGrid;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
@@ -84,6 +85,8 @@ public final class Simulation {
     private final FactionRegistry factions = new FactionRegistry();
     private final Chronicle chronicle = new Chronicle();
     private final Territory territory;
+    /** Só vale durante o passo: cada um começa refazendo-a. */
+    private final CreatureGrid grid;
     private final Relations relations = new Relations();
     private final Villages villages;
     private final Wars wars;
@@ -125,6 +128,7 @@ public final class Simulation {
         this.foodMap = new FoodMap(world);
         this.pool = new CreaturePool(config.maxCreatures);
         this.territory = new Territory(world, chronicle);
+        this.grid = new CreatureGrid(world.width(), world.height(), config.maxCreatures);
         this.villages = new Villages(world, chronicle, relations);
         this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
@@ -240,6 +244,8 @@ public final class Simulation {
         wars.setTime(elapsedSeconds);
 
         foodMap.regrow(dt);
+
+        grid.rebuild(pool);
 
         // De trás para frente: mortes removem por troca com o último e
         // nascimentos entram no fim. Nesse sentido, nenhum dos dois casos
@@ -486,6 +492,7 @@ public final class Simulation {
         // Pool cheio devolve null: é o teto de população, não um erro.
         Creature child = pool.spawn(x, y, config.newbornHunger, 0f, genomaDeNascimento);
         if (child != null) {
+            grid.place(child);
             births++;
             Phenotype.apply(child, config);
             // Herda a facção de um dos pais, sorteado. Os dois quase sempre
@@ -598,6 +605,7 @@ public final class Simulation {
                 tell(Chronicle.Kind.KINGDOM_FELL, cause, c).because = deathLine;
             }
         }
+        grid.remove(c);
         pool.despawn(c);
     }
 
@@ -622,16 +630,29 @@ public final class Simulation {
     /** O inimigo mais perto, até {@code best} tiles, ou {@code null}. */
     private Creature nearestHostile(Creature c, float best) {
         Creature nearest = null;
-        for (int i = 0, n = pool.activeCount(); i < n; i++) {
-            Creature other = pool.activeAt(i);
-            if (other.factionId >= 0 && other.factionId != c.factionId
-                    && other.state != CreatureState.SEEKING_MATE && c.distanceTo(other) <= best
-                    && relations.hostile(c.factionId, other.factionId)) {
-                best = c.distanceTo(other);
-                nearest = other;
+        int lastColumn = grid.columnOf(c.x + best);
+        int lastRow = grid.rowOf(c.y + best);
+        for (int row = grid.rowOf(c.y - best); row <= lastRow; row++) {
+            for (int column = grid.columnOf(c.x - best); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature other = pool.bySlot(s);
+                    float distance = c.distanceTo(other);
+                    // Empate não pode depender da ordem da grade: vale a lista de vivos.
+                    if (canFight(c, other) && (distance < best || distance == best
+                            && (nearest == null || pool.indexOf(other) > pool.indexOf(nearest)))
+                            && relations.hostile(c.factionId, other.factionId)) {
+                        best = distance;
+                        nearest = other;
+                    }
+                }
             }
         }
         return nearest;
+    }
+
+    private static boolean canFight(Creature c, Creature other) {
+        return other.factionId >= 0 && other.factionId != c.factionId
+                && other.state != CreatureState.SEEKING_MATE;
     }
 
     /**
@@ -647,9 +668,9 @@ public final class Simulation {
      * todo cortejo entre reinos viraria duelo. A medição da trégua está em
      * docs/decisoes/0006-poucos-reinos-contiguos.md.
      *
-     * <p>Compara distância ao quadrado para não tirar raiz: esta varredura
-     * roda para toda criatura em todo passo e é quadrática. Está na
-     * docs/divida-tecnica.md.
+     * <p>Roda para toda criatura em todo passo, então só olha os quadrados
+     * da {@link CreatureGrid} que o alcance toca, e compara distância ao
+     * quadrado para não tirar raiz.
      */
     private int hostileNeighbours(Creature c) {
         if (c.factionId < 0 || c.state == CreatureState.SEEKING_MATE) {
@@ -659,24 +680,19 @@ public final class Simulation {
         float rangeSquared = range * range;
         int hostiles = 0;
 
-        for (int i = 0, n = pool.activeCount(); i < n; i++) {
-            Creature other = pool.activeAt(i);
-            if (other == c
-                    || other.factionId < 0
-                    || other.factionId == c.factionId
-                    || other.state == CreatureState.SEEKING_MATE) {
-                continue;
-            }
-            float dx = other.x - c.x;
-            if (dx > range || dx < -range) {
-                continue;
-            }
-            float dy = other.y - c.y;
-            if (dy > range || dy < -range) {
-                continue;
-            }
-            if (dx * dx + dy * dy <= rangeSquared && relations.hostile(c.factionId, other.factionId)) {
-                hostiles++;
+        int lastColumn = grid.columnOf(c.x + range);
+        int lastRow = grid.rowOf(c.y + range);
+        for (int row = grid.rowOf(c.y - range); row <= lastRow; row++) {
+            for (int column = grid.columnOf(c.x - range); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature other = pool.bySlot(s);
+                    float dx = other.x - c.x;
+                    float dy = other.y - c.y;
+                    if (canFight(c, other) && dx * dx + dy * dy <= rangeSquared
+                            && relations.hostile(c.factionId, other.factionId)) {
+                        hostiles++;
+                    }
+                }
             }
         }
         return hostiles;
@@ -688,11 +704,9 @@ public final class Simulation {
      * <p>Reaproveita o alvo anterior enquanto ele continuar vivo, disponível
      * e por perto; só varre a lista de novo quando o alvo se perde.
      *
-     * <p>A varredura é linear sobre todas as criaturas vivas. Com poucas
-     * centenas de criaturas isso é barato porque apenas quem está
-     * procurando parceiro varre, e a maioria não está. Se a população
-     * passar de alguns milhares, a correção é indexar as criaturas em uma
-     * grade espacial — está anotado como dívida técnica no README.
+     * <p>A varredura é linear sobre todas as criaturas vivas. É barata
+     * porque só quem procura parceiro varre, e a maioria não procura: ver
+     * docs/divida-tecnica.md.
      */
     private Creature resolveMate(Creature c) {
         if (c.targetMateSlot >= 0 && pool.isAlive(c.targetMateSlot)) {
@@ -774,6 +788,7 @@ public final class Simulation {
         }
         c.x = x;
         c.y = y;
+        grid.place(c);
     }
 
     /**
@@ -795,6 +810,7 @@ public final class Simulation {
         float step = Math.min(1f, speed * ESCAPE_SPEED * dt / distance);
         c.x += dx * step;
         c.y += dy * step;
+        grid.place(c);
     }
 
     /** O tile caminhável mais perto, em linha reta, ou -1 se não há por perto. */
@@ -1110,6 +1126,7 @@ public final class Simulation {
         }
         factions.readFrom(in);
         this.pool = CreaturePool.readFrom(in, version, world.tileCount(), factions.factionCount());
+        this.grid = new CreatureGrid(world.width(), world.height(), pool.capacity());
 
         // Os traços saem do genoma, então não vão no arquivo.
         for (int i = 0; i < pool.activeCount(); i++) {
