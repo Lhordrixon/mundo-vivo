@@ -215,7 +215,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 5a. Crônica: quem, onde, o que houve e por quê | pronto e testado |
 | 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
 | 6. Poderes de deus: criar, terreno, raio e chuva | pronto e testado |
-| 7. IA de guerra | não começou |
+| 7. Reinos que marcham para a guerra, com causa e paz | pronto e testado |
 | 8. Passo de otimização e medição de FPS | não começou |
 | 9. Dano externo e terreno perigoso | pronto e testado |
 | 10. Primeiro poder do jogador: toque que fere | trocado pelo raio |

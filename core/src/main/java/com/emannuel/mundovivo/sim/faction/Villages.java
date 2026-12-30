@@ -76,6 +76,7 @@ public final class Villages {
 
     private final World world;
     private final Chronicle chronicle;
+    private final Relations relations;
 
     private final int[] faction = new int[CAPACITY];
     private final int[] center = new int[CAPACITY];
@@ -120,9 +121,10 @@ public final class Villages {
     private int founded;
     private int version;
 
-    public Villages(World world, Chronicle chronicle) {
+    public Villages(World world, Chronicle chronicle, Relations relations) {
         this.world = world;
         this.chronicle = chronicle;
+        this.relations = relations;
         this.houseOwner = new byte[world.tileCount()];
         Arrays.fill(houseOwner, (byte) NONE);
         Arrays.fill(faction, NONE);
@@ -154,6 +156,16 @@ public final class Villages {
 
     public int residentsOf(int village) {
         return residents[village];
+    }
+
+    /** Gente do reino a até 7 tiles do centro, na conta do último segundo. */
+    int guardsOf(int village) {
+        return guards[village];
+    }
+
+    /** O nome, em número: é o que distingue duas vilas que usaram o mesmo lugar. */
+    int nameSeedOf(int village) {
+        return nameSeed[village];
     }
 
     /** Mais inimigos que defensores em volta: falta pouco para cair. */
@@ -280,7 +292,7 @@ public final class Villages {
                 if (exists(v) && squaredDistance(v, c.x, c.y) <= SIEGE_TILES * SIEGE_TILES) {
                     if (c.factionId == faction[v]) {
                         guards[v]++;
-                    } else {
+                    } else if (relations.hostile(c.factionId, faction[v])) {
                         foes[v]++;
                         voteForLeader(v, c.factionId);
                     }

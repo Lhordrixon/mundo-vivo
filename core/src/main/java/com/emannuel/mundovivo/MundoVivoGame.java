@@ -514,6 +514,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             territoryRenderer.render(batch, camera.zoom * creaturePixelSize());
         }
         creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
+        villageRenderer.renderArmies(batch, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());

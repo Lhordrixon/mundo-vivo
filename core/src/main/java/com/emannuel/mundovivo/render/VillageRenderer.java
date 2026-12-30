@@ -9,7 +9,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.util.Arrays;
@@ -137,6 +139,33 @@ public final class VillageRenderer implements Disposable {
             "tt...tt",
     };
 
+    /** O estandarte de um exército: haste, pano na cor do reino e ponta. */
+    private static final String[] BANNER = {
+            "m.........",
+            "p.........",
+            "prrrrrrr..",
+            "prrrrrr...",
+            "prrrrr....",
+            "prrrrrr...",
+            "prrrrrrr..",
+            "p.........",
+            "p.........",
+            "p.........",
+            "p.........",
+    };
+
+    private static final String[] SPEAR = {
+            "m",
+            "m",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+            "t",
+    };
+
     private final Villages villages;
     private final Simulation simulation;
     private final World world;
@@ -145,6 +174,11 @@ public final class VillageRenderer implements Disposable {
     private final TextureRegion[] walls = new TextureRegion[STAGES * 2];
     private final TextureRegion[] cloth = new TextureRegion[STAGES * 2];
     private final TextureRegion swords;
+    private final TextureRegion bannerPole;
+    private final TextureRegion bannerCloth;
+    private final TextureRegion spear;
+    private final Creature[] leader = new Creature[Wars.CAPACITY];
+    private final int[] leaderSteps = new int[Wars.CAPACITY];
     private final TextureRegion white;
 
     /** As casas de pé, de cima para baixo no mapa. */
@@ -171,6 +205,9 @@ public final class VillageRenderer implements Disposable {
             stamp(sheet, drawing, i * CELL, CELL, true);
         }
         stamp(sheet, SWORDS, 0, 2 * CELL, false);
+        stamp(sheet, BANNER, 2 * CELL, 2 * CELL, false);
+        stamp(sheet, BANNER, 3 * CELL, 2 * CELL, true);
+        stamp(sheet, SPEAR, 4 * CELL, 2 * CELL, false);
         sheet.setColor(Color.WHITE);
         sheet.fillRectangle(CELL, 2 * CELL, 4, 4);
         texture = new Texture(sheet);
@@ -181,6 +218,9 @@ public final class VillageRenderer implements Disposable {
             cloth[i] = new TextureRegion(texture, i * CELL, CELL, CELL, CELL);
         }
         swords = new TextureRegion(texture, 0, 2 * CELL, CELL, CELL);
+        bannerPole = new TextureRegion(texture, 2 * CELL, 2 * CELL, CELL, CELL);
+        bannerCloth = new TextureRegion(texture, 3 * CELL, 2 * CELL, CELL, CELL);
+        spear = new TextureRegion(texture, 4 * CELL, 2 * CELL, CELL, CELL);
         white = new TextureRegion(texture, CELL + 1, 2 * CELL + 1, 2, 2);
     }
 
@@ -317,6 +357,51 @@ public final class VillageRenderer implements Disposable {
                 batch.draw(swords, centerX(tile) - size / 2f, centerY(tile) + 17f * scale + bob, size, size);
             }
         }
+    }
+
+    /**
+     * Os exércitos: uma lança em cada soldado e o estandarte do reino em quem
+     * vai na frente. De longe só o estandarte aparece. Chamar depois das
+     * criaturas.
+     */
+    public void renderArmies(SpriteBatch batch, float minScale) {
+        Wars wars = simulation.wars();
+        float scale = Math.max(1f, minScale);
+        float size = CELL * scale;
+        Arrays.fill(leader, null);
+        for (int i = 0, n = simulation.creatures().activeCount(); i < n; i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            int march = c.soldier ? wars.marchOf(c.factionId) : Wars.NONE;
+            if (march == Wars.NONE) {
+                continue;
+            }
+            if (minScale <= 1f) {
+                batch.draw(spear, screenX(c) - size / 2f + 5f * scale, screenY(c) - 2f * scale, size, size);
+            }
+            int steps = wars.stepsToGoal(march, world.index(c.tileX(), c.tileY()));
+            if (leader[march] == null || steps < leaderSteps[march]) {
+                leader[march] = c;
+                leaderSteps[march] = steps;
+            }
+        }
+        for (Creature c : leader) {
+            if (c != null) {
+                float left = screenX(c) - size / 2f + 4f * scale;
+                float bottom = screenY(c) + 10f * scale;
+                batch.draw(bannerPole, left, bottom, size, size);
+                batch.setColor(kingdomColor[c.factionId]);
+                batch.draw(bannerCloth, left, bottom, size, size);
+                batch.setColor(Color.WHITE);
+            }
+        }
+    }
+
+    private static float screenX(Creature c) {
+        return c.x * TileMapping.TILE_SIZE;
+    }
+
+    private float screenY(Creature c) {
+        return (world.height() - c.y) * TileMapping.TILE_SIZE;
     }
 
     /** Os nomes, em pixels de tela, quando a câmera está perto. */

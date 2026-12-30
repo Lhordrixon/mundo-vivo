@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 54 | 24,9% |
+| 🟢 implementado e testado | 57 | 26,3% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 18 | 8,3% |
-| ⚪ planejado | 145 | 66,8% |
+| 🟡 parcial | 20 | 9,2% |
+| ⚪ planejado | 140 | 64,5% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~29,0%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(54 + 0 + 9) ÷ 217.
+**Progresso: ~30,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(57 + 0 + 10) ÷ 217.
 
 ---
 
@@ -239,15 +239,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **82. Combate à distância e projéteis** — ⚪ planejado.
 
-**83. Exércitos e unidades militares** — ⚪ planejado.
+**83. Exércitos e unidades militares** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino chama de 7 a 26 pessoas, que marcham juntas com lança e estandarte. Faltam unidades de tipos diferentes. Evidência: `Wars.depart()`, `VillageRenderer.renderArmies()`; `WarsTest`.
 
 **84. Treinamento militar por conhecimento** — ⚪ planejado.
 
 **85. Equipamento e materiais** — ⚪ planejado.
 
-**86. Moral e lealdade em batalha** — ⚪ planejado.
+**86. Moral e lealdade em batalha** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Com mais de 60% dos soldados mortos, o exército recua. Falta a moral de cada um. Evidência: `Wars.advance()`; `WarsTest.heavyLossesTurnTheMarchBack`.
 
-**87. Cerco a assentamentos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Vila com mais inimigos que defensores em volta por 12 segundos muda de reino, com a terra. É raro, porque ninguém marcha para cercar. Evidência: `Villages.pressSiege()`; `VillagesTest.undefendedVillageIsTaken`.
+**87. Cerco a assentamentos** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* O exército marcha, cerca a vila e a toma em 12 segundos com mais gente que os defensores, que são chamados ao ver o inimigo. Evidência: `Villages.pressSiege()`, `Wars.isThreatened()`; `VillagesTest.undefendedVillageIsTaken`, `WarsTest.theStrongMarchAndTakeTheVillage`.
 
 **88. Magia usada por unidades** — ⚪ planejado. Ritos e feitiços lançados pelas próprias criaturas.
 
@@ -307,7 +307,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **112. Lealdade de assentamento** — ⚪ planejado. Lealdade calculada a partir de capital, proximidade, cultura, qualidade do líder e distância.
 
-**113. Expansão territorial ativa** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos crescem com casas e vilas novas e tomam vilas mal defendidas. Falta a vontade: ninguém marcha para conquistar. Evidência: `Villages.update()`; `VillagesTest`.
+**113. Expansão territorial ativa** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Reinos crescem com casas e vilas novas, e marcham para tomar terra quando falta. Evidência: `Villages.update()`, `Wars.consider()`; `WarsTest`.
 
 **114. Queda de reino com consequência** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A queda fica na crônica, com a última pessoa e a causa, e encerra as guerras do reino. As vilas somem aos poucos. Falta efeito nos vizinhos. Evidência: `Simulation.die()`; `ChronicleTest.fallOfAKingdomIsWritten`.
 
@@ -341,15 +341,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## ⚔️ 10. Diplomacia e guerra
 
-**126. Relações diplomáticas entre reinos** — ⚪ planejado. Opinião entre reinos, calculada por diferença de poder, inimigo comum, líder, cultura e fronteira.
+**126. Relações diplomáticas entre reinos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada reino guarda mágoa de quem matou os seus ou tomou vilas, e ela passa com o tempo. Faltam cultura, líder e inimigo comum. Evidência: `Wars.resent()`; `WarsTest`.
 
 **127. Alianças** — ⚪ planejado. Alianças em níveis, com benefícios crescentes.
 
-**128. Guerras de conquista** — ⚪ planejado.
+**128. Guerras de conquista** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino ataca por vingança, fome, falta de terra ou força, e a crônica diz qual. Em oito sementes, 12,1 vilas tomadas por hora de mundo. Evidência: `Wars`; `WarsTest.theStrongMarchAndTakeTheVillage`, `WarsTest.warsComeToAnEnd`.
 
 **129. Rebeliões** — ⚪ planejado.
 
-**130. Tréguas e tratados de paz** — ⚪ planejado.
+**130. Tréguas e tratados de paz** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Toda marcha acaba em paz com causa e numa trégua de 90 segundos. Faltam tratados com termos. Evidência: `Relations`, `Wars.makePeace()`; `WarsTest.truceStopsTheFighting`.
 
 **131. Guerra por aliança** — ⚪ planejado.
 
@@ -664,6 +664,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 125, 196 — Nome de gente e tocar para escolher | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `FactionRegistry.personName()`, `MundoVivoGame.personAt()`; tocado de verdade em tela de 2400×1080 |
 | 30/12/2026 | 109, 114, 190, 191, 192 — Família, queda de reino e páginas | ⚪ planejado → 🟡 parcial | — | `ChronicleText`, `ChroniclePanel` |
 | 30/12/2026 | 35 — Cada fato aponta para o que o provocou | 🟢 implementado e testado | — | `Chronicle.Entry.because`; trocas de terra sem causa: de 90 em 97 para nenhuma, em oito sementes; save na versão 5 |
+| 30/12/2026 | 87, 113, 128 — Guerra que marcha | 🟡 parcial e ⚪ planejado → 🟢 implementado e testado | — | `Wars`; vilas tomadas por hora de mundo sobem de 5,9 para 12,1 em oito sementes, com a mesma população; save na versão 6, que ainda abre as 1 a 5 |
+| 30/12/2026 | 83, 86, 126, 130 — Exércitos, recuo, mágoas e tréguas | ⚪ planejado → 🟡 parcial | — | `Wars`, `Relations`; `WarsTest` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

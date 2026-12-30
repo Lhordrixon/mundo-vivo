@@ -22,6 +22,7 @@ public final class World {
 
     private final byte[] tiles;
     private final float[] elevation;
+    private int version;
 
     public World(int width, int height, long seed) {
         if (width <= 0 || height <= 0) {
@@ -73,6 +74,12 @@ public final class World {
     public void setTile(int x, int y, TileType type) {
         checkBounds(x, y);
         tiles[index(x, y)] = (byte) type.ordinal();
+        version++;
+    }
+
+    /** Muda a cada tile trocado: é como quem guarda caminhos sabe que envelheceram. */
+    public int version() {
+        return version;
     }
 
     public float elevationAt(int x, int y) {

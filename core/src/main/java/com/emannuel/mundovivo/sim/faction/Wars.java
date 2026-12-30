@@ -1,0 +1,761 @@
+package com.emannuel.mundovivo.sim.faction;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.world.World;
+
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+import java.util.Arrays;
+
+/**
+ * As guerras: quando um reino decide atacar, quem marcha, até onde e por
+ * que para.
+ *
+ * <p>Uma vez por segundo, cada reino descansado olha para si. Se há motivo
+ * no mundo (gente que morreu nas mãos do vizinho, fome, terra de menos ou
+ * força de sobra) e força para isso, escolhe uma vila ao alcance dos pés,
+ * junta gente e marcha. Quem toma a vila é o cerco de {@link Villages}. A
+ * marcha acaba com a vila tomada, com gente demais morta ou com demora, e a
+ * guerra acaba junto, numa trégua.
+ *
+ * <p>O caminho é um campo de distâncias a pé até o destino, um por marcha:
+ * cada soldado só desce o campo. Nada aqui sorteia. Os prazos e o porquê
+ * estão em docs/decisoes/0015-guerra-que-marcha.md.
+ */
+public final class Wars {
+
+    public static final int NONE = -1;
+
+    /** Marchas ao mesmo tempo no mundo; cada reino faz uma por vez. */
+    public static final int CAPACITY = 8;
+
+    /** O que uma marcha está fazendo. Novas só no fim: o número vai no save. */
+    public enum Phase {
+        /** Junta gente na vila de onde sai. */
+        GATHERING,
+        /** Vai até a vila do inimigo e a cerca. */
+        MARCHING,
+        /** Volta para a vila de onde saiu. */
+        RETURNING;
+
+        static final Phase[] VALUES = values();
+    }
+
+    static final int GATHER_SECONDS = 30;
+    static final int MARCH_SECONDS = 120;
+    static final int RETURN_SECONDS = 40;
+    static final int GATHERED_TILES = 6;
+    /** Um soldado a até tantos passos da vila já foi visto de lá. */
+    static final int SEEN_TILES = 18;
+
+    /** Até quantos passos da vila mora quem pode ser chamado, e até onde se marcha. */
+    static final int CALL_TILES = 45;
+    static final int MAX_MARCH_TILES = 75;
+
+    static final int MIN_ARMY = 7;
+    static final int MAX_ARMY = 26;
+    /** Soldados a mais que os defensores da vila. */
+    private static final int ARMY_MARGIN = 6;
+    /** Fração dos adultos do reino que pode partir de uma vez. */
+    static final float MAX_ARMY_FRACTION = 0.45f;
+    /** Com menos que esta fração de pé, a marcha recua. */
+    static final float RETREAT_FRACTION = 0.4f;
+
+    /** Quem tem menos vida que isso pela frente fica. */
+    private static final float SECONDS_LEFT_TO_LIVE = 45f;
+
+    static final float TRUCE_SECONDS = 90f;
+    /** Descanso depois da guerra. Quem tem mais vilas leva mais tempo para se arrumar. */
+    static final float REST_AFTER_VICTORY = 120f;
+    static final float REST_AFTER_DEFEAT = 180f;
+    static final float REST_PER_VILLAGE = 20f;
+    /** Nenhum reino marcha nos primeiros minutos do mundo. */
+    static final float FIRST_WAR_SECONDS = 180f;
+
+    /** Uma mágoa pesa 1 por morte e isto por vila, e perde 1 a cada tantos segundos. */
+    private static final float VILLAGE_GRUDGE = 6f;
+    private static final float GRUDGE_FADES_SECONDS = 40f;
+    static final float GRUDGE_FOR_WAR = 5f;
+    /** Mortos de fome há pouco: ao menos tantos, e ao menos esta fração do reino. */
+    static final float STARVED_FOR_WAR = 3f;
+    static final float STARVED_FRACTION = 0.04f;
+    private static final int MAX_GRUDGES = 64;
+
+    /** Pessoas a cada mil tiles de terra a partir de que falta terra: um reino em cada seis está assim. */
+    static final int CROWDED_PER_THOUSAND = 45;
+    /** Quantas vezes mais gente que o vizinho é força de sobra. */
+    static final float STRONGER = 2.5f;
+
+    private static final int DECIDE_EVERY_SECONDS = 5;
+    private static final short UNREACHABLE = Short.MAX_VALUE;
+
+    /** Uma marcha. Reaproveitada; livre quando {@code attacker} é {@link #NONE}. */
+    private static final class March {
+        int attacker = NONE;
+        int defender;
+        int home;
+        int target;
+        /** O nome da vila alvo: o número dela pode ser reaproveitado. */
+        int targetName;
+        Phase phase;
+        int seconds;
+        int enlisted;
+        int alive;
+        int gathered;
+        /** Quem defende já viu o exército chegar. */
+        boolean seen;
+        /** A linha da crônica em que ela partiu. */
+        int line;
+        /** O tile de destino agora, e o campo de distâncias até ele. */
+        int goal;
+        final short[] distance;
+        int fieldGoal = NONE;
+        int fieldVersion;
+
+        March(int tiles) {
+            distance = new short[tiles];
+        }
+    }
+
+    /** O que um reino sofreu: por mãos de outro, ou de fome ({@code by} é {@link #NONE}). */
+    private static final class Grudge {
+        int of = NONE;
+        int by;
+        float weight;
+        float at;
+        int line;
+    }
+
+    private final World world;
+    private final Chronicle chronicle;
+    private final Relations relations;
+    private final Villages villages;
+    private final FactionRegistry factions;
+    private final Territory territory;
+
+    private final March[] marches = new March[CAPACITY];
+    private final Grudge[] grudges = new Grudge[MAX_GRUDGES];
+    private float[] restUntil = new float[16];
+    private int[] adults = new int[16];
+
+    /** De quem era cada vila no segundo anterior. */
+    private final int[] seenOwner = new int[Villages.CAPACITY];
+    private final int[] seenName = new int[Villages.CAPACITY];
+
+    private final int[] queue;
+    private final short[] reach;
+    private final byte[] reachedFrom;
+    private int tick;
+    private float now;
+
+    public Wars(World world, Chronicle chronicle, Relations relations, Villages villages,
+                FactionRegistry factions, Territory territory) {
+        this.world = world;
+        this.chronicle = chronicle;
+        this.relations = relations;
+        this.villages = villages;
+        this.factions = factions;
+        this.territory = territory;
+        this.queue = new int[world.tileCount()];
+        this.reach = new short[world.tileCount()];
+        this.reachedFrom = new byte[world.tileCount()];
+        for (int i = 0; i < CAPACITY; i++) {
+            marches[i] = new March(world.tileCount());
+        }
+        for (int i = 0; i < MAX_GRUDGES; i++) {
+            grudges[i] = new Grudge();
+        }
+        Arrays.fill(seenOwner, NONE);
+    }
+
+    // --------------------------------------------------------------- consultas
+
+    /** A marcha do reino, ou {@link #NONE}. */
+    public int marchOf(int faction) {
+        for (int m = 0; m < CAPACITY; m++) {
+            if (marches[m].attacker == faction && faction != NONE) {
+                return m;
+            }
+        }
+        return NONE;
+    }
+
+    public int attackerOf(int march) {
+        return marches[march].attacker;
+    }
+
+    public int defenderOf(int march) {
+        return marches[march].defender;
+    }
+
+    /** A vila que a marcha quer tomar. */
+    public int targetOf(int march) {
+        return marches[march].target;
+    }
+
+    public Phase phaseOf(int march) {
+        return marches[march].phase;
+    }
+
+    /** Há um exército à vista da vila? */
+    public boolean isThreatened(int village) {
+        for (March m : marches) {
+            if (m.attacker != NONE && m.seen && m.target == village) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Quantos soldados estão de pé, na conta do último segundo. */
+    public int aliveIn(int march) {
+        return marches[march].alive;
+    }
+
+    /** Passos do tile até o destino da marcha; enorme, se não há caminho. */
+    public int stepsToGoal(int march, int tile) {
+        March m = marches[march];
+        refreshField(m);
+        return m.distance[tile];
+    }
+
+    /**
+     * O tile vizinho por onde se chega mais perto do destino, ou -1 se dali
+     * não há caminho.
+     */
+    public int nextTile(int march, int tile) {
+        March m = marches[march];
+        refreshField(m);
+        int width = world.width();
+        int x = tile % width;
+        int y = tile / width;
+        int best = -1;
+        int bestSteps = m.distance[tile];
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (!world.inBounds(x + dx, y + dy)) {
+                    continue;
+                }
+                int next = world.index(x + dx, y + dy);
+                // Na diagonal, os dois lados têm de ser chão, ou o corpo esbarra.
+                if (m.distance[next] < bestSteps && (dx == 0 || dy == 0
+                        || world.tileAtUnsafe(x + dx, y).walkable()
+                        && world.tileAtUnsafe(x, y + dy).walkable())) {
+                    bestSteps = m.distance[next];
+                    best = next;
+                }
+            }
+        }
+        return best;
+    }
+
+    public void setTime(float seconds) {
+        now = seconds;
+    }
+
+    // --------------------------------------------------------------- mágoas
+
+    /** Alguém do reino morreu em luta. */
+    public void mournCombat(int faction, int killer, int line) {
+        resent(faction, killer, 1f, line);
+    }
+
+    /** Alguém do reino morreu de fome. */
+    public void mournStarved(int faction, int line) {
+        resent(faction, NONE, 1f, line);
+    }
+
+    private void resent(int faction, int by, float weight, int line) {
+        Grudge free = grudges[0];
+        for (Grudge g : grudges) {
+            if (g.of == faction && g.by == by) {
+                g.weight = weightNow(g) + weight;
+                g.at = now;
+                g.line = line;
+                return;
+            }
+            if (weightNow(g) < weightNow(free)) {
+                free = g;
+            }
+        }
+        free.of = faction;
+        free.by = by;
+        free.weight = weight;
+        free.at = now;
+        free.line = line;
+    }
+
+    private float weightNow(Grudge g) {
+        return g.of == NONE ? 0f : Math.max(0f, g.weight - (now - g.at) / GRUDGE_FADES_SECONDS);
+    }
+
+    private void forgive(int faction, int by) {
+        for (Grudge g : grudges) {
+            if (g.of == faction && g.by == by) {
+                g.of = NONE;
+            }
+        }
+    }
+
+    // --------------------------------------------------------------- um segundo
+
+    /** Chamar uma vez por segundo, depois das vilas e da terra. */
+    public void update(CreaturePool pool, CreatureConfig config) {
+        tick++;
+        makeRoom(factions.factionCount());
+        noticeLostVillages();
+        countSoldiers(pool, config);
+        for (March m : marches) {
+            if (m.attacker != NONE) {
+                advance(m, pool);
+            }
+        }
+        for (int f = tick % DECIDE_EVERY_SECONDS; f < factions.factionCount(); f += DECIDE_EVERY_SECONDS) {
+            if (now >= FIRST_WAR_SECONDS && now >= restUntil[f] && marchOf(f) == NONE
+                    && !factions.isExtinct(f) && villages.countOf(f) > 0) {
+                consider(f, pool, config);
+            }
+        }
+        rememberVillages();
+    }
+
+    /** Só aloca quando aparece um reino novo, como o registro de reinos. */
+    private void makeRoom(int count) {
+        if (count > restUntil.length) {
+            restUntil = Arrays.copyOf(restUntil, 2 * count);
+            adults = Arrays.copyOf(adults, 2 * count);
+        }
+    }
+
+    private void noticeLostVillages() {
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v) || seenOwner[v] == NONE || seenOwner[v] == villages.factionOf(v)
+                    || seenName[v] != villages.nameSeedOf(v)) {
+                continue;
+            }
+            int loser = seenOwner[v];
+            int winner = villages.factionOf(v);
+            Chronicle.Entry capture = chronicle.captureOf(seenName[v]);
+            int line = capture == null ? NONE : capture.id;
+            resent(loser, winner, VILLAGE_GRUDGE, line);
+            int march = marchOf(winner);
+            if (march != NONE && marches[march].target == v
+                    && marches[march].targetName == seenName[v]) {
+                if (capture != null) {
+                    capture.because = marches[march].line;
+                }
+                win(marches[march], line);
+            }
+        }
+    }
+
+    private void rememberVillages() {
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            seenOwner[v] = villages.exists(v) ? villages.factionOf(v) : NONE;
+            seenName[v] = villages.exists(v) ? villages.nameSeedOf(v) : 0;
+        }
+    }
+
+    private void countSoldiers(CreaturePool pool, CreatureConfig config) {
+        Arrays.fill(adults, 0);
+        for (March m : marches) {
+            m.alive = 0;
+            m.gathered = 0;
+            m.seen = false;
+        }
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            if (c.factionId < 0) {
+                continue;
+            }
+            if (c.isAdult(config)) {
+                adults[c.factionId]++;
+            }
+            if (!c.soldier) {
+                continue;
+            }
+            int march = marchOf(c.factionId);
+            if (march == NONE) {
+                c.soldier = false;
+                continue;
+            }
+            marches[march].alive++;
+            int steps = stepsToGoal(march, world.index(c.tileX(), c.tileY()));
+            if (steps <= GATHERED_TILES) {
+                marches[march].gathered++;
+            }
+            marches[march].seen |= steps <= SEEN_TILES && marches[march].phase == Phase.MARCHING;
+        }
+    }
+
+    private void advance(March m, CreaturePool pool) {
+        m.seconds++;
+        if (factions.isExtinct(m.attacker) || m.alive == 0 && m.phase == Phase.RETURNING) {
+            m.attacker = NONE;
+            return;
+        }
+        if (m.phase == Phase.RETURNING) {
+            if (m.seconds >= RETURN_SECONDS || m.gathered == m.alive) {
+                m.attacker = NONE; // os soldados notam no próximo segundo
+            }
+            return;
+        }
+        chronicle.keepWar(m.attacker, m.defender);
+        boolean targetStands = villages.exists(m.target) && villages.nameSeedOf(m.target) == m.targetName
+                && villages.factionOf(m.target) == m.defender;
+        if (!targetStands) {
+            giveUp(m, Chronicle.Cause.LOST_TARGET);
+        } else if (m.alive < m.enlisted * RETREAT_FRACTION) {
+            giveUp(m, Chronicle.Cause.LOSSES);
+        } else if (m.phase == Phase.GATHERING) {
+            if (villages.exists(m.home) && villages.factionOf(m.home) == m.attacker) {
+                m.goal = villages.centerOf(m.home);
+            }
+            if (m.gathered >= m.alive * 0.75f || m.seconds >= GATHER_SECONDS) {
+                m.phase = Phase.MARCHING;
+                m.seconds = 0;
+                m.goal = villages.centerOf(m.target);
+            }
+        } else {
+            m.goal = villages.centerOf(m.target);
+            // Com o cerco já apertando, espera: falta pouco para um lado ou outro.
+            if (m.seconds >= MARCH_SECONDS && !villages.isUnderSiege(m.target)) {
+                giveUp(m, Chronicle.Cause.DELAY);
+            }
+        }
+    }
+
+    // ----------------------------------------------------------- fim da marcha
+
+    private void win(March m, int captureLine) {
+        rest(m.attacker, REST_AFTER_VICTORY);
+        forgive(m.attacker, m.defender);
+        int attacker = m.attacker;
+        m.attacker = NONE; // quem marchou fica por lá, na vila nova
+        makePeace(attacker, m.defender, Chronicle.Cause.VICTORY, captureLine);
+    }
+
+    private void rest(int faction, float seconds) {
+        restUntil[faction] = now + seconds + REST_PER_VILLAGE * villages.countOf(faction);
+    }
+
+    private void giveUp(March m, Chronicle.Cause cause) {
+        Chronicle.Entry entry = chronicle.write(Chronicle.Kind.MARCH_ENDED, cause, m.attacker, m.goal);
+        entry.other = m.defender;
+        entry.village = m.targetName;
+        entry.amount = m.alive;
+        entry.otherAmount = m.enlisted;
+        entry.because = m.line;
+        rest(m.attacker, REST_AFTER_DEFEAT);
+        forgive(m.attacker, m.defender);
+        m.phase = Phase.RETURNING;
+        m.seconds = 0;
+        if (villages.exists(m.home) && villages.factionOf(m.home) == m.attacker) {
+            m.goal = villages.centerOf(m.home);
+        }
+        makePeace(m.attacker, m.defender, cause, entry.id);
+    }
+
+    /** Trégua, a não ser que o outro lado também esteja marchando contra este. */
+    private void makePeace(int attacker, int defender, Chronicle.Cause cause, int because) {
+        int back = marchOf(defender);
+        if (back != NONE && marches[back].defender == attacker
+                && marches[back].phase != Phase.RETURNING || factions.isExtinct(defender)) {
+            return;
+        }
+        chronicle.endWar(attacker, defender, cause, because);
+        relations.makeTruce(attacker, defender, TRUCE_SECONDS);
+    }
+
+    // -------------------------------------------------------- decidir e partir
+
+    /** Há motivo, alvo e gente? Então o reino marcha. */
+    private void consider(int f, CreaturePool pool, CreatureConfig config) {
+        March free = null;
+        for (March m : marches) {
+            if (m.attacker == NONE) {
+                free = m;
+                break;
+            }
+        }
+        if (free == null || adults[f] * MAX_ARMY_FRACTION < MIN_ARMY) {
+            return;
+        }
+        Grudge worst = null;
+        Grudge hunger = null;
+        for (Grudge g : grudges) {
+            if (g.of != f) {
+                continue;
+            }
+            if (g.by == NONE) {
+                float enough = Math.max(STARVED_FOR_WAR, STARVED_FRACTION * factions.memberCountOf(f));
+                hunger = weightNow(g) >= enough ? g : hunger;
+            } else if (weightNow(g) >= GRUDGE_FOR_WAR && !factions.isExtinct(g.by)
+                    && (worst == null || weightNow(g) > weightNow(worst))) {
+                worst = g;
+            }
+        }
+        int land = territory.tileCountOf(f);
+        boolean crowded = factions.memberCountOf(f) * 1000 >= CROWDED_PER_THOUSAND * land;
+        reachFrom(f);
+        if (worst != null && depart(free, f, targetFor(f, worst.by, 0f),
+                Chronicle.Cause.REVENGE, worst.line, Math.round(weightNow(worst)), 0, pool, config)) {
+            return;
+        }
+        if (hunger != null && depart(free, f, targetFor(f, NONE, 0f),
+                Chronicle.Cause.HUNGER, hunger.line, Math.round(weightNow(hunger)), 0, pool, config)) {
+            return;
+        }
+        if (crowded && depart(free, f, targetFor(f, NONE, 0f),
+                Chronicle.Cause.LAND, NONE, factions.memberCountOf(f), land, pool, config)) {
+            return;
+        }
+        int weak = targetFor(f, NONE, STRONGER);
+        if (weak != NONE) {
+            depart(free, f, weak, Chronicle.Cause.STRENGTH, NONE, factions.memberCountOf(f),
+                    factions.memberCountOf(villages.factionOf(weak)), pool, config);
+        }
+    }
+
+    /** Passos a pé da vila mais próxima do reino até cada tile. */
+    private void reachFrom(int f) {
+        Arrays.fill(reach, UNREACHABLE);
+        int tail = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (villages.exists(v) && villages.factionOf(v) == f) {
+                int center = villages.centerOf(v);
+                reach[center] = 0;
+                reachedFrom[center] = (byte) v;
+                queue[tail++] = center;
+            }
+        }
+        spread(reach, tail, MAX_MARCH_TILES, reachedFrom);
+    }
+
+    /**
+     * A vila inimiga mais fácil: perto e com pouca gente em volta.
+     *
+     * @param enemy    só deste reino; {@link #NONE} para qualquer um
+     * @param stronger só de reino com esta fração da gente de {@code f}, ou menos
+     */
+    private int targetFor(int f, int enemy, float stronger) {
+        int best = NONE;
+        int bestCost = Integer.MAX_VALUE;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v)) {
+                continue;
+            }
+            int owner = villages.factionOf(v);
+            int steps = reach[villages.centerOf(v)];
+            if (steps == UNREACHABLE || !relations.hostile(f, owner) || enemy != NONE && owner != enemy
+                    || factions.memberCountOf(owner) * stronger > factions.memberCountOf(f)) {
+                continue;
+            }
+            int cost = steps + 4 * villages.guardsOf(v);
+            if (cost < bestCost) {
+                best = v;
+                bestCost = cost;
+            }
+        }
+        return best;
+    }
+
+    private boolean depart(March m, int f, int target, Chronicle.Cause cause, int because,
+                           int amount, int otherAmount, CreaturePool pool, CreatureConfig config) {
+        if (target == NONE) {
+            return false;
+        }
+        int wanted = Math.max(MIN_ARMY, villages.guardsOf(target) + ARMY_MARGIN);
+        if (wanted > MAX_ARMY || wanted > adults[f] * MAX_ARMY_FRACTION) {
+            return false; // defendida demais para a gente que tem
+        }
+        int defender = villages.factionOf(target);
+        m.home = reachedFrom[villages.centerOf(target)];
+        m.goal = villages.centerOf(m.home);
+        refreshField(m);
+        if (countCallable(m, f, CALL_TILES, pool, config) < wanted) {
+            return false;
+        }
+        m.attacker = f;
+        m.defender = defender;
+        m.target = target;
+        m.targetName = villages.nameSeedOf(target);
+        m.phase = Phase.GATHERING;
+        m.seconds = 0;
+        m.enlisted = 0;
+        // Primeiro quem está mais perto.
+        for (int radius = 5; radius <= CALL_TILES && m.enlisted < wanted; radius += 5) {
+            for (int i = 0, n = pool.activeCount(); i < n && m.enlisted < wanted; i++) {
+                Creature c = pool.activeAt(i);
+                if (isCallable(m, c, f, radius, config)) {
+                    c.soldier = true;
+                    m.enlisted++;
+                    if (c.state == CreatureState.WANDERING || c.state == CreatureState.SEEKING_MATE) {
+                        c.state = CreatureState.MARCHING;
+                        c.targetTile = -1;
+                        c.targetMateSlot = -1;
+                    }
+                }
+            }
+        }
+        m.alive = m.enlisted;
+        m.seen = false;
+
+        int warLine = chronicle.beginWar(f, defender, cause, because, m.goal, amount, otherAmount);
+        Chronicle.Entry entry = chronicle.write(Chronicle.Kind.MARCH_BEGAN, cause, f, m.goal);
+        entry.other = defender;
+        entry.village = m.targetName;
+        entry.amount = m.enlisted;
+        entry.because = warLine;
+        m.line = entry.id;
+        return true;
+    }
+
+    private int countCallable(March m, int f, int radius, CreaturePool pool, CreatureConfig config) {
+        int total = 0;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            if (isCallable(m, pool.activeAt(i), f, radius, config)) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    private boolean isCallable(March m, Creature c, int f, int radius, CreatureConfig config) {
+        float lifespan = c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds;
+        return c.factionId == f && !c.soldier && c.isAdult(config) && c.health > 0.5f
+                && lifespan - c.age > SECONDS_LEFT_TO_LIVE
+                && m.distance[world.index(c.tileX(), c.tileY())] <= radius;
+    }
+
+    // --------------------------------------------------------------- caminhos
+
+    /** Refaz o campo se o destino ou o terreno mudou. */
+    private void refreshField(March m) {
+        if (m.fieldGoal == m.goal && m.fieldVersion == world.version()) {
+            return;
+        }
+        m.fieldGoal = m.goal;
+        m.fieldVersion = world.version();
+        Arrays.fill(m.distance, UNREACHABLE);
+        m.distance[m.goal] = 0;
+        queue[0] = m.goal;
+        spread(m.distance, 1, UNREACHABLE - 1, null);
+    }
+
+    /** Busca em largura a partir do que já está na fila. */
+    private void spread(short[] steps, int tail, int limit, byte[] source) {
+        int width = world.width();
+        for (int head = 0; head < tail; head++) {
+            int tile = queue[head];
+            if (steps[tile] >= limit) {
+                continue;
+            }
+            int x = tile % width;
+            for (int side = 0; side < 4; side++) {
+                int nx = x + (side == 0 ? -1 : side == 1 ? 1 : 0);
+                int ny = tile / width + (side == 2 ? -1 : side == 3 ? 1 : 0);
+                if (!world.inBounds(nx, ny)) {
+                    continue;
+                }
+                int next = world.index(nx, ny);
+                if (steps[next] != UNREACHABLE || !world.tileAtUnsafe(nx, ny).walkable()) {
+                    continue;
+                }
+                steps[next] = (short) (steps[tile] + 1);
+                if (source != null) {
+                    source[next] = source[tile];
+                }
+                queue[tail++] = next;
+            }
+        }
+    }
+
+    // ------------------------------------------------------ salvar e carregar
+
+    public void writeTo(DataOutput out) throws IOException {
+        out.writeInt(tick);
+        for (March m : marches) {
+            out.writeInt(m.attacker);
+            if (m.attacker == NONE) {
+                continue;
+            }
+            out.writeInt(m.defender);
+            out.writeByte(m.home);
+            out.writeByte(m.target);
+            out.writeInt(m.targetName);
+            out.writeByte(m.phase.ordinal());
+            out.writeInt(m.seconds);
+            out.writeInt(m.enlisted);
+            out.writeInt(m.alive);
+            out.writeBoolean(m.seen);
+            out.writeInt(m.line);
+            out.writeInt(m.goal);
+        }
+        for (Grudge g : grudges) {
+            out.writeInt(g.of);
+            if (g.of != NONE) {
+                out.writeInt(g.by);
+                out.writeFloat(g.weight);
+                out.writeFloat(g.at);
+                out.writeInt(g.line);
+            }
+        }
+        for (int f = 0; f < factions.factionCount(); f++) {
+            out.writeFloat(f < restUntil.length ? restUntil[f] : 0f);
+        }
+    }
+
+    public void readFrom(DataInput in, float seconds) throws IOException {
+        now = seconds;
+        int count = factions.factionCount();
+        makeRoom(count);
+        tick = in.readInt();
+        for (March m : marches) {
+            m.attacker = in.readInt();
+            require(m.attacker >= NONE && m.attacker < count, "marcha de " + m.attacker);
+            if (m.attacker == NONE) {
+                continue;
+            }
+            m.defender = in.readInt();
+            m.home = in.readByte();
+            m.target = in.readByte();
+            m.targetName = in.readInt();
+            m.phase = Phase.VALUES[in.readByte()];
+            m.seconds = in.readInt();
+            m.enlisted = in.readInt();
+            m.alive = in.readInt();
+            m.seen = in.readBoolean();
+            m.line = in.readInt();
+            m.goal = in.readInt();
+            require(m.defender >= 0 && m.defender < count, "marcha contra " + m.defender);
+            require(m.home >= 0 && m.home < Villages.CAPACITY && m.target >= 0
+                    && m.target < Villages.CAPACITY, "vilas da marcha");
+            require(m.goal >= 0 && m.goal < world.tileCount(), "destino " + m.goal);
+        }
+        for (Grudge g : grudges) {
+            g.of = in.readInt();
+            if (g.of != NONE) {
+                g.by = in.readInt();
+                g.weight = in.readFloat();
+                g.at = in.readFloat();
+                g.line = in.readInt();
+                require(g.of >= 0 && g.of < count && g.by >= NONE && g.by < count, "mágoa de " + g.of);
+            }
+        }
+        for (int f = 0; f < count; f++) {
+            restUntil[f] = in.readFloat();
+        }
+        rememberVillages();
+    }
+
+    private static void require(boolean condition, String what) throws IOException {
+        if (!condition) {
+            throw new IOException("guerra impossível no save: " + what);
+        }
+    }
+}

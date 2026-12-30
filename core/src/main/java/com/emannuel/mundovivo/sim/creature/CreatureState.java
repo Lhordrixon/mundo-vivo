@@ -13,7 +13,10 @@ public enum CreatureState {
     EATING,
 
     /** Saciada e adulta: procura outra criatura no mesmo estado. */
-    SEEKING_MATE;
+    SEEKING_MATE,
+
+    /** Foi chamada para a guerra: segue a marcha do seu reino. */
+    MARCHING;
 
     /** Cache de {@code values()} — o enum é consultado dentro do laço de simulação. */
     public static final CreatureState[] VALUES = values();

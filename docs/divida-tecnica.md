@@ -50,16 +50,14 @@ Nenhum em aberto que a gente conheça.
 - 🔵 **O tamanho da criatura.** `Creature.size` sai do genoma, como os
   outros traços, mas nada o lê. O uso natural seria no combate ou na
   comida. **Bom para começar.**
-- 🔵 **Ninguém marcha para tomar uma vila.** O cerco funciona, mas só
-  acontece por acaso: menos de um a cada 10 minutos por mundo. As criaturas
-  brigam por proximidade, não por território.
 
 ---
 
 ## O que é simplificação provisória?
 
-- **Criaturas andam em linha reta.** Não há busca de caminho. Se o
-  próximo passo cairia na água, a criatura escolhe outro destino. Contornar
+- **Quem não está em marcha anda em linha reta.** Só o exército segue um
+  caminho. Se o próximo passo cairia na água, a criatura escolhe outro
+  destino. Contornar
   uma baía pode demorar. O território não resolve isso: ele só decide de
   quem é cada tile, não guia ninguém.
 - **O limite do pool não segura a população de forma saudável.** Batendo

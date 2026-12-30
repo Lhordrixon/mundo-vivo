@@ -34,7 +34,7 @@ class TerritoryTest {
     void noVillagesNoOwners() {
         World world = flatLand(12, 12);
         Territory territory = new Territory(world, new Chronicle());
-        territory.update(new Villages(world, new Chronicle()));
+        territory.update(new Villages(world, new Chronicle(), new Relations()));
 
         for (int owner : owners(world, territory)) {
             assertEquals(Territory.UNCLAIMED, owner);
@@ -45,7 +45,7 @@ class TerritoryTest {
     @DisplayName("a vila segura a terra em volta, e só até o alcance dela")
     void villageHoldsLandAround() {
         World world = flatLand(60, 60);
-        Villages villages = new Villages(world, new Chronicle());
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
         Territory territory = new Territory(world, new Chronicle());
         villages.found(2, world.index(30, 30), 0f);
         territory.update(villages);
@@ -60,7 +60,7 @@ class TerritoryTest {
     @DisplayName("sem mudar vila nenhuma, a divisa não anda um tile")
     void bordersStandStillWithoutACause() {
         World world = flatLand(60, 30);
-        Villages villages = new Villages(world, new Chronicle());
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
         Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 15), 0f);
         villages.found(1, world.index(28, 15), 0f);
@@ -78,7 +78,7 @@ class TerritoryTest {
     @DisplayName("vila nova não tira terra de quem já estava lá")
     void newVillageTakesNothingFromTheOldOne() {
         World world = flatLand(60, 30);
-        Villages villages = new Villages(world, new Chronicle());
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
         Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 15), 0f);
         territory.update(villages);
@@ -99,7 +99,7 @@ class TerritoryTest {
     @DisplayName("a vila que acaba solta a terra, e a vizinha herda o que alcança")
     void fallenVillageLetsGo() {
         World world = flatLand(60, 30);
-        Villages villages = new Villages(world, new Chronicle());
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
         Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 15), 0f);
         territory.update(villages);
@@ -122,7 +122,7 @@ class TerritoryTest {
         for (int y = 0; y < 20; y++) {
             world.setTile(22, y, TileType.OCEAN);
         }
-        Villages villages = new Villages(world, new Chronicle());
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
         Territory territory = new Territory(world, new Chronicle());
         villages.found(0, world.index(20, 10), 0f);
         territory.update(villages);
@@ -141,7 +141,7 @@ class TerritoryTest {
                 world.setTile(x, y, TileType.OCEAN);
             }
         }
-        Villages villages = new Villages(world, new Chronicle());
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
         villages.found(3, world.index(0, 0), 0f);
         villages.found(3, world.index(8, 8), 0f);
         Territory territory = new Territory(world, new Chronicle());
@@ -165,7 +165,7 @@ class TerritoryTest {
         territory.tileCountOf(0);
         assertEquals(before, territory.version());
 
-        territory.update(new Villages(world, new Chronicle()));
+        territory.update(new Villages(world, new Chronicle(), new Relations()));
         assertNotEquals(before, territory.version());
     }
 }
