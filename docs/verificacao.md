@@ -213,7 +213,7 @@ deste documento, é de antes do combate.
   provam quantos quadros por segundo um celular faz, se ele esquenta, quanto
   gasta de bateria, nem o tempo que a placa dele leva para pintar a tela.
   Por isso o jogo mede no próprio aparelho: toque no mar, sem poder na mão, e
-  a página do mundo diz quantos quadros por segundo ele faz ali.
+  a página "Números" diz quantos quadros por segundo ele faz ali.
 - **`CameraController.resize()` não tem teste.** A conta de matriz do
   libGDX exige biblioteca nativa, que não carrega nos testes.
 

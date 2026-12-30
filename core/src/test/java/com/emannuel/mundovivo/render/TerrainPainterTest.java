@@ -30,7 +30,7 @@ class TerrainPainterTest {
 
     private static int[] paintAll(World world, FloraMap flora) {
         int[] out = new int[world.tileCount() * P * P];
-        new TerrainPainter(world, flora, null).paint(0, 0, world.width(), world.height(), out);
+        new TerrainPainter(world, flora, null, null).paint(0, 0, world.width(), world.height(), out);
         return out;
     }
 
@@ -53,7 +53,7 @@ class TerrainPainterTest {
     void stripsMatchTheWhole() {
         World world = world();
         int[] whole = paintAll(world, flora(world));
-        TerrainPainter painter = new TerrainPainter(world, flora(world), null);
+        TerrainPainter painter = new TerrainPainter(world, flora(world), null, null);
         int[] strip = new int[world.width() * 5 * P * P];
         for (int top = 0; top + 5 <= world.height(); top += 5) {
             painter.paint(0, top, world.width(), 5, strip);
@@ -128,7 +128,7 @@ class TerrainPainterTest {
                 flora.addYard(tile);
             }
         }
-        TerrainPainter painter = new TerrainPainter(world, flora, null);
+        TerrainPainter painter = new TerrainPainter(world, flora, null, null);
         java.util.Set<Integer> looks = new java.util.HashSet<>();
         int fewest = Integer.MAX_VALUE;
         int most = 0;
@@ -162,7 +162,7 @@ class TerrainPainterTest {
             world.setTile(i % 8, i / 8, TileType.JUNGLE);
         }
         FloraMap flora = new FloraMap(world);
-        TerrainPainter painter = new TerrainPainter(world, flora, null);
+        TerrainPainter painter = new TerrainPainter(world, flora, null, null);
         java.util.Map<FloraMap.Kind, java.util.Set<Integer>> looks = new java.util.EnumMap<>(FloraMap.Kind.class);
         Rng rng = new Rng(1L);
         for (int second = 0; second < 6000; second++) {

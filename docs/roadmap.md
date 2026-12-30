@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 65 | 30,0% |
+| 🟢 implementado e testado | 68 | 31,3% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 25 | 11,5% |
-| ⚪ planejado | 127 | 58,5% |
+| 🟡 parcial | 24 | 11,1% |
+| ⚪ planejado | 125 | 57,6% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~35,7%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(65 + 0 + 12,5) ÷ 217.
+**Progresso: ~36,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(68 + 0 + 12) ÷ 217.
 
 ---
 
@@ -79,7 +79,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **12. Lagos como entidade** — ⚪ planejado. Água interior existe por acidente do ruído, sem modelagem própria.
 
-**13. Vegetação como entidade** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Árvore, arbusto, pedra e minério existem um a um, por tile: crescem, dão fruta, acabam e vão no save. Falta queimar, que é o item do fogo. Evidência: `FloraMap`, `TerrainPainter.thingIndexAt()`; `FloraMapTest`, `TerrainPainterTest.agesLookDifferent`.
+**13. Vegetação como entidade** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Árvore, arbusto, pedra e minério existem um a um, por tile: crescem, dão fruta, acabam e vão no save.. Evidência: `FloraMap`, `TerrainPainter.thingIndexAt()`; `FloraMapTest`, `TerrainPainterTest.agesLookDifferent`.
 
 **14. Crescimento e propagação de vegetação** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A planta brota de semente vizinha e cresce de broto a adulta: um corte se fecha da borda para o meio. A comida rebrota à parte. Evidência: `FloraMap.update()`, `FoodMap.regrow()`; `FloraMapTest.aClearedForestGrowsBackFromItsEdge`.
 
@@ -91,7 +91,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **18. Erosão** — ⚪ planejado. O terreno se desgasta com o tempo, como regra do mundo.
 
-**19. Propagação ambiental** — ⚪ planejado. Fogo que alastra, lava que esfria, ácido que corrói. Busca por "fire/lava/acid": nada.
+**19. Propagação ambiental** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O fogo passa de tile em tile conforme o que há para queimar. Faltam lava e ácido. Evidência: `Fire.update()`; `FireTest`.
 
 **20. Transformação de bioma em cadeia** — ⚪ planejado. Biomas que se espalham e transformam os vizinhos (corrupção, congelamento).
 
@@ -427,7 +427,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **162. Chuva ácida** — ⚪ planejado.
 
-**163. Fogo que alastra** — ⚪ planejado.
+**163. Fogo que alastra** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um toque acende mata, capim, lavoura ou casa. O fogo se espalha, fere, deixa cinza e se apaga sozinho ou com chuva; casa de pedra não pega. Evidência: `Fire`, `PlayerPowers.igniteAt()`, `VillageRenderer.renderFire()`; `FireTest.aFireEndsAndIsTold`, `FireTest.stoneHousesStand`.
 
 **164. Onda de choque** — ⚪ planejado.
 
@@ -493,15 +493,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## 🎨 17. Interface, inspeção e estatísticas
 
-**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há botões com desenho e nome, avisos, dicas, nomes no mapa e a página da crônica. Faltam telas e menus. Evidência: `ControlBar`, `ChroniclePanel`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
+**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há botões com desenho e nome, avisos, dicas, nomes no mapa, a placa do mundo e as páginas da crônica e dos números. Falta um menu. Evidência: `ControlBar`, `WorldPlate`, `ChroniclePanel`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
 
-**189. Barra de poderes com categorias** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A barra existe, com cinco poderes e uma segunda fileira para os terrenos. Faltam categorias, que só fazem sentido com mais poderes. Evidência: `ControlBar`.
+**189. Barra de poderes com categorias** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Quatro grupos: gente, natureza, terreno e perigo. Tocar num deles abre os poderes numa fileira acima. Evidência: `ControlBar.Button.group()`, `MundoVivoGame.onTap()`; `ScreenTest.buttonsFitAndAreFound`.
 
 **190. Inspeção de criatura** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar numa pessoa mostra povo, reino, idade, o que faz, fome, saúde, pais, filhos e o que houve com ela. Faltam os traços herdados. Evidência: `ChronicleText.personPage()`, `ChroniclePanel`; `ChronicleTextTest.everyLivingPersonHasAPage`.
 
 **191. Janela de vila e reino** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar na terra de um reino mostra gente, vilas, terra, guerras, nascimentos, mortes por causa e a história. Falta a página de cada vila. Evidência: `ChronicleText.kingdomPage()`; `ChronicleTextTest.kingdomAndWorldPages`.
 
-**192. Estatísticas de mundo em jogo** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A página do mundo mostra o tempo, a população de cada reino, a história e quantos quadros por segundo o aparelho faz. Faltam as medidas de comida e do mundo todo. Evidência: `ChronicleText.worldPage()`, `FrameMeter`; `FrameMeterTest`.
+**192. Estatísticas de mundo em jogo** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* A placa mostra ano, era e população. A página "Números" traz nascimentos, mortes por causa, reinos, construções, árvores e bichos. Evidência: `WorldNumbers`, `ChronicleText.numbersPage()`; `ChronicleTextTest.numbersAddUp`, `ChronicleTextTest.eraFollowsTheHouses`.
 
 **193. Gráficos de população ao longo do tempo** — ⚪ planejado. Existem no relatório de terminal, não no jogo.
 
@@ -551,7 +551,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **212. Sombreamento e relevo visual** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O terreno é pixel art, com 8 × 8 pixels por tile: costa curva com espuma, montanha em degraus, manchas de terra, flores, pedras e minério à vista, mata com clareira e miolo, e toda sombra para o mesmo lado. É só desenho: não muda regra nenhuma. Evidência: `TerrainPainter`, `FloraArt`, `HouseArt`; `TerrainPainterTest`, `ScreenTest.terrainIsDrawnWhereTouchFindsIt`.
 
-**213. Efeitos visuais** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, chuva e o brilho de quem é criado, sem clarão na tela inteira. Faltam fumaça, explosão e poeira. Evidência: `EffectRenderer`.
+**213. Efeitos visuais** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, chuva, cura, chamas com fumaça, cinza no chão e o brilho de quem é criado, sem clarão na tela inteira. Faltam explosão e poeira. Evidência: `EffectRenderer`, `VillageRenderer.renderFire()`.
 
 **214. Som e música** — ⚪ planejado. Busca por "sound/music/audio": nada.
 
@@ -677,6 +677,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | Vilas e crônica — três consertos | 🟢 sem mudança | — | A vila que se separa leva o chão das casas dela (`Territory.share()`); a vaga de uma guerra antiga não deixa resto no save (`Chronicle.warBetween()`); o cenário de revolta dos testes não depende mais de sorte |
 | 30/12/2026 | 93, 98, 101 — Vila que trabalha | ⚪ planejado → 🟢 implementado e testado | — | `Works` e `Labour`: a gente corta, carrega, planta e constrói; um terço a menos de mortes por fome em 16 mundos ([decisão 0019](decisoes/0019-vila-que-trabalha.md)). O 93 já estava pronto e mudou de regra. Save na versão 9, que ainda abre as antigas |
 | 30/12/2026 | 16, 17, 96 — Caminhos, lavoura e moinho | ⚪ planejado → 🟡 parcial | — | `TrailMap` e `Works`; faltam estrada feita de propósito, pincel de lavoura, mina, poço e porto |
+| 30/12/2026 | 189, 192 — Grupos de poderes e números do mundo | 🟡 parcial → 🟢 implementado e testado | — | `ControlBar`, `WorldPlate` e `WorldNumbers`; anos no lugar do relógio, e abas sem uso escondidas ([decisão 0020](decisoes/0020-interface-e-poderes.md)) |
+| 30/12/2026 | 163 — Fogo que alastra | ⚪ planejado → 🟢 implementado e testado | — | `Fire`: metade dos incêndios de mata queima até 62 tiles, e o maior de 36, 633. Save na versão 10, que ainda abre as antigas. Também entram três poderes: curar, plantar e criar bichos |
+| 30/12/2026 | 19 — Propagação ambiental | ⚪ planejado → 🟡 parcial | — | o fogo se espalha; faltam lava e ácido |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

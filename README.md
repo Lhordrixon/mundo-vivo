@@ -39,8 +39,12 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   dividem e se aliam. Falta aliado marchar junto.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa ou num reino
   e leia quem nasceu, morreu, lutou ou fundou, onde e por qual causa.
-- ✋ **Jogador** — 🟡 parcial. Cria gente, pinta o terreno com o dedo,
-  solta raio e faz chover. Também pausa e acelera até 5 vezes.
+- ✋ **Jogador** — 🟡 parcial. Quatro grupos de poderes: criar gente e
+  bichos, curar, plantar, fazer chover, pintar o terreno com o dedo, soltar
+  raio e pôr fogo. Também pausa e acelera até 5 vezes.
+- 📊 **Números** — 🟢 implementado e testado. A placa do alto diz o ano, a era
+  e quanta gente há; um toque nela abre mortes por causa, reinos,
+  construções e bichos.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
   art, que andam, comem e lutam. O terreno tem mata, montanha em degraus,
   sombra e mar com ondas. Faltam mais efeitos.
@@ -58,8 +62,13 @@ com quem está na frente.</sub>
 <sub>Um reino nasce de outro: vilas do reino vermelho se revoltam pela fome e
 formam o azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
 
-![Página da crônica: a história do mundo, com vilas que nascem e esvaziam, e a causa de cada fato](docs/img/cronica.png)
-<sub>A crônica, aberta com um toque: cada fato diz quem, onde e por quê.</sub>
+![Duas páginas: os números do mundo, com barras para cada causa de morte, e a história, com a causa de cada fato](docs/img/cronica.png)
+<sub>Os números do mundo e a crônica, abertos com um toque. Cada fato diz
+quem, onde e por quê.</sub>
+
+![Um incêndio passa da mata para as casas de uma vila e deixa o chão preto](docs/img/incendio.png)
+<sub>O fogo passa de árvore em árvore e chega às casas. Quem está perto foge, a
+chuva apaga, casa de pedra não pega, e a mata volta aos poucos.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

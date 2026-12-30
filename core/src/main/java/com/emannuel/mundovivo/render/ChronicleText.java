@@ -9,6 +9,7 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.World;
@@ -41,15 +42,54 @@ public final class ChronicleText {
         private void heading(String text) {
             lines.add(new Line(text, true));
         }
+
+        private void number(String name, String value) {
+            lines.add(new Line(name, value, 0f, false, Chronicle.NONE));
+        }
+
+        private void number(String name, int value) {
+            number(name, Integer.toString(value));
+        }
+
+        /** Um número que é parte de um todo: ganha uma barra. */
+        private void part(String name, long value, long whole, int kingdom) {
+            lines.add(new Line(name, Long.toString(value), whole == 0L ? 0f : (float) value / whole,
+                    kingdom == Chronicle.NONE, kingdom));
+        }
     }
 
     public static final class Line {
         public final String text;
         public final boolean heading;
 
+        /** O número, escrito à direita; nulo numa linha de texto. */
+        final String value;
+
+        /** A parte do todo, de 0 a 1, desenhada como barra; zero, sem barra. */
+        final float share;
+
+        /** Parte do número de cima: fica mais para dentro. */
+        final boolean isPart;
+
+        /** De que reino é a cor da barra, ou {@link Chronicle#NONE}. */
+        final int kingdom;
+
         Line(String text, boolean heading) {
             this.text = text;
             this.heading = heading;
+            this.value = null;
+            this.share = 0f;
+            this.isPart = false;
+            this.kingdom = Chronicle.NONE;
+        }
+
+        Line(String text, String value, float share, boolean isPart, int kingdom) {
+            this.text = text;
+            this.heading = false;
+            this.value = value;
+            this.share = share;
+            this.isPart = isPart;
+            this.kingdom = kingdom;
         }
     }
 
@@ -60,11 +100,13 @@ public final class ChronicleText {
     private final Simulation simulation;
     private final Chronicle chronicle;
     private final World world;
+    private final WorldNumbers numbers;
 
     public ChronicleText(Simulation simulation) {
         this.simulation = simulation;
         this.chronicle = simulation.chronicle();
         this.world = simulation.world();
+        this.numbers = new WorldNumbers(simulation);
     }
 
     // ---------------------------------------------------------------- páginas
@@ -148,6 +190,10 @@ public final class ChronicleText {
             }
         }
         addMarches(page, id);
+        String stock = stockOf(id);
+        if (stock != null) {
+            page.say(stock);
+        }
         page.say("Nasceram " + chronicle.birthsOf(id) + ". " + deathsOf(id));
 
         page.heading("História");
@@ -165,6 +211,22 @@ public final class ChronicleText {
             page.say("Nada ainda.");
         }
         return page;
+    }
+
+    /** O que está guardado nos depósitos do reino, ou nulo se não há nada. */
+    private String stockOf(int kingdom) {
+        int wood = 0;
+        int stone = 0;
+        int food = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (simulation.villages().exists(v) && simulation.villages().factionOf(v) == kingdom) {
+                wood += simulation.works().stockOf(v, Works.Good.WOOD);
+                stone += simulation.works().stockOf(v, Works.Good.STONE);
+                food += simulation.works().stockOf(v, Works.Good.GRAIN) + simulation.works().stockOf(v, Works.Good.MEAL);
+            }
+        }
+        return wood + stone + food == 0 ? null
+                : "Guardado nas vilas: " + wood + " de madeira, " + stone + " de pedra e " + food + " de comida";
     }
 
     /** As marchas que saem do reino e as que vêm contra ele. */
@@ -188,29 +250,67 @@ public final class ChronicleText {
         }
     }
 
-    /** @param note uma linha a mais, antes da história; nula, sem ela */
-    public Page worldPage(String note) {
+    /**
+     * O mundo em números, com causas de morte e reinos em barras.
+     *
+     * @param note uma linha a mais, no fim; nula, sem ela
+     */
+    public Page numbersPage(String note) {
+        numbers.count();
+        Page page = new Page("Ano " + numbers.year() + ": " + numbers.era());
+        page.number("Tempo de jogo", playedTime(simulation.elapsedSeconds()));
+
+        int people = simulation.population();
+        page.heading("Gente");
+        page.number("Pessoas vivas", people);
+        page.part("Orelhudos", numbers.eared, people, Chronicle.NONE);
+        page.part("Chifrudos", numbers.horned, people, Chronicle.NONE);
+        page.number("Nasceram", Long.toString(simulation.births()));
+        long dead = simulation.deaths();
+        page.number("Morreram", Long.toString(dead));
+        page.part("de velhice", simulation.deathsByOldAge(), dead, Chronicle.NONE);
+        page.part("de fome", simulation.deathsByStarvation(), dead, Chronicle.NONE);
+        page.part("em luta", simulation.deathsByCombat(), dead, Chronicle.NONE);
+        page.part("por lobos", simulation.deathsByWolf(), dead, Chronicle.NONE);
+        page.part("no fogo", simulation.deathsByFire(), dead, Chronicle.NONE);
+        page.part("por raio ou água", simulation.deathsByExternalDamage(), dead, Chronicle.NONE);
+
+        page.heading("Reinos");
         FactionRegistry factions = simulation.factions();
-        Page page = new Page("Crônica do mundo");
-        page.say(clock(simulation.elapsedSeconds()) + " de mundo, "
-                + count(simulation.population(), "pessoa", "pessoas"));
-        int ended = 0;
         for (int f = 0; f < factions.factionCount(); f++) {
-            if (factions.isExtinct(f)) {
-                ended++;
-            } else {
-                page.say(kingdom(f) + ": " + count(factions.memberCountOf(f), "pessoa", "pessoas"));
+            if (!factions.isExtinct(f)) {
+                page.part(kingdom(f), factions.memberCountOf(f), people, f);
             }
         }
-        if (ended > 0) {
-            page.say(count(ended, "reino já acabou", "reinos já acabaram"));
-        }
-        page.say(count(simulation.wildlife().count(Species.DEER), "cervo", "cervos") + " e "
-                + count(simulation.wildlife().count(Species.WOLF), "lobo", "lobos"));
+        page.number("Já acabaram", factions.factionCount() - numbers.kingdoms);
+
+        page.heading("Construções");
+        page.number("Vilas", numbers.villages);
+        page.number("Tendas", numbers.tents);
+        page.number("Casas de madeira", numbers.woodHouses);
+        page.number("Casas de pedra", numbers.stoneHouses);
+        page.number("Moinhos", numbers.mills);
+        page.number("Lavouras, em pedaços de chão", numbers.fields);
+
+        page.heading("Natureza");
+        page.number("Árvores", numbers.trees);
+        page.number("Cervos", simulation.wildlife().count(Species.DEER));
+        page.number("Lobos", simulation.wildlife().count(Species.WOLF));
+        page.number("Chão em chamas", simulation.fire().count());
         if (note != null) {
+            page.heading("Este aparelho");
             page.say(note);
         }
-        page.heading("História");
+        return page;
+    }
+
+    private static String playedTime(float seconds) {
+        int minutes = (int) (seconds / 60f);
+        return minutes < 60 ? minutes + " min" : minutes / 60 + " h " + minutes % 60 + " min";
+    }
+
+    public Page worldPage() {
+        Page page = new Page("História do mundo");
         addHistory(page, Chronicle.NONE);
         return page;
     }
@@ -226,14 +326,14 @@ public final class ChronicleText {
             }
         }
         if (chronicle.startedAt() > 0f) {
-            page.say(clock(chronicle.startedAt()) + "  A crônica começa aqui: antes, o jogo não anotava.");
+            page.say(date(chronicle.startedAt()) + "  A crônica começa aqui: antes, o jogo não anotava.");
         }
     }
 
     // ----------------------------------------------------------------- frases
 
     private String dated(Entry entry) {
-        return clock(entry.time) + "  " + sentence(entry);
+        return date(entry.time) + "  " + sentence(entry);
     }
 
     /** Um fato, com quem, onde e por quê. */
@@ -289,6 +389,8 @@ public final class ChronicleText {
                 return "Morre " + (e.cause == Cause.WOLF ? "caçado " : e.cause == Cause.HUNGER ? "de fome " : "")
                         + "o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo")
                         + " do mundo, " + place(e) + ".";
+            case WILDFIRE:
+                return "Um incêndio que você acendeu queima " + burnt(e) + ", " + place(e) + ".";
             case BIRTH:
                 return e.cause == Cause.PLAYER
                         ? "Você cria " + nameOf(e.person) + " " + place(e) + "."
@@ -300,6 +402,12 @@ public final class ChronicleText {
             default:
                 throw new IllegalStateException("fato sem frase: " + e.kind);
         }
+    }
+
+    private static String burnt(Entry e) {
+        String trees = count(e.amount, "árvore", "árvores");
+        String houses = count(e.otherAmount, "casa", "casas");
+        return e.otherAmount == 0 ? trees : e.amount == 0 ? houses : trees + " e " + houses;
     }
 
     /** Um reino que nasce de outro. */
@@ -352,6 +460,8 @@ public final class ChronicleText {
                     return "Fim do reino de " + kingdom(e.kingdom);
                 case ANIMALS_GONE:
                     return "Morreu o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo");
+                case WILDFIRE:
+                    return "O fogo se apagou. Queimou " + burnt(e);
                 case ALLIANCE_MADE:
                     return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
                 default:
@@ -402,7 +512,7 @@ public final class ChronicleText {
         Entry end = chronicle.find(e.because);
         switch (e.cause) {
             case FALL:        return "um dos reinos deixou de existir";
-            case PEACE:       return "dois minutos sem mortes em luta";
+            case PEACE:       return "60 anos sem mortes em luta";
             case VICTORY:     return kingdom(e.kingdom) + " tomou "
                     + (end == null ? "a vila que queria" : village(end));
             case LOSSES:      return kingdom(e.kingdom) + " perdeu gente demais e recuou";
@@ -433,6 +543,7 @@ public final class ChronicleText {
             case LIGHTNING: return "por um raio seu";
             case DROWNING:  return "na água funda";
             case WOLF:      return "em ataque de lobos";
+            case FIRE:      return "no fogo";
             case COMBAT:
                 return e.second == Chronicle.NONE ? "em luta"
                         : "em luta com " + nameOf(e.second)
@@ -457,6 +568,7 @@ public final class ChronicleText {
             case SIEGE:     return village(e) + " foi tomada";
             case EMPTINESS: return village(e) + " ficou vazia e perdeu casas";
             case LIGHTNING: return "um raio seu derrubou uma casa de " + village(e);
+            case FIRE:      return "o fogo queimou uma casa de " + village(e);
             case TERRAIN:   return "o chão de uma casa de " + village(e) + " virou água ou montanha";
             default:        return "causa desconhecida";
         }
@@ -480,9 +592,10 @@ public final class ChronicleText {
             case EMPTINESS:
                 Entry reason = chronicle.find(e.because);
                 return reason != null && reason.kind == Chronicle.Kind.VILLAGE_DESERTED
-                        ? "ninguém voltou desde " + clock(reason.time)
+                        ? "ninguém voltou desde o ano " + WorldNumbers.year(reason.time)
                         : e.person == Chronicle.NONE ? "não morava mais ninguém lá" : lastResident(e);
             case LIGHTNING: return "um raio seu derrubou a última casa";
+            case FIRE:      return "o fogo queimou a última casa";
             case TERRAIN:   return "o chão embaixo dela virou água ou montanha";
             default:        return "causa desconhecida";
         }
@@ -503,7 +616,11 @@ public final class ChronicleText {
         if (wolf > 0) {
             text.append(", ").append(wolf).append(" por lobos");
         }
-        int rest = total - hunger - age - combat - wolf;
+        int fire = chronicle.deathsOf(id, Cause.FIRE);
+        if (fire > 0) {
+            text.append(", ").append(fire).append(" no fogo");
+        }
+        int rest = total - hunger - age - combat - wolf - fire;
         if (rest > 0) {
             text.append(", ").append(rest).append(" por raio ou água");
         }
@@ -562,6 +679,9 @@ public final class ChronicleText {
             case CARRY: return "leva " + goods(c.cargo) + " para o depósito";
             default:    break;
         }
+        if (simulation.fire().threatens(c)) {
+            return "foge do fogo";
+        }
         switch (c.state) {
             case SEEKING_FOOD: return "procura comida";
             case EATING:       return "come";
@@ -600,18 +720,14 @@ public final class ChronicleText {
         return Math.round(fraction * 100f) + "%";
     }
 
+    /** Uma idade. */
     static String duration(int seconds) {
-        return seconds < 60 ? seconds + " s" : seconds / 60 + " min " + seconds % 60 + " s";
+        int years = WorldNumbers.year(seconds);
+        return years == 0 ? "menos de 1 ano" : count(years, "ano", "anos");
     }
 
-    /** Horas, minutos e segundos desde o começo do mundo. */
-    static String clock(float seconds) {
-        int total = (int) seconds;
-        String tail = twoDigits(total / 60 % 60) + ":" + twoDigits(total % 60);
-        return total < 3600 ? tail : total / 3600 + ":" + tail;
-    }
-
-    private static String twoDigits(int value) {
-        return value < 10 ? "0" + value : Integer.toString(value);
+    /** O ano do mundo em que algo foi, para abrir uma linha. */
+    static String date(float seconds) {
+        return "Ano " + WorldNumbers.year(seconds);
     }
 }

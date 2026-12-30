@@ -3,8 +3,8 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 /**
- * Os botões: no alto, à direita, os do jogo; embaixo, os poderes; e, com o
- * pincel na mão, uma fileira a mais com os terrenos.
+ * Os botões: no alto, à direita, os do jogo; embaixo, os grupos de poder. Um
+ * grupo aberto mostra os poderes dele numa fileira a mais, logo acima.
  *
  * <p>Só desenha e diz qual botão está sob o dedo; o que cada um faz é
  * decisão do {@code MundoVivoGame}. Todo botão tem desenho e nome escrito, e
@@ -14,36 +14,51 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
  */
 public final class ControlBar {
 
-    private enum Row { GAME, POWERS, BRUSHES }
+    private enum Row { GAME, GROUPS, POWERS }
 
     /** Os botões de cada fileira, da esquerda para a direita. */
     public enum Button {
-        PAUSE(Row.GAME, "Continuar"),
-        SPEED(Row.GAME, "Vel. 5x"),
-        KINGDOMS(Row.GAME, "Reinos"),
-        NEW_WORLD(Row.GAME, "Novo"),
+        PAUSE(Row.GAME, null, "Continuar"),
+        SPEED(Row.GAME, null, "Vel. 5x"),
+        KINGDOMS(Row.GAME, null, "Reinos"),
+        NEW_WORLD(Row.GAME, null, "Novo"),
 
-        EARED(Row.POWERS, "Orelhudo"),
-        HORNED(Row.POWERS, "Chifrudo"),
-        TERRAIN(Row.POWERS, "Terreno"),
-        LIGHTNING(Row.POWERS, "Raio"),
-        RAIN(Row.POWERS, "Chuva"),
+        PEOPLE(Row.GROUPS, null, "Gente"),
+        NATURE(Row.GROUPS, null, "Natureza"),
+        TERRAIN(Row.GROUPS, null, "Terreno"),
+        DANGER(Row.GROUPS, null, "Perigo"),
+
+        EARED(Row.POWERS, PEOPLE, "Orelhudo"),
+        HORNED(Row.POWERS, PEOPLE, "Chifrudo"),
+        HEAL(Row.POWERS, PEOPLE, "Curar"),
+
+        DEER(Row.POWERS, NATURE, "Cervo"),
+        WOLF(Row.POWERS, NATURE, "Lobo"),
+        PLANT(Row.POWERS, NATURE, "Plantar"),
+        RAIN(Row.POWERS, NATURE, "Chuva"),
 
         // Na ordem de PlayerPowers.Brush.
-        SEA(Row.BRUSHES, "Mar"),
-        SAND(Row.BRUSHES, "Areia"),
-        FIELD(Row.BRUSHES, "Campo"),
-        FOREST(Row.BRUSHES, "Floresta"),
-        MOUNTAIN(Row.BRUSHES, "Montanha"),
-        SNOW(Row.BRUSHES, "Neve");
+        SEA(Row.POWERS, TERRAIN, "Mar"),
+        SAND(Row.POWERS, TERRAIN, "Areia"),
+        FIELD(Row.POWERS, TERRAIN, "Campo"),
+        FOREST(Row.POWERS, TERRAIN, "Floresta"),
+        MOUNTAIN(Row.POWERS, TERRAIN, "Montanha"),
+        SNOW(Row.POWERS, TERRAIN, "Neve"),
+
+        LIGHTNING(Row.POWERS, DANGER, "Raio"),
+        FIRE(Row.POWERS, DANGER, "Fogo");
 
         private final Row row;
+
+        /** Em que grupo o poder mora; nulo para o que não é poder. */
+        private final Button group;
 
         /** Também reserva a largura: o botão não anda quando o texto muda. */
         private final String widest;
 
-        Button(Row row, String widest) {
+        Button(Row row, Button group, String widest) {
             this.row = row;
+            this.group = group;
             this.widest = widest;
         }
 
@@ -51,12 +66,25 @@ public final class ControlBar {
             return widest;
         }
 
+        public Button group() {
+            return group;
+        }
+
+        public boolean isGroup() {
+            return row == Row.GROUPS;
+        }
+
         public boolean isPower() {
             return row == Row.POWERS;
         }
 
         public boolean isBrush() {
-            return row == Row.BRUSHES;
+            return group == TERRAIN;
+        }
+
+        /** Usa-se arrastando o dedo, e não só tocando. */
+        public boolean isDragged() {
+            return isBrush() || this == PLANT;
         }
     }
 
@@ -75,7 +103,9 @@ public final class ControlBar {
     private float gap;
     private float iconSize;
     private float labelHeight;
-    private boolean brushesOpen;
+
+    /** O grupo aberto, ou nulo. */
+    private Button open;
 
     public ControlBar() {
         for (Button button : BUTTONS) {
@@ -92,8 +122,9 @@ public final class ControlBar {
         on[button.ordinal()] = value;
     }
 
-    public void showBrushes(boolean value) {
-        brushesOpen = value;
+    /** @param group o grupo cujos poderes aparecem; nulo fecha a fileira */
+    public void open(Button group) {
+        open = group;
     }
 
     /**
@@ -111,15 +142,19 @@ public final class ControlBar {
         float room = height - labelHeight - 3f * gap;
         iconSize = Icons.SIZE * Math.max(1, (int) (room / Icons.SIZE));
 
-        layoutRow(labels, Row.POWERS, screenWidth, gap);
-        layoutRow(labels, Row.BRUSHES, screenWidth, height + 2f * gap);
-        layoutRow(labels, Row.GAME, screenWidth, screenHeight - gap - height);
+        layoutRow(labels, Row.GAME, null, screenHeight - gap - height);
+        layoutRow(labels, Row.GROUPS, null, gap);
+        for (Button button : BUTTONS) {
+            if (button.isGroup()) {
+                layoutRow(labels, Row.POWERS, button, height + 2f * gap);
+            }
+        }
     }
 
-    private void layoutRow(LabelRenderer labels, Row row, float screenWidth, float bottom) {
+    private void layoutRow(LabelRenderer labels, Row row, Button group, float bottom) {
         float total = -gap;
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (BUTTONS[i].row == row) {
+            if (BUTTONS[i].row == row && BUTTONS[i].group == group) {
                 widths[i] = Math.max(height, labels.widthOf(BUTTONS[i].widest, LABEL_SCALE) + 2f * gap);
                 bottoms[i] = bottom;
                 total += widths[i] + gap;
@@ -127,7 +162,7 @@ public final class ControlBar {
         }
         float left = row == Row.GAME ? screenWidth - total - gap : (screenWidth - total) / 2f;
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (BUTTONS[i].row == row) {
+            if (BUTTONS[i].row == row && BUTTONS[i].group == group) {
                 lefts[i] = left;
                 left += widths[i] + gap;
             }
@@ -135,7 +170,7 @@ public final class ControlBar {
     }
 
     public boolean isVisible(Button button) {
-        return !button.isBrush() || brushesOpen;
+        return !button.isPower() || button.group == open;
     }
 
     /** O botão sob o ponto, ou {@code null} se não há nenhum ali. */
@@ -152,7 +187,7 @@ public final class ControlBar {
 
     /** Onde os botões de baixo acabam: avisos entram daqui para cima. */
     public float top() {
-        return brushesOpen ? 2f * (height + gap) : height + gap;
+        return open != null ? 2f * (height + gap) : height + gap;
     }
 
     float screenWidth() {

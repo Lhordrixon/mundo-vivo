@@ -78,6 +78,9 @@ public final class Simulation {
     /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
     private static final float ESCAPE_SPEED = 0.6f;
 
+    /** Quem foge do fogo corre. */
+    private static final float PANIC_SPEED = 1.3f;
+
     /** Carga pesa, e caminho batido ajuda. */
     private static final float LOADED_SPEED = 0.8f;
     private static final float TRAIL_SPEED = 1.2f;
@@ -108,6 +111,7 @@ public final class Simulation {
     private final TrailMap trails;
     private final Works works;
     private final Labour labour;
+    private final Fire fire;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final Rng rng;
@@ -143,6 +147,7 @@ public final class Simulation {
     private long deathsByExternalDamage;
     private long deathsByCombat;
     private long deathsByWolf;
+    private long deathsByFire;
 
     /**
      * Rascunho de genoma, usado entre montar a herança e entregá-la ao
@@ -182,6 +187,7 @@ public final class Simulation {
         this.flora = new FloraMap(world);
         this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
         this.labour = new Labour(this);
+        this.fire = new Fire(this);
         bringNature();
     }
 
@@ -247,6 +253,11 @@ public final class Simulation {
         return labour;
     }
 
+    /** O que está pegando fogo, e a cinza do que já queimou. */
+    public Fire fire() {
+        return fire;
+    }
+
     /** Os caminhos que surgem de tanto passarem. */
     public TrailMap trails() {
         return trails;
@@ -310,6 +321,17 @@ public final class Simulation {
         return deathsByWolf;
     }
 
+    /** Gente morta queimada. */
+    public long deathsByFire() {
+        return deathsByFire;
+    }
+
+    /** Toda morte de gente, por qualquer causa. */
+    public long deaths() {
+        return deathsByStarvation + deathsByOldAge + deathsByExternalDamage + deathsByCombat
+                + deathsByWolf + deathsByFire;
+    }
+
     // ------------------------------------------------------------------ passo
 
     /**
@@ -343,6 +365,8 @@ public final class Simulation {
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
+            // Antes das vilas: a que perde a última casa no fogo some já nesta volta.
+            fire.update();
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
             works.update();
@@ -432,6 +456,7 @@ public final class Simulation {
         }
 
         c.applyDamage(wildlife.bitersOf(c) * Wildlife.BITE_PER_SECOND * 0.5f * dt, Creature.CAUSE_WOLF);
+        fire.scorch(c, dt);
 
         if (resolveDeathFromDamage(c)) {
             return;
@@ -446,6 +471,10 @@ public final class Simulation {
             escape(c, dt);
             return;
         }
+        if (fire.threatens(c)) {
+            fleeFire(c, dt);
+            return;
+        }
 
         switch (c.state) {
             case WANDERING:    stepWandering(c, dt); break;
@@ -457,6 +486,28 @@ public final class Simulation {
             case CARRYING:     labour.stepCarrying(c, dt); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
+    }
+
+    /** Larga o que fazia e corre; barrado pela água ou pela montanha, vai pela beira. */
+    private void fleeFire(Creature c, float dt) {
+        if (c.state != CreatureState.CARRYING) {
+            c.state = CreatureState.WANDERING;
+        }
+        c.work = 0f;
+        float speed = c.speedTilesPerSecond > 0f ? c.speedTilesPerSecond : config.speedTilesPerSecond;
+        float x = fire.awayX() * speed * PANIC_SPEED * dt;
+        float y = fire.awayY() * speed * PANIC_SPEED * dt;
+        float fromX = c.x;
+        float fromY = c.y;
+        moveTo(c, fromX + x, fromY + y);
+        if (c.x == fromX && c.y == fromY) {
+            moveTo(c, fromX - y, fromY + x);
+        }
+        if (c.x == fromX && c.y == fromY) {
+            moveTo(c, fromX + y, fromY - x);
+        }
+        c.targetTile = -1;
+        c.targetMateSlot = -1;
     }
 
     private void stepWandering(Creature c, float dt) {
@@ -793,6 +844,7 @@ public final class Simulation {
             case HUNGER: deathsByStarvation++; break;
             case COMBAT: deathsByCombat++; break;
             case WOLF:   deathsByWolf++; break;
+            case FIRE:   deathsByFire++; break;
             default:     deathsByExternalDamage++; break;
         }
         die(c, cause);
@@ -808,6 +860,7 @@ public final class Simulation {
             case Creature.CAUSE_STARVATION:        return Chronicle.Cause.HUNGER;
             case Creature.CAUSE_COMBAT:            return Chronicle.Cause.COMBAT;
             case Creature.CAUSE_WOLF:              return Chronicle.Cause.WOLF;
+            case Creature.CAUSE_FIRE:              return Chronicle.Cause.FIRE;
             case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
             case Creature.CAUSE_HAZARDOUS_TERRAIN: return Chronicle.Cause.DROWNING;
             default:                               return Chronicle.Cause.UNKNOWN;
@@ -1421,6 +1474,8 @@ public final class Simulation {
         wildlife.writeTo(out);
         works.writeTo(out);
         trails.writeTo(out);
+        out.writeLong(deathsByFire);
+        fire.writeTo(out);
     }
 
     /**
@@ -1484,6 +1539,11 @@ public final class Simulation {
             bringNature();
         }
         this.labour = new Labour(this);
+        this.fire = new Fire(this);
+        if (version >= 10) {
+            this.deathsByFire = in.readLong();
+            fire.readFrom(in);
+        }
     }
 
     private void readKingdoms(java.io.DataInput in, int version) throws java.io.IOException {

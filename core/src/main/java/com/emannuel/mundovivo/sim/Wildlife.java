@@ -206,6 +206,19 @@ public final class Wildlife {
         return c;
     }
 
+    /** Um bicho adulto que o jogador põe no mundo, ou {@code null} se ali não cabe. */
+    Creature create(Species species, int x, int y) {
+        if (living[Species.DEER.ordinal()] + living[Species.WOLF.ordinal()] >= config.maxAnimals) {
+            return null;
+        }
+        Inheritance.random(draft, simulation.rng());
+        Creature c = add(species, x + 0.5f, y + 0.5f);
+        if (c != null) {
+            c.age = config.adultAgeSeconds;
+        }
+        return c;
+    }
+
     /** O genoma dá as diferenças entre bichos; a espécie, a medida. */
     private void giveTraits(Creature c) {
         Phenotype.apply(c, config);
@@ -263,6 +276,7 @@ public final class Wildlife {
         if (ground.hazardous()) {
             c.applyDamage(config.hazardDamagePerSecond * dt, Creature.CAUSE_HAZARDOUS_TERRAIN);
         }
+        simulation.fire().scorch(c, dt);
         boolean wolf = c.species == Species.WOLF;
         if (wolf) {
             if (c.hunger >= DESPERATE_HUNGER) {
@@ -277,6 +291,10 @@ public final class Wildlife {
         }
         if (!ground.walkable()) {
             simulation.escape(c, dt, grid);
+        } else if (simulation.fire().threatens(c)) {
+            c.state = CreatureState.FLEEING;
+            c.targetTile = -1;
+            run(c, simulation.fire().awayX(), simulation.fire().awayY(), dt);
         } else if (wolf) {
             stepWolf(c, dt);
         } else {
@@ -353,9 +371,13 @@ public final class Wildlife {
         float dx = c.x - threat.x;
         float dy = c.y - threat.y;
         float distance = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy));
+        run(c, dx / distance, dy / distance, dt);
+    }
+
+    private void run(Creature c, float dx, float dy, float dt) {
         float stride = c.speedTilesPerSecond * FLEE * dt;
-        float x = dx / distance * stride;
-        float y = dy / distance * stride;
+        float x = dx * stride;
+        float y = dy * stride;
         // Barrado pela água, foge pela margem.
         if (!moveTo(c, c.x + x, c.y + y) && !moveTo(c, c.x - y, c.y + x)) {
             moveTo(c, c.x + y, c.y - x);

@@ -65,6 +65,9 @@ Nenhum em aberto que a gente conheça.
 - **Minério não serve para nada, e a pedra perto da vila acaba.** Depois
   disso as casas novas ficam de madeira. Falta ir buscar longe, ou uma mina.
 - **Ninguém caça cervo.** Só o lobo.
+- **O fogo só começa pelo dedo do jogador.** O raio não acende a mata, e a
+  fogueira da vila não solta fagulha.
+- **Ninguém combate o fogo.** A gente foge e depois reconstrói.
 - **Tocar num bicho não abre página dele.** O toque acha só gente e reino.
 - **Duas vilas do mesmo reino podem ter o mesmo nome.** Os nomes saem de um
   número, e dois números podem dar o mesmo. Na página, elas se confundem.
@@ -106,7 +109,6 @@ verdadeira, não só mais bonita.
 
 ## O que vem depois?
 
-1. **Medir o FPS num celular.** O jogo já mostra o número na página do
-   mundo: veja [verificação](verificacao.md).
-2. **Dar poderes ao jogador** (itens 137 a 180 do roadmap). Criar
-   uma criatura esbarra antes no bug da criatura sem reino.
+1. **Medir o FPS num celular.** O jogo já mostra o número na página
+   "Números": veja [verificação](verificacao.md).
+2. **Mais poderes para o jogador** (itens 137 a 180 do roadmap).

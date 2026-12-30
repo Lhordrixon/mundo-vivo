@@ -12,8 +12,8 @@ import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
 /**
- * O que o jogador pode fazer com o mundo: criar gente, pintar terreno,
- * soltar raio e fazer chover.
+ * O que o jogador pode fazer com o mundo: criar gente e bichos, curar,
+ * plantar, pintar terreno, soltar raio, acender fogo e fazer chover.
  *
  * <p>Nenhum poder inventa regra própria. Gente criada escolhe reino e vive
  * como qualquer outra; o raio fere pela mesma porta de dano da fome; o
@@ -49,11 +49,20 @@ public final class PlayerPowers {
     public static final int BRUSH_REACH = 2;
     public static final int LIGHTNING_REACH = 1;
     public static final int RAIN_REACH = 4;
+    public static final int PLANT_REACH = 2;
+    public static final int HEAL_REACH = 3;
 
     /** Distâncias ao quadrado: discos, e não quadrados. */
     private static final int BRUSH_DISC = 5;
     private static final int BRUSH_CORE = 2;
     private static final int RAIN_DISC = 18;
+    private static final int PLANT_DISC = 5;
+    private static final int HEAL_DISC = 10;
+
+    /** Uma pincelada de mudas não enche o chão: a mata precisa de ar. */
+    private static final float PLANT_CHANCE = 0.4f;
+    private static final int SAPLING_YOUNG = 20;
+    private static final int SAPLING_OLD = 50;
 
     /** Até onde quem é criado em terra sem dono procura um povo para entrar. */
     static final int NEIGHBOUR_TILES = 12;
@@ -131,6 +140,78 @@ public final class PlayerPowers {
         return nearest;
     }
 
+    /** Cria um cervo ou um lobo adulto; {@code null} se ali não se anda ou não cabe. */
+    public Creature createAnimalAt(int x, int y, Species species) {
+        if (species.isPerson() || !world.inBounds(x, y) || !world.tileAt(x, y).walkable()) {
+            return null;
+        }
+        return simulation.wildlife().create(species, x, y);
+    }
+
+    /**
+     * Fecha as feridas de gente e de bicho em volta do ponto. Não mata a
+     * fome: quem tem fome e não acha comida volta a se ferir.
+     *
+     * @return quantos estavam feridos
+     */
+    public int healAt(int x, int y) {
+        return heal(pool, x, y) + heal(simulation.wildlife().animals(), x, y);
+    }
+
+    private static int heal(CreaturePool pool, int x, int y) {
+        int healed = 0;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            float dx = c.x - (x + 0.5f);
+            float dy = c.y - (y + 0.5f);
+            if (c.health < 1f && dx * dx + dy * dy <= HEAL_DISC) {
+                c.health = 1f;
+                healed++;
+            }
+        }
+        return healed;
+    }
+
+    // ----------------------------------------------------------------- plantar
+
+    /** Espalha mudas de árvore em volta do ponto. @return quantas pegaram */
+    public int plantAt(int centerX, int centerY) {
+        int planted = 0;
+        for (int dy = -PLANT_REACH; dy <= PLANT_REACH; dy++) {
+            for (int dx = -PLANT_REACH; dx <= PLANT_REACH; dx++) {
+                int x = centerX + dx;
+                int y = centerY + dy;
+                if (dx * dx + dy * dy <= PLANT_DISC && world.inBounds(x, y)
+                        && simulation.rng().chance(PLANT_CHANCE)
+                        && flora.plant(world.index(x, y), simulation.rng().range(SAPLING_YOUNG, SAPLING_OLD))) {
+                    planted++;
+                }
+            }
+        }
+        return planted;
+    }
+
+    // -------------------------------------------------------------------- fogo
+
+    /**
+     * Acende o tile ou, se ali não há o que queimar, um dos encostados.
+     *
+     * @return se algo pegou fogo
+     */
+    public boolean igniteAt(int centerX, int centerY) {
+        if (world.inBounds(centerX, centerY) && simulation.fire().ignite(world.index(centerX, centerY))) {
+            return true;
+        }
+        for (int y = centerY - 1; y <= centerY + 1; y++) {
+            for (int x = centerX - 1; x <= centerX + 1; x++) {
+                if (world.inBounds(x, y) && simulation.fire().ignite(world.index(x, y))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     // ---------------------------------------------------------------- terreno
 
     /** Uma pincelada. Quem estiver no lugar errado sai andando ou nadando. */
@@ -167,6 +248,7 @@ public final class PlayerPowers {
         flora.retile(world.index(x, y), simulation.rng());
         simulation.works().retile(world.index(x, y));
         simulation.trails().clear(world.index(x, y));
+        simulation.fire().retile(world.index(x, y));
     }
 
     // ------------------------------------------------------------------- raio
@@ -223,8 +305,8 @@ public final class PlayerPowers {
     // ------------------------------------------------------------------ chuva
 
     /**
-     * Uma chuva: a comida volta ao máximo do terreno, e parte da terra seca
-     * fica mais verde (areia vira savana, savana vira campo).
+     * Uma chuva: o fogo se apaga, a comida volta ao máximo do terreno, e parte
+     * da terra seca fica mais verde (areia vira savana, savana vira campo).
      */
     public void rainAt(int centerX, int centerY) {
         for (int dy = -RAIN_REACH; dy <= RAIN_REACH; dy++) {
@@ -244,6 +326,7 @@ public final class PlayerPowers {
                 foodMap.deposit(tile, foodMap.capacityAt(tile));
                 flora.water(tile);
                 simulation.works().water(tile);
+                simulation.fire().water(tile);
             }
         }
     }

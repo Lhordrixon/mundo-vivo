@@ -10,7 +10,8 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | Pacote | Responsabilidade |
 |---|---|
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
-| `sim/PlayerPowers` | os poderes do jogador: criar, pintar terreno, raio e chuva |
+| `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio e fogo |
+| `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/Labour` | o trabalho: cortar, quebrar pedra, plantar, colher, construir e carregar |
 | `sim/world` | tipos de tile, configuração, grade e gerador |
@@ -21,7 +22,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
 | `sim/faction` | registro de reinos, vilas (`Villages`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), revoltas, divisões e alianças (`Politics`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
-| `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, e `ChronicleText`, as frases da crônica) |
+| `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, `ChronicleText`, as frases da crônica, e `WorldNumbers`, o ano, a era e as contas do mundo) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
 | `GameSpeed` | pausa e velocidade: mais passos por quadro, nunca passos maiores |
 | `FrameMeter` | mede quadros por segundo no próprio aparelho |

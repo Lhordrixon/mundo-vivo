@@ -67,7 +67,7 @@ public final class WorldRenderer implements Disposable {
     public WorldRenderer(Simulation simulation) {
         this.world = simulation.world();
         this.drawn = new short[world.tileCount()];
-        this.painter = new TerrainPainter(world, simulation.flora(), simulation.trails());
+        this.painter = new TerrainPainter(world, simulation.flora(), simulation.trails(), simulation.fire());
         // Lado em potência de 2: em celular com OpenGL ES 2, textura com
         // cópias menores e outro tamanho pode sair toda preta.
         int width = world.width() * TerrainPainter.PIXELS;

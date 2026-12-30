@@ -21,6 +21,7 @@ import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.TileMapping;
 import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
+import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -102,9 +103,13 @@ class ScreenTest {
         labels.resize(height);
         ControlBar bar = new ControlBar();
         bar.layout(labels, width, height, 54f * density);
-        bar.showBrushes(true);
         String screen = width + "x" + height + ": ";
         for (ControlBar.Button button : ControlBar.Button.values()) {
+            bar.open(null);
+            if (button.isPower() && bar.at(bar.centerX(button), bar.centerY(button)) != null) {
+                buttonProblems.append(screen).append(button).append(" aparece com o grupo fechado. ");
+            }
+            bar.open(button.group());
             // Um botão por cima de outro também cai aqui.
             if (bar.at(bar.centerX(button), bar.centerY(button)) != button) {
                 buttonProblems.append(screen).append(button).append(" não se acha no centro. ");
@@ -113,15 +118,28 @@ class ScreenTest {
                 buttonProblems.append(screen).append(button).append(": a fileira encosta na borda. ");
             }
         }
+        bar.open(null);
+        WorldPlate plate = new WorldPlate();
+        plate.layout(labels, bar, height, 54f * density);
+        for (ControlBar.Button button : ControlBar.Button.values()) {
+            if (!button.isPower() && plate.contains(bar.centerX(button) - 20f, bar.centerY(button))) {
+                buttonProblems.append(screen).append("a placa do mundo tapa ").append(button).append(". ");
+            }
+        }
         ChroniclePanel panel = new ChroniclePanel();
         panel.show(simulation);
         panel.layout(labels, bar, height, 54f * density);
         panel.openPerson(simulation.creatures().activeAt(0));
         for (ControlBar.Button button : ControlBar.Button.values()) {
-            if (!button.isBrush() && panel.contains(bar.centerX(button), bar.centerY(button))) {
+            if (!button.isPower() && panel.contains(bar.centerX(button), bar.centerY(button))) {
                 buttonProblems.append(screen).append("a crônica tapa ").append(button).append(". ");
             }
         }
+        panel.openWorld();
+        if (panel.isUsable(ChroniclePanel.Tab.PERSON) || panel.isUsable(ChroniclePanel.Tab.KINGDOM)) {
+            buttonProblems.append(screen).append("há aba de pessoa ou reino sem nenhum escolhido. ");
+        }
+        panel.openPerson(simulation.creatures().activeAt(0));
         for (ChroniclePanel.Tab tab : ChroniclePanel.Tab.values()) {
             if (!panel.contains(panel.tabCenterX(tab), panel.tabCenterY())) {
                 buttonProblems.append(screen).append(tab).append(" fora da página. ");
