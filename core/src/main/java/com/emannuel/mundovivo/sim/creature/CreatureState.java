@@ -22,7 +22,13 @@ public enum CreatureState {
     FLEEING,
 
     /** Lobo: persegue uma presa. */
-    HUNTING;
+    HUNTING,
+
+    /** Vai cortar, quebrar pedra, plantar, colher ou erguer, ou já está nisso. */
+    WORKING,
+
+    /** Leva o que colheu para o depósito da vila. */
+    CARRYING;
 
     /** Cache de {@code values()} — o enum é consultado dentro do laço de simulação. */
     public static final CreatureState[] VALUES = values();

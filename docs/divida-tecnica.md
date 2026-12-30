@@ -62,8 +62,9 @@ Nenhum em aberto que a gente conheça.
 - **O filho de pais de reinos diferentes tira o reino na moeda.**
   Funciona porque é raro: vizinhos tendem a ser parentes. Com guerra de
   verdade, talvez esse casal nem devesse existir.
-- **Gente não corta árvore nem quebra pedra.** `FloraMap.harvest` existe e tem
-  teste, mas só a fruta é colhida. É a próxima entrega.
+- **Minério não serve para nada, e a pedra perto da vila acaba.** Depois
+  disso as casas novas ficam de madeira. Falta ir buscar longe, ou uma mina.
+- **Ninguém caça cervo.** Só o lobo.
 - **Tocar num bicho não abre página dele.** O toque acha só gente e reino.
 - **Duas vilas do mesmo reino podem ter o mesmo nome.** Os nomes saem de um
   número, e dois números podem dar o mesmo. Na página, elas se confundem.

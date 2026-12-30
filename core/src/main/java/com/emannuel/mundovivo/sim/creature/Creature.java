@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.sim.creature;
 
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.genetics.Genome;
 
 /**
@@ -60,6 +61,13 @@ public final class Creature {
 
     /** Foi chamada para a guerra, mesmo que agora esteja procurando comida. */
     public boolean soldier;
+
+    /** Segundos já gastos na tarefa atual; zero, ainda a caminho. */
+    public float work;
+
+    /** O que leva nas costas, e quanto. */
+    public Works.Good cargo = Works.Good.NONE;
+    public int cargoAmount;
 
     /** Causa do último dano sofrido, ou {@code null} se ainda não levou nenhum. */
     public String lastDamageCause;
@@ -159,6 +167,9 @@ public final class Creature {
         this.reproductionCooldown = cooldown;
         this.factionId = -1;
         this.soldier = false;
+        this.work = 0f;
+        this.cargo = Works.Good.NONE;
+        this.cargoAmount = 0;
         this.lastDamageCause = null;
         // Valor válido, não sentinela: o slot reciclado não pode carregar a
         // espécie da vida anterior, e também não pode ficar nulo no intervalo

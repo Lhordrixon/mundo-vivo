@@ -8,6 +8,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
+import com.emannuel.mundovivo.sim.ecology.TrailMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.genetics.Inheritance;
@@ -18,6 +19,7 @@ import com.emannuel.mundovivo.sim.faction.Politics;
 import com.emannuel.mundovivo.sim.faction.Relations;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -76,6 +78,23 @@ public final class Simulation {
     /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
     private static final float ESCAPE_SPEED = 0.6f;
 
+    /** Carga pesa, e caminho batido ajuda. */
+    private static final float LOADED_SPEED = 0.8f;
+    private static final float TRAIL_SPEED = 1.2f;
+
+    /** O desvio que se aceita para pegar um caminho: 40 graus, e só longe do destino. */
+    private static final float TURN_COS = 0.766f;
+    private static final float TURN_SIN = 0.643f;
+    private static final float TRAIL_FROM_TILES = 2.5f;
+    private static final int TRAIL_PULL = 3;
+
+    /** À toa em casa, às vezes a pessoa vai para perto do fogo, e lá se cura melhor. */
+    private static final float FIRESIDE = 0.2f;
+    private static final float GOES_HOME = 0.15f;
+    private static final int WELL_FED = 15;
+    private static final int FIRE_TILES = 3;
+    private static final float FIRE_HEALING = 2.5f;
+
     /** De até onde vale sair do caminho para colher fruta. */
     private static final int BERRY_TILES = 4;
 
@@ -86,6 +105,9 @@ public final class Simulation {
     private final FoodMap foodMap;
     private final FloraMap flora;
     private final Wildlife wildlife;
+    private final TrailMap trails;
+    private final Works works;
+    private final Labour labour;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final Rng rng;
@@ -144,6 +166,8 @@ public final class Simulation {
         this.villages = new Villages(world, chronicle, relations);
         this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
         this.politics = new Politics(villages, wars, relations, factions, chronicle);
+        this.works = new Works(world, villages, territory);
+        this.trails = new TrailMap(world);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
         // história, e mundos diferentes não compartilham a sequência.
         this.rng = new Rng(world.seed() ^ 0x5EED_1EAFL);
@@ -157,6 +181,7 @@ public final class Simulation {
         territory.update(villages);
         this.flora = new FloraMap(world);
         this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
+        this.labour = new Labour(this);
         bringNature();
     }
 
@@ -210,6 +235,21 @@ public final class Simulation {
 
     public Villages villages() {
         return villages;
+    }
+
+    /** O que as vilas têm além de casas, e o que guardam. */
+    public Works works() {
+        return works;
+    }
+
+    /** Quem está fazendo o quê. */
+    public Labour labour() {
+        return labour;
+    }
+
+    /** Os caminhos que surgem de tanto passarem. */
+    public TrailMap trails() {
+        return trails;
     }
 
     public Wars wars() {
@@ -305,11 +345,13 @@ public final class Simulation {
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
+            works.update();
             wars.update(pool, config);
             politics.update(pool, rng);
             chronicle.closeWars(factions);
             clearYards();
             flora.update(rng);
+            trails.update();
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
             // inteiro de novo, só o que sobrou.
@@ -322,21 +364,26 @@ public final class Simulation {
     private static final int YARD_FRONT = 2;
 
     private void clearYards() {
-        if (yardsVersion == villages.version()) {
+        // Os dois contadores só sobem: a soma muda quando qualquer um muda.
+        if (yardsVersion == villages.version() + works.version()) {
             return;
         }
-        yardsVersion = villages.version();
+        yardsVersion = villages.version() + works.version();
         flora.forgetYards();
         for (int tile = 0; tile < world.tileCount(); tile++) {
-            if (villages.villageAt(tile) == Villages.NONE) {
+            Works.Place place = works.placeAt(tile);
+            int village = place == Works.Place.NONE ? villages.villageAt(tile) : works.villageAt(tile);
+            if (village == Villages.NONE) {
                 continue;
             }
+            int side = place == Works.Place.FIELD ? 0 : YARD_SIDE;
+            int front = place == Works.Place.FIELD ? 1 : YARD_FRONT;
             int x = tile % world.width();
             int y = tile / world.width();
-            for (int dy = 0; dy <= YARD_FRONT; dy++) {
-                for (int dx = -YARD_SIDE; dx <= YARD_SIDE; dx++) {
-                    if (world.inBounds(x + dx, y + dy)) {
-                        flora.addYard(world.index(x + dx, y + dy));
+            for (int dy = 0; dy <= front; dy++) {
+                for (int dx = -side; dx <= side; dx++) {
+                    if (world.inBounds(x + dx, y + dy) && flora.addYard(world.index(x + dx, y + dy))) {
+                        works.store(village, Works.Good.WOOD, 1);
                     }
                 }
             }
@@ -356,7 +403,8 @@ public final class Simulation {
             c.hunger = 1f;
             c.applyDamage(config.starvationDamagePerSecond * dt, Creature.CAUSE_STARVATION);
         } else if (c.hunger <= config.hungerFullThreshold && c.health < 1f) {
-            c.health = Math.min(1f, c.health + config.healthRegenPerSecond * dt);
+            c.health = Math.min(1f, c.health + config.healthRegenPerSecond
+                    * (isByTheFire(c) ? FIRE_HEALING : 1f) * dt);
         }
 
         // Dano do terreno. Depois da fome de propósito: quem está afundando
@@ -405,6 +453,8 @@ public final class Simulation {
             case EATING:       stepEating(c, dt); break;
             case SEEKING_MATE: stepSeekingMate(c, dt); break;
             case MARCHING:     stepMarching(c, dt); break;
+            case WORKING:      labour.stepWorking(c, dt); break;
+            case CARRYING:     labour.stepCarrying(c, dt); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
     }
@@ -417,6 +467,12 @@ public final class Simulation {
         }
         if (c.soldier) {
             c.state = CreatureState.MARCHING;
+            c.targetTile = -1;
+            Labour.drop(c);
+            return;
+        }
+        if (c.cargo != Works.Good.NONE) {
+            c.state = CreatureState.CARRYING;
             c.targetTile = -1;
             return;
         }
@@ -432,7 +488,11 @@ public final class Simulation {
         if (c.targetTile < 0) {
             c.targetTile = berriesNear(c.tileX(), c.tileY());
         }
-        if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile) && !flora.isRipe(c.targetTile)) {
+        if (c.targetTile < 0) {
+            c.targetTile = labour.mealFor(c);
+        }
+        if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile) && !flora.isRipe(c.targetTile)
+                && !works.hasMeal(c.targetTile, c.factionId)) {
             c.targetTile = findFoodNear(c.tileX(), c.tileY(), visionOf(c));
         }
         if (c.targetTile < 0) {
@@ -449,12 +509,17 @@ public final class Simulation {
     private void stepEating(Creature c, float dt) {
         int tile = currentTile(c);
         boolean berries = flora.isRipe(tile);
-        float eaten = berries ? config.eatingRate * dt : foodMap.consume(tile, config.eatingRate * dt);
+        boolean meal = works.hasMeal(tile, c.factionId);
+        float eaten = berries || meal ? config.eatingRate * dt : foodMap.consume(tile, config.eatingRate * dt);
         c.hunger = Math.max(0f, c.hunger - eaten * config.hungerReliefPerFood);
 
-        if (berries) {
+        if (berries || meal) {
             if (c.hunger <= config.hungerFullThreshold) {
-                flora.pick(tile);
+                if (berries) {
+                    flora.pick(tile);
+                } else {
+                    works.eatMeal(tile);
+                }
                 c.state = CreatureState.WANDERING;
                 c.targetTile = -1;
             }
@@ -526,7 +591,13 @@ public final class Simulation {
 
     private void wander(Creature c, float dt) {
         if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
+            if (c.state == CreatureState.WANDERING && labour.takeJob(c)) {
+                return;
+            }
             int home = tileTowardsHome(c);
+            if (home < 0 && c.state == CreatureState.WANDERING) {
+                home = tileInTheVillage(c);
+            }
             c.targetTile = home >= 0 ? home : randomWalkableNear(c.tileX(), c.tileY(), 5);
         }
     }
@@ -556,6 +627,34 @@ public final class Simulation {
             return -1;
         }
         return tileTowards(c, home, distance);
+    }
+
+    /** Às vezes, a porta da própria casa ou um lugar em volta da fogueira acesa; ou -1. */
+    private int tileInTheVillage(Creature c) {
+        int home = c.factionId < 0 ? Villages.NONE : villages.nearestOf(c.factionId, c.x, c.y);
+        if (home == Villages.NONE || villages.squaredDistance(home, c.x, c.y) > HOME_TILES * HOME_TILES) {
+            return -1;
+        }
+        if (rng.chance(GOES_HOME)) {
+            int house = villages.houseFor(home, c.id);
+            return labour.isClear(c.tileX(), c.tileY(), house) ? house : -1;
+        }
+        // Sem comida guardada ninguém fica parado: a roda em volta do fogo acaba com o capim dali.
+        if (!works.isLit(home) || works.stockOf(home, Works.Good.MEAL) < WELL_FED || !rng.chance(FIRESIDE)) {
+            return -1;
+        }
+        int fire = works.fireOf(home);
+        return randomWalkableNear(fire % world.width(), fire / world.width(), 2);
+    }
+
+    private boolean isByTheFire(Creature c) {
+        int home = c.factionId < 0 ? Villages.NONE : villages.nearestOf(c.factionId, c.x, c.y);
+        if (home == Villages.NONE || !works.isLit(home)) {
+            return false;
+        }
+        int fire = works.fireOf(home);
+        return Math.abs(fire % world.width() - c.tileX()) <= FIRE_TILES
+                && Math.abs(fire / world.width() - c.tileY()) <= FIRE_TILES;
     }
 
     /** A vila do aliado que está sob ataque aqui perto, ou {@link Villages#NONE}. */
@@ -921,7 +1020,7 @@ public final class Simulation {
     // ---------------------------------------------------------------- movimento
 
     /** @return {@code true} quando a criatura chegou ao centro do tile */
-    private boolean moveToTile(Creature c, int tile, float dt) {
+    boolean moveToTile(Creature c, int tile, float dt) {
         float targetX = tile % world.width() + 0.5f;
         float targetY = tile / world.width() + 0.5f;
         return moveToward(c, targetX, targetY, dt);
@@ -938,13 +1037,37 @@ public final class Simulation {
 
         float stride =
                 (c.speedTilesPerSecond > 0f ? c.speedTilesPerSecond
-                        : config.speedTilesPerSecond) * dt;
+                        : config.speedTilesPerSecond) * dt
+                        * (c.cargo == Works.Good.NONE ? 1f : LOADED_SPEED)
+                        * (trails.levelAt(currentTile(c)) == 2 ? TRAIL_SPEED : 1f);
         if (stride >= distance) {
             moveTo(c, targetX, targetY);
             return true;
         }
-        moveTo(c, c.x + dx / distance * stride, c.y + dy / distance * stride);
+        dx /= distance;
+        dy /= distance;
+        if (distance > TRAIL_FROM_TILES) {
+            // Um caminho batido quase no rumo atrai: é assim que ele se firma.
+            int ahead = wearAhead(c, dx, dy);
+            int left = wearAhead(c, dx * TURN_COS - dy * TURN_SIN, dy * TURN_COS + dx * TURN_SIN);
+            int right = wearAhead(c, dx * TURN_COS + dy * TURN_SIN, dy * TURN_COS - dx * TURN_SIN);
+            if (Math.max(left, right) > ahead + TRAIL_PULL) {
+                float sin = left >= right ? TURN_SIN : -TURN_SIN;
+                float straight = dx;
+                dx = dx * TURN_COS - dy * sin;
+                dy = dy * TURN_COS + straight * sin;
+            }
+        }
+        moveTo(c, c.x + dx * stride, c.y + dy * stride);
         return false;
+    }
+
+    /** O quanto está gasto o chão um tile adiante; -1 onde não se anda. */
+    private int wearAhead(Creature c, float dx, float dy) {
+        int x = (int) (c.x + dx);
+        int y = (int) (c.y + dy);
+        return world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
+                ? trails.wearAt(world.index(x, y)) : -TRAIL_PULL;
     }
 
     /**
@@ -963,6 +1086,9 @@ public final class Simulation {
             c.targetTile = -1;
             c.targetMateSlot = -1;
             return;
+        }
+        if (tileX != c.tileX() || tileY != c.tileY()) {
+            trails.tread(world.index(tileX, tileY));
         }
         c.x = x;
         c.y = y;
@@ -1101,11 +1227,12 @@ public final class Simulation {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()) {
             return false;
         }
-        return foodMap.isEdible(world.index(x, y));
+        // Lavoura não é capim: quem tem fome espera a colheita.
+        return foodMap.isEdible(world.index(x, y)) && works.placeAt(world.index(x, y)) != Works.Place.FIELD;
     }
 
     /** Tile caminhável sorteado perto do ponto, ou -1 se não houver nenhum. */
-    private int randomWalkableNear(int centerX, int centerY, int radius) {
+    int randomWalkableNear(int centerX, int centerY, int radius) {
         for (int attempt = 0; attempt < 12; attempt++) {
             int x = centerX + rng.range(-radius, radius);
             int y = centerY + rng.range(-radius, radius);
@@ -1292,6 +1419,8 @@ public final class Simulation {
         out.writeLong(deathsByWolf);
         flora.writeTo(out);
         wildlife.writeTo(out);
+        works.writeTo(out);
+        trails.writeTo(out);
     }
 
     /**
@@ -1314,6 +1443,8 @@ public final class Simulation {
         this.villages = new Villages(world, chronicle, relations);
         this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
         this.politics = new Politics(villages, wars, relations, factions, chronicle);
+        this.works = new Works(world, villages, territory);
+        this.trails = new TrailMap(world);
 
         this.elapsedSeconds = in.readFloat();
         this.timeSinceTerritoryRecompute = in.readFloat();
@@ -1342,12 +1473,17 @@ public final class Simulation {
         if (version >= 8) {
             this.deathsByWolf = in.readLong();
             flora.readFrom(in);
-            clearYards();
             this.wildlife = Wildlife.readFrom(in, version, this);
+            if (version >= 9) {
+                works.readFrom(in);
+                trails.readFrom(in);
+            }
+            clearYards();
         } else {
             this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
             bringNature();
         }
+        this.labour = new Labour(this);
     }
 
     private void readKingdoms(java.io.DataInput in, int version) throws java.io.IOException {

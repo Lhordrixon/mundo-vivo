@@ -2,7 +2,7 @@ package com.emannuel.mundovivo.render;
 
 /**
  * As construções das vilas, montadas por conta: telhado de palha, tábua,
- * barro ou ardósia, em cor de coisa de verdade. A cor do reino fica só nos
+ * barro ou ardósia, e couro nas tendas, em cor de coisa de verdade. A cor do reino fica só nos
  * panos: a bandeira, a cortina da porta e a faixa do beiral.
  *
  * <p>Cada construção são dois desenhos do mesmo tamanho: o corpo, e os panos
@@ -21,6 +21,11 @@ final class HouseArt {
     private static final int[] WOOD = {0x3E2B1DFF, 0x5E422BFF, 0x7E5B3AFF, 0x9C754CFF, 0xB98F61FF};
     private static final int[] PLASTER = {0x7C6A52FF, 0xA58F70FF, 0xC9B491FF, 0xDFCCA9FF, 0xEEDFC2FF};
     private static final int[] STONE = {0x4B4A50FF, 0x6B696CFF, 0x8B8887FF, 0xA8A49FFF, 0xC5C0B7FF};
+    private static final int[][] HIDES = {
+            {0x7D5E3DFF, 0xA07A50FF, 0xC09A69FF, 0xD6B587FF, 0xE8CDA4FF},
+            {0x5F4029FF, 0x7E573AFF, 0x9B7050FF, 0xB38867FF, 0xC9A384FF},
+            {0x85765BFF, 0xAA9A79FF, 0xCBBC98FF, 0xDFD2B2FF, 0xF0E6CBFF},
+    };
     private static final int DOOR = 0x2A1C15FF;
     private static final int GLASS = 0xF3CF7AFF;
     private static final int GLASS_DARK = 0xB98A3CFF;
@@ -52,26 +57,27 @@ final class HouseArt {
         return this;
     }
 
-    /** @param stage 0, palha; 1, madeira; 2, pedra */
+    /** @param stage 0, tenda; 1, madeira; 2, pedra */
     static HouseArt house(int stage, int variant) {
+        if (stage == 0) {
+            return tent(13 + variant % 2 * 2, 10 + variant / 2, HIDES[variant % HIDES.length], false);
+        }
         int wide = 13 + stage + variant % 2 * 2;
         int roof = 7 + stage / 2 + variant / 2;
         int wall = 5 + (stage + 1) / 2;
         HouseArt h = new HouseArt(wide + 3, roof + wall + 6);
         int base = h.body.height - 2;
         int left = 1;
-        int[] tiles = stage == 0 ? THATCH : stage == 1 ? (variant % 3 == 0 ? THATCH : PLANK)
+        int[] tiles = stage == 1 ? (variant % 3 == 0 ? THATCH : PLANK)
                 : variant % 3 == 2 ? SLATE : CLAY;
-        int[] walls = stage == 0 ? WOOD : stage == 1 ? (variant % 2 == 0 ? WOOD : PLASTER) : (variant == 1 ? PLASTER : STONE);
-        h.wall(left + 1, base - wall + 1, wide - 2, wall, walls, stage == 0 ? 1 : stage + 1);
-        if (stage > 0) {
-            h.chimney(left + wide - 4, base - wall - roof - 1, 5);
-        }
+        int[] walls = stage == 1 ? (variant % 2 == 0 ? WOOD : PLASTER) : (variant == 1 ? PLASTER : STONE);
+        h.wall(left + 1, base - wall + 1, wide - 2, wall, walls, stage + 1);
+        h.chimney(left + wide - 4, base - wall - roof - 1, 5);
         h.roof(left, base - wall - roof + 1, wide, roof, tiles, 2 + stage / 2);
         int door = variant % 2 == 0 ? left + wide / 2 - 1 : left + 3;
         h.door(door, base, 3, Math.min(5, wall));
         for (int x = left + 3; x < left + wide - 4; x += 4) {
-            if (stage > 0 && Math.abs(x - door) >= 3) {
+            if (Math.abs(x - door) >= 3) {
                 h.window(x, base - wall + 3);
             }
         }
@@ -85,26 +91,61 @@ final class HouseArt {
 
     /** O prédio principal: o que se vê primeiro ao olhar a vila. */
     static HouseArt hall(int which) {
-        return which == CASTLE ? castle() : which == 2 ? stoneHall() : longhouse(which);
+        return which == CASTLE ? castle() : which == 2 ? stoneHall() : which == 1 ? longhouse()
+                : tent(23, 17, HIDES[0], true);
     }
 
-    /** Casa comprida, de palha ou de madeira, com pórtico na frente. */
-    private static HouseArt longhouse(int stage) {
+    /** Couro esticado em varas cruzadas, com a abertura no meio: o que se leva nas costas. */
+    private static HouseArt tent(int wide, int tall, int[] hide, boolean chief) {
+        HouseArt h = new HouseArt(wide + 3, tall + (chief ? 10 : 6));
+        int base = h.body.height - 2;
+        int middle = 1 + wide / 2;
+        for (int y = 0; y < tall; y++) {
+            float half = (y + 1) * wide / 2f / tall;
+            for (int x = -(int) half; x <= (int) half; x++) {
+                int tone = x < -half * 0.45f ? 3 : x < half * 0.3f ? 2 : 1;
+                if (x == -(int) half) {
+                    tone = 4;
+                } else if ((x + 40) % 5 == 0 || y == tall - 1) {
+                    tone--; // costura do couro
+                }
+                h.body.set(middle + x, base - tall + 1 + y, hide[Math.max(0, tone)]);
+            }
+        }
+        for (int k = 0; k < 3; k++) { // as pontas das varas
+            h.body.set(middle - 1 - k, base - tall - k, POLE);
+            h.body.set(middle + 1 + k, base - tall - k, POLE);
+        }
+        int door = tall * 2 / 3;
+        for (int y = 0; y < door; y++) {
+            int half = (door - y) * wide / 8 / door;
+            for (int x = -half; x <= half; x++) {
+                h.body.set(middle + x, base - y, DOOR);
+            }
+        }
+        if (chief) {
+            h.band(middle - wide / 4, base - tall / 2, wide / 2);
+            h.flag(middle, base - tall - 7, 9, 6);
+        } else {
+            h.pennant(middle + 1, base - tall - 2);
+        }
+        return h.withShadow(1 + wide - 1, base, tall / 3);
+    }
+
+    /** Casa comprida de madeira, com pórtico na frente. */
+    private static HouseArt longhouse() {
         HouseArt h = new HouseArt(30, 30);
         int base = h.body.height - 2;
         int middle = 15;
-        int wide = 22 + stage * 2;
+        int wide = 24;
         int left = middle - wide / 2;
-        int[] tiles = stage == 0 ? THATCH : PLANK;
-        h.wall(left + 1, base - 7, wide - 2, 8, stage == 0 ? WOOD : PLASTER, stage + 1);
-        if (stage == 1) {
-            h.chimney(left + wide - 6, base - 21, 6);
-        }
-        h.roof(left, base - 18, wide, 11, tiles, 4);
+        h.wall(left + 1, base - 7, wide - 2, 8, PLASTER, 2);
+        h.chimney(left + wide - 6, base - 21, 6);
+        h.roof(left, base - 18, wide, 11, PLANK, 4);
         h.window(left + 3, base - 4);
         h.window(left + wide - 5, base - 4);
         h.wall(middle - 5, base - 7, 10, 8, WOOD, 1);
-        h.roof(middle - 6, base - 13, 12, 6, tiles, 4);
+        h.roof(middle - 6, base - 13, 12, 6, PLANK, 4);
         h.door(middle - 2, base, 4, 6);
         h.band(middle - 5, base - 7, 10);
         h.flag(middle, base - 27, 9, 6);

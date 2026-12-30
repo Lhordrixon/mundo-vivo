@@ -9,15 +9,17 @@ import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.util.Arrays;
 
 /**
- * Desenha as casas das vilas, com a bandeira na cor do reino.
+ * Desenha as casas das vilas, com a bandeira na cor do reino, e o que há em
+ * volta delas: fogueira, depósito, lavoura e moinho.
  *
- * <p>A vila cresce à vista: palhoças, depois casas de madeira, depois de
- * pedra. A casa principal é maior e tem bandeira. Quem chama é o
+ * <p>A vila cresce à vista: cada casa é tenda, depois de madeira, depois de
+ * pedra, e o depósito mostra o que há nele. Tudo é lido da simulação. A casa principal é maior e tem bandeira. Quem chama é o
  * {@link CreatureRenderer}, linha por linha do mapa, para quem passa na
  * frente cobrir a casa e a casa cobrir quem passa atrás.
  */
@@ -37,8 +39,15 @@ public final class VillageRenderer implements Disposable {
     /** De mais longe que isto o nome da vila some e fica só o do reino. */
     private static final float NAME_ZOOM = 0.62f;
 
-    /** Uma casa a mais do que nunca: 14 de cada uma das 64 vilas. */
-    private static final int MAX_HOUSES = Villages.CAPACITY * Villages.MAX_HOUSES;
+    /** 14 casas de cada uma das 64 vilas, e fogueira, depósito e moinho. */
+    private static final int MAX_BUILDINGS = Villages.CAPACITY * (Villages.MAX_HOUSES + 3);
+
+    /** Segundos em cada quadro da chama, e das pás do moinho. */
+    private static final float FLAME_SECONDS = 0.16f;
+    private static final float SAIL_SECONDS = 0.14f;
+
+    /** As três pilhas do depósito, da esquerda para a direita. */
+    private static final Works.Good[] PILED = {Works.Good.WOOD, Works.Good.STONE, Works.Good.MEAL};
 
     private static final String[] SWORDS = {
             "m.....m",
@@ -75,6 +84,7 @@ public final class VillageRenderer implements Disposable {
     };
 
     private final Villages villages;
+    private final Works works;
     private final Simulation simulation;
     private final World world;
 
@@ -83,6 +93,14 @@ public final class VillageRenderer implements Disposable {
     /** Casas por fase e aparência, e depois as principais. */
     private final Sheet.Piece[] walls;
     private final Sheet.Piece[] cloth;
+    private final Sheet.Piece[] hearth = new Sheet.Piece[2];
+    private final Sheet.Piece[] flames = new Sheet.Piece[WorkArt.FLAMES];
+    private final Sheet.Piece store;
+    private final Sheet.Piece[] heaps = new Sheet.Piece[3 * WorkArt.HEAPS];
+    private final Sheet.Piece[] crops = new Sheet.Piece[WorkArt.CROP_STAGES * WorkArt.CROP_VARIANTS];
+    private final Sheet.Piece mill;
+    private final Sheet.Piece[] sails = new Sheet.Piece[WorkArt.MILL_TURNS];
+    private final Sheet.Piece scaffold;
     private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
     private final Sheet.Piece swords;
     private final Sheet.Piece bannerPole;
@@ -94,11 +112,12 @@ public final class VillageRenderer implements Disposable {
     private final CreatureSprites people;
     private final AnimalSprites animals;
 
-    /** As casas de pé, de cima para baixo no mapa. */
-    private final int[] houseTiles = new int[MAX_HOUSES];
+    /** O que está de pé, de cima para baixo no mapa. */
+    private final int[] buildingTiles = new int[MAX_BUILDINGS];
     private final int[] firstOfRow;
-    private int houseCount;
+    private int buildingCount;
     private int seenVersion = -1;
+    private int seenWorks = -1;
 
     /** A vila que é capital de cada reino. */
     private int[] capital = new int[0];
@@ -110,6 +129,7 @@ public final class VillageRenderer implements Disposable {
     public VillageRenderer(Simulation simulation) {
         this.simulation = simulation;
         this.villages = simulation.villages();
+        this.works = simulation.works();
         this.world = simulation.world();
         this.firstOfRow = new int[world.height() + 1];
 
@@ -126,6 +146,23 @@ public final class VillageRenderer implements Disposable {
         for (int i = 0; i < flora.length; i++) {
             flora[i] = sheet.add(plants[i]);
         }
+        hearth[0] = sheet.add(WorkArt.hearth(false));
+        hearth[1] = sheet.add(WorkArt.hearth(true));
+        for (int i = 0; i < flames.length; i++) {
+            flames[i] = sheet.add(WorkArt.flame(i));
+        }
+        store = sheet.add(WorkArt.store());
+        for (int i = 0; i < heaps.length; i++) {
+            heaps[i] = sheet.add(WorkArt.heap(PILED[i / WorkArt.HEAPS], i % WorkArt.HEAPS + 1));
+        }
+        for (int i = 0; i < crops.length; i++) {
+            crops[i] = sheet.add(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS));
+        }
+        mill = sheet.add(WorkArt.mill());
+        for (int i = 0; i < sails.length; i++) {
+            sails[i] = sheet.add(WorkArt.sails(i));
+        }
+        scaffold = sheet.add(WorkArt.scaffold());
         swords = sheet.add(stamp(SWORDS, false));
         bannerPole = sheet.add(stamp(BANNER, false));
         bannerCloth = sheet.add(stamp(BANNER, true));
@@ -184,7 +221,7 @@ public final class VillageRenderer implements Disposable {
             kingdomColor = Arrays.copyOf(kingdomColor, i + 1);
             kingdomColor[i] = KingdomColor.of(simulation.factions(), i);
         }
-        if (seenVersion == villages.version() && capital.length == total) {
+        if (seenVersion == villages.version() && seenWorks == works.version() && capital.length == total) {
             return;
         }
         if (capital.length < total) {
@@ -194,17 +231,20 @@ public final class VillageRenderer implements Disposable {
             capital[i] = villages.capitalOf(i);
         }
         seenVersion = villages.version();
-        houseCount = 0;
+        seenWorks = works.version();
+        buildingCount = 0;
         for (int y = 0; y < world.height(); y++) {
-            firstOfRow[y] = houseCount;
+            firstOfRow[y] = buildingCount;
             for (int x = 0; x < world.width(); x++) {
                 int tile = world.index(x, y);
-                if (villages.villageAt(tile) != Villages.NONE) {
-                    houseTiles[houseCount++] = tile;
+                Works.Place place = works.placeAt(tile);
+                if (villages.villageAt(tile) != Villages.NONE
+                        || place != Works.Place.NONE && place != Works.Place.FIELD) {
+                    buildingTiles[buildingCount++] = tile;
                 }
             }
         }
-        firstOfRow[world.height()] = houseCount;
+        firstOfRow[world.height()] = buildingCount;
         for (int v = 0; v < Villages.CAPACITY; v++) {
             names[v] = villages.exists(v) ? villages.nameOf(v) : null;
         }
@@ -224,19 +264,92 @@ public final class VillageRenderer implements Disposable {
         return flora[index];
     }
 
-    /** As casas de uma linha do mapa. */
+    /** As lavouras, rentes ao chão: antes de tudo que fica de pé. */
+    void renderFields(SpriteBatch batch, View view) {
+        batch.setColor(Color.WHITE);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            for (int i = 0; i < Works.MAX_PLOTS && villages.exists(v); i++) {
+                int corner = works.plotOf(v, i);
+                if (corner == Villages.NONE || !view.shows(centerX(corner), centerY(corner), OVERHANG)) {
+                    continue;
+                }
+                for (int t = 0; t < Works.PLOT_TILES; t++) {
+                    int tile = works.plotTile(corner, t);
+                    if (works.isFieldOf(v, tile)) {
+                        crops[cropStage(works.growthAt(tile)) * WorkArt.CROP_VARIANTS + tile % WorkArt.CROP_VARIANTS]
+                                .draw(batch, centerX(tile) + 0.5f, centerY(tile) - 0.5f, 1f);
+                    }
+                }
+            }
+        }
+    }
+
+    private static int cropStage(int growth) {
+        return growth == 0 ? 0 : growth >= Works.RIPE ? 4 : growth < 30 ? 1 : growth < 65 ? 2 : 3;
+    }
+
+    /** Fogueira, depósito ou moinho. */
+    private void drawPlace(SpriteBatch batch, int tile, float scale, float minScale) {
+        int v = works.villageAt(tile);
+        float x = centerX(tile);
+        float y = centerY(tile) - 3f;
+        float now = simulation.elapsedSeconds();
+        batch.setColor(Color.WHITE);
+        switch (works.placeAt(tile)) {
+            case FIRE:
+                hearth[works.isLit(v) ? 1 : 0].draw(batch, x, y, scale);
+                if (works.isLit(v)) {
+                    flames[(int) (now / FLAME_SECONDS + v) % flames.length].draw(batch, x, y + 1.5f * scale, scale);
+                    if (minScale <= 1f) {
+                        drawSmoke(batch, tile, x, y + 9f);
+                    }
+                }
+                break;
+            case DEPOT:
+                store.draw(batch, x, y, scale);
+                for (int i = 0; i < PILED.length; i++) {
+                    int size = heapSize(v, PILED[i]);
+                    if (size > 0) {
+                        heaps[i * WorkArt.HEAPS + size - 1].draw(batch, x + (i * 6 - 6) * scale, y + scale, scale);
+                    }
+                }
+                break;
+            default:
+                mill.draw(batch, x, y, scale);
+                if (works.villageOfSite(tile) != Villages.NONE) {
+                    scaffold.draw(batch, x, y, scale);
+                } else {
+                    int turn = works.isMilling(v) ? (int) (now / SAIL_SECONDS) % sails.length : v % sails.length;
+                    sails[turn].draw(batch, x, y + WorkArt.MILL_HUB * scale, scale);
+                }
+                break;
+        }
+    }
+
+    /** De nada a {@link WorkArt#HEAPS}; qualquer coisa guardada já se vê. */
+    private int heapSize(int v, Works.Good good) {
+        int stock = works.stockOf(v, good) + (good == Works.Good.MEAL ? works.stockOf(v, Works.Good.GRAIN) : 0);
+        int full = good == Works.Good.STONE ? 16 : 24;
+        return Math.min(WorkArt.HEAPS, (stock * WorkArt.HEAPS + full - 1) / full);
+    }
+
+    /** As construções de uma linha do mapa. */
     void renderRow(SpriteBatch batch, View view, int row, float minScale) {
         float scale = Math.max(1f, minScale * FAR);
         for (int i = firstOfRow[row]; i < firstOfRow[row + 1]; i++) {
-            int tile = houseTiles[i];
+            int tile = buildingTiles[i];
             if (!view.shows(centerX(tile), centerY(tile), OVERHANG * scale)) {
+                continue;
+            }
+            if (works.placeAt(tile) != Works.Place.NONE) {
+                drawPlace(batch, tile, scale, minScale);
                 continue;
             }
             int v = villages.villageAt(tile);
             boolean hall = villages.centerOf(v) == tile;
             int look = Villages.scramble(tile, 7) >>> 8;
             int drawing = hall ? HouseArt.STAGES * HouseArt.VARIANTS + hallOf(v)
-                    : villages.stageOf(v) * HouseArt.VARIANTS + look % HouseArt.VARIANTS;
+                    : villages.levelOf(tile) * HouseArt.VARIANTS + look % HouseArt.VARIANTS;
             // Um pouco fora do prumo, para a rua não parecer tabuleiro.
             float x = centerX(tile) + (hall ? 0 : (look >>> 4) % 5 - 2);
             float y = centerY(tile) - 3f + (hall ? 0 : (look >>> 8) % 4);
@@ -245,7 +358,10 @@ public final class VillageRenderer implements Disposable {
             batch.setColor(kingdomColor[villages.factionOf(v)]);
             cloth[drawing].draw(batch, x, y, scale);
             batch.setColor(Color.WHITE);
-            if (villages.residentsOf(v) > 0 && minScale <= 1f) {
+            if (works.villageOfSite(tile) != Villages.NONE) {
+                scaffold.draw(batch, x, y, scale);
+            }
+            if (villages.residentsOf(v) > 0 && villages.levelOf(tile) > Villages.TENT && minScale <= 1f) {
                 drawSmoke(batch, tile, x + (hall ? 7f : 4f), y + (hall ? 20f : 15f));
             }
         }

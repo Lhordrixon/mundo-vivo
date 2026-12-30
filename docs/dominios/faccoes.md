@@ -122,9 +122,13 @@ junta. Uma vez por segundo, `Villages.update` olha quem está perto:
 - **Ser tomada:** com mais inimigos que defensores em volta durante 12
   segundos, a vila e a terra dela mudam de reino.
 
-A vila começa com palhoças. Com 4 casas elas viram casas de madeira, e com
-9, de pedra. A casa principal é maior e tem a bandeira do reino; na capital,
+A casa nova é uma tenda. Ela vira casa de madeira, e depois de pedra, quando
+há material no depósito e alguém que trabalhe nela. A casa principal é maior e tem a bandeira do reino; na capital,
 ela vira um castelo. O nome da vila aparece quando a câmera chega perto.
+
+Cada vila tem ainda fogueira, depósito, lavouras e moinho. O que cada um faz,
+e o que deu errado no caminho: [vila que
+trabalha](../decisoes/0019-vila-que-trabalha.md).
 
 Raio derruba a casa em que cai. Pintar água ou montanha embaixo de uma casa
 também. Por quê, e as medições: [vilas seguram a

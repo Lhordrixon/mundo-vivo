@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 63 | 29,0% |
+| 🟢 implementado e testado | 65 | 30,0% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 22 | 10,1% |
-| ⚪ planejado | 132 | 60,8% |
+| 🟡 parcial | 25 | 11,5% |
+| ⚪ planejado | 127 | 58,5% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~34,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(63 + 0 + 11) ÷ 217.
+**Progresso: ~35,7%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(65 + 0 + 12,5) ÷ 217.
 
 ---
 
@@ -83,11 +83,11 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **14. Crescimento e propagação de vegetação** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A planta brota de semente vizinha e cresce de broto a adulta: um corte se fecha da borda para o meio. A comida rebrota à parte. Evidência: `FloraMap.update()`, `FoodMap.regrow()`; `FloraMapTest.aClearedForestGrowsBackFromItsEdge`.
 
-**15. Recursos de terreno** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Pedra e minério existem no mapa e não voltam depois de tirados. Falta alguém os tirar e usar, e falta mais de um minério. Evidência: `FloraMap.Kind`, `FloraMap.harvest()`; `FloraMapTest.fruitComesBackAndStoneDoesNot`.
+**15. Recursos de terreno** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A gente quebra a pedra, leva ao depósito e a usa nas casas; ela não volta. Minério existe e ainda não serve para nada. Evidência: `FloraMap.Kind`, `Labour`; `FloraMapTest.fruitComesBackAndStoneDoesNot`.
 
-**16. Estradas** — ⚪ planejado. Tiles de estrada que aceleram quem anda sobre eles.
+**16. Estradas** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Caminhos nascem onde passa muita gente, somem sem uso e aceleram 20% quem anda neles. Falta a estrada feita de propósito, de uma vila a outra. Evidência: `TrailMap`, `TerrainPainter.lookOf()`; `TrailMapTest`.
 
-**17. Terreno cultivado** — ⚪ planejado. Pincel para criar terra cultivada.
+**17. Terreno cultivado** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* As vilas marcam lavouras, e a gente semeia e colhe. Falta o pincel do jogador. Evidência: `Works.plotOf()`, `Labour`; `LabourTest.villagesBuildThemselves`.
 
 **18. Erosão** — ⚪ planejado. O terreno se desgasta com o tempo, como regra do mundo.
 
@@ -263,23 +263,23 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **92. Fundação de assentamento por colonos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Gente do reino que se junta longe das vilas funda outra. Falta a intenção: ninguém parte para colonizar. Evidência: `Villages.foundWherePeopleGather()`; `VillagesTest.gatheringFoundsOneVillage`.
 
-**93. Casas com níveis de evolução** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Palhoça, casa de madeira e casa de pedra, conforme o tamanho da vila. Evidência: `Villages.stageOf()`, `VillageRenderer`; `VillagesTest.villageGrowsWithPeople`.
+**93. Casas com níveis de evolução** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tenda, casa de madeira e casa de pedra: cada casa sobe com material do depósito e trabalho de alguém. Evidência: `Villages.raiseHouse()`, `Works.hammer()`, `VillageRenderer`; `LabourTest.nothingBuildsItself`.
 
 **94. Prefeitura com tiers** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A casa principal é maior, tem a bandeira do reino e muda com o tamanho da vila. O castelo é só da capital. Evidência: `Villages.centerOf()`, `VillageRenderer.hallOf()`; `VillagesTest.losingHouses`.
 
 **95. Estruturas militares** — ⚪ planejado. Quartel, torre de vigia.
 
-**96. Infraestrutura econômica** — ⚪ planejado. Mina, poço, moinho, porto.
+**96. Infraestrutura econômica** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O moinho faz o grão render o dobro, e a lavoura o abastece. Faltam mina, poço e porto. Evidência: `Works.millOf()`, `WorkArt.sails()`; `LabourTest`.
 
 **97. Monumentos e estátuas** — ⚪ planejado.
 
-**98. Fogueira como primeiro estágio** — ⚪ planejado.
+**98. Fogueira como primeiro estágio** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Toda vila começa com uma fogueira. Acesa, gasta lenha e cura mais depressa quem está perto. Evidência: `Works.isLit()`, `WorkArt`; `LabourTest.villagesBuildThemselves`.
 
 **99. Destruição de construções** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, água e montanha derrubam a casa atingida. Falta gente que destrua. Evidência: `Villages.destroyHouse()`, `PlayerPowers.lightningAt()`; `VillagesTest`, `PlayerPowersTest`.
 
 **100. Ruínas e reconstrução** — ⚪ planejado.
 
-**101. Estoque de recursos por assentamento** — ⚪ planejado.
+**101. Estoque de recursos por assentamento** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada vila guarda madeira, pedra, grão e comida, que alguém trouxe no ombro. O depósito mostra o que tem, e quem tem fome come dele. Evidência: `Works.stockOf()`; `LabourTest.woodComesFromATree`, `LabourTest.theHungryEatFromTheStore`.
 
 ---
 
@@ -574,8 +574,9 @@ entram, mesmo quando são boas decisões. Elas estão em
 3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
    são idênticas em todo o resto. Isso segura raças, monstros, dieta,
    predação e civilizações diferentes.
-4. **Assentamentos** (89 a 101): parcial. Há vilas e casas, mas elas não
-   guardam nem produzem nada. Isso segura economia, lealdade e colonização.
+4. **Assentamentos** (89 a 101): parcial. As vilas guardam e produzem, mas
+   não trocam nada entre si nem têm ofícios. Isso segura economia, lealdade
+   e colonização.
 
 **Pronto e sem uso na tela:**
 
@@ -674,6 +675,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 13, 14, 51, 72 — Natureza viva | ⚪ planejado → 🟢 implementado e testado | — | `FloraMap` e `Wildlife`: mata que cresce, fruta, cervos e lobos; vivos em 16 de 16 mundos depois de uma hora ([decisão 0018](decisoes/0018-natureza-viva.md)). Save na versão 8, que ainda abre as antigas |
 | 30/12/2026 | 15 — Recursos de terreno | ⚪ planejado → 🟡 parcial | — | Pedra e minério contados por tile em `FloraMap`; ninguém os colhe ainda |
 | 30/12/2026 | Vilas e crônica — três consertos | 🟢 sem mudança | — | A vila que se separa leva o chão das casas dela (`Territory.share()`); a vaga de uma guerra antiga não deixa resto no save (`Chronicle.warBetween()`); o cenário de revolta dos testes não depende mais de sorte |
+| 30/12/2026 | 93, 98, 101 — Vila que trabalha | ⚪ planejado → 🟢 implementado e testado | — | `Works` e `Labour`: a gente corta, carrega, planta e constrói; um terço a menos de mortes por fome em 16 mundos ([decisão 0019](decisoes/0019-vila-que-trabalha.md)). O 93 já estava pronto e mudou de regra. Save na versão 9, que ainda abre as antigas |
+| 30/12/2026 | 16, 17, 96 — Caminhos, lavoura e moinho | ⚪ planejado → 🟡 parcial | — | `TrailMap` e `Works`; faltam estrada feita de propósito, pincel de lavoura, mina, poço e porto |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

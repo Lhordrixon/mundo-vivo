@@ -136,6 +136,8 @@ class WarsTest {
     @DisplayName("na trégua os dois reinos se misturam e ninguém se fere")
     void truceStopsTheFighting() {
         Simulation sim = field(TileType.GRASSLAND, 0, 60, 16);
+        // Longe da vila há mais gente: sem ela o reino pode acabar antes da paz.
+        people(sim, WEAK, 6, 74, 2);
         waitForMarch(sim, STRONG, 260);
         for (int s = 0; s < 200 && !sim.relations().atTruce(STRONG, WEAK); s++) {
             run(sim, 1f);

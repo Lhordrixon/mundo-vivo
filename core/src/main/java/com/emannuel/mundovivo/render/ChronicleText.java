@@ -10,6 +10,7 @@ import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.util.ArrayList;
@@ -75,7 +76,7 @@ public final class ChronicleText {
         if (c != null) {
             page.say(speciesOf(c.species) + (c.factionId >= 0 ? ", de " + kingdom(c.factionId) : ", sem reino"));
             page.say((c.isAdult(simulation.config()) ? "Adulto" : "Criança") + ", " + duration((int) c.age));
-            page.say("Agora: " + stateOf(c.state) + (c.soldier && c.state != CreatureState.MARCHING
+            page.say("Agora: " + doing(c) + (c.soldier && c.state != CreatureState.MARCHING
                     ? ", chamado para a guerra" : ""));
             page.say("Fome: " + percent(c.hunger) + ". Saúde: " + percent(c.health));
         }
@@ -551,13 +552,31 @@ public final class ChronicleText {
         return species == Species.EARED ? "Orelhudo" : "Chifrudo";
     }
 
-    private static String stateOf(CreatureState state) {
-        switch (state) {
+    private String doing(Creature c) {
+        switch (simulation.labour().jobOf(c)) {
+            case CHOP:  return "corta lenha para a vila";
+            case MINE:  return "quebra pedra para a vila";
+            case SOW:   return "planta na lavoura";
+            case REAP:  return "colhe a lavoura";
+            case BUILD: return "ergue uma construção";
+            case CARRY: return "leva " + goods(c.cargo) + " para o depósito";
+            default:    break;
+        }
+        switch (c.state) {
             case SEEKING_FOOD: return "procura comida";
             case EATING:       return "come";
             case SEEKING_MATE: return "procura par";
             case MARCHING:     return "marcha para a guerra";
             default:           return "passeia";
+        }
+    }
+
+    private static String goods(Works.Good good) {
+        switch (good) {
+            case WOOD:  return "madeira";
+            case STONE: return "pedra";
+            case GRAIN: return "grão";
+            default:    return "comida";
         }
     }
 

@@ -165,6 +165,8 @@ public final class PlayerPowers {
         world.setTile(x, y, type);
         foodMap.retile(x, y, type);
         flora.retile(world.index(x, y), simulation.rng());
+        simulation.works().retile(world.index(x, y));
+        simulation.trails().clear(world.index(x, y));
     }
 
     // ------------------------------------------------------------------- raio
@@ -180,6 +182,7 @@ public final class PlayerPowers {
             return 0;
         }
         simulation.villages().destroyHouse(world.index(x, y), Chronicle.Cause.LIGHTNING);
+        simulation.works().strike(world.index(x, y));
         // Antes de ferir: o corpo de quem morre ainda vira comida ali.
         burn(x, y);
         burn(x - 1, y);
@@ -240,6 +243,7 @@ public final class PlayerPowers {
                 int tile = world.index(x, y);
                 foodMap.deposit(tile, foodMap.capacityAt(tile));
                 flora.water(tile);
+                simulation.works().water(tile);
             }
         }
     }

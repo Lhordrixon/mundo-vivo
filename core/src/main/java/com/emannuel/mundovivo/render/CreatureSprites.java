@@ -1,6 +1,8 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Works;
 
 /**
  * Os bonequinhos, desenhados aqui mesmo, letra por letra.
@@ -17,7 +19,7 @@ import com.emannuel.mundovivo.sim.creature.Species;
 final class CreatureSprites {
 
     /** O que o boneco está fazendo. */
-    enum Pose { STAND, STEP_A, STEP_B, EAT_A, EAT_B, FIGHT_A, FIGHT_B }
+    enum Pose { STAND, STEP_A, STEP_B, EAT_A, EAT_B, FIGHT_A, FIGHT_B, WORK_A, WORK_B }
 
     /** Tamanho de um quadro, já com um pixel de folga para o halo. */
     static final int WIDTH = 14;
@@ -74,14 +76,12 @@ final class CreatureSprites {
     /** Criança briga de mãos vazias. */
     private static final String[] NOTHING = {};
 
-    static final String[] HEART = {"r.r", "rrr", ".r."};
-    static final String[] HUNGER = {"nnnnn", "n...n", ".nnn."};
-
     private final Sheet.Piece[] bodies = new Sheet.Piece[Species.PEOPLE.length * 2 * Pose.values().length];
     private final Sheet.Piece[] clothes = new Sheet.Piece[bodies.length];
     private final Sheet.Piece shadow;
-    private final Sheet.Piece heart;
-    private final Sheet.Piece hunger;
+    private final Sheet.Piece[] tools = new Sheet.Piece[Labour.Job.values().length * 2];
+    private final Sheet.Piece[] balloons = new Sheet.Piece[WorkArt.THOUGHTS.length];
+    private final Sheet.Piece[] cargo = new Sheet.Piece[Works.Good.VALUES.length];
 
     /** Põe todos os quadros numa folha, que ainda precisa ser enviada. */
     CreatureSprites(Sheet sheet) {
@@ -96,12 +96,20 @@ final class CreatureSprites {
                 }
             }
         }
-        clear(cell);
-        stamp(cell, HEART, 4, 1);
-        heart = sheet.add(paint(cell, false));
-        clear(cell);
-        stamp(cell, HUNGER, 3, 1);
-        hunger = sheet.add(paint(cell, false));
+        for (int i = 0; i < tools.length; i++) {
+            boolean down = i % 2 == 1;
+            clear(cell);
+            stamp(cell, WorkArt.tool(Labour.Job.values()[i / 2], down), 8, down ? 3 : 4);
+            tools[i] = sheet.add(paint(cell, false));
+        }
+        for (int i = 0; i < balloons.length; i++) {
+            balloons[i] = sheet.add(WorkArt.balloon(WorkArt.THOUGHTS[i]));
+        }
+        for (Works.Good good : Works.Good.VALUES) {
+            clear(cell);
+            stamp(cell, WorkArt.cargo(good), good == Works.Good.WOOD ? 2 : 3, 7);
+            cargo[good.ordinal()] = sheet.add(paint(cell, false));
+        }
         shadow = sheet.add(shadow(7));
     }
 
@@ -130,12 +138,23 @@ final class CreatureSprites {
         return shadow;
     }
 
-    Sheet.Piece heart() {
-        return heart;
+    /** O balão com um dos desenhos de {@link WorkArt#THOUGHTS}. */
+    Sheet.Piece balloon(String[] thought) {
+        for (int i = 0; i < balloons.length; i++) {
+            if (WorkArt.THOUGHTS[i] == thought) {
+                return balloons[i];
+            }
+        }
+        throw new IllegalArgumentException("pensamento sem balão");
     }
 
-    Sheet.Piece hunger() {
-        return hunger;
+    /** A ferramenta na mão, no mesmo quadro do boneco. */
+    Sheet.Piece tool(Labour.Job job, boolean down) {
+        return tools[job.ordinal() * 2 + (down ? 1 : 0)];
+    }
+
+    Sheet.Piece cargo(Works.Good good) {
+        return cargo[good.ordinal()];
     }
 
     private static int indexOf(Species species, boolean child, Pose pose) {
@@ -156,7 +175,7 @@ final class CreatureSprites {
         }
         // Quem come se abaixa; quem golpeia avança um pixel.
         int crouch = !child && (pose == Pose.EAT_A || pose == Pose.EAT_B) ? 1 : 0;
-        int lunge = pose == Pose.FIGHT_B ? 1 : 0;
+        int lunge = pose == Pose.FIGHT_B || pose == Pose.WORK_B ? 1 : 0;
         stamp(cell, legs, 1, 1);
         stamp(cell, child ? CHILD[species] : ADULT[species], 1 + lunge, 1 + legs.length - crouch);
 
@@ -243,7 +262,7 @@ final class CreatureSprites {
             case 'r': return 0xDE4350FF; // fruta e coração
             case 'l': return 0x6CC24AFF; // folha
             case 'n': return 0xF4EFE2FF; // tigela
-            default: throw new IllegalArgumentException("pixel sem cor: " + pixel);
+            default: return WorkArt.colorOf(pixel);
         }
     }
 }

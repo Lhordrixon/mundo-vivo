@@ -110,7 +110,7 @@ class VillagesTest {
         people(0, 100, 40f, 40f);
         wait(Villages.BUILD_SECONDS * 40);
         assertEquals(Villages.MAX_HOUSES, villages.housesOf(v));
-        assertEquals(2, villages.stageOf(v));
+        assertEquals(Villages.TENT, villages.stageOf(v), "sem trabalho, tenda não vira casa");
     }
 
     @Test

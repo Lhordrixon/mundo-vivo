@@ -27,8 +27,10 @@ comida, comendo ou procurando parceiro.
 - Passando da idade máxima, ela morre de velhice.
 
 Na tela, o gesto mostra o que cada uma faz: andar, **comer** com a fruta na
-mão, **lutar** com a lança ou o porrete. Um **coração** é quem procura par;
-uma **tigela vazia**, quem está faminto. Quem leva o golpe do jogador pisca
+mão, **lutar** com a lança ou o porrete, **trabalhar** com a ferramenta e
+**carregar** no ombro. Quando a pessoa muda do que faz, um **balão** mostra o
+que é: folha para semear, espiga para colher, coração para procurar par. A
+**tigela vazia** fica enquanto houver fome. Quem leva o golpe do jogador pisca
 em vermelho. A roupa tem a cor do reino, e as crianças são menores.
 
 ![Uma briga, alguém comendo e uma criança atingida](../img/gestos.png)

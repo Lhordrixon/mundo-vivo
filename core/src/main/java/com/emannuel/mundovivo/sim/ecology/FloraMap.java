@@ -177,10 +177,16 @@ public final class FloraMap {
         java.util.Arrays.fill(yard, false);
     }
 
-    /** Quintal não tem árvore: o que havia é derrubado. */
-    public void addYard(int tile) {
+    /**
+     * Quintal não tem árvore: o que havia é derrubado.
+     *
+     * @return se caiu uma árvore que já dava madeira
+     */
+    public boolean addYard(int tile) {
+        boolean wood = kind[tile] == Kind.TREE.ordinal() && growth[tile] >= GROWN;
         yard[tile] = true;
         clear(tile);
+        return wood;
     }
 
     /** Um segundo de natureza: a fatia da vez cresce, morre e brota. */

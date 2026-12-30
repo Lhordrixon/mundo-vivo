@@ -29,9 +29,10 @@ core/
   sim/              simulação pura — nenhuma linha de libGDX
     Simulation.java o passo de vida, o combate e o poder do jogador
     WorldSave.java  transforma a simulação em bytes, e de volta
+    Labour.java     o trabalho da gente nas vilas
     creature/       criatura, estados, espécie, pool, parâmetros
-    ecology/        comida por tile e rebrota; árvores, arbustos e pedras
-    faction/        reinos, vilas, território e crônica
+    ecology/        comida por tile e rebrota; árvores, arbustos e pedras; caminhos
+    faction/        reinos, vilas, obras, território e crônica
     genetics/       genoma, herança e traços
     noise/          ruído fractal determinístico
     world/          tipos de tile, configuração, mundo, gerador

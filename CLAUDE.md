@@ -12,13 +12,14 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
 | `sim/PlayerPowers` | os poderes do jogador: criar, pintar terreno, raio e chuva |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
+| `sim/Labour` | o trabalho: cortar, quebrar pedra, plantar, colher, construir e carregar |
 | `sim/world` | tipos de tile, configuração, grade e gerador |
 | `sim/noise` | ruído fractal determinístico |
 | `sim/Wildlife` | cervos e lobos: pastar, fugir, caçar, nascer |
-| `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`) |
+| `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`); o chão gasto pelos pés (`TrailMap`) |
 | `sim/creature` | criatura, estados, espécie, pool, grade de vizinhos (`CreatureGrid`) e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
-| `sim/faction` | registro de reinos, vilas (`Villages`), território, marchas de guerra (`Wars`), revoltas, divisões e alianças (`Politics`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
+| `sim/faction` | registro de reinos, vilas (`Villages`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), revoltas, divisões e alianças (`Politics`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, e `ChronicleText`, as frases da crônica) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
