@@ -69,7 +69,7 @@ class ScreenTest {
             @Override
             public void create() {
                 WorldRenderer terrain = new WorldRenderer(world);
-                CreatureRenderer creatures = new CreatureRenderer(terrain);
+                CreatureRenderer creatures = new CreatureRenderer(terrain, simulation);
                 TerritoryRenderer territory = new TerritoryRenderer(simulation);
                 terrainOnly = draw(terrain, null, null);
                 withTerritory = draw(terrain, territory, null);
@@ -124,7 +124,7 @@ class ScreenTest {
             territory.render(batch);
         }
         if (creatures != null) {
-            creatures.render(batch, simulation);
+            creatures.render(batch, 1f);
         }
         batch.end();
         // A linha 0 lida da GPU é a base da tela: o mesmo sentido do Y de

@@ -176,8 +176,7 @@ Têm, e os dois aparecem no mapa.
 Os dois vêm da semente do mundo. A mesma semente dá sempre os mesmos nomes
 e as mesmas cores.
 
-A cor de cada criatura na tela indica o que ela está fazendo, não o reino.
-Para saber o reino, olhe a terra em volta.
+A roupa de cada criatura também tem a cor do reino.
 
 <details>
 <summary>Como as cores ficam diferentes entre si</summary>

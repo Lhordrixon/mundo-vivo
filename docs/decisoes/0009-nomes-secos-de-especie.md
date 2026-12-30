@@ -3,18 +3,19 @@
 **Problema.** As espécies precisavam de nome no código. Um nome evocativo
 ("Élfico", "Orc") promete aparência, atributos e cultura.
 
-**Decisão.** As duas espécies se chamam `ALPHA` e `BETA` (`Species`). Os
-reinos seguem a mesma regra: nomes de sílabas inventadas, que não remetem
+**Decisão.** O nome diz só o que existe. As duas espécies nasceram como
+`ALPHA` e `BETA` (`Species`). Desde 30/12/2026 elas têm aparência, e o nome
+é o que se vê: `EARED` (orelhudos) e `HORNED` (chifrudos). Os reinos seguem a mesma regra: nomes de sílabas inventadas, que não remetem
 a nenhum povo real (`FactionRegistry`).
 
 **Alternativas.** Nomes de fantasia desde já, prontos para quando as
 espécies tiverem diferenças.
 
 **Consequências.**
-- O código não promete o que não faz. Hoje as espécies são iguais em
-  tudo, menos em quem pode ter filho com quem, e não aparecem na tela.
-- Quando uma espécie ganhar aparência ou atributos próprios, ganha também
-  um nome que combine com eles. Isso é uma mudança de nome, não de lógica.
+- O código não promete o que não faz. As espécies têm aparência, mas vivem
+  igual: só muda quem pode ter filho com quem.
+- Se uma espécie ganhar atributos próprios, o nome pode mudar outra vez.
+  Isso não mexe no save, que guarda a posição no enum.
 
 <details>
 <summary>O argumento completo, que antes morava no javadoc</summary>

@@ -1,99 +1,258 @@
 package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
+import com.emannuel.mundovivo.render.CreatureSprites.Pose;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 
 /**
- * Desenha as criaturas por cima do terreno.
+ * Desenha as criaturas por cima do terreno, como bonequinhos animados.
  *
- * <p>Ao contrário do terreno, que é uma textura só, cada criatura é um quad
- * — elas se movem toda hora e reenviar a textura do mundo a cada passo
- * seria muito pior. Algumas centenas de quads por quadro é trabalho
- * confortável para o {@code SpriteBatch}, que os agrupa em poucas chamadas
- * de desenho por partilharem a mesma textura de um pixel.
+ * <p>A roupa tem a cor do reino. O que cada um faz se vê pelo gesto: anda,
+ * come com a fruta na mão, golpeia com a arma. Quem procura par leva um
+ * coração, e quem está faminto, uma tigela vazia. É forma, e não só cor.
  *
- * <p>A cor indica o estado, que é o que torna a simulação legível de
- * relance: dá para ver a fome se espalhar por uma região antes de a
- * população cair.
+ * <p>A simulação não sabe que é desenhada. Direção, passo e luta são
+ * deduzidos aqui, comparando cada criatura com o quadro anterior. O relógio
+ * da animação é o do mundo: com o jogo pausado, todos param.
  */
 public final class CreatureRenderer implements Disposable {
 
-    /** Lado do quadrado de uma criatura, em unidades de mundo. */
-    private static final float SIZE = WorldRenderer.TILE_SIZE * 0.75f;
+    /** Tiles andados entre um pé e o outro. */
+    private static final float STRIDE_TILES = 0.45f;
 
-    private static final Color COLOR_WANDERING = new Color(0.92f, 0.92f, 0.96f, 1f);
-    private static final Color COLOR_SEEKING_FOOD = new Color(1.00f, 0.78f, 0.28f, 1f);
-    private static final Color COLOR_EATING = new Color(0.42f, 0.92f, 0.45f, 1f);
-    private static final Color COLOR_SEEKING_MATE = new Color(1.00f, 0.45f, 0.70f, 1f);
+    /** Segundos em cada quadro de comer e de lutar. */
+    private static final float EAT_SECONDS = 0.35f;
+    private static final float FIGHT_SECONDS = 0.22f;
 
-    /**
-     * Contorno escuro atrás de cada criatura. Sem ele, quem vaga (branco)
-     * some na neve e na praia, e a cor do estado depende do bioma embaixo.
-     */
-    private static final Color COLOR_OUTLINE = new Color(0.05f, 0.06f, 0.09f, 1f);
+    /** Quanto tempo, em segundos do mundo, um golpe levado fica visível. */
+    private static final float HURT_SECONDS = 0.25f;
 
-    /** Espessura do contorno, em unidades de mundo. */
-    private static final float OUTLINE = WorldRenderer.TILE_SIZE * 0.25f;
+    /** Quem parou há menos que isto ainda está com o passo no ar. */
+    private static final float STILL_SECONDS = 0.12f;
 
-    private final Texture pixel;
+    /** Fome a partir da qual a tigela vazia aparece. */
+    private static final float VERY_HUNGRY = 0.8f;
+
+    /** Quantas vezes maior que o mínimo o boneco precisa estar para ter ícone. */
+    private static final float ICON_ZOOM = 1.5f;
+
+    private static final float NEVER = -1000f;
+
+    private static final Color HURT = new Color(1f, 0.45f, 0.45f, 1f);
+
+    private final CreatureSprites sprites = new CreatureSprites();
+    private final Simulation simulation;
+    private final CreaturePool pool;
+    private final CreatureConfig config;
     private final float worldPixelHeight;
+    private final Color[] kingdomColor;
 
-    public CreatureRenderer(WorldRenderer worldRenderer) {
+    // Memória do quadro anterior, por slot do pool.
+    private final long[] seenId;
+    private final float[] lastX;
+    private final float[] lastY;
+    private final float[] lastHealth;
+    private final float[] walked;
+    private final float[] movedAt;
+    private final float[] foughtAt;
+    private final float[] hurtAt;
+    private final boolean[] facesLeft;
+
+    /** Criaturas ordenadas de cima para baixo no mapa. */
+    private final int[] order;
+    private final int[] rowStart;
+
+    public CreatureRenderer(WorldRenderer worldRenderer, Simulation simulation) {
+        this.simulation = simulation;
+        this.pool = simulation.creatures();
+        this.config = simulation.config();
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
 
-        Pixmap pixmap = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
-        pixmap.setBlending(Pixmap.Blending.None);
-        pixmap.drawPixel(0, 0, 0xFFFFFFFF);
-        this.pixel = new Texture(pixmap);
-        this.pixel.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        pixmap.dispose();
-    }
-
-    public void render(SpriteBatch batch, Simulation simulation) {
-        // Contornos primeiro, todos juntos: assim o contorno de uma criatura
-        // nunca cobre a cor da vizinha.
-        batch.setColor(COLOR_OUTLINE);
-        for (int i = 0, n = simulation.population(); i < n; i++) {
-            Creature c = simulation.creatures().activeAt(i);
-            float side = SIZE + 2f * OUTLINE;
-            batch.draw(pixel,
-                    c.x * WorldRenderer.TILE_SIZE - side * 0.5f,
-                    worldPixelHeight - c.y * WorldRenderer.TILE_SIZE - side * 0.5f,
-                    side, side);
+        kingdomColor = new Color[simulation.factions().factionCount()];
+        for (int i = 0; i < kingdomColor.length; i++) {
+            kingdomColor[i] = new Color(simulation.factions().colorOf(i));
         }
 
-        for (int i = 0, n = simulation.population(); i < n; i++) {
-            Creature c = simulation.creatures().activeAt(i);
+        int capacity = pool.capacity();
+        seenId = new long[capacity];
+        java.util.Arrays.fill(seenId, -1L);
+        lastX = new float[capacity];
+        lastY = new float[capacity];
+        lastHealth = new float[capacity];
+        walked = new float[capacity];
+        movedAt = new float[capacity];
+        foughtAt = new float[capacity];
+        hurtAt = new float[capacity];
+        facesLeft = new boolean[capacity];
+        order = new int[capacity];
+        rowStart = new int[simulation.world().height() + 1];
+    }
 
-            batch.setColor(colorFor(c.state));
-            // O eixo Y do mundo cresce para baixo (linha 0 é o topo) e o da
-            // tela cresce para cima — a mesma inversão que o WorldRenderer
-            // aplica ao desenhar o terreno.
-            float screenX = c.x * WorldRenderer.TILE_SIZE - SIZE * 0.5f;
-            float screenY = worldPixelHeight - c.y * WorldRenderer.TILE_SIZE - SIZE * 0.5f;
+    /**
+     * @param minScale menor tamanho, em unidades de mundo, de um pixel do
+     *                 desenho. Com o mapa afastado, o boneco para de encolher
+     *                 aqui: de longe ainda se vê onde tem gente
+     */
+    public void render(SpriteBatch batch, float minScale) {
+        float now = simulation.elapsedSeconds();
+        float scale = Math.max(1f, minScale);
+        int count = pool.activeCount();
 
-            batch.draw(pixel, screenX, screenY, SIZE, SIZE);
+        for (int i = 0; i < count; i++) {
+            observe(pool.activeAt(i), now);
+        }
+        // De cima para baixo: quem está na frente cobre quem está atrás.
+        sortByRow(count);
+        for (int i = 0; i < count; i++) {
+            draw(batch, pool.activeAt(order[i]), now, scale);
+        }
+        if (minScale * ICON_ZOOM <= 1f) {
+            for (int i = 0; i < count; i++) {
+                drawIcon(batch, pool.activeAt(i), now, scale);
+            }
         }
         batch.setColor(Color.WHITE);
     }
 
-    private static Color colorFor(CreatureState state) {
-        switch (state) {
-            case SEEKING_FOOD: return COLOR_SEEKING_FOOD;
-            case EATING:       return COLOR_EATING;
-            case SEEKING_MATE: return COLOR_SEEKING_MATE;
-            default:           return COLOR_WANDERING;
+    /** Compara a criatura com o quadro anterior e anota o que mudou. */
+    private void observe(Creature c, float now) {
+        int slot = c.slot();
+        if (seenId[slot] != c.id) {
+            // Slot reciclado: é outra vida, sem passado.
+            seenId[slot] = c.id;
+            walked[slot] = 0f;
+            movedAt[slot] = NEVER;
+            foughtAt[slot] = NEVER;
+            hurtAt[slot] = NEVER;
+            facesLeft[slot] = (c.id & 1L) == 0L;
+        } else {
+            float dx = c.x - lastX[slot];
+            float dy = c.y - lastY[slot];
+            if (dx != 0f || dy != 0f) {
+                walked[slot] += (float) Math.sqrt(dx * dx + dy * dy);
+                movedAt[slot] = now;
+            }
+            if (c.health < lastHealth[slot]) {
+                if (Creature.CAUSE_COMBAT.equals(c.lastDamageCause)) {
+                    foughtAt[slot] = now;
+                } else if (Creature.CAUSE_PLAYER_STRIKE.equals(c.lastDamageCause)) {
+                    hurtAt[slot] = now;
+                }
+            }
+            if (now - foughtAt[slot] < HURT_SECONDS) {
+                faceNearestRival(c);
+            } else if (Math.abs(dx) > Math.abs(dy) * 0.2f) {
+                facesLeft[slot] = dx < 0f;
+            }
         }
+        lastX[slot] = c.x;
+        lastY[slot] = c.y;
+        lastHealth[slot] = c.health;
+    }
+
+    /** Só quem está lutando procura, então a varredura é de poucos. */
+    private void faceNearestRival(Creature c) {
+        float best = Float.MAX_VALUE;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature other = pool.activeAt(i);
+            if (other.factionId == c.factionId) {
+                continue;
+            }
+            float dx = other.x - c.x;
+            float dy = other.y - c.y;
+            float squared = dx * dx + dy * dy;
+            if (squared < best) {
+                best = squared;
+                facesLeft[c.slot()] = dx < 0f;
+            }
+        }
+    }
+
+    /** Ordenação por contagem das linhas do mapa: O(criaturas + linhas), sem alocar. */
+    private void sortByRow(int count) {
+        java.util.Arrays.fill(rowStart, 0);
+        for (int i = 0; i < count; i++) {
+            rowStart[rowOf(i) + 1]++;
+        }
+        for (int row = 1; row < rowStart.length; row++) {
+            rowStart[row] += rowStart[row - 1];
+        }
+        for (int i = 0; i < count; i++) {
+            order[rowStart[rowOf(i)]++] = i;
+        }
+    }
+
+    private int rowOf(int activeIndex) {
+        return Math.max(0, Math.min(rowStart.length - 2, pool.activeAt(activeIndex).tileY()));
+    }
+
+    private void draw(SpriteBatch batch, Creature c, float now, float scale) {
+        int slot = c.slot();
+        boolean child = !c.isAdult(config);
+        Pose pose = poseOf(c, now);
+        float width = CreatureSprites.WIDTH * scale;
+        float height = CreatureSprites.HEIGHT * scale;
+        float left = c.x * TileMapping.TILE_SIZE - width * 0.5f;
+        float bottom = worldPixelHeight - c.y * TileMapping.TILE_SIZE
+                - CreatureSprites.ANCHOR * scale;
+        if (facesLeft[slot]) {
+            left += width; // largura negativa espelha
+            width = -width;
+        }
+
+        boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
+        batch.setColor(hurt ? HURT : Color.WHITE);
+        batch.draw(sprites.body(c.species, child, pose), left, bottom, width, height);
+        batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
+        batch.draw(sprites.clothes(c.species, child, pose), left, bottom, width, height);
+    }
+
+    private Pose poseOf(Creature c, float now) {
+        int slot = c.slot();
+        if (now - foughtAt[slot] < HURT_SECONDS) {
+            return alternate(now + slot * 0.07f, FIGHT_SECONDS) ? Pose.FIGHT_B : Pose.FIGHT_A;
+        }
+        if (now - movedAt[slot] < STILL_SECONDS) {
+            return alternate(walked[slot], STRIDE_TILES) ? Pose.STEP_B : Pose.STEP_A;
+        }
+        if (c.state == CreatureState.EATING) {
+            return alternate(now + slot * 0.13f, EAT_SECONDS) ? Pose.EAT_B : Pose.EAT_A;
+        }
+        return Pose.STAND;
+    }
+
+    private static boolean alternate(float value, float period) {
+        return ((int) (value / period) & 1) == 1;
+    }
+
+    private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
+        TextureRegion icon;
+        if (c.hunger >= VERY_HUNGRY) {
+            icon = sprites.hunger();
+        } else if (c.state == CreatureState.SEEKING_MATE) {
+            icon = sprites.heart();
+        } else {
+            return;
+        }
+        float bob = alternate(now + c.slot() * 0.19f, 0.5f) ? scale : 0f;
+        float width = icon.getRegionWidth() * scale;
+        batch.setColor(Color.WHITE);
+        batch.draw(icon,
+                c.x * TileMapping.TILE_SIZE - width * 0.5f,
+                worldPixelHeight - c.y * TileMapping.TILE_SIZE
+                        + (CreatureSprites.HEIGHT - CreatureSprites.ANCHOR) * scale + bob,
+                width, icon.getRegionHeight() * scale);
     }
 
     @Override
     public void dispose() {
-        pixel.dispose();
+        sprites.dispose();
     }
 }

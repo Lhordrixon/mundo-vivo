@@ -1670,8 +1670,8 @@ public final class SimSelfTest {
 
     private static void differentSpeciesNeverBreed() {
         Simulation sim = emptyGrassWorld(1234L);
-        Creature a = readyToMate(sim, 5.5f, 5.5f, Species.ALPHA);
-        Creature b = readyToMate(sim, 6.0f, 5.5f, Species.BETA);
+        Creature a = readyToMate(sim, 5.5f, 5.5f, Species.EARED);
+        Creature b = readyToMate(sim, 6.0f, 5.5f, Species.HORNED);
         sim.step(STEP);
 
         // A distância entra na checagem para o teste não passar por engano
@@ -1684,8 +1684,8 @@ public final class SimSelfTest {
 
     private static void sameSpeciesStillBreed() {
         Simulation sim = emptyGrassWorld(1234L);
-        readyToMate(sim, 5.5f, 5.5f, Species.ALPHA);
-        readyToMate(sim, 6.0f, 5.5f, Species.ALPHA);
+        readyToMate(sim, 5.5f, 5.5f, Species.EARED);
+        readyToMate(sim, 6.0f, 5.5f, Species.EARED);
         sim.step(STEP);
 
         check("as mesmas duas criaturas, mesma espécie, têm filho no mesmo passo",
@@ -1695,13 +1695,13 @@ public final class SimSelfTest {
 
     private static void childInheritsSpecies() {
         Simulation sim = emptyGrassWorld(99L);
-        readyToMate(sim, 5.5f, 5.5f, Species.BETA);
-        readyToMate(sim, 6.0f, 5.5f, Species.BETA);
+        readyToMate(sim, 5.5f, 5.5f, Species.HORNED);
+        readyToMate(sim, 6.0f, 5.5f, Species.HORNED);
         sim.step(STEP);
 
         int betas = 0;
         for (int i = 0; i < sim.population(); i++) {
-            if (sim.creatures().activeAt(i).species == Species.BETA) {
+            if (sim.creatures().activeAt(i).species == Species.HORNED) {
                 betas++;
             }
         }
