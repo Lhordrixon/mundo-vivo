@@ -41,9 +41,14 @@ public final class Villages {
 
     public static final int MAX_HOUSES = 14;
 
-    /** A partir de quantas casas a vila vira aldeia, e a aldeia, cidade. */
-    private static final int WOOD_HOUSES = 4;
-    private static final int STONE_HOUSES = 9;
+    /** Antes de as casas melhorarem uma a uma, era pela conta delas que mudavam todas. */
+    private static final int OLD_WOOD_HOUSES = 4;
+    private static final int OLD_STONE_HOUSES = 9;
+
+    /** O que uma casa é. Quem a melhora é a gente: ver {@link Works}. */
+    public static final int TENT = 0;
+    public static final int WOOD_HOUSE = 1;
+    public static final int STONE_HOUSE = 2;
 
     /**
      * Menor distância entre duas vilas, em tiles. É maior que o alcance da
@@ -110,6 +115,8 @@ public final class Villages {
 
     /** De que vila é a casa de cada tile, ou {@link #NONE}. */
     private final byte[] houseOwner;
+    private final byte[] houseLevel;
+    private Works works;
 
     /** Contagens do segundo atual. */
     private final int[] residents = new int[CAPACITY];
@@ -126,6 +133,7 @@ public final class Villages {
         this.chronicle = chronicle;
         this.relations = relations;
         this.houseOwner = new byte[world.tileCount()];
+        this.houseLevel = new byte[world.tileCount()];
         Arrays.fill(houseOwner, (byte) NONE);
         Arrays.fill(faction, NONE);
         Arrays.fill(besieger, NONE);
@@ -178,9 +186,69 @@ public final class Villages {
         return foundedAt[village];
     }
 
-    /** 0: palhoças; 1: casas de madeira; 2: casas de pedra. */
+    /** O que é a casa principal: {@link #TENT}, {@link #WOOD_HOUSE} ou {@link #STONE_HOUSE}. */
     public int stageOf(int village) {
-        return houses[village] >= STONE_HOUSES ? 2 : houses[village] >= WOOD_HOUSES ? 1 : 0;
+        return houseLevel[center[village]];
+    }
+
+    /** O que é a casa do tile. */
+    public int levelOf(int tile) {
+        return houseLevel[tile];
+    }
+
+    /** A casa mais simples da vila, entre as piores que {@code level}, e a mais perto do centro. */
+    int lowestHouse(int village, int level) {
+        int width = world.width();
+        int from = center[village];
+        int best = NONE;
+        int bestScore = Integer.MAX_VALUE;
+        for (int y = Math.max(0, from / width - 2 * HOUSE_REACH);
+                y <= Math.min(world.height() - 1, from / width + 2 * HOUSE_REACH); y++) {
+            for (int x = Math.max(0, from % width - 2 * HOUSE_REACH);
+                    x <= Math.min(width - 1, from % width + 2 * HOUSE_REACH); x++) {
+                int tile = world.index(x, y);
+                if (houseOwner[tile] != village || houseLevel[tile] >= level) {
+                    continue;
+                }
+                int dx = x - from % width;
+                int dy = y - from / width;
+                int score = houseLevel[tile] * 10_000 + dx * dx + dy * dy;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = tile;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Uma casa da vila, sempre a mesma para o mesmo número enquanto as casas não mudam. */
+    public int houseFor(int village, long number) {
+        int left = (int) (number % houses[village]);
+        int width = world.width();
+        int from = center[village];
+        for (int y = Math.max(0, from / width - 2 * HOUSE_REACH);
+                y <= Math.min(world.height() - 1, from / width + 2 * HOUSE_REACH); y++) {
+            for (int x = Math.max(0, from % width - 2 * HOUSE_REACH);
+                    x <= Math.min(width - 1, from % width + 2 * HOUSE_REACH); x++) {
+                if (houseOwner[world.index(x, y)] == village && left-- == 0) {
+                    return world.index(x, y);
+                }
+            }
+        }
+        return from;
+    }
+
+    /** A tenda vira casa, e a casa, casa de pedra. */
+    void raiseHouse(int tile) {
+        if (houseOwner[tile] != NONE && houseLevel[tile] < STONE_HOUSE) {
+            houseLevel[tile]++;
+        }
+    }
+
+    /** As obras ocupam lugar: casa nova não vai em cima nem encostada. */
+    void keepClearOf(Works works) {
+        this.works = works;
     }
 
     /** Monta o texto a cada chamada: guarde, em vez de pedir por quadro. */
@@ -586,6 +654,7 @@ public final class Villages {
 
     private void addHouse(int v, int tile) {
         houseOwner[tile] = (byte) v;
+        houseLevel[tile] = TENT;
         houses[v]++;
         version++;
     }
@@ -683,7 +752,7 @@ public final class Villages {
 
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory) {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()
-                || territory.ownerAt(x, y) != factionId) {
+                || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)) {
             return false;
         }
         for (int dy = -1; dy <= 1; dy++) {
@@ -729,6 +798,7 @@ public final class Villages {
             for (int tile = 0; tile < houseOwner.length; tile++) {
                 if (houseOwner[tile] == v) {
                     out.writeInt(tile);
+                    out.writeByte(houseLevel[tile]);
                 }
             }
         }
@@ -775,6 +845,10 @@ public final class Villages {
                 int tile = in.readInt();
                 require(tile >= 0 && tile < houseOwner.length && houseOwner[tile] == NONE, "casa em " + tile);
                 houseOwner[tile] = (byte) v;
+                houseLevel[tile] = version >= 9 ? in.readByte()
+                        : (byte) (houses[v] >= OLD_STONE_HOUSES ? STONE_HOUSE
+                        : houses[v] >= OLD_WOOD_HOUSES ? WOOD_HOUSE : TENT);
+                require(houseLevel[tile] >= TENT && houseLevel[tile] <= STONE_HOUSE, "casa " + houseLevel[tile]);
             }
             require(center[v] >= 0 && center[v] < houseOwner.length && houseOwner[center[v]] == v,
                     "centro em " + center[v]);

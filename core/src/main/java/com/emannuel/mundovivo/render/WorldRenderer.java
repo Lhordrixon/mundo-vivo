@@ -67,7 +67,7 @@ public final class WorldRenderer implements Disposable {
     public WorldRenderer(Simulation simulation) {
         this.world = simulation.world();
         this.drawn = new short[world.tileCount()];
-        this.painter = new TerrainPainter(world, simulation.flora());
+        this.painter = new TerrainPainter(world, simulation.flora(), simulation.trails());
         // Lado em potência de 2: em celular com OpenGL ES 2, textura com
         // cópias menores e outro tamanho pode sair toda preta.
         int width = world.width() * TerrainPainter.PIXELS;
@@ -134,7 +134,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     /**
-     * Repinta onde uma planta ou pedra mudou de cara. Confere uma parte do
+     * Repinta onde uma planta, uma pedra ou um caminho mudou de cara. Confere uma parte do
      * mapa por quadro e repinta poucos tiles por vez, para nunca pesar.
      */
     private void followNature() {
@@ -143,8 +143,15 @@ public final class WorldRenderer implements Disposable {
         for (int i = 0; i < slice && repaints < REPAINTS; i++) {
             int x = nextLook % world.width();
             int y = nextLook / world.width();
-            if (drawn[nextLook] != painter.thingIndexAt(x, y)) {
-                repaint(x, y, x, y);
+            int look = painter.lookOf(x, y);
+            if (drawn[nextLook] != look) {
+                if (TerrainPainter.sameThing(drawn[nextLook], look)) {
+                    // Só o chão mudou: ele alcança o tile vizinho, e não a altura de uma árvore.
+                    drawn[nextLook] = (short) look;
+                    sendAround(x, y, x, y, 1, 1, 1);
+                } else {
+                    repaint(x, y, x, y);
+                }
                 repaints++;
                 copiesAreOld = true;
             }
@@ -161,7 +168,7 @@ public final class WorldRenderer implements Disposable {
     private void remember(int left, int top, int right, int bottom) {
         for (int y = Math.max(0, top); y <= Math.min(world.height() - 1, bottom); y++) {
             for (int x = Math.max(0, left); x <= Math.min(world.width() - 1, right); x++) {
-                drawn[world.index(x, y)] = (short) painter.thingIndexAt(x, y);
+                drawn[world.index(x, y)] = (short) painter.lookOf(x, y);
             }
         }
     }
@@ -169,10 +176,15 @@ public final class WorldRenderer implements Disposable {
     /** Repinta o que uma mudança nestes tiles pode alcançar. */
     private void repaint(int left, int top, int right, int bottom) {
         remember(left, top, right, bottom);
-        left = Math.max(0, left - TerrainPainter.REACH_SIDE);
-        top = Math.max(0, top - TerrainPainter.REACH_UP);
-        right = Math.min(world.width() - 1, right + TerrainPainter.REACH_SIDE);
-        bottom = Math.min(world.height() - 1, bottom + TerrainPainter.REACH_DOWN);
+        sendAround(left, top, right, bottom,
+                TerrainPainter.REACH_SIDE, TerrainPainter.REACH_UP, TerrainPainter.REACH_DOWN);
+    }
+
+    private void sendAround(int left, int top, int right, int bottom, int side, int up, int down) {
+        left = Math.max(0, left - side);
+        top = Math.max(0, top - up);
+        right = Math.min(world.width() - 1, right + side);
+        bottom = Math.min(world.height() - 1, bottom + down);
         send(left, top, right - left + 1, bottom - top + 1);
     }
 

@@ -24,6 +24,7 @@ isso custa e se ainda vale.
 | [0016](0016-reinos-que-nascem-e-acabam.md) | Reinos que nascem e acabam | em vigor |
 | [0017](0017-escala-do-mundo.md) | A escala do mundo | em vigor |
 | [0018](0018-natureza-viva.md) | Natureza viva | em vigor |
+| [0019](0019-vila-que-trabalha.md) | Vila que trabalha | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

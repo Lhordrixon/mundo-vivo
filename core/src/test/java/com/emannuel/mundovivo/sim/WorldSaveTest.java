@@ -13,6 +13,7 @@ import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -146,6 +147,30 @@ class WorldSaveTest {
         assertTrue(world.wildlife().count(Species.DEER) > 0);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(opened("mundo-versao-7.save.gz")));
         run(world, 300f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
+    @DisplayName("um mundo gravado antes de haver trabalho abre com as casas como eram, e a vila começa a trabalhar")
+    void eighthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-8.save.gz");
+        assertEquals(88, world.population());
+        assertEquals(150, world.wildlife().count(Species.DEER));
+        Villages villages = world.villages();
+        for (int tile = 0; tile < world.world().tileCount(); tile++) {
+            int v = villages.villageAt(tile);
+            if (v != Villages.NONE) {
+                assertEquals(villages.housesOf(v) >= 9 ? Villages.STONE_HOUSE
+                        : villages.housesOf(v) >= 4 ? Villages.WOOD_HOUSE : Villages.TENT, villages.levelOf(tile));
+            }
+        }
+        run(world, 120f);
+        int stored = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            stored += world.works().stockOf(v, Works.Good.WOOD);
+        }
+        assertTrue(stored > 0, "ninguém trabalhou");
+        run(world, 180f);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
     }
 

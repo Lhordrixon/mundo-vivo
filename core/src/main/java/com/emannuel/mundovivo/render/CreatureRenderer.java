@@ -3,11 +3,13 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.render.CreatureSprites.Pose;
+import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.World;
 
 /**
@@ -36,6 +38,11 @@ public final class CreatureRenderer {
     /** Quem parou há menos que isto ainda está com o passo no ar. */
     private static final float STILL_SECONDS = 0.12f;
 
+    private static final float WORK_SECONDS = 0.3f;
+
+    /** Quanto tempo o balão fica quando alguém começa outra coisa. */
+    private static final float BALLOON_SECONDS = 2.5f;
+
     /** Fome a partir da qual a tigela vazia aparece. */
     private static final float VERY_HUNGRY = 0.8f;
 
@@ -54,6 +61,7 @@ public final class CreatureRenderer {
 
     private final CreatureSprites sprites;
     private final Simulation simulation;
+    private final Labour labour;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final float worldPixelHeight;
@@ -75,6 +83,8 @@ public final class CreatureRenderer {
     private final float[] foughtAt;
     private final float[] hurtAt;
     private final boolean[] facesLeft;
+    private final String[][] thought;
+    private final float[] thoughtAt;
 
     /** Criaturas ordenadas de cima para baixo no mapa. */
     private final int[] order;
@@ -87,6 +97,7 @@ public final class CreatureRenderer {
         this.houses = houses;
         this.sprites = houses.people();
         this.simulation = simulation;
+        this.labour = simulation.labour();
         this.pool = simulation.creatures();
         this.config = simulation.config();
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
@@ -106,6 +117,8 @@ public final class CreatureRenderer {
         foughtAt = new float[capacity];
         hurtAt = new float[capacity];
         facesLeft = new boolean[capacity];
+        thought = new String[capacity][];
+        thoughtAt = new float[capacity];
         order = new int[capacity];
         rowStart = new int[simulation.world().height() + 2];
     }
@@ -129,6 +142,7 @@ public final class CreatureRenderer {
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
         houses.prepare();
+        houses.renderFields(batch, view);
         animals.prepare();
         int next = 0;
         int nextAnimal = 0;
@@ -226,6 +240,7 @@ public final class CreatureRenderer {
             movedAt[slot] = NEVER;
             foughtAt[slot] = NEVER;
             hurtAt[slot] = NEVER;
+            thought[slot] = null;
             facesLeft[slot] = (c.id & 1L) == 0L;
         } else {
             float dx = c.x - lastX[slot];
@@ -246,6 +261,14 @@ public final class CreatureRenderer {
             } else if (Math.abs(dx) > Math.abs(dy) * 0.2f) {
                 facesLeft[slot] = dx < 0f;
             }
+            if (labour.isAtWork(c) && c.targetTile >= 0) {
+                facesLeft[slot] = c.targetTile % world.width() + 0.5f < c.x;
+            }
+        }
+        String[] thinking = thoughtOf(c);
+        if (thinking != thought[slot]) {
+            thought[slot] = thinking;
+            thoughtAt[slot] = now;
         }
         lastX[slot] = c.x;
         lastY[slot] = c.y;
@@ -305,6 +328,12 @@ public final class CreatureRenderer {
         place(batch, sprites.body(c.species, child, pose), x, y, scale, facesLeft[slot]);
         batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
         place(batch, sprites.clothes(c.species, child, pose), x, y, scale, facesLeft[slot]);
+        batch.setColor(Color.WHITE);
+        if (labour.isAtWork(c)) {
+            place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B), x, y, scale, facesLeft[slot]);
+        } else if (c.cargo != Works.Good.NONE) {
+            place(batch, sprites.cargo(c.cargo), x, y, scale, facesLeft[slot]);
+        }
     }
 
     private static void place(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean left) {
@@ -320,6 +349,9 @@ public final class CreatureRenderer {
         if (now - foughtAt[slot] < HURT_SECONDS) {
             return alternate(now + slot * 0.07f, FIGHT_SECONDS) ? Pose.FIGHT_B : Pose.FIGHT_A;
         }
+        if (labour.isAtWork(c)) {
+            return alternate(now + slot * 0.11f, WORK_SECONDS) ? Pose.WORK_B : Pose.WORK_A;
+        }
         if (now - movedAt[slot] < STILL_SECONDS) {
             return alternate(walked[slot], STRIDE_TILES) ? Pose.STEP_B : Pose.STEP_A;
         }
@@ -334,17 +366,35 @@ public final class CreatureRenderer {
     }
 
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
-        Sheet.Piece icon;
-        if (c.hunger >= VERY_HUNGRY) {
-            icon = sprites.hunger();
-        } else if (c.state == CreatureState.SEEKING_MATE) {
-            icon = sprites.heart();
-        } else {
+        int slot = c.slot();
+        // Fome grande é sempre dita; o resto, só quando a pessoa muda de ideia.
+        if (thought[slot] == null || thought[slot] != WorkArt.BOWL && now - thoughtAt[slot] > BALLOON_SECONDS) {
             return;
         }
-        float bob = alternate(now + c.slot() * 0.19f, 0.5f) ? scale : 0f;
+        float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
-        icon.draw(batch, c.x * TileMapping.TILE_SIZE,
+        sprites.balloon(thought[slot]).draw(batch, c.x * TileMapping.TILE_SIZE,
                 worldPixelHeight - c.y * TileMapping.TILE_SIZE + CreatureSprites.HEIGHT * scale + bob, scale);
+    }
+
+    /** O que a pessoa tem na cabeça, como desenho; nulo quando passeia. */
+    private String[] thoughtOf(Creature c) {
+        if (c.hunger >= VERY_HUNGRY) {
+            return WorkArt.BOWL;
+        }
+        switch (c.state) {
+            case SEEKING_MATE: return WorkArt.HEART;
+            case MARCHING:     return WorkArt.SPEAR;
+            default:           break;
+        }
+        switch (labour.jobOf(c)) {
+            case CHOP:  return WorkArt.AXE;
+            case MINE:  return WorkArt.PICK;
+            case SOW:   return WorkArt.SPROUT;
+            case REAP:  return WorkArt.WHEAT;
+            case BUILD: return WorkArt.HAMMER;
+            case CARRY: return WorkArt.LOAD;
+            default:    return null;
+        }
     }
 }

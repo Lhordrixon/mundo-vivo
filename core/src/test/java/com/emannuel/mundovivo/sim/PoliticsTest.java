@@ -155,7 +155,16 @@ class PoliticsTest {
         Simulation sim = twoVillages();
         for (int round = 0; round < 4; round++) {
             starveInTheEast(sim, 6);
-            run(sim, 280f);
+            long starved = sim.deathsByStarvation();
+            run(sim, 1f);
+            assertEquals(starved + 6, sim.deathsByStarvation());
+            for (int second = 1; second < 280; second++) {
+                // Tanta gente junta passaria fome sozinha: aqui só contam os seis de cada vez.
+                for (int i = 0; i < sim.population(); i++) {
+                    sim.creatures().activeAt(i).hunger = 0f;
+                }
+                run(sim, 1f);
+            }
         }
         assertNull(lastBreakAway(sim));
     }

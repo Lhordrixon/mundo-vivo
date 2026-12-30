@@ -242,7 +242,7 @@ public final class Icons implements Disposable {
         int[] colors = new int[SIZE * SIZE];
         FloraMap flora = new FloraMap(patch);
         flora.populate(new Rng(5L));
-        new TerrainPainter(patch, flora).paint(1, 1, tiles, tiles, colors);
+        new TerrainPainter(patch, flora, null).paint(1, 1, tiles, tiles, colors);
         return colors;
     }
 

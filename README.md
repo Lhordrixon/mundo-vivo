@@ -29,8 +29,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   velocidade, a visão, o metabolismo e a longevidade.
 - 👑 **Facções** — 🟡 parcial. Toda criatura nasce num reino. O mapa mostra
   a terra, o nome e a população de cada um. Ainda não há líderes.
-- 🏠 **Vilas** — 🟡 parcial. Nascem onde a gente se junta, crescem de
-  palhoça a pedra e seguram a terra do reino. Ainda não produzem nada.
+- 🏠 **Vilas** — 🟡 parcial. Nascem onde a gente se junta e seguram a terra do
+  reino. A gente corta, carrega, planta e constrói: a tenda só vira casa com
+  madeira e trabalho. Ainda não há ofícios nem comércio.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
 - 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
@@ -63,6 +64,10 @@ formam o azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos
 deixam mais filhos.</sub>
+
+![Uma vila trabalhando: fogueira, depósito, lavouras, moinho e gente com balões que dizem o que faz](docs/img/vila.png)
+<sub>A vila trabalha. O balão diz o que a pessoa vai fazer, o depósito mostra o
+que há guardado, e o chão se gasta onde se passa muito.</sub>
 
 O que falta, item por item, está no [roadmap](docs/roadmap.md).
 

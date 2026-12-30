@@ -54,6 +54,9 @@ class CreatureSpritesTest {
         int expected = 0;
         for (Species species : Species.PEOPLE) {
             for (Pose pose : Pose.values()) {
+                if (pose == Pose.WORK_A) {
+                    continue; // o corpo é o de quem está em pé: quem o distingue é a ferramenta (WorkArtTest)
+                }
                 seen.add(String.join("\n", frame(species, false, pose)));
                 expected++;
             }

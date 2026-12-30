@@ -1,5 +1,7 @@
 package com.emannuel.mundovivo.sim.creature;
 
+import com.emannuel.mundovivo.sim.faction.Works;
+
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
@@ -204,6 +206,9 @@ public final class CreaturePool {
             out.writeUTF(c.lastDamageCause == null ? "" : c.lastDamageCause);
             out.writeByte(c.species.ordinal());
             out.writeBoolean(c.soldier);
+            out.writeFloat(c.work);
+            out.writeByte(c.cargo.ordinal());
+            out.writeByte(c.cargoAmount);
             for (int block : c.genome) {
                 out.writeInt(block);
             }
@@ -217,7 +222,7 @@ public final class CreaturePool {
      * Refaz o pool salvo com {@link #writeTo}. Os traços não vêm no arquivo:
      * quem chama os recalcula do genoma com {@code Phenotype}.
      *
-     * @param version      a do save: antes da 6 não havia soldados
+     * @param version      a do save: antes da 6 não havia soldados, e antes da 9, trabalho
      * @param tileCount    tiles do mundo, para recusar destino fora dele
      * @param factionCount reinos do mundo, para recusar reino que não existe
      */
@@ -248,6 +253,11 @@ public final class CreaturePool {
             c.lastDamageCause = cause.isEmpty() ? null : cause;
             c.species = Species.VALUES[in.readByte()];
             c.soldier = version >= 6 && in.readBoolean();
+            if (version >= 9) {
+                c.work = in.readFloat();
+                c.cargo = Works.Good.VALUES[in.readByte()];
+                c.cargoAmount = in.readByte();
+            }
             for (int b = 0; b < c.genome.length; b++) {
                 c.genome[b] = in.readInt();
             }

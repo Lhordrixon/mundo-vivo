@@ -1,0 +1,588 @@
+package com.emannuel.mundovivo.sim.faction;
+
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+import java.util.Arrays;
+
+/**
+ * O que cada vila tem além das casas: a fogueira, o depósito, as lavouras, o
+ * moinho, o que está guardado e a obra da vez.
+ *
+ * <p>Aqui a vila só decide e guarda. Quem corta, planta, carrega e martela é
+ * gente, uma por uma: {@code sim/Labour}. Nada aparece feito: uma tenda só
+ * vira casa quando alguém trouxe a madeira e alguém a ergueu.
+ *
+ * <p>Nenhum sorteio passa por aqui, e nada aloca por segundo. Os números e o
+ * porquê: docs/decisoes/0019-vila-que-trabalha.md.
+ */
+public final class Works {
+
+    /** O que há num tile. Novas só no fim: o número vai no save. */
+    public enum Place {
+        NONE, FIRE, DEPOT, MILL, FIELD;
+
+        static final Place[] VALUES = values();
+    }
+
+    /** O que se carrega e se guarda. Novas só no fim. */
+    public enum Good {
+        NONE, WOOD, STONE, GRAIN, MEAL;
+
+        public static final Good[] VALUES = values();
+    }
+
+    /** Quanto cabe de cada coisa, na ordem de {@link Good}. */
+    private static final int[] ROOM = {0, 40, 30, 60, 120};
+
+    /** Uma lavoura são 3 por 2 tiles, e a vila tem até três. */
+    static final int PLOT_WIDTH = 3;
+    static final int PLOT_HEIGHT = 2;
+    public static final int PLOT_TILES = PLOT_WIDTH * PLOT_HEIGHT;
+    public static final int MAX_PLOTS = 3;
+    private static final int FIRST_PLOT_HOUSES = 3;
+    private static final int HOUSES_PER_PLOT = 4;
+    private static final float FERTILE = 0.3f;
+
+    /** Lavoura madura, e quanto cresce por segundo depois de semeada. */
+    public static final int RIPE = 100;
+    private static final int CROP_GROWTH = 3;
+    private static final int RAIN_GROWTH = 25;
+
+    /** Refeições de um punhado de grão: inteiro, ou moído. */
+    private static final int MEALS_PER_GRAIN = 1;
+    private static final int MEALS_PER_FLOUR = 2;
+
+    /** Quanto o moinho leva para moer um punhado. */
+    private static final int MILLING_SECONDS = 3;
+
+    /** Uma lenha dura isto. */
+    private static final int FIREWOOD_SECONDS = 20;
+
+    static final int HOUSE_WOOD = 6;
+    static final int HOUSE_STONE = 6;
+    static final int MILL_WOOD = 10;
+
+    /** Segundos de martelo, somando os de todo mundo. */
+    private static final float HOUSE_LABOUR = 14f;
+    private static final float MILL_LABOUR = 24f;
+
+    /** Folga de fogueira, depósito e moinho: dos lados, e à frente, para nada os tapar. */
+    private static final int SIDE_ROOM = 2;
+    private static final int FRONT_ROOM = 2;
+
+    /** De quanto em quanto tempo a vila procura lugar para uma lavoura. */
+    private static final int PLAN_SECONDS = 8;
+    private static final int PLACE_REACH = 9;
+
+    private final World world;
+    private final Villages villages;
+    private final Territory territory;
+
+    private final byte[] place;
+    private final byte[] owner;
+    /** Lavoura: 0 é terra nua, {@link #RIPE} é madura. Moinho: 0 é obra, 1 é pronto. */
+    private final byte[] grown;
+
+    private final int[] name = new int[Villages.CAPACITY];
+    private final boolean[] known = new boolean[Villages.CAPACITY];
+    private final int[] fire = new int[Villages.CAPACITY];
+    private final int[] depot = new int[Villages.CAPACITY];
+    private final int[] mill = new int[Villages.CAPACITY];
+    private final int[] plots = new int[Villages.CAPACITY * MAX_PLOTS];
+    private final int[] site = new int[Villages.CAPACITY];
+    private final float[] siteLabour = new float[Villages.CAPACITY];
+    private final int[] stock = new int[Villages.CAPACITY * Good.VALUES.length];
+
+    private int seconds;
+    private int version;
+
+    public Works(World world, Villages villages, Territory territory) {
+        this.world = world;
+        this.villages = villages;
+        this.territory = territory;
+        place = new byte[world.tileCount()];
+        owner = new byte[world.tileCount()];
+        grown = new byte[world.tileCount()];
+        Arrays.fill(plots, Villages.NONE);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            forget(v);
+        }
+        villages.keepClearOf(this);
+    }
+
+    // --------------------------------------------------------------- consultas
+
+    public Place placeAt(int tile) {
+        return Place.VALUES[place[tile]];
+    }
+
+    /** De que vila é o que há no tile; só vale onde {@link #placeAt} não é NONE. */
+    public int villageAt(int tile) {
+        return owner[tile];
+    }
+
+    /** O quanto a lavoura do tile cresceu; 0 é terra por semear. */
+    public int growthAt(int tile) {
+        return grown[tile];
+    }
+
+    public int stockOf(int village, Good good) {
+        return stock[village * Good.VALUES.length + good.ordinal()];
+    }
+
+    /** Quanto cabe no depósito. */
+    public static int roomFor(Good good) {
+        return ROOM[good.ordinal()];
+    }
+
+    public int fireOf(int village) {
+        return fire[village];
+    }
+
+    public int depotOf(int village) {
+        return depot[village];
+    }
+
+    /** O moinho pronto da vila, ou {@link Villages#NONE}. */
+    public int millOf(int village) {
+        return mill[village] != Villages.NONE && grown[mill[village]] > 0 ? mill[village] : Villages.NONE;
+    }
+
+    /** O moinho gira quando há grão para moer e alguém na vila. */
+    public boolean isMilling(int village) {
+        return millOf(village) != Villages.NONE && stockOf(village, Good.GRAIN) > 0
+                && villages.residentsOf(village) > 0;
+    }
+
+    /** Fogo aceso: há lenha, e gente para cuidar dele. */
+    public boolean isLit(int village) {
+        return fire[village] != Villages.NONE && stockOf(village, Good.WOOD) > 0
+                && villages.residentsOf(village) > 0;
+    }
+
+    /** O tile da casa ou do moinho que estão erguendo, ou {@link Villages#NONE}. */
+    public int siteOf(int village) {
+        return site[village];
+    }
+
+    /** De que vila é a obra do tile, ou {@link Villages#NONE} se não há obra nele. */
+    public int villageOfSite(int tile) {
+        int v = place[tile] == Place.MILL.ordinal() ? owner[tile] : villages.villageAt(tile);
+        return v != Villages.NONE && site[v] == tile ? v : Villages.NONE;
+    }
+
+    /** O canto de uma das lavouras da vila, ou {@link Villages#NONE}. */
+    public int plotOf(int village, int index) {
+        return plots[village * MAX_PLOTS + index];
+    }
+
+    /** Pedra só faz falta quando toda casa já é de madeira. */
+    public boolean needsStone(int village) {
+        return villages.lowestHouse(village, 1) == Villages.NONE;
+    }
+
+    /** Muda quando algo é posto ou tirado do mapa. */
+    public int version() {
+        return version;
+    }
+
+    // --------------------------------------------------------------- mudanças
+
+    /** Alguém pôs algo no depósito. O que não cabe se perde. */
+    public void store(int village, Good good, int amount) {
+        if (good == Good.GRAIN && millOf(village) == Villages.NONE) {
+            good = Good.MEAL;
+            amount *= MEALS_PER_GRAIN;
+        }
+        int slot = village * Good.VALUES.length + good.ordinal();
+        stock[slot] = Math.min(ROOM[good.ordinal()], stock[slot] + amount);
+    }
+
+    private boolean spend(int village, Good good, int amount) {
+        if (stockOf(village, good) < amount) {
+            return false;
+        }
+        stock[village * Good.VALUES.length + good.ordinal()] -= amount;
+        return true;
+    }
+
+    /** O reino tem refeição guardada no depósito deste tile. */
+    public boolean hasMeal(int tile, int factionId) {
+        return place[tile] == Place.DEPOT.ordinal() && villages.factionOf(owner[tile]) == factionId
+                && stockOf(owner[tile], Good.MEAL) > 0;
+    }
+
+    public void eatMeal(int tile) {
+        spend(owner[tile], Good.MEAL, 1);
+    }
+
+    public void sow(int tile) {
+        if (place[tile] == Place.FIELD.ordinal() && grown[tile] == 0) {
+            grown[tile] = 1;
+        }
+    }
+
+    /** @return se havia o que colher */
+    public boolean reap(int tile) {
+        if (place[tile] != Place.FIELD.ordinal() || grown[tile] < RIPE) {
+            return false;
+        }
+        grown[tile] = 0;
+        return true;
+    }
+
+    /** Alguém trabalhou na obra da vila por este tempo. */
+    public void hammer(int village, float seconds) {
+        int tile = site[village];
+        siteLabour[village] -= seconds;
+        if (tile == Villages.NONE || siteLabour[village] > 0f) {
+            return;
+        }
+        if (place[tile] == Place.MILL.ordinal()) {
+            grown[tile] = 1;
+        } else {
+            villages.raiseHouse(tile);
+        }
+        site[village] = Villages.NONE;
+    }
+
+    /** Um raio, ou o chão que mudou: o que não aguenta some. */
+    public void strike(int tile) {
+        if (place[tile] == Place.NONE.ordinal()) {
+            return;
+        }
+        int v = owner[tile];
+        if (tile == depot[v]) {
+            depot[v] = Villages.NONE;
+            Arrays.fill(stock, v * Good.VALUES.length, (v + 1) * Good.VALUES.length, 0);
+        } else if (tile == fire[v]) {
+            fire[v] = Villages.NONE;
+        } else if (tile == mill[v]) {
+            mill[v] = Villages.NONE;
+        }
+        if (tile == site[v]) {
+            site[v] = Villages.NONE;
+        }
+        take(tile);
+    }
+
+    /** O tipo do chão mudou. */
+    public void retile(int tile) {
+        TileType type = world.tileAtUnsafe(tile % world.width(), tile / world.width());
+        if (!type.walkable() || place[tile] == Place.FIELD.ordinal() && type.fertility() < FERTILE) {
+            strike(tile);
+        }
+    }
+
+    public void water(int tile) {
+        if (place[tile] == Place.FIELD.ordinal() && grown[tile] > 0) {
+            grown[tile] = (byte) Math.min(RIPE, grown[tile] + RAIN_GROWTH);
+        }
+    }
+
+    // ------------------------------------------------------------- um segundo
+
+    /** Chamar depois de as vilas e a terra se atualizarem. */
+    public void update() {
+        seconds++;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (known[v] && (!villages.exists(v) || villages.nameSeedOf(v) != name[v])) {
+                abandon(v);
+            }
+            if (villages.exists(v)) {
+                known[v] = true;
+                name[v] = villages.nameSeedOf(v);
+                if (villages.residentsOf(v) > 0) {
+                    live(v);
+                }
+            }
+        }
+    }
+
+    private void live(int v) {
+        if (fire[v] == Villages.NONE) {
+            fire[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.FIRE);
+        }
+        if (depot[v] == Villages.NONE) {
+            depot[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.DEPOT);
+        }
+        if ((seconds + v) % FIREWOOD_SECONDS == 0 && isLit(v)) {
+            spend(v, Good.WOOD, 1);
+        }
+        if (isMilling(v) && seconds % MILLING_SECONDS == 0) {
+            spend(v, Good.GRAIN, 1);
+            store(v, Good.MEAL, MEALS_PER_FLOUR);
+        }
+        growCrops(v);
+        if ((seconds + v) % PLAN_SECONDS == 0) {
+            planPlot(v);
+        }
+        planSite(v);
+    }
+
+    private void growCrops(int v) {
+        for (int i = 0; i < MAX_PLOTS; i++) {
+            int corner = plots[v * MAX_PLOTS + i];
+            for (int t = 0; corner != Villages.NONE && t < PLOT_TILES; t++) {
+                int tile = plotTile(corner, t);
+                if (isFieldOf(v, tile) && grown[tile] > 0) {
+                    grown[tile] = (byte) Math.min(RIPE, grown[tile] + CROP_GROWTH);
+                }
+            }
+        }
+    }
+
+    /** O tile de número {@code index}, de 0 a 5, de uma lavoura. */
+    public int plotTile(int corner, int index) {
+        return corner + index % PLOT_WIDTH + index / PLOT_WIDTH * world.width();
+    }
+
+    public boolean isFieldOf(int v, int tile) {
+        return place[tile] == Place.FIELD.ordinal() && owner[tile] == v;
+    }
+
+    /** Escolhe a próxima obra, se há material: o moinho cedo, e a casa mais simples primeiro. */
+    private void planSite(int v) {
+        if (site[v] != Villages.NONE) {
+            if (place[site[v]] == Place.MILL.ordinal() || villages.villageAt(site[v]) == v) {
+                return;
+            }
+            site[v] = Villages.NONE; // a casa caiu com a obra
+        }
+        if (mill[v] == Villages.NONE && plots[v * MAX_PLOTS] != Villages.NONE && villages.stageOf(v) > 0) {
+            if (stockOf(v, Good.WOOD) >= MILL_WOOD) {
+                int spot = spotNear(v, plots[v * MAX_PLOTS], 1);
+                if (spot != Villages.NONE) {
+                    spend(v, Good.WOOD, MILL_WOOD);
+                    mill[v] = put(spot, v, Place.MILL);
+                    begin(v, spot, MILL_LABOUR);
+                }
+                return;
+            }
+        }
+        int house = villages.lowestHouse(v, Villages.STONE_HOUSE);
+        if (house == Villages.NONE) {
+            return;
+        }
+        boolean tent = villages.levelOf(house) == Villages.TENT;
+        if (spend(v, tent ? Good.WOOD : Good.STONE, tent ? HOUSE_WOOD : HOUSE_STONE)) {
+            begin(v, house, HOUSE_LABOUR);
+        }
+    }
+
+    private void begin(int v, int tile, float labour) {
+        site[v] = tile;
+        siteLabour[v] = labour;
+    }
+
+    private void planPlot(int v) {
+        int wanted = villages.housesOf(v) < FIRST_PLOT_HOUSES ? 0
+                : Math.min(MAX_PLOTS, 1 + (villages.housesOf(v) - FIRST_PLOT_HOUSES) / HOUSES_PER_PLOT);
+        for (int i = 0; i < wanted; i++) {
+            if (plots[v * MAX_PLOTS + i] != Villages.NONE) {
+                continue;
+            }
+            int corner = spotNear(v, villages.centerOf(v), 0);
+            plots[v * MAX_PLOTS + i] = corner;
+            for (int t = 0; corner != Villages.NONE && t < PLOT_TILES; t++) {
+                put(plotTile(corner, t), v, Place.FIELD);
+            }
+            return;
+        }
+    }
+
+    /**
+     * Um lugar livre no anel mais perto de {@code from}, de preferência para
+     * baixo, onde a casa não o tapa.
+     *
+     * @param nearest o anel em que começa a procurar; 0 procura uma lavoura inteira
+     */
+    private int spotNear(int v, int from, int nearest) {
+        boolean plot = nearest == 0;
+        int centerX = from % world.width();
+        int centerY = from / world.width();
+        for (int r = plot ? 3 : nearest; r <= PLACE_REACH; r++) {
+            int best = Villages.NONE;
+            int bestRoll = 0;
+            for (int dy = -r; dy <= r; dy++) {
+                int stride = Math.abs(dy) == r ? 1 : 2 * r;
+                for (int dx = -r; dx <= r; dx += stride) {
+                    int x = centerX + dx;
+                    int y = centerY + dy;
+                    if (!(plot ? plotFits(v, x, y) : fits(v, x, y, true))) {
+                        continue;
+                    }
+                    int roll = (Villages.scramble(villages.nameSeedOf(v), world.index(x, y)) >>> 2)
+                            + (dy > 0 ? 1 << 29 : 0);
+                    if (best == Villages.NONE || roll > bestRoll) {
+                        best = world.index(x, y);
+                        bestRoll = roll;
+                    }
+                }
+            }
+            if (best != Villages.NONE) {
+                return best;
+            }
+        }
+        return Villages.NONE;
+    }
+
+    private boolean plotFits(int v, int left, int top) {
+        for (int y = top; y < top + PLOT_HEIGHT; y++) {
+            for (int x = left; x < left + PLOT_WIDTH; x++) {
+                if (!fits(v, x, y, false) || world.tileAtUnsafe(x, y).fertility() < FERTILE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** Terra firme do reino, sem casa encostada e sem outra obra por perto. */
+    private boolean fits(int v, int x, int y, boolean apart) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()
+                || territory.ownerAt(x, y) != villages.factionOf(v)) {
+            return false;
+        }
+        int side = apart ? SIDE_ROOM : 1;
+        for (int row = Math.max(0, y - 1); row <= Math.min(world.height() - 1, y + (apart ? FRONT_ROOM : 1)); row++) {
+            for (int column = Math.max(0, x - side); column <= Math.min(world.width() - 1, x + side); column++) {
+                int tile = world.index(column, row);
+                if (villages.villageAt(tile) != Villages.NONE
+                        || place[tile] != 0 && (apart || place[tile] != Place.FIELD.ordinal())) {
+                    return false;
+                }
+            }
+        }
+        return place[world.index(x, y)] == 0;
+    }
+
+    /** Uma casa aqui encostaria numa obra, ou a taparia. */
+    boolean crowds(int x, int y) {
+        for (int row = Math.max(0, y - FRONT_ROOM); row <= Math.min(world.height() - 1, y + 1); row++) {
+            for (int column = Math.max(0, x - SIDE_ROOM); column <= Math.min(world.width() - 1, x + SIDE_ROOM); column++) {
+                int what = place[world.index(column, row)];
+                if (what != 0 && (what != Place.FIELD.ordinal() || Math.abs(column - x) <= 1 && row >= y - 1)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private int put(int tile, int v, Place what) {
+        if (tile != Villages.NONE) {
+            place[tile] = (byte) what.ordinal();
+            owner[tile] = (byte) v;
+            grown[tile] = 0;
+            version++;
+        }
+        return tile;
+    }
+
+    private void take(int tile) {
+        place[tile] = 0;
+        grown[tile] = 0;
+        version++;
+    }
+
+    /** A vila acabou: o que era dela volta a ser mato. */
+    private void abandon(int v) {
+        for (int tile = 0; tile < place.length; tile++) {
+            if (place[tile] != 0 && owner[tile] == v) {
+                take(tile);
+            }
+        }
+        forget(v);
+    }
+
+    private void forget(int v) {
+        known[v] = false;
+        name[v] = 0;
+        fire[v] = Villages.NONE;
+        depot[v] = Villages.NONE;
+        mill[v] = Villages.NONE;
+        site[v] = Villages.NONE;
+        siteLabour[v] = 0f;
+        Arrays.fill(plots, v * MAX_PLOTS, (v + 1) * MAX_PLOTS, Villages.NONE);
+        Arrays.fill(stock, v * Good.VALUES.length, (v + 1) * Good.VALUES.length, 0);
+    }
+
+    // ------------------------------------------------------ salvar e carregar
+
+    public void writeTo(DataOutput out) throws IOException {
+        out.writeInt(seconds);
+        out.write(place);
+        out.write(owner);
+        out.write(grown);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            out.writeBoolean(known[v]);
+            if (!known[v]) {
+                continue;
+            }
+            out.writeInt(name[v]);
+            out.writeInt(fire[v]);
+            out.writeInt(depot[v]);
+            out.writeInt(mill[v]);
+            out.writeInt(site[v]);
+            out.writeFloat(siteLabour[v]);
+            for (int i = 0; i < MAX_PLOTS; i++) {
+                out.writeInt(plots[v * MAX_PLOTS + i]);
+            }
+            for (int g = 1; g < Good.VALUES.length; g++) {
+                out.writeByte(stock[v * Good.VALUES.length + g]);
+            }
+        }
+    }
+
+    public void readFrom(DataInput in) throws IOException {
+        version++;
+        seconds = in.readInt();
+        in.readFully(place);
+        in.readFully(owner);
+        in.readFully(grown);
+        for (int tile = 0; tile < place.length; tile++) {
+            require(place[tile] >= 0 && place[tile] < Place.VALUES.length && grown[tile] >= 0 && grown[tile] <= RIPE
+                    && owner[tile] >= 0 && owner[tile] < Villages.CAPACITY);
+        }
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            known[v] = in.readBoolean();
+            if (!known[v]) {
+                continue;
+            }
+            name[v] = in.readInt();
+            fire[v] = readTile(in);
+            depot[v] = readTile(in);
+            mill[v] = readTile(in);
+            site[v] = readTile(in);
+            siteLabour[v] = in.readFloat();
+            for (int i = 0; i < MAX_PLOTS; i++) {
+                int corner = readTile(in);
+                require(corner == Villages.NONE || corner % world.width() + PLOT_WIDTH <= world.width()
+                        && corner / world.width() + PLOT_HEIGHT <= world.height());
+                plots[v * MAX_PLOTS + i] = corner;
+            }
+            for (int g = 1; g < Good.VALUES.length; g++) {
+                int amount = in.readByte();
+                require(amount >= 0 && amount <= ROOM[g]);
+                stock[v * Good.VALUES.length + g] = amount;
+            }
+        }
+    }
+
+    private int readTile(DataInput in) throws IOException {
+        int tile = in.readInt();
+        require(tile >= Villages.NONE && tile < place.length);
+        return tile;
+    }
+
+    private static void require(boolean condition) throws IOException {
+        if (!condition) {
+            throw new IOException("obra impossível no save");
+        }
+    }
+}
