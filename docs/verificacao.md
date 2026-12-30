@@ -139,7 +139,8 @@ Medidos com o código de hoje: reinos contíguos, combate e genética.
 > normal a população fica bem abaixo disso. Está anotado em
 > [dívida técnica](divida-tecnica.md).
 
-**Território:** um recálculo custa 0,284 ms com 403 criaturas e 0,264 ms
+**Território:** desde que tem memória, uma atualização custa 0,54 ms com 225
+criaturas. A partilha antiga custava 0,284 ms com 403 criaturas e 0,264 ms
 com 3.000, num mundo de 49 mil tiles, uma vez por segundo. O custo quase
 não depende da população, porque a busca varre os tiles uma vez, não uma
 vez por criatura. Repintar o território na tela custa mais 1,8 ms, também uma

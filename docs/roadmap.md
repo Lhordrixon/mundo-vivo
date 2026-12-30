@@ -43,13 +43,13 @@ entram, mesmo quando são boas decisões. Elas estão em
 |---|---|---|
 | 🟢 implementado e testado | 41 | 18,9% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 7 | 3,2% |
-| ⚪ planejado | 169 | 77,9% |
+| 🟡 parcial | 8 | 3,7% |
+| ⚪ planejado | 168 | 77,4% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~20,5%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(41 + 0 + 3,5) ÷ 217.
+**Progresso: ~20,7%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(41 + 0 + 4) ÷ 217.
 
 Um item está com classificação incerta: o **145**, explicado no próprio
 item.
@@ -290,7 +290,7 @@ item.
 
 **102. Grupos/facções como entidade** — 🟡 parcial. A facção tem nome e cor próprios, visíveis no mapa (itens 104 e 106), e o mundo funda `CreatureConfig.initialFactions` (quatro) reinos contíguos em torno de capitais espaçadas (`Simulation.placeFactionCentres()`). Criaturas de reinos diferentes lutam (item 81). **Falta:** a capital é usada só na fundação e não fica guardada; e não há líder.
 
-**103. Território de facção** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* Calculado por busca em largura que contorna a água, uma vez por segundo, e desenhado sobre o bioma com a fronteira destacada. Evidência: `Territory.recompute()`, `TerritoryRenderer.render()`, chamado em `MundoVivoGame.render()`. Testes: `TerritoryTest`, `ScreenTest.territoryTintsExactlyTheOwnedLand`. O território ainda não altera o comportamento de ninguém (item 113).
+**103. Território de facção** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A terra é repartida na fundação e depois tem memória: só muda de dono por ocupação, tomada ou abandono. Desenhada sobre o bioma com a fronteira destacada. Evidência: `Territory.divide()`, `Territory.update()`, `TerritoryRenderer.render()`. Testes: `TerritoryTest`, `ScreenTest.territoryTintsExactlyTheOwnedLand`.
 
 **104. Nomes de reino gerados** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* Cada reino recebe um nome sorteado da semente (`FactionRegistry.create()`), escrito no meio da terra dele com a população ao lado: `TerritoryRenderer.renderNames()`, `Territory.centralTileOf()`.
 
@@ -310,7 +310,7 @@ item.
 
 **112. Lealdade de assentamento** — ⚪ planejado. Lealdade calculada a partir de capital, proximidade, cultura, qualidade do líder e distância.
 
-**113. Expansão territorial ativa** — ⚪ planejado. Reinos que conquistam e guardam terra. Hoje o território só reflete onde as criaturas estão agora; ninguém conquista nada. Evidência: `Territory.recompute` começa com `Arrays.fill(ownerFaction, UNCLAIMED)` na linha 88 — não há memória de posse anterior. Fundar reinos contíguos (item 102) não é expansão.
+**113. Expansão territorial ativa** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Reinos guardam a terra, ocupam a vazia onde a gente fica e tomam a que ficou sem defesa. Falta a vontade: ninguém marcha para conquistar. Evidência: `Territory.update()`; `TerritoryTest.undefendedLandFallsTileByTile`.
 
 **114. Queda de reino com consequência** — ⚪ planejado. `FactionRegistry.isExtinct():156` existe, mas nada acontece quando uma facção zera.
 
@@ -370,7 +370,7 @@ item.
 
 ## ✋ 11. Poderes do jogador — terreno e criação
 
-**137. Pincel de terreno** — ⚪ planejado. Pintar terreno com o dedo. Hoje não há poder que altere terreno. O jogador tem um único poder, o toque que fere a criatura tocada (ver item 147). É o projeto da [aula 4.2](../aprender/4.2-terreno.md): fica para o Alan.
+**137. Pincel de terreno** — ⚪ planejado. Pintar terreno com o dedo. Hoje não há poder que altere terreno. O jogador tem um único poder, o toque que fere a criatura tocada (ver item 147).
 
 **138. Sementes de bioma** — ⚪ planejado.
 
@@ -503,7 +503,7 @@ item.
 
 **190. Inspeção de criatura** — ⚪ planejado. O `toString()` de `Creature` (linhas 108-116) formata estado, fome, vida, idade e facção, mas isso só aparece em log de terminal, nunca na tela.
 
-**191. Janela de vila e reino** — ⚪ planejado. O começo dela, um placar com a terra de cada reino, é o projeto da [aula 4.1](../aprender/4.1-territorio.md): fica para o Alan.
+**191. Janela de vila e reino** — ⚪ planejado. A conta da terra de cada reino já existe (`Territory.tileCountOf`).
 
 **192. Estatísticas de mundo em jogo** — ⚪ planejado. Os dados existem em memória — `population()`, `births()`, contadores de morte por causa, `foodMap.totalFood()` —, mas não há tela que os mostre. Só as ferramentas de linha de comando `tools/SimulationReport.java` e `tools/SimulationPreview.java`, que rodam fora do jogo.
 
@@ -621,10 +621,8 @@ reino, nomes de criatura.
 - Guerra → exércitos e reinos com identidade.
 - Assentamentos → espécies e recursos.
 - Construções com níveis → assentamentos e conhecimento.
-- Cultura, língua e religião → grupos com identidade que dura. **Bloqueio
-  real de arquitetura:** hoje o território não tem memória, porque
-  `Territory.recompute():88` apaga tudo e recalcula do zero a cada
-  segundo.
+- Cultura, língua e religião → grupos com identidade que dura (pronto: o
+  território tem memória).
 - Diplomacia → reinos com identidade e fronteira com consequência.
 - Rebelião → diplomacia e lealdade.
 - Sucessão e dinastia → famílias → `Creature` guardar os pais, o que hoje
@@ -660,16 +658,13 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 31, 32 — Velocidade e pausa | ⚪ planejado → 🟢 implementado e testado | — | `GameSpeed`, `MundoVivoGame.advance()`; `GameSpeedTest`; medido no jogo: pausado anda 0 s, a 5× anda 10 s em 2 s |
 | 30/12/2026 | 23, 188 — Camadas do mapa e interface | ⚪ planejado → 🟡 parcial | — | `ControlBar`; `ScreenTest.buttonsFitAndAreFound` em quatro tamanhos de tela |
 | 30/12/2026 | 209 — Regenerar mundo | 🟡 parcial → 🟢 implementado e testado | — | Botão com confirmação, no lugar do toque longo |
+| 30/12/2026 | 103, 113 — Território com memória e expansão | 🟢 sem mudança; ⚪ planejado → 🟡 parcial | — | `Territory.update()`; trocas de dono por minuto caem de 14–49 mil para 0,4–1,2 mil em seis sementes; save na versão 2, que ainda abre a 1 |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma
 revisão trocou a legenda: o antigo "ausente" virou ⚪ planejado, e surgiu o
 🔵 para código pronto que nada usa. Por isso 104, 106 e 103 mudaram de
 estado sem mudar de código.
-
-O item **113 (expansão territorial ativa)** continua ⚪ planejado. Fundar
-reinos contíguos não é expansão: o território ainda é recalculado do zero
-a cada segundo, sem memória de posse.
 
 Todas as referências de linha foram conferidas contra `e35143b`. Quatro
 estavam imprecisas desde o levantamento inicial e foram corrigidas: o

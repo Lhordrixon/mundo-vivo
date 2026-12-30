@@ -45,14 +45,11 @@ public final class Simulation {
     public static final float MAX_STEP_SECONDS = 0.1f;
 
     /**
-     * Intervalo entre recálculos de território.
+     * Intervalo entre atualizações do território.
      *
-     * <p>O recálculo é uma busca em largura sobre o mapa inteiro — mesmo
-     * custo assintótico da rebrota de comida, O(tiles). Ainda assim, não há
-     * motivo para pagar isso a cada quadro: uma fronteira de território não
-     * precisa reagir em 16 ms a uma criatura que andou meio tile. Recalcular
-     * algumas vezes por segundo é imperceptível no jogo e barato no relógio
-     * — ver a medição em {@code SimSelfTest}.
+     * <p>Uma fronteira não precisa reagir em 16 ms a uma criatura que andou
+     * meio tile, e a atualização percorre o mapa inteiro. {@link Territory}
+     * conta o tempo nestas batidas de um segundo.
      */
     public static final float TERRITORY_RECOMPUTE_INTERVAL_SECONDS = 1f;
 
@@ -107,10 +104,9 @@ public final class Simulation {
 
         spawnInitialPopulation();
         // Território calculado uma vez de saída: sem isso, o mapa fica sem
-        // dono nenhum até o primeiro passo completar o intervalo de
-        // recálculo, e um mundo recém-nascido já tem gente que reivindica
-        // terra, não uma terra de ninguém por um segundo inteiro.
-        territory.recompute(pool);
+        // dono nenhum, e um mundo recém-nascido já tem gente que reivindica
+        // terra. Daqui em diante os reinos guardam o que é deles.
+        territory.divide(pool);
     }
 
     public World world() {
@@ -203,7 +199,7 @@ public final class Simulation {
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
-            territory.recompute(pool);
+            territory.update(pool);
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
             // inteiro de novo, só o que sobrou.
@@ -851,6 +847,7 @@ public final class Simulation {
         }
         factions.writeTo(out);
         pool.writeTo(out);
+        territory.writeTo(out);
     }
 
     /**
@@ -858,8 +855,11 @@ public final class Simulation {
      *
      * <p>Não povoa e não sorteia nada: o sorteador volta ao estado em que
      * parou, e o mundo segue como se nunca tivesse sido fechado.
+     *
+     * @param hasTerritory {@code false} nos saves da versão 1, de quando a
+     *                     terra não tinha memória: ela é repartida de novo
      */
-    Simulation(World world, CreatureConfig config, java.io.DataInput in)
+    Simulation(World world, CreatureConfig config, java.io.DataInput in, boolean hasTerritory)
             throws java.io.IOException {
         config.validate();
         this.world = world;
@@ -883,11 +883,14 @@ public final class Simulation {
         factions.readFrom(in);
         this.pool = CreaturePool.readFrom(in, world.tileCount(), factions.factionCount());
 
-        // Os traços saem do genoma, então não vão no arquivo; o território
-        // sai da posição das criaturas, idem.
+        // Os traços saem do genoma, então não vão no arquivo.
         for (int i = 0; i < pool.activeCount(); i++) {
             Phenotype.apply(pool.activeAt(i), config);
         }
-        territory.recompute(pool);
+        if (hasTerritory) {
+            territory.readFrom(in, factions.factionCount());
+        } else {
+            territory.divide(pool);
+        }
     }
 }

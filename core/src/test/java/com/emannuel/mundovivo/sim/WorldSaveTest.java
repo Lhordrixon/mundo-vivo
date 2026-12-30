@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.zip.CRC32;
@@ -45,9 +47,10 @@ class WorldSaveTest {
     @ValueSource(longs = {12345L, 2026L, 7L})
     @DisplayName("o mundo recarregado conta a mesma história, bit a bit")
     void reloadedWorldContinuesTheSameHistory(long seed) throws IOException {
-        // 90,5 s: no meio de um intervalo de território, já com mortes e
+        // 200,5 s: no meio de um intervalo de território, com terra já
+        // abandonada, mortes e
         // nascimentos reaproveitando slots do pool.
-        Simulation original = played(seed, 90.5f);
+        Simulation original = played(seed, 200.5f);
         Simulation reloaded = reload(original);
         assertTrue(original.births() > 0, "sem nascimentos o teste não prova nada");
 
@@ -58,12 +61,11 @@ class WorldSaveTest {
     }
 
     @Test
-    @DisplayName("o território e os traços, que não vão no arquivo, voltam iguais")
+    @DisplayName("a posse da terra e os traços voltam iguais")
     void derivedStateComesBack() throws IOException {
-        Simulation original = played(12345L, 30f);
+        Simulation original = played(12345L, 200f);
         Simulation reloaded = reload(original);
 
-        original.territory().recompute(original.creatures());
         for (int i = 0; i < original.world().tileCount(); i++) {
             assertEquals(original.territory().ownerAt(i), reloaded.territory().ownerAt(i));
         }
@@ -75,6 +77,25 @@ class WorldSaveTest {
             assertEquals(a.visionRadiusTiles, b.visionRadiusTiles);
             assertEquals(a.metabolicRate, b.metabolicRate);
             assertEquals(a.maxAgeSeconds, b.maxAgeSeconds);
+        }
+    }
+
+    @Test
+    @DisplayName("um save da versão 1, sem a posse da terra, ainda abre")
+    void firstVersionStillOpens() throws IOException {
+        Simulation original = played(12345L, 30f);
+        ByteArrayOutputStream territory = new ByteArrayOutputStream();
+        original.territory().writeTo(new DataOutputStream(territory));
+        byte[] now = WorldSave.toBytes(original);
+        byte[] first = Arrays.copyOf(now, now.length - territory.size());
+        first[7] = 1;
+
+        Simulation reloaded = WorldSave.fromBytes(resealed(first), new CreatureConfig());
+
+        assertEquals(original.population(), reloaded.population());
+        original.territory().divide(original.creatures());
+        for (int i = 0; i < original.world().tileCount(); i++) {
+            assertEquals(original.territory().ownerAt(i), reloaded.territory().ownerAt(i));
         }
     }
 

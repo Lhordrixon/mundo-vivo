@@ -23,7 +23,7 @@ import java.nio.IntBuffer;
  * saberia de quem é a terra.
  *
  * <p>Mesma técnica do {@link WorldRenderer}, um pixel por tile numa textura
- * só. A pintura acontece quando o território é recalculado, uma vez por
+ * só. A pintura acontece quando o território é atualizado, uma vez por
  * segundo, e não a cada quadro.
  */
 public final class TerritoryRenderer implements Disposable {
@@ -33,6 +33,9 @@ public final class TerritoryRenderer implements Disposable {
 
     /** Opacidade do tile que encosta em outro reino. */
     private static final int BORDER_ALPHA = 0xE6;
+
+    /** Opacidade do tile que encosta em terra sem dono. */
+    private static final int EDGE_ALPHA = 0x80;
 
     /** Quanto do caminho até o lugar novo o nome anda por segundo. */
     private static final float NAME_SPEED = 2f;
@@ -114,18 +117,22 @@ public final class TerritoryRenderer implements Disposable {
         if (owner == Territory.UNCLAIMED) {
             return 0;
         }
-        boolean border = isRival(owner, x - 1, y) || isRival(owner, x + 1, y)
-                || isRival(owner, x, y - 1) || isRival(owner, x, y + 1);
-        return (factions.colorOf(owner) & 0xFFFFFF00) | (border ? BORDER_ALPHA : FILL_ALPHA);
+        int alpha = Math.max(
+                Math.max(alphaAgainst(owner, x - 1, y), alphaAgainst(owner, x + 1, y)),
+                Math.max(alphaAgainst(owner, x, y - 1), alphaAgainst(owner, x, y + 1)));
+        return (factions.colorOf(owner) & 0xFFFFFF00) | alpha;
     }
 
-    /** Litoral não conta como fronteira: água não é de ninguém. */
-    private boolean isRival(int owner, int x, int y) {
-        if (!world.inBounds(x, y)) {
-            return false;
+    /** Litoral não conta como divisa: a costa já se vê. */
+    private int alphaAgainst(int owner, int x, int y) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()) {
+            return FILL_ALPHA;
         }
         int other = territory.ownerAt(x, y);
-        return other != Territory.UNCLAIMED && other != owner;
+        if (other == owner) {
+            return FILL_ALPHA;
+        }
+        return other == Territory.UNCLAIMED ? EDGE_ALPHA : BORDER_ALPHA;
     }
 
     private float targetX(int faction) {

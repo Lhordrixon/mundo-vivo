@@ -23,7 +23,7 @@ class TerritoryTest {
     }
 
     @Test
-    @DisplayName("antes do primeiro recálculo, todo tile está sem dono")
+    @DisplayName("antes da fundação, todo tile está sem dono")
     void startsFullyUnclaimed() {
         World world = flatLand(4, 4);
         Territory territory = new Territory(world);
@@ -34,13 +34,13 @@ class TerritoryTest {
     }
 
     @Test
-    @DisplayName("sem nenhuma criatura viva, o recálculo deixa tudo sem dono")
+    @DisplayName("sem nenhuma criatura viva, a partilha deixa tudo sem dono")
     void recomputeWithNoCreaturesClaimsNothing() {
         World world = flatLand(6, 6);
         Territory territory = new Territory(world);
         CreaturePool pool = new CreaturePool(4);
 
-        territory.recompute(pool);
+        territory.divide(pool);
 
         for (int i = 0; i < world.tileCount(); i++) {
             assertEquals(Territory.UNCLAIMED, territory.ownerAt(i));
@@ -57,7 +57,7 @@ class TerritoryTest {
         Creature c = pool.spawn(2.5f, 1.5f, 0f, 0f);
         c.factionId = 7;
 
-        territory.recompute(pool);
+        territory.divide(pool);
 
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
@@ -79,7 +79,7 @@ class TerritoryTest {
         Creature b = pool.spawn(9.5f, 0.5f, 0f, 0f);
         b.factionId = 1;
 
-        territory.recompute(pool);
+        territory.divide(pool);
 
         // Tiles 0..4 estão a 4 passos ou menos de A e a 5 ou mais de B;
         // 5..9 é o espelho. Sem empate em nenhum tile.
@@ -108,7 +108,7 @@ class TerritoryTest {
         Creature b = pool.spawn(4.5f, 0.5f, 0f, 0f);
         b.factionId = 1;
 
-        territory.recompute(pool);
+        territory.divide(pool);
 
         assertAll(
                 () -> assertEquals(Territory.UNCLAIMED, territory.ownerAt(2, 0)),
@@ -150,7 +150,7 @@ class TerritoryTest {
         Creature b = pool.spawn(2.5f, 1.5f, 0f, 0f);
         b.factionId = 1;
 
-        territory.recompute(pool);
+        territory.divide(pool);
 
         assertAll(
                 () -> assertEquals(0, territory.ownerAt(0, 0)),
@@ -170,7 +170,7 @@ class TerritoryTest {
     }
 
     @Test
-    @DisplayName("recalcular de novo esquece o resultado anterior")
+    @DisplayName("repartir de novo esquece o resultado anterior")
     void recomputeForgetsThePreviousResult() {
         World world = flatLand(4, 1);
         Territory territory = new Territory(world);
@@ -178,13 +178,13 @@ class TerritoryTest {
 
         Creature a = pool.spawn(0.5f, 0.5f, 0f, 0f);
         a.factionId = 3;
-        territory.recompute(pool);
+        territory.divide(pool);
         assertEquals(3, territory.ownerAt(3, 0));
 
         pool.despawn(a);
         Creature b = pool.spawn(0.5f, 0.5f, 0f, 0f);
         b.factionId = 9;
-        territory.recompute(pool);
+        territory.divide(pool);
 
         assertEquals(9, territory.ownerAt(3, 0));
     }
@@ -202,7 +202,7 @@ class TerritoryTest {
         Territory territory = new Territory(world);
         CreaturePool pool = new CreaturePool(2);
         pool.spawn(0.5f, 0.5f, 0f, 0f).factionId = 3;
-        territory.recompute(pool);
+        territory.divide(pool);
 
         int tile = territory.centralTileOf(3);
         assertEquals(3, territory.ownerAt(tile));
@@ -221,14 +221,139 @@ class TerritoryTest {
     }
 
     @Test
-    @DisplayName("a versão muda a cada recálculo, e só nele")
-    void versionChangesOnRecompute() {
+    @DisplayName("a versão muda a cada atualização, e só nela")
+    void versionChangesOnUpdate() {
         Territory territory = new Territory(flatLand(4, 4));
         int before = territory.version();
         territory.tileCountOf(0);
         assertEquals(before, territory.version());
 
-        territory.recompute(new CreaturePool(1));
+        territory.update(new CreaturePool(1));
         assertEquals(before + 1, territory.version());
+    }
+
+    // ------------------------------------------------------------- memória
+
+    /** Corredor de 40 tiles, facção 0 na ponta esquerda e 1 na direita. */
+    private static final class Corridor {
+        final World world = flatLand(40, 1);
+        final Territory territory = new Territory(world);
+        final CreaturePool pool = new CreaturePool(4);
+        final Creature left = pool.spawn(10.5f, 0.5f, 0f, 0f);
+        final Creature right = pool.spawn(29.5f, 0.5f, 0f, 0f);
+
+        Corridor() {
+            left.factionId = 0;
+            right.factionId = 1;
+            territory.divide(pool); // divisa entre 19 e 20
+        }
+
+        void seconds(int count) {
+            for (int i = 0; i < count; i++) {
+                territory.update(pool);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("a fronteira não anda porque alguém andou")
+    void bordersDoNotFollowFootsteps() {
+        Corridor c = new Corridor();
+        for (int i = 0; i < 60; i++) {
+            c.left.x = 14.5f + i % 5;
+            c.right.x = 24.5f + i % 7;
+            c.seconds(1);
+        }
+        assertAll(
+                () -> assertEquals(20, c.territory.tileCountOf(0)),
+                () -> assertEquals(20, c.territory.tileCountOf(1)),
+                () -> assertEquals(0, c.territory.ownerAt(19, 0)),
+                () -> assertEquals(1, c.territory.ownerAt(20, 0))
+        );
+    }
+
+    @Test
+    @DisplayName("invasor não toma terra enquanto há um defensor por perto")
+    void defendedLandIsNotTaken() {
+        Corridor c = new Corridor();
+        c.right.x = 25.5f;
+        c.left.x = 21.5f; // dentro da terra do outro
+        c.seconds(Territory.TAKE_SECONDS * 5);
+        assertEquals(1, c.territory.ownerAt(20, 0));
+        assertEquals(1, c.territory.ownerAt(21, 0));
+    }
+
+    @Test
+    @DisplayName("morto o defensor, a divisa avança um tile por vez, só até o alcance")
+    void undefendedLandFallsTileByTile() {
+        Corridor c = new Corridor();
+        c.pool.despawn(c.right);
+        c.left.x = 19.5f;
+
+        c.seconds(Territory.TAKE_SECONDS - 1);
+        assertEquals(20, c.territory.tileCountOf(0));
+        c.seconds(1);
+        assertEquals(21, c.territory.tileCountOf(0));
+
+        c.seconds(Territory.ABANDON_SECONDS - Territory.TAKE_SECONDS - 1);
+        assertEquals(20 + Territory.REACH_TILES, c.territory.tileCountOf(0));
+        assertEquals(1, c.territory.ownerAt(39, 0), "o resto ainda é do reino morto");
+    }
+
+    @Test
+    @DisplayName("terra sem ninguém volta a ficar sem dono, mas só depois do prazo")
+    void emptyLandIsAbandonedAfterTheDeadline() {
+        Corridor c = new Corridor();
+        c.pool.despawn(c.right);
+
+        c.seconds(Territory.ABANDON_SECONDS - 1);
+        assertEquals(20, c.territory.tileCountOf(1));
+        c.seconds(1);
+        assertEquals(0, c.territory.tileCountOf(1));
+        assertEquals(20, c.territory.tileCountOf(0), "quem tem gente não perde nada");
+    }
+
+    @Test
+    @DisplayName("terra sem dono é de quem fica, não de quem passa")
+    void unclaimedLandNeedsStaying() {
+        World world = flatLand(40, 1);
+        Territory territory = new Territory(world);
+        CreaturePool pool = new CreaturePool(2);
+        Creature c = pool.spawn(0.5f, 0.5f, 0f, 0f);
+        c.factionId = 0;
+        for (int x = 0; x < 40; x++) {
+            c.x = x + 0.5f;
+            territory.update(pool);
+        }
+        assertEquals(0, territory.tileCountOf(0), "passar não ocupa");
+
+        c.x = 20.5f;
+        for (int i = 0; i < Territory.CLAIM_SECONDS; i++) {
+            territory.update(pool);
+        }
+        assertEquals(2 * Territory.REACH_TILES + 1, territory.tileCountOf(0));
+    }
+
+    @Test
+    @DisplayName("terra que vira água deixa de ter dono")
+    void floodedLandLosesItsOwner() {
+        Corridor c = new Corridor();
+        c.world.setTile(5, 0, TileType.DEEP_OCEAN);
+        c.seconds(1);
+        assertEquals(Territory.UNCLAIMED, c.territory.ownerAt(5, 0));
+    }
+
+    @Test
+    @DisplayName("criatura sem reino não ocupa nada e não quebra o jogo")
+    void kinglessCreatureClaimsNothing() {
+        Territory territory = new Territory(flatLand(5, 5));
+        CreaturePool pool = new CreaturePool(1);
+        pool.spawn(2.5f, 2.5f, 0f, 0f);
+        for (int i = 0; i < Territory.CLAIM_SECONDS + 1; i++) {
+            territory.update(pool);
+        }
+        for (int i = 0; i < 25; i++) {
+            assertEquals(Territory.UNCLAIMED, territory.ownerAt(i));
+        }
     }
 }

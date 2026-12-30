@@ -34,26 +34,52 @@ public final class SimulationReport {
                 world.width(), world.height(), seed, world.landFraction() * 100f,
                 sim.foodMap().totalFood());
         System.out.printf("populacao inicial: %d%n%n", sim.population());
-        System.out.printf("%8s %7s %8s %8s %9s %8s %8s%n",
-                "tempo", "pop", "nasc.", "fome+", "velhice+", "comida", "ms/passo");
+        System.out.printf("%8s %7s %8s %8s %9s %8s %8s %10s%n",
+                "tempo", "pop", "nasc.", "fome+", "velhice+", "comida", "ms/passo", "donos/min");
 
         int totalSteps = (int) (minutes * 60f / STEP);
         int reportEvery = totalSteps / 12;
         long busyNanos = 0L;
+
+        // Tiles que trocaram de dono, olhando o mapa uma vez por segundo.
+        int stepsPerSecond = Math.round(1f / STEP);
+        int[] owners = owners(sim);
+        long ownerChanges = 0L;
+        long ownerChangesInTotal = 0L;
 
         for (int i = 1; i <= totalSteps; i++) {
             long startedAt = System.nanoTime();
             sim.step(STEP);
             busyNanos += System.nanoTime() - startedAt;
 
+            if (i % stepsPerSecond == 0) {
+                int[] now = owners(sim);
+                for (int t = 0; t < now.length; t++) {
+                    if (now[t] != owners[t]) {
+                        ownerChanges++;
+                    }
+                }
+                owners = now;
+            }
+
             if (i % reportEvery == 0) {
                 double msPerStep = busyNanos / 1_000_000.0 / reportEvery;
                 busyNanos = 0L;
-                System.out.printf("%7.0fs %7d %8d %8d %9d %8.0f %8.3f%n",
+                System.out.printf("%7.0fs %7d %8d %8d %9d %8.0f %8.3f %10.0f%n",
                         sim.elapsedSeconds(), sim.population(), sim.births(),
                         sim.deathsByStarvation(), sim.deathsByOldAge(),
-                        sim.foodMap().totalFood(), msPerStep);
+                        sim.foodMap().totalFood(), msPerStep,
+                        ownerChanges * 12f / minutes);
+                ownerChangesInTotal += ownerChanges;
+                ownerChanges = 0L;
             }
+        }
+
+        System.out.printf("%ntiles que trocam de dono por minuto: %.0f%n",
+                ownerChangesInTotal / minutes);
+        for (int f = 0; f < sim.factions().factionCount(); f++) {
+            System.out.printf("%-10s pop=%4d  terra=%6d%n", sim.factions().nameOf(f),
+                    sim.factions().memberCountOf(f), sim.territory().tileCountOf(f));
         }
 
         System.out.println("\n--- estados no fim ---");
@@ -75,5 +101,13 @@ public final class SimulationReport {
         }
         System.out.printf("reaproveitamento do pool: %d nascimentos em %d slots%n",
                 sim.creatures().totalSpawns(), sim.creatures().capacity());
+    }
+
+    private static int[] owners(Simulation sim) {
+        int[] owners = new int[sim.world().tileCount()];
+        for (int i = 0; i < owners.length; i++) {
+            owners[i] = sim.territory().ownerAt(i);
+        }
+        return owners;
     }
 }

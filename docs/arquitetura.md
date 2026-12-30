@@ -90,7 +90,7 @@ flowchart TD
     I -- sim --> H
     I -- não --> J["age conforme o estado:<br/>vagando, procurando comida,<br/>comendo, procurando parceiro"]
     D --> K{"passou 1 segundo?"}
-    K -- sim --> L["Territory.recompute"]
+    K -- sim --> L["Territory.update"]
 ```
 
 `Simulation.die()` é o único caminho de morte: o corpo vira comida, a

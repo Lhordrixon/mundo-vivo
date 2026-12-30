@@ -30,7 +30,10 @@ public final class WorldSave {
     /** Primeiros bytes de todo save: "MVSM", de Mundo Vivo Save do Mundo. */
     private static final int MAGIC = 0x4D56534D;
 
-    static final int VERSION = 1;
+    static final int VERSION = 2;
+
+    /** A mais antiga que ainda abre. A 1 não tinha a posse da terra. */
+    private static final int OLDEST_VERSION = 1;
 
     private static final int CHECKSUM_BYTES = Long.BYTES;
 
@@ -77,8 +80,8 @@ public final class WorldSave {
             throw new IOException("não é um save do Mundo Vivo");
         }
         int version = in.readInt();
-        if (version != VERSION) {
-            throw new IOException("versão " + version + " do save; esta lê a " + VERSION);
+        if (version < OLDEST_VERSION || version > VERSION) {
+            throw new IOException("versão " + version + " do save; esta lê até a " + VERSION);
         }
         DataInputStream tail = new DataInputStream(
                 new ByteArrayInputStream(bytes, bodyLength, CHECKSUM_BYTES));
@@ -87,7 +90,7 @@ public final class WorldSave {
         }
 
         try {
-            Simulation simulation = new Simulation(readWorld(in), config, in);
+            Simulation simulation = new Simulation(readWorld(in), config, in, version >= 2);
             if (in.available() != CHECKSUM_BYTES) {
                 throw new IOException("save com sobra de " + in.available() + " bytes");
             }
