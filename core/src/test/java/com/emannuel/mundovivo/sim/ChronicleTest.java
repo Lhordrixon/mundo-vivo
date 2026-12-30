@@ -247,7 +247,24 @@ class ChronicleTest {
                     assertEquals(e.village, reason.village);
                 }
                 break;
+            case KINGDOM_FOUNDED:
+                assertEquals(e.other, reason.kingdom);
+                assertEquals(e.cause == Cause.HUNGER ? Kind.DEATH : Kind.MARCH_ENDED, reason.kind);
+                assertEquals(e.cause, reason.cause);
+                break;
+            case ALLIANCE_MADE:
+                // O que o inimigo comum fez ao primeiro dos dois.
+                assertEquals(e.kingdom, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
+                assertEquals(e.amount, reason.kind == Kind.VILLAGE_TAKEN ? reason.kingdom : reason.other);
+                break;
+            case ALLIANCE_ENDED:
+                assertEquals(e.cause == Cause.FALL ? Kind.KINGDOM_FELL : Kind.ALLIANCE_MADE, reason.kind);
+                break;
             case LAND_TAKEN:
+                if (reason.kind == Kind.KINGDOM_FOUNDED) {
+                    assertEquals(e.other, reason.other);
+                    break;
+                }
                 assertEquals(e.village, reason.village);
                 assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
                 break;

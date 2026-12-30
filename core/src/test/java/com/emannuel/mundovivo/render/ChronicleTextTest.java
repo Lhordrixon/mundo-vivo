@@ -50,7 +50,7 @@ class ChronicleTextTest {
                 entry.person = 5;
                 entry.second = 6;
                 entry.third = 7;
-                entry.amount = 9;
+                entry.amount = 2; // na aliança, é o reino inimigo
                 String sentence = text.sentence(entry);
                 assertTrue(sentence.endsWith("."), sentence);
                 assertFalse(sentence.contains("null") || sentence.contains("-1"), sentence);
@@ -118,6 +118,39 @@ class ChronicleTextTest {
         assertEquals("1:02:05", ChronicleText.clock(3725f));
         assertEquals("59 s", ChronicleText.duration(59));
         assertEquals("2 min 0 s", ChronicleText.duration(120));
+    }
+
+    @Test
+    @DisplayName("revolta, divisão e aliança dizem quem, onde e por quê, e viram aviso na tela")
+    void politicsReadWell() {
+        Chronicle.Entry entry = new Chronicle.Entry();
+        entry.kind = Chronicle.Kind.KINGDOM_FOUNDED;
+        entry.cause = Chronicle.Cause.HUNGER;
+        entry.because = Chronicle.NONE;
+        entry.kingdom = 1;
+        entry.other = 0;
+        entry.village = 77;
+        entry.amount = 60;
+        entry.otherAmount = 1;
+        String old = sim.factions().nameOf(0);
+        String born = sim.factions().nameOf(1);
+        assertTrue(text.sentence(entry).endsWith("a fome matou gente demais ali. 60 pessoas de 1 vila deixam "
+                + old + " e formam " + born + "."), text.sentence(entry));
+        entry.cause = Chronicle.Cause.DISTANCE;
+        entry.otherAmount = 120;
+        assertTrue(text.sentence(entry).contains("ficava a 120 passos da capital"), text.sentence(entry));
+        entry.otherAmount = 0;
+        assertTrue(text.sentence(entry).contains("sem caminho a pé"), text.sentence(entry));
+
+        int before = text.newestLine();
+        assertEquals(null, text.newsAfter(before));
+        Chronicle.Entry alliance = sim.chronicle().write(Chronicle.Kind.ALLIANCE_MADE,
+                Chronicle.Cause.COMMON_ENEMY, 0, 0);
+        alliance.other = 1;
+        alliance.amount = 2;
+        assertEquals("Aliança: " + old + " e " + born + " contra " + sim.factions().nameOf(2),
+                text.newsAfter(before));
+        assertEquals(null, text.newsAfter(text.newestLine()));
     }
 
     @Test
