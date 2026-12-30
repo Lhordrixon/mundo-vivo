@@ -3,38 +3,78 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 /**
- * A fileira de botões no pé da tela.
+ * Os botões: no alto, à direita, os do jogo; embaixo, os poderes; e, com o
+ * pincel na mão, uma fileira a mais com os terrenos.
  *
  * <p>Só desenha e diz qual botão está sob o dedo; o que cada um faz é
- * decisão do {@code MundoVivoGame}. Cada botão diz o próprio estado por
- * escrito ("Reinos: não"), nunca só pela cor.
+ * decisão do {@code MundoVivoGame}. Todo botão tem desenho e nome escrito, e
+ * o escolhido ganha uma moldura grossa: nada depende só da cor.
  *
  * <p>Tudo em pixels de tela, com Y para cima.
  */
 public final class ControlBar {
 
-    /** Os botões, da esquerda para a direita, com o maior texto de cada um. */
-    public enum Button {
-        PAUSE("Continuar"),
-        SPEED("Velocidade 5x"),
-        KINGDOMS("Reinos: não"),
-        NEW_WORLD("Mundo novo");
+    private enum Row { GAME, POWERS, BRUSHES }
 
-        /** Reserva a largura: o botão não anda quando o texto dele muda. */
+    /** Os botões de cada fileira, da esquerda para a direita. */
+    public enum Button {
+        PAUSE(Row.GAME, "Continuar"),
+        SPEED(Row.GAME, "Vel. 5x"),
+        KINGDOMS(Row.GAME, "Reinos"),
+        NEW_WORLD(Row.GAME, "Novo"),
+
+        EARED(Row.POWERS, "Orelhudo"),
+        HORNED(Row.POWERS, "Chifrudo"),
+        TERRAIN(Row.POWERS, "Terreno"),
+        LIGHTNING(Row.POWERS, "Raio"),
+        RAIN(Row.POWERS, "Chuva"),
+
+        // Na ordem de PlayerPowers.Brush.
+        SEA(Row.BRUSHES, "Mar"),
+        SAND(Row.BRUSHES, "Areia"),
+        FIELD(Row.BRUSHES, "Campo"),
+        FOREST(Row.BRUSHES, "Floresta"),
+        MOUNTAIN(Row.BRUSHES, "Montanha"),
+        SNOW(Row.BRUSHES, "Neve");
+
+        private final Row row;
+
+        /** Também reserva a largura: o botão não anda quando o texto muda. */
         private final String widest;
 
-        Button(String widest) {
+        Button(Row row, String widest) {
+            this.row = row;
             this.widest = widest;
+        }
+
+        public String label() {
+            return widest;
+        }
+
+        public boolean isPower() {
+            return row == Row.POWERS;
+        }
+
+        public boolean isBrush() {
+            return row == Row.BRUSHES;
         }
     }
 
     private static final Button[] BUTTONS = Button.values();
 
+    /** O nome embaixo do desenho, em relação à letra dos avisos. */
+    private static final float LABEL_SCALE = 0.8f;
+
     private final String[] texts = new String[BUTTONS.length];
+    private final boolean[] on = new boolean[BUTTONS.length];
     private final float[] lefts = new float[BUTTONS.length];
+    private final float[] bottoms = new float[BUTTONS.length];
     private final float[] widths = new float[BUTTONS.length];
-    private float bottom;
     private float height;
+    private float gap;
+    private float iconSize;
+    private float labelHeight;
+    private boolean brushesOpen;
 
     public ControlBar() {
         for (Button button : BUTTONS) {
@@ -46,58 +86,94 @@ public final class ControlBar {
         texts[button.ordinal()] = text;
     }
 
+    /** Aceso: poder na mão, camada à mostra, jogo pausado. */
+    public void setOn(Button button, boolean value) {
+        on[button.ordinal()] = value;
+    }
+
+    public void showBrushes(boolean value) {
+        brushesOpen = value;
+    }
+
     /**
      * Refaz as posições. Chamar quando a tela muda de tamanho, depois de
      * {@link LabelRenderer#resize}.
      *
      * @param minimumHeight altura mínima de um botão, para caber o dedo
      */
-    public void layout(LabelRenderer labels, float screenWidth, float minimumHeight) {
-        float gap = labels.scaled(8f);
-        height = Math.max(minimumHeight, labels.scaled(28f));
-        bottom = gap;
+    public void layout(LabelRenderer labels, float screenWidth, float screenHeight, float minimumHeight) {
+        gap = labels.scaled(5f);
+        height = Math.max(minimumHeight, labels.scaled(46f));
+        labelHeight = labels.capHeight(LABEL_SCALE);
+        // Múltiplo inteiro do desenho: pixel art esticada pela metade borra.
+        float room = height - labelHeight - 3f * gap;
+        iconSize = Icons.SIZE * Math.max(1, (int) (room / Icons.SIZE));
 
-        float total = gap * (BUTTONS.length - 1);
+        layoutRow(labels, Row.POWERS, screenWidth, gap);
+        layoutRow(labels, Row.BRUSHES, screenWidth, height + 2f * gap);
+        layoutRow(labels, Row.GAME, screenWidth, screenHeight - gap - height);
+    }
+
+    private void layoutRow(LabelRenderer labels, Row row, float screenWidth, float bottom) {
+        float total = -gap;
         for (int i = 0; i < BUTTONS.length; i++) {
-            widths[i] = Math.max(height, labels.widthOf(BUTTONS[i].widest) + labels.scaled(20f));
-            total += widths[i];
+            if (BUTTONS[i].row == row) {
+                widths[i] = Math.max(height, labels.widthOf(BUTTONS[i].widest, LABEL_SCALE) + 2f * gap);
+                bottoms[i] = bottom;
+                total += widths[i] + gap;
+            }
         }
-        float left = (screenWidth - total) / 2f;
+        float left = row == Row.GAME ? screenWidth - total - gap : (screenWidth - total) / 2f;
         for (int i = 0; i < BUTTONS.length; i++) {
-            lefts[i] = left;
-            left += widths[i] + gap;
+            if (BUTTONS[i].row == row) {
+                lefts[i] = left;
+                left += widths[i] + gap;
+            }
         }
+    }
+
+    public boolean isVisible(Button button) {
+        return !button.isBrush() || brushesOpen;
     }
 
     /** O botão sob o ponto, ou {@code null} se não há nenhum ali. */
     public Button at(float x, float y) {
-        if (y < bottom || y > bottom + height) {
-            return null;
-        }
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (x >= lefts[i] && x <= lefts[i] + widths[i]) {
+            if (isVisible(BUTTONS[i])
+                    && x >= lefts[i] && x <= lefts[i] + widths[i]
+                    && y >= bottoms[i] && y <= bottoms[i] + height) {
                 return BUTTONS[i];
             }
         }
         return null;
     }
 
-    /** Onde a fileira acaba: avisos entram daqui para cima. */
+    /** Onde os botões de baixo acabam: avisos entram daqui para cima. */
     public float top() {
-        return bottom + height;
+        return brushesOpen ? 2f * (height + gap) : height + gap;
     }
 
     public float centerX(Button button) {
         return lefts[button.ordinal()] + widths[button.ordinal()] / 2f;
     }
 
-    public float centerY() {
-        return bottom + height / 2f;
+    public float centerY(Button button) {
+        return bottoms[button.ordinal()] + height / 2f;
     }
 
-    public void render(SpriteBatch batch, LabelRenderer labels) {
+    public void render(SpriteBatch batch, LabelRenderer labels, Icons icons) {
         for (int i = 0; i < BUTTONS.length; i++) {
-            labels.drawButton(batch, texts[i], lefts[i], bottom, widths[i], height);
+            if (!isVisible(BUTTONS[i])) {
+                continue;
+            }
+            labels.drawPlate(batch, lefts[i], bottoms[i], widths[i], height, on[i]);
+            float content = iconSize + gap + labelHeight;
+            float base = bottoms[i] + (height - content) / 2f;
+            icons.draw(batch, BUTTONS[i], on[i],
+                    (float) Math.floor(lefts[i] + (widths[i] - iconSize) / 2f),
+                    (float) Math.floor(base + labelHeight + gap), iconSize);
+            labels.drawPlain(batch, texts[i], LABEL_SCALE,
+                    lefts[i] + widths[i] / 2f, base + labelHeight);
         }
     }
 }

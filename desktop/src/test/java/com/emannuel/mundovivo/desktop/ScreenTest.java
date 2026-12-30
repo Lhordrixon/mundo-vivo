@@ -90,15 +90,20 @@ class ScreenTest {
         LabelRenderer labels = new LabelRenderer();
         labels.resize(height);
         ControlBar bar = new ControlBar();
-        bar.layout(labels, width, 48f * density);
+        bar.layout(labels, width, height, 54f * density);
+        bar.showBrushes(true);
         String screen = width + "x" + height + ": ";
         for (ControlBar.Button button : ControlBar.Button.values()) {
-            if (bar.at(bar.centerX(button), bar.centerY()) != button) {
+            // Um botão por cima de outro também cai aqui.
+            if (bar.at(bar.centerX(button), bar.centerY(button)) != button) {
                 buttonProblems.append(screen).append(button).append(" não se acha no centro. ");
             }
+            if (bar.at(0f, bar.centerY(button)) != null || bar.at(width, bar.centerY(button)) != null) {
+                buttonProblems.append(screen).append(button).append(": a fileira encosta na borda. ");
+            }
         }
-        if (bar.at(0f, bar.centerY()) != null || bar.at(width, bar.centerY()) != null) {
-            buttonProblems.append(screen).append("a barra encosta ou passa da borda. ");
+        if (bar.at(width / 2f, height / 2f + 20f) != null) {
+            buttonProblems.append(screen).append("os botões tapam o meio do mapa. ");
         }
         if (bar.at(width / 2f, bar.top() + 1f) != null) {
             buttonProblems.append(screen).append("pega toque acima dela. ");

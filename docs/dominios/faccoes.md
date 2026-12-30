@@ -99,9 +99,9 @@ Na prática, os pais quase sempre são do mesmo reino. Os vizinhos são
 parentes, e agora nascem no mesmo reino. Mas nada impede um casal de reinos
 diferentes.
 
-Nenhum reino novo surge depois da fundação. O número de reinos fica
-constante pelo resto do jogo. O teste `noNewFactionsAfterInitialFounding`
-garante isso.
+Sozinho, o mundo não funda reino novo: o teste
+`noNewFactionsAfterInitialFounding` garante isso. O jogador, sim: quem ele
+cria longe de todos funda o seu.
 
 ---
 

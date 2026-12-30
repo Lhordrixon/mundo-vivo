@@ -13,12 +13,16 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import com.emannuel.mundovivo.render.CameraController;
 import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
+import com.emannuel.mundovivo.render.EffectRenderer;
+import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
 import com.emannuel.mundovivo.render.WorldRenderer;
+import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -38,13 +42,9 @@ import java.io.IOException;
  *
  * <p>A {@link ControlBar} pausa, muda a velocidade, mostra ou esconde os
  * reinos e cria outro mundo. Este último pede confirmação: há um mundo
- * salvo a perder.
- *
- * <p>Toque simples fere a criatura tocada. É o primeiro poder do jogador, e
- * é aqui que as três peças se encontram: a câmera converte tela em mundo, o
- * {@link WorldRenderer} converte mundo em tile, e a simulação resolve o
- * resto. Sem seleção de poder, sem espera, sem custo — um poder só, para
- * provar o caminho inteiro antes de existir interface para escolher outro.
+ * salvo a perder. Embaixo ficam os poderes: a pessoa escolhe um e toca no
+ * mapa. O que cada poder faz com o mundo está em {@link PlayerPowers}; aqui
+ * mora o caminho do dedo até o tile.
  */
 public final class MundoVivoGame extends ApplicationAdapter {
 
@@ -55,7 +55,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private WaterRenderer waterRenderer;
     private TerritoryRenderer territoryRenderer;
     private CreatureRenderer creatureRenderer;
+    private EffectRenderer effects;
+    private Icons icons;
     private Simulation simulation;
+    private PlayerPowers powers;
     private LabelRenderer labels;
     private WorldStorage storage;
 
@@ -68,12 +71,27 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** Quanto de um quadro de 16,6 ms a simulação pode usar antes de parar. */
     private static final long SIMULATION_BUDGET_NANOS = 10_000_000L;
 
-    /** Menor botão confortável para o dedo, em dp. */
-    private static final float TOUCH_TARGET_DP = 48f;
+    /** Altura de um botão com desenho e nome, em dp. O dedo pede 48. */
+    private static final float BUTTON_DP = 54f;
+
+    /** De quanto em quanto o arraste dá uma pincelada: menos que o pincel, sem vãos. */
+    private static final float BRUSH_STEP_TILES = 1.5f;
 
     private final GameSpeed speed = new GameSpeed();
     private final ControlBar controls = new ControlBar();
     private boolean showKingdoms = true;
+
+    /** O poder escolhido, ou {@code null} para só olhar e mover o mapa. */
+    private ControlBar.Button power;
+    private ControlBar.Button brush = ControlBar.Button.FOREST;
+
+    private static final String HINT_CREATE = "Toque em terra firme para criar";
+    private static final String HINT_PAINT = "Arraste um dedo para pintar. Dois dedos movem o mapa";
+    private static final String HINT_LIGHTNING = "Toque no mapa para soltar um raio";
+    private static final String HINT_RAIN = "Toque no mapa para fazer chover";
+
+    /** Os pincéis, na ordem dos botões de terreno. */
+    private static final PlayerPowers.Brush[] BRUSHES = PlayerPowers.Brush.values();
 
     private String message;
     private float messageSecondsLeft;
@@ -101,6 +119,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         camera = new OrthographicCamera();
 
         labels = new LabelRenderer();
+        icons = new Icons();
         storage = new WorldStorage(Gdx.files.local("").file());
 
         openWorld();
@@ -108,6 +127,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         controller = new CameraController(
                 camera, worldRenderer.worldPixelWidth(), worldRenderer.worldPixelHeight());
         controller.onTap(this::onTap);
+        controller.onDrag(this::onDrag);
         refreshControls();
 
         Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
@@ -154,6 +174,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     private void show(Simulation next, String how) {
         simulation = next;
+        powers = new PlayerPowers(next);
         World world = next.world();
         buildRenderers();
 
@@ -172,6 +193,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         waterRenderer = new WaterRenderer(simulation.world());
         territoryRenderer = new TerritoryRenderer(simulation);
         creatureRenderer = new CreatureRenderer(worldRenderer, simulation);
+        effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
     }
 
     /** Pixels de tela por pixel de boneco, no mínimo: 1 no PC, 2 num celular. */
@@ -189,6 +211,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         if (creatureRenderer != null) {
             creatureRenderer.dispose();
+            effects.dispose();
         }
     }
 
@@ -215,12 +238,23 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** Todo toque simples entra aqui: primeiro os botões, depois o mundo. */
     private void onTap(float screenX, float screenY) {
-        // O toque vem com Y para baixo; os botões usam Y para cima.
-        ControlBar.Button button = controls.at(screenX, Gdx.graphics.getHeight() - screenY);
+        ControlBar.Button button = buttonAt(screenX, screenY);
         if (button == null) {
-            strikeAt(screenX, screenY);
+            usePower(screenX, screenY);
             return;
         }
+        if (button.isBrush()) {
+            brush = button;
+        } else if (button.isPower()) {
+            power = button == power ? null : button; // tocar de novo solta
+            messageSecondsLeft = 0f; // a dica do poder novo vale mais que o aviso
+        } else {
+            pressGameButton(button);
+        }
+        refreshControls();
+    }
+
+    private void pressGameButton(ControlBar.Button button) {
         switch (button) {
             case PAUSE:
                 speed.togglePause();
@@ -237,13 +271,38 @@ public final class MundoVivoGame extends ApplicationAdapter {
             default:
                 throw new IllegalStateException("botão desconhecido: " + button);
         }
-        refreshControls();
+    }
+
+    /** O toque vem com Y para baixo; os botões usam Y para cima. */
+    private ControlBar.Button buttonAt(float screenX, float screenY) {
+        return controls.at(screenX, Gdx.graphics.getHeight() - screenY);
     }
 
     private void refreshControls() {
         controls.setText(ControlBar.Button.PAUSE, speed.paused() ? "Continuar" : "Pausar");
-        controls.setText(ControlBar.Button.SPEED, "Velocidade " + speed.multiplier() + "x");
-        controls.setText(ControlBar.Button.KINGDOMS, showKingdoms ? "Reinos: sim" : "Reinos: não");
+        controls.setText(ControlBar.Button.SPEED, "Vel. " + speed.multiplier() + "x");
+        controls.setOn(ControlBar.Button.PAUSE, speed.paused());
+        controls.setOn(ControlBar.Button.KINGDOMS, showKingdoms);
+        for (ControlBar.Button button : ControlBar.Button.values()) {
+            if (button.isPower() || button.isBrush()) {
+                controls.setOn(button, button == power || button == brush);
+            }
+        }
+        controls.showBrushes(power == ControlBar.Button.TERRAIN);
+    }
+
+    /** O que o dedo faz agora, escrito acima da barra; nulo sem poder. */
+    private String hint() {
+        if (power == null) {
+            return null;
+        }
+        switch (power) {
+            case EARED:
+            case HORNED:    return HINT_CREATE;
+            case TERRAIN:   return HINT_PAINT;
+            case LIGHTNING: return HINT_LIGHTNING;
+            default:        return HINT_RAIN;
+        }
     }
 
     /**
@@ -261,27 +320,88 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     /**
-     * Fere a criatura no tile tocado, se houver alguma.
+     * Usa o poder escolhido no ponto tocado, em pixels de tela.
      *
-     * <p>O caminho completo do dedo até a simulação: a coordenada chega em
-     * pixels de tela, a câmera a converte para coordenada de mundo levando
-     * em conta arraste e zoom atuais, o renderizador a converte para tile
-     * desfazendo a inversão vertical do desenho, e a simulação procura
-     * quem está ali.
-     *
-     * <p>Toque no vazio, no mar ou fora do mundo não faz nada — e não é
-     * erro. Errar o alvo é parte de mirar.
-     *
-     * @param screenX coordenada X do toque, em pixels de tela
-     * @param screenY coordenada Y do toque, em pixels de tela
+     * <p>Tocar fora do mapa não faz nada, e não é erro.
      */
-    private void strikeAt(float screenX, float screenY) {
-        touchPoint.set(screenX, screenY, 0f);
-        camera.unproject(touchPoint);
+    private void usePower(float screenX, float screenY) {
+        toTile(screenX, screenY);
+        int x = (int) Math.floor(touchPoint.x);
+        int y = (int) Math.floor(touchPoint.y);
+        if (power == null) {
+            say("Escolha um poder na barra de baixo");
+            return;
+        }
+        if (!simulation.world().inBounds(x, y)) {
+            return;
+        }
+        switch (power) {
+            case EARED:
+                create(x, y, Species.EARED);
+                break;
+            case HORNED:
+                create(x, y, Species.HORNED);
+                break;
+            case TERRAIN:
+                paint(x, y);
+                break;
+            case LIGHTNING:
+                powers.lightningAt(x, y);
+                worldRenderer.terrainChanged(x, y, PlayerPowers.LIGHTNING_REACH);
+                effects.start(EffectRenderer.Effect.LIGHTNING, x, y);
+                break;
+            case RAIN:
+                powers.rainAt(x, y);
+                worldRenderer.terrainChanged(x, y, PlayerPowers.RAIN_REACH);
+                effects.start(EffectRenderer.Effect.RAIN, x, y);
+                break;
+            default:
+                throw new IllegalStateException("poder desconhecido: " + power);
+        }
+    }
 
-        simulation.strikeAt(
-                worldRenderer.tileX(touchPoint.x),
-                worldRenderer.tileY(touchPoint.y));
+    private void create(int x, int y, Species species) {
+        if (powers.createAt(x, y, species) != null) {
+            effects.start(EffectRenderer.Effect.CREATION, x, y);
+        } else if (simulation.creatures().isFull()) {
+            say("O mundo está cheio: não cabe mais ninguém");
+        } else {
+            say("Aqui ninguém fica de pé: toque em terra firme");
+        }
+    }
+
+    private void paint(int x, int y) {
+        powers.paintAt(x, y, BRUSHES[brush.ordinal() - ControlBar.Button.SEA.ordinal()]);
+        worldRenderer.terrainChanged(x, y, PlayerPowers.BRUSH_REACH);
+    }
+
+    /** Com o terreno na mão, um dedo pinta; dois continuam movendo o mapa. */
+    private boolean onDrag(float startX, float startY, float fromX, float fromY, float toX, float toY) {
+        if (power != ControlBar.Button.TERRAIN || buttonAt(startX, startY) != null) {
+            return false;
+        }
+        toTile(fromX, fromY);
+        float x = touchPoint.x;
+        float y = touchPoint.y;
+        toTile(toX, toY);
+        float dx = touchPoint.x - x;
+        float dy = touchPoint.y - y;
+        int strokes = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / BRUSH_STEP_TILES));
+        for (int i = 1; i <= strokes; i++) {
+            paint((int) Math.floor(x + dx * i / strokes), (int) Math.floor(y + dy * i / strokes));
+        }
+        return true;
+    }
+
+    /**
+     * Converte pixels de tela em coordenada de mapa, com fração, e a deixa
+     * em {@link #touchPoint}. A câmera desfaz arraste e zoom; o resto desfaz
+     * a inversão vertical do desenho, como {@code TileMapping.tileY}.
+     */
+    private void toTile(float screenX, float screenY) {
+        camera.unproject(touchPoint.set(screenX, screenY, 0f));
+        touchPoint.x /= WorldRenderer.TILE_SIZE;
+        touchPoint.y = simulation.world().height() - touchPoint.y / WorldRenderer.TILE_SIZE;
     }
 
     /** Descarta o mundo atual e gera outro com uma semente nova. */
@@ -300,7 +420,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         controller.resize(width, height);
         labels.resize(height);
-        controls.layout(labels, width, TOUCH_TARGET_DP * Gdx.graphics.getDensity());
+        controls.layout(labels, width, height, BUTTON_DP * Gdx.graphics.getDensity());
         if (!framed) {
             controller.fillScreen();
             framed = true;
@@ -325,6 +445,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             territoryRenderer.render(batch, camera.zoom * creaturePixelSize());
         }
         creatureRenderer.render(batch, camera.zoom * creaturePixelSize());
+        effects.render(batch, camera.zoom * creaturePixelSize(), delta);
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
         batch.setProjectionMatrix(screen.setToOrtho2D(
@@ -332,9 +453,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (showKingdoms) {
             territoryRenderer.renderNames(batch, camera, labels, delta);
         }
-        controls.render(batch, labels);
-        if (messageSecondsLeft > 0f) {
-            labels.draw(batch, message,
+        controls.render(batch, labels, icons);
+        String text = messageSecondsLeft > 0f ? message : hint();
+        if (text != null) {
+            labels.draw(batch, text,
                     Gdx.graphics.getWidth() * 0.5f, controls.top() + labels.lineHeight());
         }
         batch.end();
@@ -364,6 +486,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         disposeRenderers();
         if (labels != null) {
             labels.dispose();
+            icons.dispose();
         }
         if (batch != null) {
             batch.dispose();

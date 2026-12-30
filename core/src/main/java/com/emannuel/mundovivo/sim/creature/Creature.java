@@ -110,17 +110,14 @@ public final class Creature {
     /** Terreno que fere quem está em cima — hoje, oceano profundo. */
     public static final String CAUSE_HAZARDOUS_TERRAIN = "terreno perigoso";
 
-    /**
-     * O jogador tocou nesta criatura. Primeira causa de dano que vem de
-     * fora da simulação — as outras duas são o mundo agindo sozinho.
-     */
-    public static final String CAUSE_PLAYER_STRIKE = "golpe do jogador";
+    /** Um raio do jogador: a causa que vem de fora da simulação. */
+    public static final String CAUSE_LIGHTNING = "raio";
 
     /**
      * Outra criatura, de facção diferente, estava perto o bastante.
      *
      * <p>Primeira causa de dano em que quem fere é alguém de dentro da
-     * simulação — fome e terreno são o mundo, o golpe é o jogador. Ainda
+     * simulação — fome e terreno são o mundo, o raio é o jogador. Ainda
      * não diz <em>quem</em> bateu: a causa é uma {@code String} livre
      * justamente para caber "morto por Korgard" quando houver motivo, e
      * hoje não há — nada lê a causa além da contagem de mortes.

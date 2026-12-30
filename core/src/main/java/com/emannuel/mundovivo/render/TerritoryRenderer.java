@@ -14,6 +14,7 @@ import com.emannuel.mundovivo.sim.world.World;
 
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
+import java.util.Arrays;
 
 /**
  * Mostra de quem é cada pedaço de terra: a cor do reino por cima do bioma,
@@ -73,11 +74,11 @@ public final class TerritoryRenderer implements Disposable {
     private final Color line = new Color();
 
     /** Onde cada nome está, em unidades de mundo, e o que ele diz. */
-    private final float[] nameX;
-    private final float[] nameY;
-    private final int[] nameTile;
-    private final String[] nameText;
-    private final Color[] nameColor;
+    private float[] nameX = new float[0];
+    private float[] nameY = new float[0];
+    private int[] nameTile = new int[0];
+    private String[] nameText = new String[0];
+    private Color[] nameColor = new Color[0];
 
     private int paintedVersion;
     private final Vector3 projected = new Vector3();
@@ -86,18 +87,6 @@ public final class TerritoryRenderer implements Disposable {
         this.world = simulation.world();
         this.territory = simulation.territory();
         this.factions = simulation.factions();
-
-        // Nenhum reino nasce depois da fundação, então os tamanhos não mudam.
-        int count = factions.factionCount();
-        nameX = new float[count];
-        nameY = new float[count];
-        nameTile = new int[count];
-        nameText = new String[count];
-        nameColor = new Color[count];
-        for (int i = 0; i < count; i++) {
-            nameTile[i] = -1;
-            nameColor[i] = new Color(factions.colorOf(i));
-        }
 
         pixmap = new Pixmap(world.width(), world.height(), Pixmap.Format.RGBA8888);
         // RGBA8888 na memória é R, G, B, A: o mesmo que um int big-endian.
@@ -115,6 +104,7 @@ public final class TerritoryRenderer implements Disposable {
     }
 
     private void paint() {
+        noticeNewKingdoms();
         borderCount = 0;
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
@@ -146,6 +136,24 @@ public final class TerritoryRenderer implements Disposable {
         paintedVersion = territory.version();
     }
 
+    /** Um poder pode fundar um reino no meio do jogo. */
+    private void noticeNewKingdoms() {
+        int known = nameTile.length;
+        int total = factions.factionCount();
+        if (known == total) {
+            return;
+        }
+        nameX = Arrays.copyOf(nameX, total);
+        nameY = Arrays.copyOf(nameY, total);
+        nameTile = Arrays.copyOf(nameTile, total);
+        nameText = Arrays.copyOf(nameText, total);
+        nameColor = Arrays.copyOf(nameColor, total);
+        for (int i = known; i < total; i++) {
+            nameTile[i] = -1;
+            nameColor[i] = new Color(factions.colorOf(i));
+        }
+    }
+
     /** Litoral não conta como divisa: a costa já se vê. */
     private void addBorder(int owner, int x, int y, int side, int otherX, int otherY) {
         if (!world.inBounds(otherX, otherY) || !world.tileAtUnsafe(otherX, otherY).walkable()) {
@@ -156,7 +164,7 @@ public final class TerritoryRenderer implements Disposable {
             return;
         }
         if (borderCount == borders.length) {
-            borders = java.util.Arrays.copyOf(borders, borders.length * 2);
+            borders = Arrays.copyOf(borders, borders.length * 2);
         }
         int rival = other == Territory.UNCLAIMED ? 0 : 1;
         borders[borderCount++] = world.index(x, y) << 3 | side << 1 | rival;

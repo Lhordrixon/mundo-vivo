@@ -100,6 +100,8 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
 - ⚔️ **Combate:** reinos diferentes se ferem; o mesmo reino, não. Estar em
   menor número mata mais rápido.
 - 👆 **Toque:** onde a criatura é desenhada é onde o toque a encontra.
+- ✋ **Poderes:** cada um muda o que promete e só no seu alcance. Os mesmos
+  toques dão a mesma história, com o mundo salvo no meio ou não.
 - 🧬 **Genética:** o filho puxa a média dos pais, com herdabilidade de
   1,008. O esquema ingênuo, testado ao lado, dá 0,020.
 - 👑 **Reinos:** o mundo funda 4 reinos contíguos. A mesma semente funda

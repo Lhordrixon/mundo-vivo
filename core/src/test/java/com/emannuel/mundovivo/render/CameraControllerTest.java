@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.math.Vector2;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -110,7 +111,7 @@ class CameraControllerTest {
         // O gesto guarda o zoom de partida no touchDown; sem isso a pinça
         // se acumularia a cada quadro em vez de ser proporcional.
         controller.touchDown(0f, 0f, 0, 0);
-        controller.zoom(100f, 200f);
+        pinch(controller, 100f, 200f);
 
         assertEquals(0.5f, camera.zoom, 1e-4f, "afastar os dedos deveria aproximar a câmera");
     }
@@ -122,8 +123,63 @@ class CameraControllerTest {
         CameraController controller = controller(camera);
 
         controller.touchDown(0f, 0f, 0, 0);
-        controller.zoom(1f, 1000f);
+        pinch(controller, 1f, 1000f);
 
         assertTrue(camera.zoom >= 0.2f, "zoom passou do mínimo: " + camera.zoom);
+    }
+
+    /** Dois dedos em volta do meio da tela, que mudam de distância. */
+    private static void pinch(CameraController controller, float from, float to) {
+        controller.pinch(new Vector2(400f - from / 2f, 300f), new Vector2(400f + from / 2f, 300f),
+                new Vector2(400f - to / 2f, 300f), new Vector2(400f + to / 2f, 300f));
+    }
+
+    @Test
+    @DisplayName("com um poder de arrastar, um dedo não move a câmera, e o que sobra da pinça não pinta")
+    void draggingPowerTakesOneFingerButNotTheLeftoverOfAPinch() {
+        OrthographicCamera camera = new OrthographicCamera();
+        camera.viewportWidth = 800f;
+        camera.viewportHeight = 600f;
+        CameraController controller = controller(camera);
+        int[] drags = {0};
+        controller.onDrag((startX, startY, fromX, fromY, toX, toY) -> {
+            drags[0]++;
+            return true;
+        });
+
+        float before = camera.position.x;
+        controller.touchDown(10f, 10f, 0, 0);
+        controller.pan(60f, 10f, 50f, 0f);
+        assertEquals(1, drags[0], "um dedo deveria pintar");
+        assertEquals(before, camera.position.x, 0f, "a câmera andou junto com o pincel");
+
+        controller.touchDown(100f, 10f, 1, 0);
+        pinch(controller, 100f, 100f);
+        controller.pan(70f, 10f, 10f, 0f);
+        assertEquals(1, drags[0], "o dedo que sobrou da pinça pintou o mapa");
+
+        controller.touchDown(10f, 10f, 0, 0);
+        controller.pan(60f, 10f, 50f, 0f);
+        assertEquals(2, drags[0], "o toque seguinte deveria voltar a pintar");
+    }
+
+    @Test
+    @DisplayName("dois dedos que andam juntos carregam o mapa, sem mudar o zoom")
+    void twoFingersMoveTheMap() {
+        OrthographicCamera camera = new OrthographicCamera();
+        camera.viewportWidth = 800f;
+        camera.viewportHeight = 600f;
+        CameraController controller = controller(camera);
+        float before = camera.position.x;
+        Vector2 a = new Vector2(300f, 300f);
+        Vector2 b = new Vector2(500f, 300f);
+
+        controller.touchDown(300f, 300f, 0, 0);
+        controller.touchDown(500f, 300f, 1, 0);
+        controller.pinch(a, b, a, b);
+        controller.pinch(a, b, new Vector2(340f, 300f), new Vector2(540f, 300f));
+
+        assertEquals(before - 40f, camera.position.x, 1e-3f);
+        assertEquals(1f, camera.zoom, 1e-4f);
     }
 }

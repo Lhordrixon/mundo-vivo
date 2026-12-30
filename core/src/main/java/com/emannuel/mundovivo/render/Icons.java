@@ -1,0 +1,305 @@
+package com.emannuel.mundovivo.render;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.Disposable;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+
+/**
+ * Os desenhos da barra, em pixel art de {@value #SIZE} × {@value #SIZE}.
+ *
+ * <p>Gente e terreno não têm desenho próprio aqui: o botão mostra o mesmo
+ * boneco e o mesmo chão que aparecem no mapa.
+ */
+public final class Icons implements Disposable {
+
+    static final int SIZE = 16;
+
+    /** Os desenhos soltos, na ordem de {@link #DRAWINGS}. */
+    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN }
+
+    private static final String[][] DRAWINGS = {
+        { // PAUSE
+            "................",
+            "................",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...www....www...",
+            "...ggg....ggg...",
+            "...ggg....ggg...",
+            "................",
+            "................",
+        },
+        { // PLAY
+            "................",
+            "...ww...........",
+            "...wwww.........",
+            "...wwwwww.......",
+            "...wwwwwwww.....",
+            "...wwwwwwwwww...",
+            "...wwwwwwwwwwww.",
+            "...wwwwwwwwwwwww",
+            "...wwwwwwwwwwww.",
+            "...wwwwwwwwwwgg.",
+            "...wwwwwwwwgg...",
+            "...wwwwwwgg.....",
+            "...wwwwgg.......",
+            "...wwgg.........",
+            "...gg...........",
+            "................",
+        },
+        { // FAST
+            "................",
+            ".w......w.......",
+            ".ww.....ww......",
+            ".www....www.....",
+            ".wwww...wwww....",
+            ".wwwww..wwwww...",
+            ".wwwwww.wwwwww..",
+            ".wwwwwwwwwwwwww.",
+            ".wwwwwwgwwwwwwg.",
+            ".wwwwwg.wwwwwg..",
+            ".wwwwg..wwwwg...",
+            ".wwwg...wwwg....",
+            ".wwg....wwg.....",
+            ".wg.....wg......",
+            ".g......g.......",
+            "................",
+        },
+        { // FLAG
+            "...oo...........",
+            "...oo...........",
+            "...torrrr.......",
+            "...torrrrrrrr...",
+            "...torrrrrrrrrr.",
+            "...torrrrrrrrr..",
+            "...torrrrrrrr...",
+            "...torrrrrrrrr..",
+            "...toRRRRrrrrrr.",
+            "...to....RRRRR..",
+            "...to...........",
+            "...to...........",
+            "...to...........",
+            "...to...........",
+            "..dttod.........",
+            ".ddddddd........",
+        },
+        { // NO_FLAG
+            "...oo.........w.",
+            "...oo........ww.",
+            "...togggg...ww..",
+            "...toggggggww...",
+            "...togggggwwggg.",
+            "...toggggwwggg..",
+            "...togggwwggg...",
+            "...toggwwggggg..",
+            "...toswwsgggggg.",
+            "...towwggsssss..",
+            "...tww..........",
+            "...ww...........",
+            "..wwo...........",
+            ".wwto...........",
+            "wwdttod.........",
+            "wdddddd.........",
+        },
+        { // NEW_WORLD
+            ".....bbbbb......",
+            "...bbLLbbbbb....",
+            "..bbLLLLbbLbb...",
+            ".bbLLLLbbLLLbb..",
+            ".bLLLLbbbLLLLb..",
+            "bbLLLbbbbbLLLbb.",
+            "bbbLbbbbbbbLbbb.",
+            "bbbbbLLbbbbbbbb.",
+            "bbbbLLLLbbbb....",
+            "bbbbLLLLLbb.yy..",
+            ".bbbbLLLLbb.yy..",
+            ".bbbbLLLb.yyyyyy",
+            "..bbbbLbb.yyyyyy",
+            "...bbbbbbb..yy..",
+            ".....bbbbb..yy..",
+            "................",
+        },
+        { // BRUSH
+            "............tt..",
+            "...........too..",
+            "..........too...",
+            ".........too....",
+            "........too.....",
+            ".......too......",
+            "......gwo.......",
+            ".....wgg........",
+            "....LLwg........",
+            "...LLLLw........",
+            "..LLLLL.........",
+            "..LLLL..........",
+            ".LLL..eeee......",
+            ".L..eeLLLLeee...",
+            "...eLLLLLLLLLee.",
+            "....eeeeeeeeee..",
+        },
+        { // LIGHTNING
+            "........yyyyy...",
+            ".......yyyyy....",
+            "......yyyyy.....",
+            ".....yyyyy......",
+            "....yyyyy.......",
+            "...yyyyyyyyy....",
+            "...yyyyyyyy.....",
+            "......yyyy......",
+            ".....yyyy.......",
+            ".....yyy........",
+            "....yyy.........",
+            "....yy..........",
+            "...yy...........",
+            "...y............",
+            "................",
+            "................",
+        },
+        { // RAIN
+            "................",
+            ".....wwww.......",
+            "...wwwwwwww.....",
+            "..wwwwwwwwwwww..",
+            ".wwwwwwwwwwwwww.",
+            "wwwwwwwwwwwwwwww",
+            "gggwwwwwwwwwwggg",
+            ".gggggggggggggg.",
+            "................",
+            "..c....c....c...",
+            "..c....c....c...",
+            ".c....c....c....",
+            "....c....c....c.",
+            "....c....c....c.",
+            "...c....c....c..",
+            "................",
+        },
+    };
+
+    private static final TileType[] TERRAINS = {
+        TileType.SHALLOW_WATER, TileType.DESERT, TileType.GRASSLAND,
+        TileType.FOREST, TileType.MOUNTAIN, TileType.SNOW,
+    };
+
+    private final Texture texture;
+    private final TextureRegion[] drawings = new TextureRegion[DRAWINGS.length];
+    private final TextureRegion[] terrains = new TextureRegion[TERRAINS.length];
+    private final CreatureSprites sprites = new CreatureSprites();
+
+    public Icons() {
+        Pixmap sheet = new Pixmap(SIZE * Math.max(DRAWINGS.length, TERRAINS.length),
+                SIZE * 2, Pixmap.Format.RGBA8888);
+        sheet.setBlending(Pixmap.Blending.None);
+        for (int i = 0; i < DRAWINGS.length; i++) {
+            for (int y = 0; y < SIZE; y++) {
+                for (int x = 0; x < SIZE; x++) {
+                    sheet.drawPixel(i * SIZE + x, y, colorOf(DRAWINGS[i][y].charAt(x)));
+                }
+            }
+        }
+        for (int i = 0; i < TERRAINS.length; i++) {
+            int[] colors = sample(TERRAINS[i]);
+            for (int p = 0; p < colors.length; p++) {
+                sheet.drawPixel(i * SIZE + p % SIZE, SIZE + p / SIZE, colors[p]);
+            }
+        }
+        texture = new Texture(sheet);
+        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        sheet.dispose();
+        for (int i = 0; i < drawings.length; i++) {
+            drawings[i] = new TextureRegion(texture, i * SIZE, 0, SIZE, SIZE);
+        }
+        for (int i = 0; i < terrains.length; i++) {
+            terrains[i] = new TextureRegion(texture, i * SIZE, SIZE, SIZE, SIZE);
+        }
+    }
+
+    /** Um pedaço de 2 × 2 tiles do terreno, tirado do pintor do mapa. */
+    private static int[] sample(TileType type) {
+        int tiles = SIZE / TerrainPainter.PIXELS;
+        World patch = new World(tiles + 2, tiles + 2, 5L);
+        for (int y = 0; y < patch.height(); y++) {
+            for (int x = 0; x < patch.width(); x++) {
+                patch.setTile(x, y, type);
+            }
+        }
+        int[] colors = new int[SIZE * SIZE];
+        new TerrainPainter(patch).paint(1, 1, tiles, tiles, colors);
+        return colors;
+    }
+
+    private static int colorOf(char letter) {
+        switch (letter) {
+            case '.': return 0;
+            case 'w': return 0xF2F5FAFF; // claro
+            case 'g': return 0xA9B2C4FF; // cinza
+            case 's': return 0x7C8598FF; // cinza escuro
+            case 'r': return 0xE4574CFF; // pano
+            case 'R': return 0xA83730FF; // pano na sombra
+            case 't': return 0xB98652FF; // madeira na luz
+            case 'o': return 0x7E5530FF; // madeira
+            case 'd': return 0x6C8F45FF; // capim
+            case 'b': return 0x3F8FC4FF; // mar
+            case 'L': return 0x6DB04CFF; // terra
+            case 'e': return 0x3F7A34FF; // terra na sombra
+            case 'y': return 0xFFD84AFF; // raio
+            case 'c': return 0x6FC3F0FF; // gota
+            default: throw new IllegalArgumentException("ícone sem cor: " + letter);
+        }
+    }
+
+    void draw(SpriteBatch batch, ControlBar.Button button, boolean on, float left, float bottom, float size) {
+        batch.setColor(Color.WHITE);
+        switch (button) {
+            case PAUSE:     draw(batch, on ? Icon.PLAY : Icon.PAUSE, left, bottom, size); break;
+            case SPEED:     draw(batch, Icon.FAST, left, bottom, size); break;
+            case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
+            case NEW_WORLD: draw(batch, Icon.NEW_WORLD, left, bottom, size); break;
+            case EARED:     drawPerson(batch, Species.EARED, left, bottom, size); break;
+            case HORNED:    drawPerson(batch, Species.HORNED, left, bottom, size); break;
+            case TERRAIN:   draw(batch, Icon.BRUSH, left, bottom, size); break;
+            case LIGHTNING: draw(batch, Icon.LIGHTNING, left, bottom, size); break;
+            case RAIN:      draw(batch, Icon.RAIN, left, bottom, size); break;
+            default:
+                batch.draw(terrains[button.ordinal() - ControlBar.Button.SEA.ordinal()],
+                        left, bottom, size, size);
+                break;
+        }
+    }
+
+    private void draw(SpriteBatch batch, Icon icon, float left, float bottom, float size) {
+        batch.draw(drawings[icon.ordinal()], left, bottom, size, size);
+    }
+
+    private void drawPerson(SpriteBatch batch, Species species, float left, float bottom, float size) {
+        float width = size * CreatureSprites.WIDTH / CreatureSprites.HEIGHT;
+        float x = left - (width - size) / 2f;
+        batch.draw(sprites.body(species, false, CreatureSprites.Pose.STAND), x, bottom, width, size);
+        batch.setColor(Color.LIGHT_GRAY);
+        batch.draw(sprites.clothes(species, false, CreatureSprites.Pose.STAND), x, bottom, width, size);
+        batch.setColor(Color.WHITE);
+    }
+
+    /** A nuvem, para quem desenha a chuva no mapa. */
+    TextureRegion cloud() {
+        return new TextureRegion(drawings[Icon.RAIN.ordinal()], 0, 0, SIZE, SIZE / 2);
+    }
+
+    @Override
+    public void dispose() {
+        texture.dispose();
+        sprites.dispose();
+    }
+}

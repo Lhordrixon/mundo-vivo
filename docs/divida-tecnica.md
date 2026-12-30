@@ -3,10 +3,9 @@
 Só o que está em aberto: o que já se sabe que está incompleto, lento ou
 provisório. Está escrito aqui de propósito, para não virar surpresa.
 
-**Em resumo:** o jogo funciona, com quatro tipos de pendência. Há um bug
-que ainda não acontece em jogo normal. Há código lento que só pesa com
-muitas criaturas. Há código pronto que ainda não aparece na tela. E há
-propostas de mudança estrutural que esperam aprovação.
+**Em resumo:** o jogo funciona, com três tipos de pendência. Há código
+lento que só pesa com muitas criaturas. Há código pronto que ainda não
+aparece na tela. E há propostas de mudança estrutural que esperam aprovação.
 
 > [!TIP]
 > Procurando algo para fazer? Os itens marcados como **bom para começar**
@@ -16,18 +15,7 @@ propostas de mudança estrutural que esperam aprovação.
 
 ## Que bugs conhecidos existem?
 
-### 🔴 problema conhecido — reproduzir com uma criatura sem reino quebra o jogo
-
-Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
-`-1`. Aí `FactionRegistry.join(-1)` lança `IndexOutOfBoundsException`.
-
-- **Onde:** `Simulation.reproduce`, na linha `factions.join(childFaction)`.
-  A morte tem o mesmo problema: `Simulation.die` chama
-  `factions.leave(c.factionId)`, e `leave(-1)` também lança a exceção.
-- **Quando acontece:** ainda não, em jogo normal. Todo fundador recebe
-  reino, e todo filho herda um válido.
-- **Quando vai acontecer:** no dia em que algo criar uma criatura sem
-  reino. Um poder de "criar criatura", por exemplo.
+Nenhum em aberto que a gente conheça.
 
 ---
 
@@ -61,11 +49,6 @@ Se um dos pais não tiver reino (`factionId == -1`), o filho pode herdar o
 - 🔵 **O território não muda o comportamento de ninguém.** Cada reino
   guarda e perde a sua terra, mas ninguém marcha para tomar a do vizinho.
   As criaturas brigam por proximidade, não por território.
-- 🔵 **O dano de terreno.** Funciona e tem teste, mas nada muda o chão
-  debaixo de uma criatura durante o jogo. Espera um poder ou um desastre.
-  Enquanto isso, custa uma consulta de tile por criatura por passo.
-- 🔵 **Edição de terreno.** `World.setTile`, `WorldRenderer.tileChanged` e
-  `FoodMap.retile` existem, mas nenhum código de jogo os chama.
 
 ---
 
@@ -112,7 +95,7 @@ verdadeira, não só mais bonita.
 | Proposta | Benefício | Custo |
 |---|---|---|
 | **Dividir `Simulation.java`** (869 linhas) em partes por assunto | arquivos menores; cada domínio com um lugar óbvio | mexe no arquivo mais central; risco de quebrar a ordem do passo, que decide a quem se credita cada morte |
-| **Criar os pacotes `combat` e `player`** | combate e jogador passam a ter pacote, como os outros domínios | exige expor partes internas de `Simulation` (pool, reinos, `die()`); hoje `hostileNeighbours` e `strikeAt` somam cerca de 45 linhas |
+| **Criar os pacotes `combat` e `player`** | combate e jogador passam a ter pacote, como os outros domínios | exige expor partes internas de `Simulation` (pool, reinos, `die()`); o jogador já tem classe própria, `sim/PlayerPowers`, que pega o que precisa por quatro métodos internos |
 | **Quebrar o ciclo `creature` ⇄ `genetics`** | dependências em uma direção só; `genetics` testável sem `creature` | `Phenotype` teria de devolver valores em vez de escrever na criatura, ou mudar de pacote; o ciclo hoje não causa bug |
 | **Aposentar `tools/SimSelfTest`** | uma suíte de testes só, sem duplicação com o JUnit | perde o único jeito de testar sem Gradle e sem internet; as 95 verificações teriam de ser conferidas contra o JUnit antes |
 
