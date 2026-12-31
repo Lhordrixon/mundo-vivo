@@ -450,21 +450,28 @@ public final class Waters {
     }
 
     /**
-     * Quem segura a água que passaria por este tile: a barragem, ou a terra
-     * no rio, que recebe mais do que deixa seguir; ou a que caiu e deixou
-     * seco o leito que tinha aberto. {@link #NONE} se ninguém.
+     * Quem tirou deste tile a água que moveria uma roda: a barragem, ou a
+     * terra no rio, que mais deixa de passar adiante, se o que todas seguram
+     * bastaria; ou a que caiu e deixou seco o leito que tinha aberto.
+     * {@link #NONE} se ninguém.
      */
     int holderAbove(int tile) {
         if (pond[tile] != 0) {
             return pond[tile] - 1; // a roda ficou dentro do lago, onde nada corre
         }
+        int most = NONE;
+        int all = 0;
         for (int s = 0; s < CAPACITY; s++) {
-            if (block[s] == Block.LEFTOVER ? holds(s, tile)
-                    : block[s] != Block.FREE && entering[s] > leaving[s] && leadsTo(at[s], tile)) {
-                return s;
+            if (block[s] == Block.LEFTOVER) {
+                if (holds(s, tile)) {
+                    return s;
+                }
+            } else if (block[s] != Block.FREE && entering[s] > leaving[s] && leadsTo(at[s], tile)) {
+                all += entering[s] - leaving[s];
+                most = most == NONE || entering[s] - leaving[s] > entering[most] - leaving[most] ? s : most;
             }
         }
-        return NONE;
+        return flow[tile] + all >= WHEEL ? most : NONE;
     }
 
     /** A vila que mais bebe do rio antes deste tile, se sem ela e as outras a água daria para uma roda; ou {@link #NONE}. */
