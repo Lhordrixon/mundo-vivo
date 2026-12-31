@@ -41,7 +41,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   diferentes se ferem quando ficam perto.
 - 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
   força, cerca uma vila e a toma ou recua. Reinos também se revoltam, se
-  dividem e se aliam. Falta aliado marchar junto.
+  dividem e se aliam, e o aliado chamado à guerra faz as contas e diz se vai.
+  Faltam tratados com termos.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa e veja de quem
   ela nasceu e o que viveu; toque numa casa e veja o que a vila guarda, com
   quem troca e o que conta; toque na terra e leia a história do reino. Tudo
@@ -116,6 +117,10 @@ cada vila conta do rio o que viu ou ouviu.</sub>
 ![A forja antes, trabalhando sem ninguém; agora, com o mestre e o aprendiz na frente do fogo; e as páginas de quem aprende e de quem ensina](docs/img/oficio.png)
 <sub>O ofício: antes a forja trabalhava sozinha. Agora um mestre faz a
 ferramenta, um aprendiz acompanha, e o que se sabe morre com quem sabia.</sub>
+
+![O mesmo mundo no mesmo ano, antes e depois: antes o aliado não aparecia; agora marcha com as duas bandeiras, e a página do reino diz quem vem e quem não vem](docs/img/aliado.png)
+<sub>À esquerda, antes: o aliado não aparecia. À direita, ele marcha com a bandeira
+dele e a de quem o chamou. Quando não vai, diz por quê.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

@@ -11,7 +11,9 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Kind;
+import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
 import org.junit.jupiter.api.BeforeAll;
@@ -264,6 +266,33 @@ class ChronicleTextTest {
         assertTrue(text.sentence(lost).contains(text.nameOf(5) + " foi morar em outra vila"), text.sentence(lost));
         lost.cause = Cause.OLD_AGE;
         assertTrue(text.sentence(lost).contains(text.nameOf(5) + " morreu"), text.sentence(lost));
+    }
+
+    @Test
+    @DisplayName("quem ajuda quem, contra quem, por que não vai: cada um tem a sua frase")
+    void helpReadsWell() {
+        String a = sim.factions().nameOf(0);
+        String b = sim.factions().nameOf(1);
+        String c = sim.factions().nameOf(2);
+        Entry left = new Chronicle().write(Kind.MARCH_BEGAN, Cause.ALLY, 0, sim.villages().centerOf(0));
+        left.amount = 6;
+        left.otherAmount = 1;
+        left.other = 2;
+        left.second = Wars.DEFENDS;
+        left.village = 7;
+        String village = FactionRegistry.villageName(7);
+        assertEquals("6 pessoas de " + a + " marcham para ajudar " + b + " a defender " + village + " contra " + c + ".",
+                text.sentence(left));
+        left.second = Wars.ATTACKS;
+        assertTrue(text.sentence(left).endsWith(" a tomar " + village + ", de " + c + "."), text.sentence(left));
+
+        Entry refused = new Chronicle().write(Kind.ALLY_REFUSED, Cause.DISTANCE, 0, sim.villages().centerOf(0));
+        refused.other = 1;
+        refused.amount = 2;
+        refused.second = Wars.DEFENDS;
+        refused.village = 7;
+        assertEquals(a + " não vai ajudar " + b + " a defender " + village + " contra " + c
+                + ": a pé, chegaria depois do fim.", text.sentence(refused));
     }
 
     private static String number(ChronicleText.Page page, String name) {

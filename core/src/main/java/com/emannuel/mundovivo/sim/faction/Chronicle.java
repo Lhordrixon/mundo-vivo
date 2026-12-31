@@ -84,7 +84,9 @@ public final class Chronicle {
         /** Alguém passa a saber fazer ferramentas. Quem ensinou em {@code second}. */
         CRAFT_LEARNED,
         /** Quem sabia, em {@code person}, era o último da vila. */
-        CRAFT_LOST;
+        CRAFT_LOST,
+        /** O aliado chamado não vai. Quem chamou em {@code other}, e contra quem em {@code amount}. */
+        ALLY_REFUSED;
 
         static final Kind[] VALUES = values();
 
@@ -160,7 +162,17 @@ public final class Chronicle {
         /** Uma vila bebeu do rio o que faltou aqui. */
         THIRST,
         /** Acompanhando quem sabe; ou errando até acertar. */
-        TAUGHT, ALONE;
+        TAUGHT, ALONE,
+        /** O aliado chamou. */
+        ALLY,
+        /** O ataque que se foi impedir acabou. */
+        RELIEVED,
+        /** A vila caiu antes de o aliado chegar. */
+        TOO_LATE,
+        /** Quem chamou desistiu, ou deixou de ser aliado. */
+        RECALLED,
+        /** Por que o aliado não vai: há perigo em casa, a gente dele já marcha, ou é pouca. */
+        THREATENED, BUSY, FEW;
 
         public static final Cause[] VALUES = values();
     }
@@ -349,6 +361,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_14 = 36;
     private static final int CAUSES_IN_VERSION_16 = 38;
     private static final int CAUSES_IN_VERSION_17 = 42;
+    private static final int CAUSES_IN_VERSION_18 = 44;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -833,7 +846,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 18 ? Cause.VALUES.length : version == 17 ? CAUSES_IN_VERSION_17
+        int causes = version >= 19 ? Cause.VALUES.length
+                : version == 18 ? CAUSES_IN_VERSION_18 : version == 17 ? CAUSES_IN_VERSION_17
                 : version >= 15 ? CAUSES_IN_VERSION_16
                 : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12
                 : version == 10 ? CAUSES_IN_VERSION_10

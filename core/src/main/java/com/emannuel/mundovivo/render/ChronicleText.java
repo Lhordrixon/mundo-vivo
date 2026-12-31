@@ -13,6 +13,7 @@ import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.creature.Tool;
+import com.emannuel.mundovivo.sim.faction.Aid;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.faction.Politics;
@@ -419,7 +420,8 @@ public final class ChronicleText {
         for (int other = 0; other < factions.factionCount(); other++) {
             if (chronicle.atWar(id, other)) {
                 page.say("Em guerra com " + kingdom(other));
-            } else if (simulation.relations().atTruce(id, other) && !factions.isExtinct(other)) {
+            } else if (simulation.relations().atTruce(id, other) && !factions.isExtinct(other)
+                    && !simulation.relations().allied(id, other)) {
                 page.say("Em trégua com " + kingdom(other));
             }
         }
@@ -855,7 +857,8 @@ public final class ChronicleText {
         Wars wars = simulation.wars();
         for (int m = 0; m < Wars.CAPACITY; m++) {
             boolean attacks = wars.attackerOf(m) == id;
-            if (wars.attackerOf(m) == Wars.NONE || !attacks && wars.defenderOf(m) != id) {
+            if (wars.attackerOf(m) == Wars.NONE || !attacks && wars.defenderOf(m) != id
+                    && wars.callerOf(m) != id) {
                 continue;
             }
             String army = count(wars.aliveIn(m), "soldado", "soldados");
@@ -865,10 +868,54 @@ public final class ChronicleText {
                 }
             } else {
                 String village = simulation.villages().nameOf(wars.targetOf(m));
+                if (wars.callerOf(m) != Wars.NONE) {
+                    page.say(army + (attacks ? "" : " de " + kingdom(wars.attackerOf(m))) + " em ajuda a "
+                            + kingdom(wars.callerOf(m)) + (wars.isRelief(m) ? ", para defender " : ", para tomar ")
+                            + village);
+                    continue;
+                }
                 page.say(army + (attacks ? " contra " + village + ", de " + kingdom(wars.defenderOf(m))
                         : " de " + kingdom(wars.attackerOf(m)) + " contra " + village));
+                int ally = simulation.relations().allyOf(id);
+                String why = whyNot(wars.answerOf(m, attacks));
+                // Se ele já veio em outra luta deste reino, a linha daquela marcha conta.
+                if (ally != Wars.NONE && why != null
+                        && (wars.marchOf(ally) == Wars.NONE || wars.callerOf(wars.marchOf(ally)) != id)) {
+                    page.say(kingdom(ally) + ", aliado, não vem: " + why);
+                }
             }
         }
+    }
+
+    /** Por que o aliado não vem; nulo se vem, ou se ainda não respondeu. */
+    private static String whyNot(Aid.Answer answer) {
+        switch (answer) {
+            case BUSY:       return refusal(Cause.BUSY);
+            case THREATENED: return refusal(Cause.THREATENED);
+            case AT_PEACE:   return refusal(Cause.PEACE);
+            case TOO_FAR:    return refusal(Cause.DISTANCE);
+            case FEW:        return refusal(Cause.FEW);
+            case NO_FOOD:    return refusal(Cause.HUNGER);
+            default:         return null;
+        }
+    }
+
+    private static String refusal(Cause cause) {
+        switch (cause) {
+            case BUSY:       return "o exército dele já marcha para outro lugar";
+            case THREATENED: return "há inimigo contra ele também";
+            case PEACE:      return "está em trégua com o outro lado";
+            case DISTANCE:   return "a pé, chegaria depois do fim";
+            case FEW:        return "tem pouca gente para mandar";
+            case HUNGER:     return "falta comida guardada para a viagem";
+            default:         return "causa desconhecida";
+        }
+    }
+
+    /** O que se pediu ao aliado: {@code A a tomar a vila, de B}, ou {@code A a defender a vila contra B}. */
+    private String favour(int caller, int foe, Entry e) {
+        return kingdom(caller) + (e.second == Wars.DEFENDS ? " a defender " + village(e) + " contra " + kingdom(foe)
+                : " a tomar " + village(e) + ", de " + kingdom(foe));
     }
 
     /** O que cada estação faz, na ordem de {@link Climate.Season}. */
@@ -1102,10 +1149,23 @@ public final class ChronicleText {
                         + " Mortos: " + e.amount + " de " + kingdom(e.kingdom) + " e "
                         + e.otherAmount + " de " + kingdom(e.other) + ".";
             case MARCH_BEGAN:
+                if (e.cause == Cause.ALLY) {
+                    return count(e.amount, "pessoa", "pessoas") + " de " + kingdom(e.kingdom)
+                            + (e.amount == 1 ? " marcha" : " marcham") + " para ajudar "
+                            + favour(e.otherAmount, e.other, e) + ".";
+                }
                 return count(e.amount, "pessoa", "pessoas") + " de " + kingdom(e.kingdom)
                         + (e.amount == 1 ? " marcha" : " marcham") + " para tomar " + village(e)
                         + ", de " + kingdom(e.other) + ": " + urge(e.cause) + ".";
+            case ALLY_REFUSED:
+                return kingdom(e.kingdom) + " não vai ajudar " + favour(e.other, e.amount, e) + ": "
+                        + refusal(e.cause) + ".";
             case MARCH_ENDED:
+                Entry left = chronicle.find(e.because);
+                if (left != null && left.kind == Chronicle.Kind.MARCH_BEGAN && left.cause == Cause.ALLY) {
+                    return "A ajuda de " + kingdom(e.kingdom) + " a " + kingdom(left.otherAmount) + ", em "
+                            + village(e) + ", acaba: " + helpEnd(e, left) + ".";
+                }
                 return "A marcha de " + kingdom(e.kingdom) + " contra " + village(e) + " desiste: "
                         + defeat(e) + ".";
             case ALLIANCE_MADE:
@@ -1321,6 +1381,11 @@ public final class ChronicleText {
                     return "Uma estrada nova liga " + village(e) + " a " + FactionRegistry.villageName(e.amount);
                 case FIRST_IRON:
                     return "Primeiro ferro de " + kingdom(e.kingdom) + ", em " + village(e);
+                case MARCH_BEGAN:
+                    if (e.cause == Cause.ALLY) {
+                        return kingdom(e.kingdom) + " vai ajudar " + favour(e.otherAmount, e.other, e);
+                    }
+                    break;
                 case ALLIANCE_MADE:
                     return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
                 default:
@@ -1368,6 +1433,8 @@ public final class ChronicleText {
                 return "tem " + count(e.amount, "pessoa", "pessoas") + ", e o vizinho, " + e.otherAmount;
             case PLAYER:
                 return "você mandou";
+            case ALLY:
+                return "vai ajudar " + kingdom(e.amount) + ", seu aliado";
             case REVENGE:
                 Entry harm = chronicle.find(e.because);
                 if (harm == null) {
@@ -1402,8 +1469,23 @@ public final class ChronicleText {
             case LOSSES:      return kingdom(e.kingdom) + " perdeu gente demais e recuou";
             case DELAY:       return "a marcha de " + kingdom(e.kingdom) + " demorou demais e voltou";
             case PLAYER:      return "você quis assim";
+            case RELIEVED:
+            case TOO_LATE:
+            case RECALLED:    return "acabou a luta em que " + kingdom(e.kingdom) + " foi ajudar um aliado";
             case LOST_TARGET: return "a vila que " + kingdom(e.kingdom) + " queria já não existe ou mudou de dono";
             default:          return "causa desconhecida";
+        }
+    }
+
+    /** Como acabou a ajuda a um aliado. */
+    private String helpEnd(Entry e, Entry left) {
+        switch (e.cause) {
+            case TOO_LATE:    return "chegou tarde, a vila já tinha caído";
+            case VICTORY:     return "juntos, tomaram a vila";
+            case RELIEVED:    return "o ataque acabou, e a vila segue de pé";
+            case RECALLED:    return "quem chamou já não precisa, ou deixou de ser aliado";
+            case LOST_TARGET: return left.second == Wars.DEFENDS ? "lutaram, mas a vila caiu" : defeat(e);
+            default:          return defeat(e);
         }
     }
 

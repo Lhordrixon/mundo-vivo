@@ -36,6 +36,7 @@ isso custa e se ainda vale.
 | [0028](0028-a-agua-tem-dono.md) | A água tem dono: rio em rede, barragem e moinho de roda | em vigor |
 | [0029](0029-a-consequencia-que-fica.md) | A consequência que fica: viagens, estrada, marca da cheia e o que cada vila conta | em vigor |
 | [0030](0030-oficio-e-ferramenta.md) | O ofício e a ferramenta que gasta: oficina, mestre e aprendiz | em vigor |
+| [0031](0031-o-aliado-que-calcula.md) | O aliado que calcula: quando vai, quando recusa e quando chega tarde | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

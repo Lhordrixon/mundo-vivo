@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 109 | 50,2% |
+| 🟢 implementado e testado | 110 | 50,7% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 21 | 9,7% |
+| 🟡 parcial | 20 | 9,2% |
 | ⚪ planejado | 87 | 40,1% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~55,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(109 + 0 + 10,5) ÷ 217.
+**Progresso: ~55,3%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(110 + 0 + 10) ÷ 217.
 
 ---
 
@@ -343,7 +343,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **126. Relações diplomáticas entre reinos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada reino guarda mágoa de quem matou os seus ou tomou vilas, e ela passa com o tempo. A mágoa contra o mesmo vizinho une dois reinos. Faltam cultura e líder. Evidência: `Wars.resent()`, `Politics.fears()`; `WarsTest`, `PoliticsTest`.
 
-**127. Alianças** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Dois reinos feridos pelo mesmo vizinho mais forte se aliam, não se ferem e se defendem. Faltam níveis de aliança. Evidência: `Politics.makeAlliances()`, `Relations`; `PoliticsTest.aCommonEnemyMakesAllies`.
+**127. Alianças** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Dois reinos feridos pelo mesmo vizinho mais forte se aliam, não se ferem, se defendem e atacam juntos. Faltam níveis de aliança. Evidência: `Politics.makeAlliances()`, `Relations`, `Wars.callAllies()`; `PoliticsTest.aCommonEnemyMakesAllies`, `AlliesTest`.
 
 **128. Guerras de conquista** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino ataca por vingança, fome, falta de terra ou força, e a crônica diz qual. Em oito sementes, 12,1 vilas tomadas por hora de mundo. Evidência: `Wars`; `WarsTest.theStrongMarchAndTakeTheVillage`, `WarsTest.warsComeToAnEnd`.
 
@@ -351,7 +351,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **130. Tréguas e tratados de paz** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Toda marcha acaba em paz com causa e numa trégua de 90 segundos. Faltam tratados com termos. Evidência: `Relations`, `Wars.makePeace()`; `WarsTest.truceStopsTheFighting`.
 
-**131. Guerra por aliança** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Quem está perto corre para defender a vila do aliado e conta como defensor. Falta marcharem juntos. Evidência: `Simulation.allyInNeed()`, `Villages.countPeople()`; `PoliticsTest.alliesRunToHelp`.
+**131. Guerra por aliança** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* O aliado de quem ataca e o de quem defende são chamados. Cada um olha a própria casa, o tempo da viagem, a gente e a comida, e vai ou diz por que não vai. Pode chegar tarde. A paz do jogador desfaz a ajuda na mesma hora. Evidência: `Aid.judge()`, `Wars.callAllies()`, `Wars.dismiss()`; `AlliesTest.oneSoldierOneMarch`, `AlliesTest.peaceUndoesTheHelp`, `AidTest`.
 
 **132. Fronteiras disputadas** — ⚪ planejado. Hoje as fronteiras existem no dado, mas não geram atrito — ver item 103. Criaturas lutam por proximidade, não por fronteira.
 
@@ -692,6 +692,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | Vilas — a ruína volta com o nome | 🟢 sem mudança | — | 78 de 90 mundos, contra 64: recomeça-se onde a ruína cabe, e quem nasce ao lado dela herda o nome. Corrigido também o save que seguia outro rumo quando um povo reformava a casa de outro |
 | 31/12/2026 | 16 e 191 — A consequência que fica | 🟡 parcial → 🟢 implementado e testado | — | Viagens entre vilas, ponte, estrada, família que se muda ou vila que poupa, marca da cheia e o que cada vila conta ([decisão 0029](decisoes/0029-a-consequencia-que-fica.md)). Save na versão 17; as antigas abrem |
 | 31/12/2026 | 15 e 85 — O ofício e a ferramenta que gasta | sem mudança de estado | — | Oficina com mestre e aprendiz, ferramenta de pedra e de ferro que gasta, e ofício que se perde com quem sabia ([decisão 0030](decisoes/0030-oficio-e-ferramenta.md)). Save na versão 18; as antigas abrem |
+| 31/12/2026 | 131 — O aliado que calcula | 🟡 parcial → 🟢 implementado e testado | — | O aliado chamado vai, recusa ou chega tarde, com a causa na crônica ([decisão 0031](decisoes/0031-o-aliado-que-calcula.md)). Save na versão 19; as antigas abrem |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma
