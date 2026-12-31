@@ -77,7 +77,7 @@ tem mestre. De cada três ofícios que a crônica conta, um foi ensinado e dois
 foram aprendidos sozinho. Levam ferramenta de pedra 14% da gente adulta, e de
 ferro, 7% (eram 5%).
 
-Nos mesmos oito, 40% das oficinas paradas esperam material, e não gente.
+Nos mesmos oito, seis em cada dez oficinas paradas esperam material, e não gente.
 Pedra e minério não viajam de uma vila a outra.
 
 Salvar e reabrir: 144 vezes, em 12 mundos com barragens, pontes e demolições ao
