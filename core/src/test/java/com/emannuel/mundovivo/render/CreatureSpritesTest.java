@@ -16,8 +16,12 @@ import java.util.Set;
 class CreatureSpritesTest {
 
     private static String[] frame(Species species, boolean child, Pose pose) {
+        return frame(species, child, pose, false);
+    }
+
+    private static String[] frame(Species species, boolean child, Pose pose, boolean iron) {
         char[][] cell = new char[CreatureSprites.HEIGHT][CreatureSprites.WIDTH];
-        CreatureSprites.compose(cell, species.ordinal(), child, pose);
+        CreatureSprites.compose(cell, species.ordinal(), child, pose, iron);
         String[] lines = new String[cell.length];
         for (int i = 0; i < cell.length; i++) {
             lines[i] = new String(cell[i]);
@@ -30,9 +34,11 @@ class CreatureSpritesTest {
     void framesFitAndWearClothes() {
         for (Species species : Species.PEOPLE) {
             for (Pose pose : Pose.values()) {
-                for (boolean child : new boolean[] {false, true}) {
-                    String name = species + " " + pose + (child ? " criança" : "");
-                    String[] lines = frame(species, child, pose);
+                for (int kind = 0; kind < 4; kind++) {
+                    boolean child = kind % 2 == 1;
+                    boolean iron = kind >= 2;
+                    String name = species + " " + pose + (child ? " criança" : "") + (iron ? " com ferro" : "");
+                    String[] lines = frame(species, child, pose, iron);
                     String all = String.join("", lines);
                     assertTrue(all.indexOf('t') >= 0, name + " sem roupa");
                     assertTrue(lines[0].matches("\\.+"), name + " passa do alto");
@@ -58,7 +64,8 @@ class CreatureSpritesTest {
                     continue; // o corpo é o de quem está em pé: quem o distingue é a ferramenta (WorkArtTest)
                 }
                 seen.add(String.join("\n", frame(species, false, pose)));
-                expected++;
+                seen.add(String.join("\n", frame(species, false, pose, true)));
+                expected += 2;
             }
             seen.add(String.join("\n", frame(species, true, Pose.STAND)));
             expected++;

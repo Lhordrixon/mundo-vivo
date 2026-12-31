@@ -28,9 +28,9 @@ class WorkArtTest {
     @DisplayName("cada tarefa tem ferramenta erguida e baixada, e cada carga tem desenho")
     void everyJobHasATool() {
         for (Labour.Job job : Labour.Job.values()) {
-            boolean handy = job != Labour.Job.NONE && job != Labour.Job.CARRY;
-            assertEquals(handy, WorkArt.tool(job, false).length > 0, job + " erguida");
-            assertEquals(handy, WorkArt.tool(job, true).length > 0, job + " baixada");
+            boolean handy = job != Labour.Job.NONE && job != Labour.Job.CARRY && job != Labour.Job.ARM;
+            assertEquals(handy, WorkArt.tool(job, false, true).length > 0, job + " erguida");
+            assertEquals(handy, WorkArt.tool(job, true, false).length > 0, job + " baixada");
         }
         for (Works.Good good : Works.Good.VALUES) {
             assertEquals(good != Works.Good.NONE, WorkArt.cargo(good).length > 0, good + "");

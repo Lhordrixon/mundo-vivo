@@ -38,6 +38,12 @@ public final class WorldNumbers {
     int land;
     int snowy;
     int rainy;
+    int tallHouses;
+    int forges;
+    int adults;
+    int ironBearers;
+
+    private static final int IRON_AGE = 3;
 
     WorldNumbers(Simulation simulation) {
         this.simulation = simulation;
@@ -65,8 +71,12 @@ public final class WorldNumbers {
     void count() {
         eared = 0;
         horned = 0;
+        adults = 0;
+        ironBearers = 0;
         for (int i = 0, n = simulation.population(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
+            adults += c.isAdult(simulation.config()) ? 1 : 0;
+            ironBearers += c.iron ? 1 : 0;
             if (c.species == Species.EARED) {
                 eared++;
             } else {
@@ -85,6 +95,8 @@ public final class WorldNumbers {
         tents = 0;
         woodHouses = 0;
         stoneHouses = 0;
+        tallHouses = 0;
+        forges = 0;
         mills = 0;
         fields = 0;
         trees = 0;
@@ -98,11 +110,15 @@ public final class WorldNumbers {
                 switch (places.levelOf(tile)) {
                     case Villages.TENT:       tents++; break;
                     case Villages.WOOD_HOUSE: woodHouses++; break;
-                    default:                  stoneHouses++; break;
+                    default:
+                        stoneHouses += places.isStone(tile) ? 1 : 0;
+                        tallHouses += places.isStone(tile) ? 0 : 1;
+                        break;
                 }
             }
             Works.Place place = simulation.works().placeAt(tile);
             mills += place == Works.Place.MILL && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
+            forges += place == Works.Place.FORGE && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
             fields += place == Works.Place.FIELD ? 1 : 0;
             if (simulation.world().tileAtUnsafe(tile % width, tile / width).isLand()) {
                 land++;
@@ -115,19 +131,22 @@ public final class WorldNumbers {
     }
 
     /**
-     * A era sai do que está de pé, e não do relógio: vale o material de pelo
-     * menos metade das casas. Se um incêndio ou uma guerra levam as de pedra,
+     * A era sai do que está de pé, e não do relógio: vale o ferro, se
+     * um adulto em cada três o leva; senão, o material de pelo menos metade
+     * das casas. Se um incêndio ou uma guerra levam as de pedra,
      * o mundo volta atrás.
      */
     String era() {
-        int houses = tents + woodHouses + stoneHouses;
+        int houses = tents + woodHouses + stoneHouses + tallHouses;
         if (people() == 0) {
             return "Mundo sem gente";
         }
         if (houses == 0) {
             return "Era dos Andarilhos";
         }
-        return 2 * stoneHouses >= houses ? "Era da Pedra"
-                : 2 * (stoneHouses + woodHouses) >= houses ? "Era da Madeira" : "Era das Tendas";
+        return IRON_AGE * ironBearers >= adults && ironBearers > 0 ? "Era do Ferro"
+                : 2 * stoneHouses >= houses ? "Era da Pedra"
+                : 2 * tallHouses >= houses ? "Era das Casas Altas"
+                : 2 * tents <= houses ? "Era da Madeira" : "Era das Tendas";
     }
 }

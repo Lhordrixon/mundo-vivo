@@ -108,7 +108,7 @@ public final class Fire {
             return 0;
         }
         if (simulation.villages().villageAt(tile) != Villages.NONE) {
-            return simulation.villages().levelOf(tile) == Villages.STONE_HOUSE ? 0 : BUILDING;
+            return simulation.villages().isStone(tile) ? 0 : BUILDING;
         }
         Works works = simulation.works();
         switch (works.placeAt(tile)) {
@@ -244,7 +244,7 @@ public final class Fire {
             default:   break;
         }
         if (simulation.villages().villageAt(tile) != Villages.NONE
-                && simulation.villages().levelOf(tile) != Villages.STONE_HOUSE
+                && !simulation.villages().isStone(tile)
                 && simulation.villages().destroyHouse(tile, Chronicle.Cause.FIRE)) {
             houses++;
         }

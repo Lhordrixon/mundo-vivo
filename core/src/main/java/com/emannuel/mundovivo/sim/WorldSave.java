@@ -31,11 +31,12 @@ public final class WorldSave {
     /** Primeiros bytes de todo save: "MVSM", de Mundo Vivo Save do Mundo. */
     private static final int MAGIC = 0x4D56534D;
 
-    static final int VERSION = 14;
+    static final int VERSION = 15;
 
     /** A mais antiga que ainda abre. A 1 não tinha posse da terra; a 2, vilas; a 3, crônica;
      *  a 7, árvores e bichos; a 8, obras, trabalho e caminhos;
-     *  a 11, o clima; a 12, ruínas e forças da natureza; a 13, leis, ordens de guerra e o chão do começo. */
+     *  a 11, o clima; a 12, ruínas e forças da natureza; a 13, leis, ordens de guerra e o chão do começo;
+     *  a 14, o povo de cada casa, ferro e flechas. */
     private static final int OLDEST_VERSION = 1;
 
     private static final int CHECKSUM_BYTES = Long.BYTES;

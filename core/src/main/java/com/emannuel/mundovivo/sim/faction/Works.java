@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.sim.faction;
 
 import com.emannuel.mundovivo.sim.Climate;
+import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -25,20 +26,20 @@ public final class Works {
 
     /** O que há num tile. Novas só no fim: o número vai no save. */
     public enum Place {
-        NONE, FIRE, DEPOT, MILL, FIELD;
+        NONE, FIRE, DEPOT, MILL, FIELD, FORGE;
 
         static final Place[] VALUES = values();
     }
 
     /** O que se carrega e se guarda. Novas só no fim. */
     public enum Good {
-        NONE, WOOD, STONE, GRAIN, MEAL;
+        NONE, WOOD, STONE, GRAIN, MEAL, ORE, IRON;
 
         public static final Good[] VALUES = values();
     }
 
     /** Quanto cabe de cada coisa, na ordem de {@link Good}. */
-    private static final int[] ROOM = {0, 40, 30, 60, 120};
+    private static final int[] ROOM = {0, 40, 30, 60, 120, 12, 12};
 
     /** Uma lavoura são 3 por 2 tiles, e a vila tem até três. */
     static final int PLOT_WIDTH = 3;
@@ -66,11 +67,24 @@ public final class Works {
 
     static final int HOUSE_WOOD = 6;
     static final int HOUSE_STONE = 6;
+    /** A casa alta de madeira, dos orelhudos, no lugar da de pedra. */
+    static final int TALL_HOUSE_WOOD = 10;
     static final int MILL_WOOD = 10;
+    static final int FORGE_WOOD = 4;
+    static final int FORGE_STONE = 6;
+
+    /** Minério guardado que faz a vila querer uma forja. */
+    static final int FORGE_ORE = 2;
+    /** Quanto a forja leva para fazer uma peça de ferro, com um minério e uma lenha. */
+    private static final int FORGING_SECONDS = 6;
+    /** Com isto guardado, a vila para de buscar minério. */
+    private static final int ORE_GOAL = 6;
+    private static final int IRON_GOAL = 6;
 
     /** Segundos de martelo, somando os de todo mundo. */
     private static final float HOUSE_LABOUR = 14f;
     private static final float MILL_LABOUR = 24f;
+    private static final float FORGE_LABOUR = 20f;
 
     /** Folga de fogueira, depósito e moinho: dos lados, e à frente, para nada os tapar. */
     private static final int SIDE_ROOM = 2;
@@ -86,7 +100,7 @@ public final class Works {
 
     private final byte[] place;
     private final byte[] owner;
-    /** Lavoura: 0 é terra nua, {@link #RIPE} é madura. Moinho: 0 é obra, 1 é pronto. */
+    /** Lavoura: 0 é terra nua, {@link #RIPE} é madura. Moinho e forja: 0 é obra, 1 é pronto. */
     private final byte[] grown;
 
     private final int[] name = new int[Villages.CAPACITY];
@@ -94,6 +108,7 @@ public final class Works {
     private final int[] fire = new int[Villages.CAPACITY];
     private final int[] depot = new int[Villages.CAPACITY];
     private final int[] mill = new int[Villages.CAPACITY];
+    private final int[] forge = new int[Villages.CAPACITY];
     private final int[] plots = new int[Villages.CAPACITY * MAX_PLOTS];
     private final int[] site = new int[Villages.CAPACITY];
     private final float[] siteLabour = new float[Villages.CAPACITY];
@@ -160,6 +175,33 @@ public final class Works {
                 && villages.residentsOf(village) > 0;
     }
 
+    /** A forja pronta da vila, ou {@link Villages#NONE}. */
+    public int forgeOf(int village) {
+        return forge[village] != Villages.NONE && grown[forge[village]] > 0 ? forge[village] : Villages.NONE;
+    }
+
+    /** A forja trabalha quando há minério, lenha e lugar para o que sai dela. */
+    public boolean isForging(int village) {
+        return forgeOf(village) != Villages.NONE && stockOf(village, Good.ORE) > 0
+                && stockOf(village, Good.WOOD) > 0 && stockOf(village, Good.IRON) < roomFor(Good.IRON)
+                && villages.residentsOf(village) > 0;
+    }
+
+    /** Vila que já passou das tendas, e tem lenha para a forja, quer minério. */
+    public boolean wantsOre(int village) {
+        return villages.stageOf(village) > Villages.TENT && stockOf(village, Good.WOOD) >= FORGE_WOOD
+                && stockOf(village, Good.ORE) < ORE_GOAL && stockOf(village, Good.IRON) < IRON_GOAL;
+    }
+
+    private boolean wantsForge(int village) {
+        return forge[village] == Villages.NONE && stockOf(village, Good.ORE) >= FORGE_ORE;
+    }
+
+    /** Alguém leva uma peça de ferro do depósito. @return se havia */
+    public boolean takeIron(int village) {
+        return spend(village, Good.IRON, 1);
+    }
+
     /** Fogo aceso: há lenha, e gente para cuidar dele. */
     public boolean isLit(int village) {
         return fire[village] != Villages.NONE && stockOf(village, Good.WOOD) > 0
@@ -173,8 +215,13 @@ public final class Works {
 
     /** De que vila é a obra do tile, ou {@link Villages#NONE} se não há obra nele. */
     public int villageOfSite(int tile) {
-        int v = place[tile] == Place.MILL.ordinal() ? owner[tile] : villages.villageAt(tile);
+        int v = isWorkshop(tile) ? owner[tile] : villages.villageAt(tile);
         return v != Villages.NONE && site[v] == tile ? v : Villages.NONE;
+    }
+
+    /** Moinho ou forja: o que se ergue e não é casa. */
+    private boolean isWorkshop(int tile) {
+        return place[tile] == Place.MILL.ordinal() || place[tile] == Place.FORGE.ordinal();
     }
 
     /** O canto de uma das lavouras da vila, ou {@link Villages#NONE}. */
@@ -182,9 +229,13 @@ public final class Works {
         return plots[village * MAX_PLOTS + index];
     }
 
-    /** Pedra só faz falta quando toda casa já é de madeira. */
+    /**
+     * Pedra só faz falta para a forja e, na vila de chifrudos, quando não há
+     * mais tenda. A casa grande dos orelhudos é de madeira.
+     */
     public boolean needsStone(int village) {
-        return villages.lowestHouse(village, 1) == Villages.NONE;
+        return wantsForge(village) || villages.peopleOf(village) == Species.HORNED
+                && villages.lowestHouse(village, 1) == Villages.NONE;
     }
 
     /** Muda quando algo é posto ou tirado do mapa. */
@@ -244,7 +295,7 @@ public final class Works {
         if (tile == Villages.NONE || siteLabour[village] > 0f) {
             return;
         }
-        if (place[tile] == Place.MILL.ordinal()) {
+        if (isWorkshop(tile)) {
             grown[tile] = 1;
         } else {
             villages.raiseHouse(tile);
@@ -265,6 +316,8 @@ public final class Works {
             fire[v] = Villages.NONE;
         } else if (tile == mill[v]) {
             mill[v] = Villages.NONE;
+        } else if (tile == forge[v]) {
+            forge[v] = Villages.NONE;
         }
         if (tile == site[v]) {
             site[v] = Villages.NONE;
@@ -328,6 +381,12 @@ public final class Works {
             spend(v, Good.GRAIN, 1);
             store(v, Good.MEAL, MEALS_PER_FLOUR);
         }
+        if ((seconds + v) % FORGING_SECONDS == 0 && isForging(v)) {
+            spend(v, Good.ORE, 1);
+            spend(v, Good.WOOD, 1);
+            store(v, Good.IRON, 1);
+            villages.tellIron(v);
+        }
         growCrops(v, climate, rng);
         if ((seconds + v) % PLAN_SECONDS == 0) {
             planPlot(v);
@@ -359,7 +418,7 @@ public final class Works {
     /** Escolhe a próxima obra, se há material: o moinho cedo, e a casa mais simples primeiro. */
     private void planSite(int v) {
         if (site[v] != Villages.NONE) {
-            if (place[site[v]] == Place.MILL.ordinal() || villages.villageAt(site[v]) == v) {
+            if (isWorkshop(site[v]) || villages.villageAt(site[v]) == v) {
                 return;
             }
             site[v] = Villages.NONE; // a casa caiu com a obra
@@ -375,13 +434,25 @@ public final class Works {
                 return;
             }
         }
-        int house = villages.lowestHouse(v, Villages.STONE_HOUSE);
+        if (wantsForge(v) && stockOf(v, Good.WOOD) >= FORGE_WOOD && stockOf(v, Good.STONE) >= FORGE_STONE) {
+            int spot = spotNear(v, villages.centerOf(v), 2);
+            if (spot != Villages.NONE) {
+                spend(v, Good.WOOD, FORGE_WOOD);
+                spend(v, Good.STONE, FORGE_STONE);
+                forge[v] = put(spot, v, Place.FORGE);
+                begin(v, spot, FORGE_LABOUR);
+                return;
+            }
+        }
+        int house = villages.lowestHouse(v, Villages.BIG_HOUSE);
         if (house == Villages.NONE) {
             return;
         }
         boolean tent = villages.levelOf(house) == Villages.TENT;
         int part = villages.standsOnRuins(house) ? 2 : 1;
-        if (spend(v, tent ? Good.WOOD : Good.STONE, (tent ? HOUSE_WOOD : HOUSE_STONE) / part)) {
+        boolean tall = !tent && villages.peopleOf(v) == Species.EARED;
+        if (spend(v, tent || tall ? Good.WOOD : Good.STONE,
+                (tent ? HOUSE_WOOD : tall ? TALL_HOUSE_WOOD : HOUSE_STONE) / part)) {
             begin(v, house, HOUSE_LABOUR / part);
         }
     }
@@ -533,6 +604,7 @@ public final class Works {
         fire[v] = Villages.NONE;
         depot[v] = Villages.NONE;
         mill[v] = Villages.NONE;
+        forge[v] = Villages.NONE;
         site[v] = Villages.NONE;
         siteLabour[v] = 0f;
         Arrays.fill(plots, v * MAX_PLOTS, (v + 1) * MAX_PLOTS, Villages.NONE);
@@ -555,6 +627,7 @@ public final class Works {
             out.writeInt(fire[v]);
             out.writeInt(depot[v]);
             out.writeInt(mill[v]);
+            out.writeInt(forge[v]);
             out.writeInt(site[v]);
             out.writeFloat(siteLabour[v]);
             for (int i = 0; i < MAX_PLOTS; i++) {
@@ -566,7 +639,9 @@ public final class Works {
         }
     }
 
-    public void readFrom(DataInput in) throws IOException {
+    /** @param saveVersion a do save: antes da 15 não havia forja, minério nem ferro */
+    public void readFrom(DataInput in, int saveVersion) throws IOException {
+        int goods = saveVersion >= 15 ? Good.VALUES.length : Good.ORE.ordinal();
         version++;
         seconds = in.readInt();
         in.readFully(place);
@@ -585,6 +660,7 @@ public final class Works {
             fire[v] = readTile(in);
             depot[v] = readTile(in);
             mill[v] = readTile(in);
+            forge[v] = saveVersion >= 15 ? readTile(in) : Villages.NONE;
             site[v] = readTile(in);
             siteLabour[v] = in.readFloat();
             for (int i = 0; i < MAX_PLOTS; i++) {
@@ -594,7 +670,7 @@ public final class Works {
                 plots[v * MAX_PLOTS + i] = corner;
             }
             for (int g = 1; g < Good.VALUES.length; g++) {
-                int amount = in.readByte();
+                int amount = g < goods ? in.readByte() : 0;
                 require(amount >= 0 && amount <= ROOM[g]);
                 stock[v * Good.VALUES.length + g] = amount;
             }

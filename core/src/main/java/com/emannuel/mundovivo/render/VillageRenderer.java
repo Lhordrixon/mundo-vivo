@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -41,8 +43,8 @@ public final class VillageRenderer implements Disposable {
     /** De mais longe que isto o nome da vila some e fica só o do reino. */
     private static final float NAME_ZOOM = 0.62f;
 
-    /** 14 casas de cada uma das 64 vilas, e fogueira, depósito e moinho. */
-    private static final int MAX_BUILDINGS = Villages.CAPACITY * (Villages.MAX_HOUSES + 3);
+    /** 14 casas de cada uma das 64 vilas, e fogueira, depósito, moinho e forja. */
+    private static final int MAX_BUILDINGS = Villages.CAPACITY * (Villages.MAX_HOUSES + 4);
 
     /** Segundos em cada quadro da chama, e das pás do moinho. */
     private static final float FLAME_SECONDS = 0.16f;
@@ -60,24 +62,31 @@ public final class VillageRenderer implements Disposable {
             "tt...tt",
     };
 
-    private static final String[] SPEAR = {
-            "m",
-            "m",
-            "t",
-            "t",
-            "t",
-            "t",
-            "t",
+    /** O que cada soldado leva: arco, ou clava; com ferro, machado. */
+    private static final String[][] WEAPONS = {
+            {"t..", ".t.", "..t", "..t", "..t", ".t.", "t.."},
+            {"tt", "tt", "t.", "t.", "t."},
+            {"mmt", "mmt", "m.t", "..t", "..t", "..t"},
     };
+
+    /** Que altura a flecha ganha no meio do voo, em parte da distância. */
+    private static final float ARROW_ARC = 0.16f;
+    private static final Color ARROW_HEAD = new Color(0xE6ECF2FF);
+    private static final Color ARROW_SHAFT = new Color(0xA9743FFF);
+    private static final Color ARROW_TAIL = new Color(0xF4EFE2FF);
 
     private final Villages villages;
     private final Works works;
     private final Simulation simulation;
     private final World world;
 
+    /** Quantos desenhos de casa cada povo tem, sem e com as principais. */
+    private static final int HOUSES = HouseArt.STAGES * HouseArt.VARIANTS;
+    private static final int DRAWINGS = HOUSES + HouseArt.HALLS;
+
     private final Sheet sheet = new Sheet();
 
-    /** Casas por fase e aparência, e depois as principais. */
+    /** De cada povo, as casas por fase e aparência, e depois as principais. */
     private final Sheet.Piece[] walls;
     private final Sheet.Piece[] cloth;
     private final Sheet.Piece[] hearth = new Sheet.Piece[2];
@@ -87,13 +96,15 @@ public final class VillageRenderer implements Disposable {
     private final Sheet.Piece[] heaps = new Sheet.Piece[3 * WorkArt.HEAPS];
     private final Sheet.Piece[] crops = new Sheet.Piece[WorkArt.CROP_STAGES * WorkArt.CROP_VARIANTS];
     private final Sheet.Piece mill;
+    private final Sheet.Piece[] forge = new Sheet.Piece[2];
+    private final Sheet.Piece[] ironHeap = new Sheet.Piece[WorkArt.HEAPS];
     private final Sheet.Piece[] sails = new Sheet.Piece[WorkArt.MILL_TURNS];
     private final Sheet.Piece scaffold;
     private final Sheet.Piece[] ruins = new Sheet.Piece[HouseArt.RUINS];
     private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
     private final Sheet.Piece swords;
     private final Flags flags;
-    private final Sheet.Piece spear;
+    private final Sheet.Piece[] weapons = new Sheet.Piece[WEAPONS.length];
     private final Sheet.Piece white;
     private final Creature[] leader = new Creature[Wars.CAPACITY];
     private final int[] leaderSteps = new int[Wars.CAPACITY];
@@ -122,12 +133,14 @@ public final class VillageRenderer implements Disposable {
         this.world = simulation.world();
         this.firstOfRow = new int[world.height() + 1];
 
-        int houses = HouseArt.STAGES * HouseArt.VARIANTS;
-        walls = new Sheet.Piece[houses + HouseArt.HALLS];
+        walls = new Sheet.Piece[Species.PEOPLE.length * DRAWINGS];
         cloth = new Sheet.Piece[walls.length];
         for (int i = 0; i < walls.length; i++) {
-            HouseArt art = i < houses ? HouseArt.house(i / HouseArt.VARIANTS, i % HouseArt.VARIANTS)
-                    : HouseArt.hall(i - houses);
+            Species people = Species.PEOPLE[i / DRAWINGS];
+            int which = i % DRAWINGS;
+            HouseArt art = which < HOUSES
+                    ? HouseArt.house(people, which / HouseArt.VARIANTS, which % HouseArt.VARIANTS)
+                    : HouseArt.hall(people, which - HOUSES);
             walls[i] = sheet.add(art.body);
             cloth[i] = sheet.add(art.cloth);
         }
@@ -149,6 +162,11 @@ public final class VillageRenderer implements Disposable {
             crops[i] = sheet.add(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS));
         }
         mill = sheet.add(WorkArt.mill());
+        forge[0] = sheet.add(WorkArt.forge(false));
+        forge[1] = sheet.add(WorkArt.forge(true));
+        for (int i = 0; i < ironHeap.length; i++) {
+            ironHeap[i] = sheet.add(WorkArt.heap(Works.Good.IRON, i + 1));
+        }
         for (int i = 0; i < sails.length; i++) {
             sails[i] = sheet.add(WorkArt.sails(i));
         }
@@ -158,7 +176,9 @@ public final class VillageRenderer implements Disposable {
         scaffold = sheet.add(WorkArt.scaffold());
         swords = sheet.add(stamp(SWORDS));
         flags = new Flags(sheet, simulation.factions());
-        spear = sheet.add(stamp(SPEAR));
+        for (int i = 0; i < weapons.length; i++) {
+            weapons[i] = sheet.add(stamp(WEAPONS[i]));
+        }
         Drawing dot = new Drawing(1, 1, 0, 0);
         dot.set(0, 0, 0xFFFFFFFF);
         white = sheet.add(dot);
@@ -286,7 +306,7 @@ public final class VillageRenderer implements Disposable {
         return growth == 0 ? 0 : growth >= Works.RIPE ? 4 : growth < 30 ? 1 : growth < 65 ? 2 : 3;
     }
 
-    /** Fogueira, depósito ou moinho. */
+    /** Fogueira, depósito, moinho ou forja. */
     private void drawPlace(SpriteBatch batch, SkyRenderer sky, int tile, float scale, float minScale) {
         int v = works.villageAt(tile);
         float x = centerX(tile);
@@ -312,6 +332,21 @@ public final class VillageRenderer implements Disposable {
                     if (size > 0) {
                         heaps[i * WorkArt.HEAPS + size - 1].draw(batch, x + (i * 6 - 6) * scale, y + scale, scale);
                     }
+                }
+                int bars = Math.min(ironHeap.length, (works.stockOf(v, Works.Good.IRON) + 1) / 2);
+                if (bars > 0) {
+                    ironHeap[bars - 1].draw(batch, x + 8f * scale, y - 2f * scale, scale);
+                }
+                break;
+            case FORGE:
+                boolean hot = works.isForging(v);
+                batch.setColor(hot ? Color.WHITE : sky.nature(1f));
+                forge[hot ? 1 : 0].draw(batch, x, y, scale);
+                batch.setColor(Color.WHITE);
+                if (works.villageOfSite(tile) != Villages.NONE) {
+                    scaffold.draw(batch, x, y, scale);
+                } else if (hot && minScale <= 1f) {
+                    drawSmoke(batch, tile, x + 4f, y + 14f);
                 }
                 break;
             default:
@@ -354,8 +389,8 @@ public final class VillageRenderer implements Disposable {
             }
             boolean hall = villages.centerOf(v) == tile;
             int look = Villages.scramble(tile, 7) >>> 8;
-            int drawing = hall ? HouseArt.STAGES * HouseArt.VARIANTS + hallOf(v)
-                    : villages.levelOf(tile) * HouseArt.VARIANTS + look % HouseArt.VARIANTS;
+            int drawing = villages.builtBy(tile).ordinal() * DRAWINGS + (hall ? HOUSES + hallOf(v)
+                    : villages.levelOf(tile) * HouseArt.VARIANTS + look % HouseArt.VARIANTS);
             // Um pouco fora do prumo, para a rua não parecer tabuleiro.
             float x = centerX(tile) + (hall ? 0 : (look >>> 4) % 5 - 2);
             float y = centerY(tile) - 3f + (hall ? 0 : (look >>> 8) % 4);
@@ -452,7 +487,7 @@ public final class VillageRenderer implements Disposable {
     }
 
     /**
-     * Os exércitos: uma lança em cada soldado e o estandarte do reino em quem
+     * Os exércitos: uma arma em cada soldado e o estandarte do reino em quem
      * vai na frente. De longe só o estandarte aparece. Chamar depois das
      * criaturas.
      */
@@ -467,7 +502,8 @@ public final class VillageRenderer implements Disposable {
                 continue;
             }
             if (minScale <= 1f && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
-                spear.draw(batch, screenX(c) + 4f * scale, screenY(c), scale);
+                weapons[c.species.isArcher() ? 0 : c.iron ? 2 : 1]
+                        .draw(batch, screenX(c) + 4f * scale, screenY(c) + scale, scale);
             }
             int steps = wars.stepsToGoal(march, world.index(c.tileX(), c.tileY()));
             if (leader[march] == null || steps < leaderSteps[march]) {
@@ -482,6 +518,32 @@ public final class VillageRenderer implements Disposable {
                 flags.drawOnPole(batch, c.factionId, left, bottom, scale);
             }
         }
+    }
+
+    /** As flechas no ar, cada uma com a sua sombra no chão. De longe não se veem. */
+    public void renderArrows(SpriteBatch batch, View view, float minScale) {
+        Arrows arrows = simulation.arrows();
+        float scale = Math.max(1f, minScale);
+        for (int i = 0; i < arrows.count() && minScale <= 1f; i++) {
+            float dx = (arrows.toX(i) - arrows.fromX(i)) * TileMapping.TILE_SIZE;
+            float dy = (arrows.fromY(i) - arrows.toY(i)) * TileMapping.TILE_SIZE;
+            float distance = Math.max(1f, (float) Math.sqrt(dx * dx + dy * dy));
+            float along = Math.min(1f, arrows.progress(i));
+            float x = arrows.fromX(i) * TileMapping.TILE_SIZE + dx * along;
+            float y = (world.height() - arrows.fromY(i)) * TileMapping.TILE_SIZE + dy * along;
+            if (!view.shows(x, y, OVERHANG)) {
+                continue;
+            }
+            batch.setColor(0f, 0f, 0f, 0.3f);
+            white.draw(batch, x, y, scale);
+            for (int k = 3; k >= 0; k--) {
+                float back = along - k * 1.1f * scale / distance;
+                float lift = 4f + 4f * ARROW_ARC * distance * back * (1f - back);
+                batch.setColor(k == 0 ? ARROW_HEAD : k == 3 ? ARROW_TAIL : ARROW_SHAFT);
+                white.draw(batch, x - dx / distance * k * 1.1f * scale, y - dy / distance * k * 1.1f * scale + lift, scale);
+            }
+        }
+        batch.setColor(Color.WHITE);
     }
 
     private static float screenX(Creature c) {

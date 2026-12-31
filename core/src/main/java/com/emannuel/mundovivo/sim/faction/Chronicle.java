@@ -60,7 +60,9 @@ public final class Chronicle {
         /** O jogador impõe trégua a dois reinos que não estavam em guerra. */
         TRUCE_IMPOSED,
         /** O jogador muda uma lei do mundo: a lei em {@code amount}, e o ponto dela em {@code otherAmount}. */
-        LAW_CHANGED;
+        LAW_CHANGED,
+        /** Um reino forja o primeiro ferro dele. */
+        FIRST_IRON;
 
         static final Kind[] VALUES = values();
 
@@ -124,7 +126,11 @@ public final class Chronicle {
         /** Um vulcão, ou a lava dele. */
         LAVA,
         /** Gente que se junta entre as ruínas de outra vila. */
-        RUINS;
+        RUINS,
+        /** Uma flecha, de longe. */
+        ARROW,
+        /** A forja da vila, com o minério que a gente trouxe. */
+        FORGE;
 
         public static final Cause[] VALUES = values();
     }
@@ -298,7 +304,7 @@ public final class Chronicle {
     /** Em {@code second} de um {@link Kind#DISASTER}: foi o jogador que o soltou. */
     public static final long BY_PLAYER = -2L;
 
-    static final int LIFE_CAPACITY = 6000;
+    static final int LIFE_CAPACITY = 8000;
     static final int HISTORY_CAPACITY = 2000;
     private static final int MAX_WARS = 32;
 
@@ -310,6 +316,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_8 = 27;
     private static final int CAUSES_IN_VERSION_10 = 28;
     private static final int CAUSES_IN_VERSION_12 = 31;
+    private static final int CAUSES_IN_VERSION_14 = 36;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -384,6 +391,16 @@ public final class Chronicle {
             entry.otherAmount += houses;
             version++;
         }
+    }
+
+    /** O reino está em guerra com alguém. */
+    public boolean hasWar(int kingdom) {
+        for (War war : wars) {
+            if (war.declared && (war.a == kingdom || war.b == kingdom)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Só aloca quando aparece um reino novo, como o registro de reinos. */
@@ -784,7 +801,7 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 13 ? Cause.VALUES.length : version >= 11 ? CAUSES_IN_VERSION_12
+        int causes = version >= 15 ? Cause.VALUES.length : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12
                 : version == 10 ? CAUSES_IN_VERSION_10
                 : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7
                 : version == 6 ? CAUSES_IN_VERSION_6

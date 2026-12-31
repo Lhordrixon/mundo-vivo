@@ -39,7 +39,7 @@ public final class Ruins {
         name = new int[tiles];
     }
 
-    /** O que a casa era: {@link Villages#WOOD_HOUSE} ou {@link Villages#STONE_HOUSE}; zero, se não há ruína. */
+    /** O que a casa era: {@link Villages#WOOD_HOUSE} ou {@link Villages#BIG_HOUSE}; zero, se não há ruína. */
     public int levelAt(int tile) {
         return level[tile];
     }
@@ -133,7 +133,7 @@ public final class Ruins {
             int tile = in.readInt();
             int was = in.readByte();
             int still = in.readByte();
-            if (tile < 0 || tile >= level.length || was < Villages.WOOD_HOUSE || was > Villages.STONE_HOUSE
+            if (tile < 0 || tile >= level.length || was < Villages.WOOD_HOUSE || was > Villages.BIG_HOUSE
                     || still <= 0 || still > WHOLE) {
                 throw new IOException("ruína impossível no save");
             }

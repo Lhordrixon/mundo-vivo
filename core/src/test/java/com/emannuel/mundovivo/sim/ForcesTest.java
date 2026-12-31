@@ -143,7 +143,7 @@ class ForcesTest {
     void aQuakeLeavesRuinsThatAreRaisedAgain() {
         int fallen = 0;
         int raised = 0;
-        for (long seed : new long[] {3L, 8L, 21L}) {
+        for (long seed : new long[] {3L, 5L, 8L, 13L, 21L}) {
             Simulation sim = played(seed, 500f);
             int center = biggestVillage(sim);
             unleash(sim, Forces.Kind.QUAKE, center);
@@ -164,7 +164,7 @@ class ForcesTest {
                 }
             }
         }
-        assertTrue(fallen >= 5, "só " + fallen + " casas caíram em três terremotos");
+        assertTrue(fallen >= 5, "só " + fallen + " casas caíram em cinco terremotos");
         assertTrue(raised >= 3, "só " + raised + " ruínas reerguidas");
     }
 

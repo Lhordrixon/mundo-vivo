@@ -103,6 +103,12 @@ final class WorkArt {
                         {".qQ..", "qQqQQ", "qQQqQ"},
                         {".qQ..", "qQqQ.", "qQqQQ", "qQQqQ"}};
                 break;
+            case IRON:
+                art = new String[][] {
+                        {"mmmM"},
+                        {".mmM.", "mmmmM"},
+                        {".mmM.", "mmmmM", "mmmmM"}};
+                break;
             default: // sacos de comida e feixes de grão
                 art = new String[][] {
                         {".n..", "nNnN"},
@@ -185,6 +191,28 @@ final class WorkArt {
         return d;
     }
 
+    /** A forja: pedra, chaminé larga, a boca do forno na frente e a bigorna ao lado. */
+    static Drawing forge(boolean lit) {
+        String mouth = lit ? "YYyo" : "BBBB";
+        String glow = lit ? "yYyo" : "zBBz";
+        return letters(new String[] {
+                "...........qqQ....",
+                "...........qBQ....",
+                "...........qqQ....",
+                "...........qQQ....",
+                "..ffffffffffffF...",
+                ".fffFffFffFffFFF..",
+                "fffFffFffFffFffFF.",
+                "FFFFFFFFFFFFFFFFF.",
+                ".qqqQqqqqQqqqqQQ..",
+                ".qQq" + "qBBBBq" + "qqQqQQ..",
+                ".qqqB" + mouth + "BqqqQQQ..",
+                ".qQqB" + glow + "BqQqqQQ..",
+                ".qqqB" + glow + "BqqqqQQ.mm",
+                ".QQQBBBBBBQQQQQQ.MM",
+        }, 8, 13, HALO);
+    }
+
     /** As quatro pás, um pouco mais giradas a cada quadro; o pé é o eixo. */
     static Drawing sails(int turn) {
         int size = 23;
@@ -243,7 +271,16 @@ final class WorkArt {
     // ------------------------------------------------------ ferramenta e carga
 
     /** A ferramenta erguida, e a mesma no fim do golpe. Vazio para quem só carrega. */
-    static String[] tool(Labour.Job job, boolean down) {
+    static String[] tool(Labour.Job job, boolean down, boolean iron) {
+        String[] made = tool(job, down);
+        // Sem ferro, a lâmina é de pedra lascada.
+        for (int i = 0; i < made.length && !iron; i++) {
+            made[i] = made[i].replace('m', 'q');
+        }
+        return made;
+    }
+
+    private static String[] tool(Labour.Job job, boolean down) {
         switch (job) {
             case CHOP:  return down ? new String[] {"..mm", "wwwm"} : new String[] {"mm.", "mw.", ".w.", ".w."};
             case MINE:  return down ? new String[] {"..m.", "wwwm", "...m"} : new String[] {"mmmm", ".w.m", ".w..", ".w.."};
@@ -261,6 +298,8 @@ final class WorkArt {
             case STONE: return new String[] {".qqQ.", "qqqQQ", "qqQQQ"};
             case GRAIN: return new String[] {"y.y.y", "yyyyy", ".yYy.", ".rrr."};
             case MEAL:  return new String[] {".nn.", "nnnN", "nnNN"};
+            case ORE:   return new String[] {".fqf.", "qffqQ", "fqQfQ"};
+            case IRON:  return new String[] {".mmM.", "mmmmM"};
             default:    return new String[0];
         }
     }
@@ -278,7 +317,9 @@ final class WorkArt {
     static final String[] BOWL = {"nnnnn", "n...n", ".nnn."};
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
 
-    static final String[][] THOUGHTS = {AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR, SLEEP};
+    static final String[] HELMET = {".MMM.", "MMMMM", "MM.MM", "M...M"};
+
+    static final String[][] THOUGHTS = {HELMET, AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR, SLEEP};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {
@@ -343,6 +384,9 @@ final class WorkArt {
             case 'c': return 0xE3C08AFF; // corte da tora
             case 'B': return 0x4E3520FF; // tábua escura
             case 'm': return 0xDCE4ECFF; // metal
+            case 'M': return 0x8796A6FF; // metal na sombra
+            case 'f': return 0xB4663EFF; // telha, e o minério na pedra
+            case 'F': return 0x7E4029FF; // telha na sombra
             case 'q': return 0xA8A6A2FF; // pedra
             case 'Q': return 0x76747AFF; // pedra na sombra
             case 'y': return 0xF2C84BFF; // chama e trigo

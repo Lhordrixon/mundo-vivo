@@ -80,6 +80,8 @@ public final class Wars {
     private static final float VILLAGE_GRUDGE = 6f;
     private static final float GRUDGE_FADES_SECONDS = 40f;
     static final float GRUDGE_FOR_WAR = 5f;
+    /** Contra reino de outro povo, menos mágoa já basta. */
+    static final float WARY_PATIENCE = 0.7f;
     /** Mortos de fome há pouco: ao menos tantos, e ao menos esta fração do reino. */
     static final float STARVED_FOR_WAR = 3f;
     static final float STARVED_FRACTION = 0.04f;
@@ -653,7 +655,8 @@ public final class Wars {
             if (g.by == NONE) {
                 float enough = Math.max(STARVED_FOR_WAR, STARVED_FRACTION * factions.memberCountOf(f));
                 hunger = weightNow(g) >= enough ? g : hunger;
-            } else if (weightNow(g) >= GRUDGE_FOR_WAR * crowns.patienceOf(f) && !factions.isExtinct(g.by)
+            } else if (weightNow(g) >= GRUDGE_FOR_WAR * crowns.patienceOf(f)
+                    * (relations.wary(f, g.by) ? WARY_PATIENCE : 1f) && !factions.isExtinct(g.by)
                     && (worst == null || weightNow(g) > weightNow(worst))) {
                 worst = g;
             }

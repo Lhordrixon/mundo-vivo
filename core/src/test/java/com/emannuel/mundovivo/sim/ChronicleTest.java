@@ -65,7 +65,7 @@ class ChronicleTest {
                 assertTrue(entry.second >= 0 && entry.third >= 0 && entry.second != entry.third);
             } else {
                 deaths[entry.cause.ordinal()]++;
-                if (entry.cause == Cause.COMBAT) {
+                if (entry.cause == Cause.COMBAT || entry.cause == Cause.ARROW) {
                     assertTrue(entry.second >= 0, "morte em luta sem dizer com quem");
                     assertNotEquals(entry.kingdom, entry.other);
                 }
@@ -74,7 +74,7 @@ class ChronicleTest {
         assertEquals(sim.births(), births);
         assertEquals(sim.deathsByStarvation(), deaths[Cause.HUNGER.ordinal()]);
         assertEquals(sim.deathsByOldAge(), deaths[Cause.OLD_AGE.ordinal()]);
-        assertEquals(sim.deathsByCombat(), deaths[Cause.COMBAT.ordinal()]);
+        assertEquals(sim.deathsByCombat(), deaths[Cause.COMBAT.ordinal()] + deaths[Cause.ARROW.ordinal()]);
         assertTrue(sim.deathsByCombat() > 0 && births > 100, "mundo parado demais");
 
         int inKingdoms = 0;
@@ -224,6 +224,10 @@ class ChronicleTest {
             case BIRTH:
                 assertEquals(Kind.BIRTH, reason.kind);
                 assertEquals(e.second, reason.person);
+                break;
+            case DEATH:
+                assertEquals(Kind.DISASTER, reason.kind); // a natureza age sozinha depois dos cinco minutos
+                assertEquals(e.cause, reason.cause);
                 break;
             case KING_CROWNED:
                 assertEquals(Kind.DEATH, reason.kind);

@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.sim;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -224,6 +225,29 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de cada povo ter o seu jeito abre: as casas ficam de quem mora nelas")
+    void fourteenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-14.save.gz");
+        assertEquals(140, world.population());
+        assertEquals(94, world.wildlife().count(Species.DEER));
+        assertEquals(4, world.fire().count());
+        assertEquals(0, world.arrows().count());
+        assertTrue(world.laws().isOn(Laws.Law.WARINESS));
+        for (int i = 0; i < world.population(); i++) {
+            assertFalse(world.creatures().activeAt(i).iron);
+        }
+        for (int tile = 0; tile < world.world().tileCount(); tile++) {
+            int v = world.villages().villageAt(tile);
+            if (v != Villages.NONE) {
+                assertEquals(world.villages().peopleOf(v), world.villages().builtBy(tile));
+            }
+        }
+        run(world, 120f);
+        assertTrue(world.population() > 60, "só " + world.population() + " vivos dois minutos depois");
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de haver lava abre, e aguenta um vulcão")
     void twelfthVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-12.save.gz");
@@ -295,7 +319,7 @@ class WorldSaveTest {
         for (int tile = 0; tile < world.world().tileCount(); tile++) {
             int v = villages.villageAt(tile);
             if (v != Villages.NONE) {
-                assertEquals(villages.housesOf(v) >= 9 ? Villages.STONE_HOUSE
+                assertEquals(villages.housesOf(v) >= 9 ? Villages.BIG_HOUSE
                         : villages.housesOf(v) >= 4 ? Villages.WOOD_HOUSE : Villages.TENT, villages.levelOf(tile));
             }
         }

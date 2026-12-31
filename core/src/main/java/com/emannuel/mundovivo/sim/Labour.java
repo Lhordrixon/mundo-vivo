@@ -4,6 +4,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -21,7 +22,7 @@ import com.emannuel.mundovivo.sim.world.World;
 public final class Labour {
 
     /** O que alguém está fazendo pela vila. */
-    public enum Job { NONE, CHOP, MINE, SOW, REAP, BUILD, CARRY }
+    public enum Job { NONE, CHOP, MINE, SOW, REAP, BUILD, CARRY, ARM }
 
     private static final float CHOP_SECONDS = 4f;
     private static final float MINE_SECONDS = 5f;
@@ -31,6 +32,14 @@ public final class Labour {
     private static final int LOG = 2;
     private static final int STONES = 2;
     private static final int ROCK_PER_TRIP = FloraMap.FULL / 5;
+    /** Um veio de minério dá dez viagens. */
+    private static final int ORE_PER_TRIP = FloraMap.FULL / 10;
+    private static final int ORES = 2;
+
+    /** Quantas vezes mais depressa se trabalha com ferramenta de ferro. */
+    private static final float IRON_TOOL = 1.25f;
+    /** A muda que o orelhudo deixa no lugar da árvore que cortou. */
+    static final int SAPLING = 5;
     private static final int SHEAF = 1;
 
     /** Até onde da vila se vai buscar, e até onde da pessoa ela enxerga. */
@@ -89,13 +98,17 @@ public final class Labour {
         if (works.villageOfSite(tile) != Villages.NONE) {
             return Job.BUILD;
         }
+        if (works.placeAt(tile) == Works.Place.DEPOT) {
+            return works.stockOf(works.villageAt(tile), Works.Good.IRON) > 0 ? Job.ARM : Job.NONE;
+        }
         if (works.placeAt(tile) == Works.Place.FIELD) {
             int growth = works.growthAt(tile);
             return growth == 0 ? Job.SOW : growth >= Works.RIPE ? Job.REAP : Job.NONE;
         }
         switch (flora.kindAt(tile)) {
             case TREE: return flora.growthAt(tile) >= FloraMap.GROWN ? Job.CHOP : Job.NONE;
-            case ROCK: return Job.MINE;
+            case ROCK:
+            case ORE:  return Job.MINE;
             default:   return Job.NONE;
         }
     }
@@ -132,6 +145,10 @@ public final class Labour {
     }
 
     private int jobIn(int v, Creature c) {
+        if (!c.iron && works.stockOf(v, Works.Good.IRON) > 0
+                && isClear(c.tileX(), c.tileY(), works.depotOf(v))) {
+            return works.depotOf(v);
+        }
         int site = works.siteOf(v);
         if (site != Villages.NONE && workersAt(site, c) < MOST_BUILDERS && isClear(c.tileX(), c.tileY(), site)) {
             return site;
@@ -139,6 +156,10 @@ public final class Labour {
         int field = fieldFor(v, c);
         if (field >= 0) {
             return field;
+        }
+        int ore = works.wantsOre(v) ? nearest(v, c, FloraMap.Kind.ORE) : -1;
+        if (ore >= 0) {
+            return ore;
         }
         float wood = works.stockOf(v, Works.Good.WOOD) / (float) WOOD_GOAL;
         float stone = works.needsStone(v) ? works.stockOf(v, Works.Good.STONE) / (float) STONE_GOAL : 1f;
@@ -196,7 +217,8 @@ public final class Labour {
                             && squared(tile, center % world.width(), center / world.width())
                             <= GATHER_TILES * GATHER_TILES
                             && workersAt(tile, c) == 0
-                            && isClear(c.tileX(), c.tileY(), tile) && isClear(x, y, depot)) {
+                            && isClearBeside(c.tileX(), c.tileY(), tile)
+                            && isClearBeside(depot % world.width(), depot / world.width(), tile)) {
                         best = tile;
                         bestDistance = dx * dx + dy * dy;
                     }
@@ -226,6 +248,15 @@ public final class Labour {
 
     /** Dá para ir em linha reta: ninguém aqui contorna lago. */
     boolean isClear(int fromX, int fromY, int to) {
+        return isClear(fromX, fromY, to, false);
+    }
+
+    /** Dá para chegar ao lado: o que se quebra na beira da montanha não se pisa. */
+    private boolean isClearBeside(int fromX, int fromY, int to) {
+        return isClear(fromX, fromY, to, true);
+    }
+
+    private boolean isClear(int fromX, int fromY, int to, boolean beside) {
         int dx = to % world.width() - fromX;
         int dy = to / world.width() - fromY;
         int steps = Math.max(Math.abs(dx), Math.abs(dy)) * 2;
@@ -233,7 +264,7 @@ public final class Labour {
             int x = (int) (fromX + 0.5f + dx * i / (float) steps);
             int y = (int) (fromY + 0.5f + dy * i / (float) steps);
             if (!world.tileAtUnsafe(x, y).walkable()) {
-                return false;
+                return beside && world.index(x, y) == to;
             }
         }
         return true;
@@ -253,6 +284,10 @@ public final class Labour {
             rest(c);
             return;
         }
+        if (job == Job.ARM && c.iron) {
+            rest(c);
+            return;
+        }
         boolean beside = job != Job.SOW && job != Job.REAP;
         float dx = tile % world.width() + 0.5f - c.x;
         float dy = tile / world.width() + 0.5f - c.y;
@@ -260,19 +295,30 @@ public final class Labour {
             simulation.moveToTile(c, tile, dt);
             return;
         }
-        c.work += dt;
+        float effort = dt * paceOf(c, job);
+        c.work += effort;
         switch (job) {
+            case ARM:
+                c.iron = works.takeIron(works.villageAt(tile));
+                rest(c);
+                break;
             case BUILD:
-                works.hammer(works.villageOfSite(tile), dt);
+                works.hammer(works.villageOfSite(tile), effort);
                 break;
             case CHOP:
                 if (c.work >= CHOP_SECONDS) {
                     flora.harvest(tile, FloraMap.FULL);
+                    if (c.species == Species.EARED) {
+                        flora.plant(tile, SAPLING);
+                    }
                     pickUp(c, Works.Good.WOOD, LOG);
                 }
                 break;
             case MINE:
-                if (c.work >= MINE_SECONDS) {
+                if (c.work >= MINE_SECONDS && flora.kindAt(tile) == FloraMap.Kind.ORE) {
+                    flora.harvest(tile, ORE_PER_TRIP);
+                    pickUp(c, Works.Good.ORE, ORES);
+                } else if (c.work >= MINE_SECONDS) {
                     flora.harvest(tile, ROCK_PER_TRIP);
                     pickUp(c, Works.Good.STONE, STONES);
                 }
@@ -289,6 +335,13 @@ public final class Labour {
                 }
                 break;
         }
+    }
+
+    /** Cada povo tem mão boa para uma coisa, e ferro ajuda em todas. */
+    private static float paceOf(Creature c, Job job) {
+        float skill = job == Job.CHOP ? c.species.chopping : job == Job.MINE ? c.species.mining
+                : job == Job.BUILD ? c.species.building : c.species.farming;
+        return c.iron ? skill * IRON_TOOL : skill;
     }
 
     private static void rest(Creature c) {

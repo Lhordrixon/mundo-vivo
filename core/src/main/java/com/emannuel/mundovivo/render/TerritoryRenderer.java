@@ -142,7 +142,7 @@ public final class TerritoryRenderer implements Disposable {
         int people = factions.memberCountOf(faction);
         if (nameText[faction] == null || namePeople[faction] != people) {
             namePeople[faction] = people;
-            nameText[faction] = factions.nameOf(faction) + " (" + people + ")";
+            nameText[faction] = factions.nameOf(faction) + (people == 0 ? " (sem ninguém)" : " (" + people + ")");
         }
     }
 

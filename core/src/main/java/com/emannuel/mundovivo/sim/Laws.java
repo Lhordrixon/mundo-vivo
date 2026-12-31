@@ -33,7 +33,9 @@ public final class Laws {
         /** Cervo e lobo têm filhote. */
         ANIMAL_BIRTHS,
         /** O ritmo do capim e da mata: o único com mais de dois pontos. */
-        GROWTH;
+        GROWTH,
+        /** Gente de povos diferentes briga ao se encontrar, e reino de outro povo perdoa menos. */
+        WARINESS;
 
         public static final Law[] VALUES = values();
     }

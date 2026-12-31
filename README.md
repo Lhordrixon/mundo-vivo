@@ -65,11 +65,16 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 <sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e as
 bandeiras têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
 
+![Quatro cenas: casas altas de madeira dos orelhudos, casas baixas de pedra dos chifrudos, uma forja e arqueiros diante de um exército](docs/img/povos.png)
+<sub>Cada povo tem o seu jeito. Os orelhudos moram em casas altas de madeira e
+atiram com arco. Os chifrudos erguem pedra e lutam de perto. Quem acha minério
+forja ferro.</sub>
+
 ![A mesma vila à beira do rio na primavera, no outono, no inverno com neve e à noite com as janelas acesas](docs/img/estacoes.png)
 <sub>A mesma vila na primavera, no outono, no inverno e à noite.</sub>
 
 ![Um exército em fila sai da vila, com lanças e o estandarte do reino na frente, rumo à divisa](docs/img/guerra.png)
-<sub>Um exército parte. As lanças mostram quem é soldado, e o estandarte vai
+<sub>Um exército parte. As armas mostram quem é soldado, e o estandarte vai
 com quem está na frente.</sub>
 
 ![A mesma terra em dois momentos: as vilas trocam a bandeira vermelha pela azul e ganham divisa e nome próprios](docs/img/divisao.png)

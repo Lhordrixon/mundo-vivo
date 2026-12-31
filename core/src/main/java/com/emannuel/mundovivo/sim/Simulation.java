@@ -126,6 +126,7 @@ public final class Simulation {
     private final Fire fire;
     private final Climate climate;
     private final Forces forces;
+    private final Arrows arrows;
     private final Laws laws = new Laws();
     /** As duas leis que o passo de cada um consulta. */
     private boolean hungerOn = true;
@@ -170,6 +171,14 @@ public final class Simulation {
     private long deathsByWolf;
     private long deathsByFire;
 
+    /** Quanto o ferro pesa num golpe, e quanto do golpe ainda passa por ele. */
+    private static final float IRON_FORCE = 1.35f;
+    private static final float IRON_ARMOR = 0.75f;
+
+    /** Quem atirou a flecha que está ferindo alguém agora. */
+    private long archer;
+    private int archerFaction;
+
     /**
      * Rascunho de genoma, usado entre montar a herança e entregá-la ao
      * recém-nascido.
@@ -200,6 +209,7 @@ public final class Simulation {
         this.rng = new Rng(world.seed() ^ 0x5EED_1EAFL);
 
         spawnInitialPopulation();
+        relations.peoples().update(pool, factions.factionCount());
         for (int f = 0; f < factions.factionCount(); f++) {
             chronicle.write(Chronicle.Kind.KINGDOM_FOUNDED, Chronicle.Cause.WORLD_BEGAN, f, capitalTile(f));
         }
@@ -213,6 +223,7 @@ public final class Simulation {
         this.climate = new Climate(world, foodMap);
         climate.begin(elapsedSeconds);
         this.forces = new Forces(this);
+        this.arrows = new Arrows(this);
         world.rememberGround();
         bringNature();
     }
@@ -292,6 +303,11 @@ public final class Simulation {
     /** Meteoro, tornado, terremoto, vulcão, lava e chuva de cura. */
     public Forces forces() {
         return forces;
+    }
+
+    /** As flechas que estão no ar. */
+    public Arrows arrows() {
+        return arrows;
     }
 
     /** O que vale neste mundo. Quem muda é {@link PlayerPowers#changeLaw}. */
@@ -414,6 +430,7 @@ public final class Simulation {
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             stepCreature(pool.activeAt(i), dt);
         }
+        arrows.step(dt);
         wildlife.step(dt);
         forces.step(dt);
 
@@ -423,6 +440,7 @@ public final class Simulation {
             forces.update();
             // Antes das vilas: a que perde a última casa no fogo some já nesta volta.
             fire.update();
+            relations.peoples().update(pool, factions.factionCount());
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
             works.update(climate, rng);
@@ -455,6 +473,7 @@ public final class Simulation {
         hungerOn = laws.isOn(Laws.Law.HUNGER);
         ageingOn = laws.isOn(Laws.Law.AGEING);
         relations.allowWar(laws.isOn(Laws.Law.WAR));
+        relations.allowWariness(laws.isOn(Laws.Law.WARINESS));
         villages.allowExpansion(laws.isOn(Laws.Law.EXPANSION));
         politics.allow(laws.isOn(Laws.Law.REVOLT), laws.isOn(Laws.Law.ALLIANCE));
     }
@@ -503,8 +522,11 @@ public final class Simulation {
             if (village == Villages.NONE) {
                 continue;
             }
-            int side = place == Works.Place.FIELD ? 0 : YARD_SIDE;
-            int front = place == Works.Place.FIELD ? 1 : YARD_FRONT;
+            // Orelhudo mora na mata: derruba só o que está em cima da casa e na porta.
+            boolean narrow = place == Works.Place.FIELD
+                    || place == Works.Place.NONE && villages.builtBy(tile) == Species.EARED;
+            int side = narrow ? 0 : YARD_SIDE;
+            int front = narrow ? 1 : YARD_FRONT;
             int x = tile % world.width();
             int y = tile / world.width();
             for (int dy = 0; dy <= front; dy++) {
@@ -561,10 +583,9 @@ public final class Simulation {
         // mexe na vida de ninguém que o laço ainda vai visitar — a morte
         // continua sendo resolvida logo abaixo, para a criatura da vez,
         // pelo caminho que já existia.
-        int hostiles = hostileNeighbours(c);
-        if (hostiles > 0) {
-            c.applyDamage(hostiles * config.combatDamagePerSecond * crowns.armorOf(c.factionId) * dt,
-                    Creature.CAUSE_COMBAT);
+        float blows = blowsAround(c);
+        if (blows > 0f) {
+            c.applyDamage(blows * config.combatDamagePerSecond * frailtyOf(c) * dt, Creature.CAUSE_COMBAT);
         }
 
         c.applyDamage(wildlife.bitersOf(c) * Wildlife.BITE_PER_SECOND * 0.5f * dt, Creature.CAUSE_WOLF);
@@ -587,6 +608,9 @@ public final class Simulation {
             flee(c, dt);
             return;
         }
+        if (c.species.isArcher()) {
+            shootIfAtWar(c, dt);
+        }
 
         switch (c.state) {
             case WANDERING:    stepWandering(c, dt); break;
@@ -596,7 +620,7 @@ public final class Simulation {
             case MARCHING:     stepMarching(c, dt); break;
             case WORKING:      labour.stepWorking(c, dt); break;
             case CARRYING:     labour.stepCarrying(c, dt); break;
-            case SLEEPING:     stepSleeping(c, hostiles); break;
+            case SLEEPING:     stepSleeping(c, blows > 0f); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
     }
@@ -767,7 +791,9 @@ public final class Simulation {
             c.targetTile = -1;
             if (wars.phaseOf(march) == Wars.Phase.MARCHING) {
                 Creature enemy = nearestHostile(c, CHARGE_TILES);
-                if (enemy != null && c.distanceTo(enemy) > config.combatRangeTiles * 0.7f) {
+                // Quem tem arco para longe; quem tem clava chega perto.
+                float close = c.species.isArcher() ? Arrows.REACH * 0.8f : config.combatRangeTiles * 0.7f;
+                if (enemy != null && c.distanceTo(enemy) > close) {
                     moveToward(c, enemy.x, enemy.y, dt);
                 }
             }
@@ -819,8 +845,8 @@ public final class Simulation {
         return true;
     }
 
-    private void stepSleeping(Creature c, int hostiles) {
-        if (!climate.isBedtime(c.id) || c.hunger >= config.hungerSeekThreshold || c.soldier || hostiles > 0
+    private void stepSleeping(Creature c, boolean attacked) {
+        if (!climate.isBedtime(c.id) || c.hunger >= config.hungerSeekThreshold || c.soldier || attacked
                 || c.canReproduce(config) || wildlife.bitersOf(c) > 0 || !tileUnder(c).isFirm()) {
             c.state = CreatureState.WANDERING;
         }
@@ -1072,7 +1098,8 @@ public final class Simulation {
         Chronicle.Cause cause = causeOf(c);
         switch (cause) {
             case HUNGER: deathsByStarvation++; break;
-            case COMBAT: deathsByCombat++; break;
+            case COMBAT:
+            case ARROW:  deathsByCombat++; break;
             case WOLF:   deathsByWolf++; break;
             case FIRE:   deathsByFire++; break;
             default:     deathsByExternalDamage++; break;
@@ -1089,6 +1116,7 @@ public final class Simulation {
         switch (c.lastDamageCause) {
             case Creature.CAUSE_STARVATION:        return Chronicle.Cause.HUNGER;
             case Creature.CAUSE_COMBAT:            return Chronicle.Cause.COMBAT;
+            case Creature.CAUSE_ARROW:             return Chronicle.Cause.ARROW;
             case Creature.CAUSE_WOLF:              return Chronicle.Cause.WOLF;
             case Creature.CAUSE_FIRE:              return Chronicle.Cause.FIRE;
             case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
@@ -1123,18 +1151,22 @@ public final class Simulation {
         if (cause == Chronicle.Cause.COMBAT) {
             Creature killer = nearestHostile(c, config.combatRangeTiles);
             if (killer != null) {
-                death.second = killer.id;
-                death.other = killer.factionId;
-                chronicle.countCombatDeath(death);
-                if (c.factionId >= 0) {
-                    wars.mournCombat(c.factionId, killer.factionId, deathLine);
+                blame(c, death, killer.id, killer.factionId);
+                if (c.iron && !killer.iron && killer.isAdult(config)) {
+                    killer.iron = true;
+                    c.iron = false;
                 }
             }
+        } else if (cause == Chronicle.Cause.ARROW) {
+            blame(c, death, archer, archerFaction);
         } else if (cause == Chronicle.Cause.HUNGER && c.factionId >= 0) {
             wars.mournStarved(c.factionId, deathLine);
             politics.mournStarved(c.factionId, c.x, c.y, deathLine);
         }
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
+        if (c.iron && c.factionId >= 0) {
+            leaveIron(c);
+        }
         if (c.factionId >= 0) {
             factions.leave(c.factionId);
             if (factions.isExtinct(c.factionId)) {
@@ -1143,6 +1175,25 @@ public final class Simulation {
         }
         grid.remove(c);
         pool.despawn(c);
+    }
+
+    private void blame(Creature dead, Chronicle.Entry death, long killer, int killerFaction) {
+        int line = death.id;
+        death.second = killer;
+        death.other = killerFaction;
+        chronicle.countCombatDeath(death);
+        if (dead.factionId >= 0) {
+            wars.mournCombat(dead.factionId, killerFaction, line);
+        }
+    }
+
+    /** O ferro de quem morre em casa volta para o depósito; o de quem morre longe se perde. */
+    private void leaveIron(Creature c) {
+        int home = villages.nearestOf(c.factionId, c.x, c.y);
+        if (home != Villages.NONE && works.depotOf(home) != Villages.NONE
+                && villages.squaredDistance(home, c.x, c.y) <= HOME_TILES * HOME_TILES) {
+            works.store(home, Works.Good.IRON, 1);
+        }
     }
 
     /** Escreve na crônica algo que houve com {@code c}, onde ela está. */
@@ -1176,7 +1227,7 @@ public final class Simulation {
                     // Empate não pode depender da ordem da grade: vale a lista de vivos.
                     if (canFight(c, other) && (distance < best || distance == best
                             && (nearest == null || pool.indexOf(other) > pool.indexOf(nearest)))
-                            && relations.hostile(c.factionId, other.factionId)) {
+                            && quarrel(c.factionId, other.factionId)) {
                         best = distance;
                         nearest = other;
                     }
@@ -1230,7 +1281,59 @@ public final class Simulation {
     }
 
     /**
-     * Quantas criaturas vivas de outra facção estão ao alcance de combate.
+     * Gente dos dois reinos se fere ao se encontrar? Em guerra, sempre. Sem
+     * guerra, só se são de povos diferentes: quem é do mesmo povo passa um
+     * pelo outro em paz.
+     */
+    private boolean quarrel(int a, int b) {
+        return relations.hostile(a, b) && (relations.wary(a, b) || chronicle.atWar(a, b));
+    }
+
+    /** Ferro ao bater. */
+    private static float forceOf(Creature c) {
+        return c.iron ? IRON_FORCE : 1f;
+    }
+
+    /** Quanto de cada golpe passa: a arte de guerra do rei, o corpo do povo e o ferro que se veste. */
+    private float frailtyOf(Creature c) {
+        return crowns.armorOf(c.factionId) / c.species.toughness * (c.iron ? IRON_ARMOR : 1f);
+    }
+
+    /** Atira no inimigo mais perto, se os reinos estão em guerra. Quem ama, dorme ou é criança não atira. */
+    private void shootIfAtWar(Creature c, float dt) {
+        c.reload -= dt;
+        if (c.reload > 0f || c.factionId < 0 || c.state == CreatureState.SEEKING_MATE
+                || c.state == CreatureState.SLEEPING || !c.isAdult(config)) {
+            return;
+        }
+        Creature enemy = chronicle.hasWar(c.factionId) ? nearestHostile(c, Arrows.REACH) : null;
+        if (enemy != null && chronicle.atWar(c.factionId, enemy.factionId)
+                && arrows.shoot(c, enemy, forceOf(c))) {
+            c.reload = Arrows.RELOAD_SECONDS;
+        } else {
+            c.reload = Arrows.LOOK_SECONDS;
+        }
+    }
+
+    /** Uma flecha acertou. Quem não tem arco larga o que faz e vai atrás de quem atirou. */
+    void pierce(Creature c, float damage, long shooter, int shooterFaction, float fromX, float fromY) {
+        archer = shooter;
+        archerFaction = shooterFaction;
+        c.applyDamage(damage * frailtyOf(c), Creature.CAUSE_ARROW);
+        if (resolveDeathFromDamage(c) || c.species.isArcher() || !c.isAdult(config)) {
+            return;
+        }
+        if (c.state == CreatureState.SLEEPING || c.state == CreatureState.WORKING
+                || c.state == CreatureState.WANDERING) {
+            c.state = CreatureState.WANDERING;
+            c.work = 0f;
+            c.targetTile = world.index((int) fromX, (int) fromY);
+        }
+    }
+
+    /**
+     * A força somada de quem está de outra facção ao alcance de combate: um
+     * por pessoa, mais ou menos conforme o povo e o ferro.
      *
      * <p>Facção -1 não briga com ninguém, dos dois lados: é o valor de um
      * slot que ainda não recebeu facção, não uma facção que difere de
@@ -1246,13 +1349,13 @@ public final class Simulation {
      * da {@link CreatureGrid} que o alcance toca, e compara distância ao
      * quadrado para não tirar raiz.
      */
-    private int hostileNeighbours(Creature c) {
+    private float blowsAround(Creature c) {
         if (c.factionId < 0 || c.state == CreatureState.SEEKING_MATE) {
             return 0;
         }
         float range = config.combatRangeTiles;
         float rangeSquared = range * range;
-        int hostiles = 0;
+        float blows = 0f;
 
         int lastColumn = grid.columnOf(c.x + range);
         int lastRow = grid.rowOf(c.y + range);
@@ -1263,13 +1366,13 @@ public final class Simulation {
                     float dx = other.x - c.x;
                     float dy = other.y - c.y;
                     if (canFight(c, other) && dx * dx + dy * dy <= rangeSquared
-                            && relations.hostile(c.factionId, other.factionId)) {
-                        hostiles++;
+                            && quarrel(c.factionId, other.factionId)) {
+                        blows += other.species.striking * forceOf(other);
                     }
                 }
             }
         }
-        return hostiles;
+        return blows;
     }
 
     /**
@@ -1564,6 +1667,8 @@ public final class Simulation {
             return; // mundo sem terra firme: não há onde fundar nada
         }
 
+        // Um povo por reino, um sim e um não: os dois sempre têm onde viver.
+        int firstPeople = rng.nextInt(Species.PEOPLE.length);
         int spawned = 0;
         // Teto de tentativas: um mundo quase todo submerso não deve travar
         // o jogo procurando terra que não existe.
@@ -1590,13 +1695,11 @@ public final class Simulation {
             c.age = rng.range(0f, config.adultAgeSeconds * 1.5f);
             // A facção é a do centro mais próximo: quem nasce vizinho de
             // alguém nasce compatriota dele. Ver placeFactionCentres.
-            c.factionId = centreFaction[nearestCentre(x, y, centreX, centreY, centres)];
+            int centre = nearestCentre(x, y, centreX, centreY, centres);
+            c.factionId = centreFaction[centre];
             factions.join(c.factionId);
-            // Espécie sorteada por fundador. Sem isso o mundo nasceria de uma
-            // espécie só e a regra de acasalamento nunca seria exercida — e o
-            // sorteio precisa ser aqui, porque daqui em diante ninguém mais
-            // escolhe espécie: todo nascimento herda.
-            c.species = Species.PEOPLE[rng.nextInt(Species.PEOPLE.length)];
+            // Daqui em diante ninguém mais escolhe espécie: todo nascimento herda.
+            c.species = Species.PEOPLE[(firstPeople + centre) % Species.PEOPLE.length];
             spawned++;
         }
     }
@@ -1734,6 +1837,8 @@ public final class Simulation {
         forces.writeTo(out);
         laws.writeTo(out);
         writeBornGround(out);
+        relations.peoples().writeTo(out, factions.factionCount());
+        arrows.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -1815,14 +1920,18 @@ public final class Simulation {
         for (int i = 0; i < pool.activeCount(); i++) {
             Phenotype.apply(pool.activeAt(i), config);
         }
+        relations.peoples().update(pool, factions.factionCount());
         readKingdoms(in, version);
+        if (version < 15) {
+            villages.guessBuilders(pool);
+        }
         this.flora = new FloraMap(world);
         if (version >= 8) {
             this.deathsByWolf = in.readLong();
             flora.readFrom(in);
             this.wildlife = Wildlife.readFrom(in, version, this);
             if (version >= 9) {
-                works.readFrom(in);
+                works.readFrom(in, version);
                 trails.readFrom(in);
             }
             clearYards();
@@ -1850,6 +1959,11 @@ public final class Simulation {
         if (version >= 14) {
             laws.readFrom(in);
             readBornGround(in);
+        }
+        this.arrows = new Arrows(this);
+        if (version >= 15) {
+            relations.peoples().readFrom(in, factions.factionCount());
+            arrows.readFrom(in, factions.factionCount());
         }
         applyLaws();
     }

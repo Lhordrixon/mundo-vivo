@@ -32,6 +32,10 @@ class LabourTest {
 
     /** Um lugar só de um tipo de chão, com uma vila que o jogador povoou. */
     private static Simulation village(TileType type, int people, CreatureConfig config) {
+        return village(type, people, config, Species.EARED);
+    }
+
+    private static Simulation village(TileType type, int people, CreatureConfig config, Species species) {
         World world = new World(60, 60, 5L);
         for (int i = 0; i < world.tileCount(); i++) {
             world.setTile(i % 60, i / 60, type);
@@ -41,7 +45,7 @@ class LabourTest {
         Simulation sim = new Simulation(world, config);
         PlayerPowers powers = new PlayerPowers(sim);
         for (int i = 0; i < people; i++) {
-            powers.createAt(29 + i % 4, 29 + i / 4 % 4, Species.EARED);
+            powers.createAt(29 + i % 4, 29 + i / 4 % 4, species);
         }
         run(sim, 2f);
         assertEquals(1, sim.villages().countOf(0));
@@ -73,10 +77,12 @@ class LabourTest {
         return config;
     }
 
-    @Test
-    @DisplayName("a árvore cai antes de a madeira chegar ao depósito, no ombro de alguém")
-    void woodComesFromATree() {
-        Simulation sim = village(TileType.FOREST, 8, longLived());
+    @ParameterizedTest
+    @DisplayName("a árvore cai antes de a madeira chegar ao depósito, no ombro de alguém; orelhudo planta outra no lugar")
+    @ValueSource(ints = {0, 1})
+    void woodComesFromATree(int people) {
+        Species species = Species.PEOPLE[people];
+        Simulation sim = village(TileType.FOREST, 8, longLived(), species);
         Works works = sim.works();
         boolean carried = false;
         // O quintal da vila também dá lenha: aqui só interessa a que alguém leva.
@@ -100,7 +106,9 @@ class LabourTest {
             if (chopper.cargo != Works.Good.WOOD) {
                 continue; // a fome o tirou dali
             }
-            assertEquals(FloraMap.Kind.NONE, sim.flora().kindAt(tile));
+            assertEquals(species == Species.EARED ? FloraMap.Kind.TREE : FloraMap.Kind.NONE,
+                    sim.flora().kindAt(tile));
+            assertTrue(sim.flora().growthAt(tile) <= Labour.SAPLING, "a árvore continua grande");
             assertEquals(Labour.Job.CARRY, sim.labour().jobOf(chopper));
             int depot = works.depotOf(0);
             while (chopper.cargo == Works.Good.WOOD) {

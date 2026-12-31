@@ -19,7 +19,7 @@ import com.emannuel.mundovivo.sim.faction.Works;
 final class CreatureSprites {
 
     /** O que o boneco está fazendo. */
-    enum Pose { STAND, STEP_A, STEP_B, EAT_A, EAT_B, FIGHT_A, FIGHT_B, WORK_A, WORK_B }
+    enum Pose { STAND, STEP_A, STEP_B, EAT_A, EAT_B, FIGHT_A, FIGHT_B, WORK_A, WORK_B, SHOOT_A, SHOOT_B }
 
     /** Tamanho de um quadro, já com um pixel de folga para o halo. */
     static final int WIDTH = 14;
@@ -46,6 +46,13 @@ final class CreatureSprites {
             },
     };
 
+    /** O elmo de quem leva ferro, no lugar do cabelo. */
+    private static final String[][] HELMET = {
+            {"...mm.....", "...mmm...."},
+            {"..mmmm...."},
+    };
+    private static final int[] HELMET_BOTTOM = {4, 4};
+
     private static final String[][] CHILD = {
             {
                     "....hh....",
@@ -70,17 +77,22 @@ final class CreatureSprites {
     private static final String[] BERRY_BITTEN = {"l.", "r."};
     private static final String[] SPEAR_UP = {"m", "w", "w", "w", "w", "w"};
     private static final String[] SPEAR_FORWARD = {"wwwwm"};
+    /** Os orelhudos furam de perto e atiram de longe. */
+    private static final String[] BOW_HELD = {"w..", "nw.", "n.w", "n.w", "nw.", "w.."};
+    private static final String[] BOW_DRAWN = {".w.", "n.w", "nwwwm", "n.w", "n.w", ".w."};
+    private static final String[] AXE_UP = {"mmw", "mmw", "m.w", "..w"};
+    private static final String[] AXE_FORWARD = {"...mm", "wwwmm", "....m"};
     private static final String[] CLUB_UP = {"ww", "ww", "w.", "w."};
     private static final String[] CLUB_FORWARD = {"..ww", "wwww"};
 
     /** Criança briga de mãos vazias. */
     private static final String[] NOTHING = {};
 
-    private final Sheet.Piece[] bodies = new Sheet.Piece[Species.PEOPLE.length * 2 * Pose.values().length];
+    private final Sheet.Piece[] bodies = new Sheet.Piece[Species.PEOPLE.length * 4 * Pose.values().length];
     private final Sheet.Piece[] clothes = new Sheet.Piece[bodies.length];
     private final Sheet.Piece shadow;
     private final Sheet.Piece crown;
-    private final Sheet.Piece[] tools = new Sheet.Piece[Labour.Job.values().length * 2];
+    private final Sheet.Piece[] tools = new Sheet.Piece[Labour.Job.values().length * 4];
     private final Sheet.Piece[] balloons = new Sheet.Piece[WorkArt.THOUGHTS.length];
     private final Sheet.Piece[] cargo = new Sheet.Piece[Works.Good.VALUES.length];
 
@@ -90,17 +102,19 @@ final class CreatureSprites {
         for (Species species : Species.PEOPLE) {
             for (int child = 0; child < 2; child++) {
                 for (Pose pose : Pose.values()) {
-                    compose(cell, species.ordinal(), child == 1, pose);
-                    int index = indexOf(species, child == 1, pose);
-                    bodies[index] = sheet.add(paint(cell, false));
-                    clothes[index] = sheet.add(paint(cell, true));
+                    for (int iron = 0; iron < 2; iron++) {
+                        compose(cell, species.ordinal(), child == 1, pose, iron == 1);
+                        int index = indexOf(species, child == 1, pose, iron == 1);
+                        bodies[index] = sheet.add(paint(cell, false));
+                        clothes[index] = sheet.add(paint(cell, true));
+                    }
                 }
             }
         }
         for (int i = 0; i < tools.length; i++) {
             boolean down = i % 2 == 1;
             clear(cell);
-            stamp(cell, WorkArt.tool(Labour.Job.values()[i / 2], down), 8, down ? 3 : 4);
+            stamp(cell, WorkArt.tool(Labour.Job.values()[i / 4], down, i % 4 >= 2), 8, down ? 3 : 4);
             tools[i] = sheet.add(paint(cell, false));
         }
         for (int i = 0; i < balloons.length; i++) {
@@ -146,12 +160,17 @@ final class CreatureSprites {
     }
 
     Sheet.Piece body(Species species, boolean child, Pose pose) {
-        return bodies[indexOf(species, child, pose)];
+        return body(species, child, pose, false);
+    }
+
+    /** @param iron quem leva ferro tem elmo e arma de metal */
+    Sheet.Piece body(Species species, boolean child, Pose pose, boolean iron) {
+        return bodies[indexOf(species, child, pose, iron)];
     }
 
     /** A roupa do mesmo quadro, em cinza, para pintar com a cor do reino. */
     Sheet.Piece clothes(Species species, boolean child, Pose pose) {
-        return clothes[indexOf(species, child, pose)];
+        return clothes[indexOf(species, child, pose, false)];
     }
 
     Sheet.Piece shadow() {
@@ -169,21 +188,21 @@ final class CreatureSprites {
     }
 
     /** A ferramenta na mão, no mesmo quadro do boneco. */
-    Sheet.Piece tool(Labour.Job job, boolean down) {
-        return tools[job.ordinal() * 2 + (down ? 1 : 0)];
+    Sheet.Piece tool(Labour.Job job, boolean down, boolean iron) {
+        return tools[job.ordinal() * 4 + (iron ? 2 : 0) + (down ? 1 : 0)];
     }
 
     Sheet.Piece cargo(Works.Good good) {
         return cargo[good.ordinal()];
     }
 
-    private static int indexOf(Species species, boolean child, Pose pose) {
-        return (species.ordinal() * 2 + (child ? 1 : 0)) * Pose.values().length + pose.ordinal();
+    private static int indexOf(Species species, boolean child, Pose pose, boolean iron) {
+        return (species.ordinal() * 4 + (child ? 2 : 0) + (iron ? 1 : 0)) * Pose.values().length + pose.ordinal();
     }
 
     // ------------------------------------------------------------- montagem
 
-    static void compose(char[][] cell, int species, boolean child, Pose pose) {
+    static void compose(char[][] cell, int species, boolean child, Pose pose, boolean iron) {
         clear(cell);
         String[] legs;
         if (child) {
@@ -198,25 +217,30 @@ final class CreatureSprites {
         int lunge = pose == Pose.FIGHT_B || pose == Pose.WORK_B ? 1 : 0;
         stamp(cell, legs, 1, 1);
         stamp(cell, child ? CHILD[species] : ADULT[species], 1 + lunge, 1 + legs.length - crouch);
+        if (iron && !child) {
+            stamp(cell, HELMET[species], 1 + lunge, 1 + legs.length - crouch + HELMET_BOTTOM[species]);
+        }
 
         int hand = child ? 7 : 8;
         switch (pose) {
             case EAT_A: stamp(cell, BERRY, hand, child ? 2 : 4); break;
             case EAT_B: stamp(cell, BERRY_BITTEN, hand, child ? 2 : 5); break;
-            case FIGHT_A: stamp(cell, weapon(child, species, false), hand, 3); break;
-            case FIGHT_B: stamp(cell, weapon(child, species, true), hand, 4); break;
+            case FIGHT_A: stamp(cell, weapon(child, species, false, iron), hand, 3); break;
+            case FIGHT_B: stamp(cell, weapon(child, species, true, iron), hand, 4); break;
+            case SHOOT_A: stamp(cell, child ? NOTHING : BOW_HELD, hand, 2); break;
+            case SHOOT_B: stamp(cell, child ? NOTHING : BOW_DRAWN, hand, 2); break;
             default: break;
         }
     }
 
-    private static String[] weapon(boolean child, int species, boolean striking) {
+    private static String[] weapon(boolean child, int species, boolean striking, boolean iron) {
         if (child) {
             return NOTHING;
         }
         if (species == Species.EARED.ordinal()) {
             return striking ? SPEAR_FORWARD : SPEAR_UP;
         }
-        return striking ? CLUB_FORWARD : CLUB_UP;
+        return iron ? striking ? AXE_FORWARD : AXE_UP : striking ? CLUB_FORWARD : CLUB_UP;
     }
 
     private static void clear(char[][] cell) {

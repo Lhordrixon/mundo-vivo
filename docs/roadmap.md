@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 102 | 47,0% |
+| 🟢 implementado e testado | 107 | 49,3% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 22 | 10,1% |
-| ⚪ planejado | 93 | 42,9% |
+| 🟡 parcial | 21 | 9,7% |
+| ⚪ planejado | 89 | 41,0% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~52,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(102 + 0 + 11) ÷ 217.
+**Progresso: ~54,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(107 + 0 + 10,5) ÷ 217.
 
 ---
 
@@ -83,7 +83,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **14. Crescimento e propagação de vegetação** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A planta brota de semente vizinha e cresce de broto a adulta: um corte se fecha da borda para o meio. A comida rebrota à parte. Evidência: `FloraMap.update()`, `FoodMap.regrow()`; `FloraMapTest.aClearedForestGrowsBackFromItsEdge`.
 
-**15. Recursos de terreno** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A gente quebra a pedra, leva ao depósito e a usa nas casas; ela não volta. Minério existe e ainda não serve para nada. Evidência: `FloraMap.Kind`, `Labour`; `FloraMapTest.fruitComesBackAndStoneDoesNot`.
+**15. Recursos de terreno** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* A gente quebra a pedra e a usa nas casas; ela não volta. O minério vira ferro na forja, e o ferro vira ferramenta e elmo. Evidência: `Labour`, `Works.isForging()`; `PeoplesTest.ironGoesFromTheRockToSomeone`.
 
 **16. Estradas** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Caminhos nascem onde passa muita gente, somem sem uso e aceleram 20% quem anda neles. Falta a estrada feita de propósito, de uma vila a outra. Evidência: `TrailMap`, `TerrainPainter.lookOf()`; `TrailMapTest`.
 
@@ -207,11 +207,11 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## 🐾 5. Espécies, raças e monstros
 
-**69. Múltiplas espécies** — 🟡 parcial. *Parcial desde 18/09/2026, commit `a95c4d3`. Antes: ⚪ planejado.* Existe identidade de espécie herdável (`Creature.species:74`, `Species:28`), sorteada nos fundadores (`Simulation:754`) e herdada pelo filho (`Simulation:385`). Ela tem consequência: espécies diferentes não formam par (`Simulation:546` e `Simulation:559`). Desde 30/12/2026 cada uma tem a sua aparência (item 210). **Falta:** atributos e comportamento próprios.
+**69. Múltiplas espécies** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* Dois povos que não têm filhos um com o outro. Cada um tem aparência, casa, arma e trabalho em que é melhor. Evidência: `Species`; `PeoplesTest.hornedWinUpCloseAndIronTurnsIt`, `SimulationTest`.
 
-**70. Raças civilizáveis** — ⚪ planejado. Raças com tendências culturais próprias. Hoje existe espécie (ver item 69), mas sem cultura, civilização nem tendência de comportamento associada.
+**70. Raças civilizáveis** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Cada reino nasce de um povo só, e o jeito dele aparece no mapa. Orelhudos erguem casas altas de madeira entre as árvores e plantam outra no lugar da que cortam. Chifrudos erguem casas baixas de pedra. Evidência: `Peoples`, `Villages.builtBy()`, `HouseArt.house()`; `PeoplesTest.kingdomsStartWithOnePeople`, `PeoplesTest.bigHousesFollowTheBuilders`.
 
-**71. Atributos raciais e hostilidade entre raças** — ⚪ planejado. Hostilidade definida pela raça, e não só pelo reino.
+**71. Atributos raciais e hostilidade entre raças** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Cada povo tem força, resistência e ritmo de trabalho próprios. Povos diferentes brigam ao se encontrar mesmo sem guerra, perdoam menos e se aliam menos. Uma lei desliga isso. Evidência: `Species`, `Relations.wary()`, `Laws.Law.WARINESS`; `PeoplesTest.onlyStrangersQuarrelInPeace`.
 
 **72. Animais não civilizados** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cervos e lobos não formam reino e têm contagem própria, que aparece na página do mundo. A crônica conta quando uma espécie acaba. Evidência: `Wildlife.count()`, `AnimalRenderer`; `WildlifeTest.huntersAndPreyLiveTogether`, `WildlifeTest.extinctionIsTold`.
 
@@ -237,13 +237,13 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **81. Combate corpo a corpo** — 🟢 implementado e testado. *Entregue em 18/09/2026, commit `d997dc8`. Antes: ⚪ planejado.* Criaturas de facções diferentes a até `CreatureConfig.combatRangeTiles:146` (1,5 tile) se ferem a cada passo, pela mesma `Creature.applyDamage`, com causa `Creature.CAUSE_COMBAT:128`. O dano é `CreatureConfig.combatDamagePerSecond:166` multiplicado pelo número de inimigos ao alcance, então estar em menor número mata mais rápido. Evidência: `Simulation.hostileNeighbours():499`, aplicado em `Simulation:249`, contador `Simulation.deathsByCombat():176`. Medido na entrega: 538 mortes em combate em 6 sementes de 20 minutos, sem extinção. **Ressalva:** o combate é reação a proximidade, sem perseguição — escopo definido assim de propósito. Não há representação visível: o jogador vê criaturas morrendo, não vê a luta nem de que lado cada uma está. Quem procura parceiro não luta nem apanha (`Simulation:500`).
 
-**82. Combate à distância e projéteis** — ⚪ planejado.
+**82. Combate à distância e projéteis** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Na guerra, orelhudos atiram a até 5 tiles. A flecha voa até onde o alvo estava, e quem anda escapa. A crônica diz de quem ela era. Evidência: `Arrows`, `VillageRenderer.renderArrows()`; `PeoplesTest.onlyTheEaredReachFar`, `PeoplesTest.whoMovesDodges`.
 
-**83. Exércitos e unidades militares** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino chama de 7 a 26 pessoas, que marcham juntas com lança e estandarte. Faltam unidades de tipos diferentes. Evidência: `Wars.depart()`, `VillageRenderer.renderArmies()`; `WarsTest`.
+**83. Exércitos e unidades militares** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino chama de 7 a 26 pessoas, que marcham juntas com as armas do povo delas e o estandarte. Faltam unidades de tipos diferentes no mesmo exército. Evidência: `Wars.depart()`, `VillageRenderer.renderArmies()`; `WarsTest`.
 
 **84. Treinamento militar por conhecimento** — ⚪ planejado.
 
-**85. Equipamento e materiais** — ⚪ planejado.
+**85. Equipamento e materiais** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* De madeira e pedra lascada ao ferro: quem o leva trabalha mais depressa, bate mais e aguenta mais, e usa elmo. Quem mata toma o ferro do morto. Faltam outros materiais e peças separadas. Evidência: `Creature.iron`, `Works.takeIron()`; `PeoplesTest.ironIsTakenFromTheFallen`.
 
 **86. Moral e lealdade em batalha** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Com mais de 60% dos soldados mortos, o exército recua. Falta a moral de cada um. Evidência: `Wars.advance()`; `WarsTest.heavyLossesTurnTheMarchBack`.
 
@@ -571,9 +571,8 @@ entram, mesmo quando são boas decisões. Elas estão em
    destruir, curar, guerra, paz e leis. Faltam bênção, maldição e possessão.
 2. **Interface** (188): há botões, menu, nomes no mapa e páginas de pessoa,
    reino e mundo; faltam gráficos e a página de cada vila.
-3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
-   são idênticas em todo o resto. Isso segura raças, monstros, dieta,
-   predação e civilizações diferentes.
+3. **Espécies** (73 a 80): há dois povos com jeito próprio, cervos e lobos.
+   Faltam monstros, dietas diferentes e espécies criadas pelo jogador.
 4. **Assentamentos** (89 a 101): parcial. As vilas guardam e produzem, mas
    não trocam nada entre si nem têm ofícios. Isso segura economia, lealdade
    e colonização.
@@ -590,8 +589,8 @@ entram, mesmo quando são boas decisões. Elas estão em
 **Conteúdo puro**, que cabe na arquitetura atual sem sistema novo: biomas
 adicionais, tipos de terreno, parâmetros de mundo, cores.
 
-**Conteúdo com sistema pequeno:** atributos por espécie, animais sem
-reino, nomes de criatura.
+**Conteúdo com sistema pequeno:** povos novos, com os mesmos
+campos de `Species`.
 
 **Sistemas novos independentes**, que podem ser feitos em qualquer ordem:
 
@@ -685,6 +684,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | Desempenho — abertura | 🟡 a conferir | — | emulador depois da entrega do clima: 44 quadros por segundo, o mais lento em 51 ms e a simulação em 0,97 ms por quadro, contra 60, 23 e 0,46. No PC a simulação custou só 10% a mais, então parte pode ser a máquina do emulador; a próxima medida diz |
 | 31/12/2026 | 141, 144 a 146, 174 a 176, 181 a 188, 203 e 204 — A mão do jogador | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado | — | `PlayerPowers`, `Laws`, `WorldMenu` e `WorldStorage` ([decisão 0024](decisoes/0024-mao-do-jogador.md)). Save na versão 14, que ainda abre as antigas; com desastres sozinhos, a população média foi de 440 para 436 em 16 sementes |
 | 31/12/2026 | Desempenho — abertura | 🟡 a conferir → 🟢 conferido | — | a medida seguinte do emulador voltou a 53 quadros por segundo e 0,8 ms de simulação, com o mais lento em 52 ms. A queda para 44 não se repetiu; a causa dela não foi encontrada |
+| 31/12/2026 | 15, 69 a 71, 82 e 85 — Povos diferentes | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado; 85: ⚪ → 🟡 parcial | — | `Species`, `Peoples`, `Arrows`, `Works` ([decisão 0025](decisoes/0025-povos-diferentes.md)). Save na versão 15, que ainda abre as antigas. População média de 436 para 586 em 16 sementes, por cada reino ter um povo só |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

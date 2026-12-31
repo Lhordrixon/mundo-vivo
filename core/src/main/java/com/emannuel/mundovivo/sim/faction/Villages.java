@@ -3,6 +3,7 @@ package com.emannuel.mundovivo.sim.faction;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.io.DataInput;
@@ -48,7 +49,8 @@ public final class Villages {
     /** O que uma casa é. Quem a melhora é a gente: ver {@link Works}. */
     public static final int TENT = 0;
     public static final int WOOD_HOUSE = 1;
-    public static final int STONE_HOUSE = 2;
+    /** A maior: de pedra se quem ergueu foi chifrudo, de madeira alta se foi orelhudo. */
+    public static final int BIG_HOUSE = 2;
 
     /**
      * Menor distância entre duas vilas, em tiles. É maior que o alcance da
@@ -119,6 +121,10 @@ public final class Villages {
     /** De que vila é a casa de cada tile, ou {@link #NONE}. */
     private final byte[] houseOwner;
     private final byte[] houseLevel;
+    /** O povo de quem ergueu a casa do tile, e o de cada vila. */
+    private final byte[] builtBy;
+    private final byte[] people = new byte[CAPACITY];
+    private final int[] earedLead = new int[CAPACITY];
     private Works works;
     private final Ruins ruins;
 
@@ -140,6 +146,7 @@ public final class Villages {
         this.ruins = new Ruins(world.width(), world.tileCount());
         this.houseOwner = new byte[world.tileCount()];
         this.houseLevel = new byte[world.tileCount()];
+        this.builtBy = new byte[world.tileCount()];
         Arrays.fill(houseOwner, (byte) NONE);
         Arrays.fill(faction, NONE);
         Arrays.fill(besieger, NONE);
@@ -192,7 +199,7 @@ public final class Villages {
         return foundedAt[village];
     }
 
-    /** O que é a casa principal: {@link #TENT}, {@link #WOOD_HOUSE} ou {@link #STONE_HOUSE}. */
+    /** O que é a casa principal: {@link #TENT}, {@link #WOOD_HOUSE} ou {@link #BIG_HOUSE}. */
     public int stageOf(int village) {
         return houseLevel[center[village]];
     }
@@ -255,10 +262,45 @@ public final class Villages {
         return ruins.levelAt(tile) > houseLevel[tile];
     }
 
-    /** A tenda vira casa, e a casa, casa de pedra. */
+    /** De que povo era quem ergueu a casa do tile: a vila tomada guarda as casas de antes. */
+    public Species builtBy(int tile) {
+        return Species.PEOPLE[builtBy[tile]];
+    }
+
+    /** A casa do tile é de pedra: não pega fogo. */
+    public boolean isStone(int tile) {
+        return houseLevel[tile] == BIG_HOUSE && builtBy(tile) == Species.HORNED;
+    }
+
+    /** O povo da maior parte de quem mora na vila. */
+    public Species peopleOf(int village) {
+        return Species.PEOPLE[people[village]];
+    }
+
+    /** O reino forjou ferro nesta vila: a primeira vez vai para a crônica. */
+    void tellIron(int v) {
+        if (!relations.peoples().knowsIron(faction[v])) {
+            relations.peoples().learnIron(faction[v]);
+            chronicle.write(Chronicle.Kind.FIRST_IRON, Chronicle.Cause.FORGE, faction[v], center[v]).village =
+                    nameSeed[v];
+        }
+    }
+
+    /** Num save de antes de os povos construírem cada um do seu jeito, as casas ficam sendo de quem mora nelas. */
+    public void guessBuilders(CreaturePool pool) {
+        countPeople(pool);
+        for (int tile = 0; tile < houseOwner.length; tile++) {
+            if (houseOwner[tile] != NONE) {
+                builtBy[tile] = people[houseOwner[tile]];
+            }
+        }
+    }
+
+    /** A tenda vira casa, e a casa, casa grande. */
     void raiseHouse(int tile) {
-        if (houseOwner[tile] != NONE && houseLevel[tile] < STONE_HOUSE) {
+        if (houseOwner[tile] != NONE && houseLevel[tile] < BIG_HOUSE) {
             houseLevel[tile]++;
+            builtBy[tile] = people[houseOwner[tile]];
             if (!standsOnRuins(tile)) {
                 ruins.clear(tile);
             }
@@ -415,6 +457,7 @@ public final class Villages {
 
     private void countPeople(CreaturePool pool) {
         Arrays.fill(residents, 0);
+        Arrays.fill(earedLead, 0);
         Arrays.fill(guards, 0);
         Arrays.fill(foes, 0);
         Arrays.fill(foeVotes, 0);
@@ -425,6 +468,7 @@ public final class Villages {
             }
             int home = homeOf(c.factionId, c.x, c.y);
             if (home != NONE) {
+                earedLead[home] += c.species == Species.EARED ? 1 : -1;
                 if (residents[home]++ == 0) {
                     lastResident[home] = c.id;
                     emptied[home] = false;
@@ -440,6 +484,11 @@ public final class Villages {
                         voteForLeader(v, c.factionId);
                     }
                 }
+            }
+        }
+        for (int v = 0; v < CAPACITY; v++) {
+            if (earedLead[v] != 0) {
+                people[v] = (byte) (earedLead[v] > 0 ? Species.EARED : Species.HORNED).ordinal();
             }
         }
     }
@@ -723,6 +772,7 @@ public final class Villages {
                 continue;
             }
             seat[v] = capitalOf(factionId) == NONE;
+            people[v] = (byte) relations.peoples().of(factionId).ordinal();
             faction[v] = factionId;
             center[v] = tile;
             foundedAt[v] = now;
@@ -742,6 +792,7 @@ public final class Villages {
     private void addHouse(int v, int tile) {
         houseOwner[tile] = (byte) v;
         houseLevel[tile] = TENT;
+        builtBy[tile] = people[v];
         houses[v]++;
         version++;
     }
@@ -767,7 +818,8 @@ public final class Villages {
         houses[v]--;
         version++;
         if (cause != Chronicle.Cause.TERRAIN) {
-            ruins.leave(tile, Math.max(houseLevel[tile], ruins.levelAt(tile)), nameSeed[v]);
+            int left = isStone(tile) ? BIG_HOUSE : Math.min(WOOD_HOUSE, houseLevel[tile]);
+            ruins.leave(tile, Math.max(left, ruins.levelAt(tile)), nameSeed[v]);
         }
         noteLoss(v, cause, cause == Chronicle.Cause.EMPTINESS ? deserted[v] : because);
         if (houses[v] == 0) {
@@ -919,10 +971,12 @@ public final class Villages {
             out.writeInt(emptiedBecause[v]);
             out.writeInt(deserted[v]);
             out.writeBoolean(seat[v]);
+            out.writeByte(people[v]);
             for (int tile = 0; tile < houseOwner.length; tile++) {
                 if (houseOwner[tile] == v) {
                     out.writeInt(tile);
                     out.writeByte(houseLevel[tile]);
+                    out.writeByte(builtBy[tile]);
                 }
             }
         }
@@ -967,14 +1021,16 @@ public final class Villages {
                 deserted[v] = in.readInt();
             }
             seat[v] = version >= 11 && in.readBoolean();
+            people[v] = version >= 15 ? readPeople(in) : 0;
             for (int i = 0; i < houses[v]; i++) {
                 int tile = in.readInt();
                 require(tile >= 0 && tile < houseOwner.length && houseOwner[tile] == NONE, "casa em " + tile);
                 houseOwner[tile] = (byte) v;
                 houseLevel[tile] = version >= 9 ? in.readByte()
-                        : (byte) (houses[v] >= OLD_STONE_HOUSES ? STONE_HOUSE
+                        : (byte) (houses[v] >= OLD_STONE_HOUSES ? BIG_HOUSE
                         : houses[v] >= OLD_WOOD_HOUSES ? WOOD_HOUSE : TENT);
-                require(houseLevel[tile] >= TENT && houseLevel[tile] <= STONE_HOUSE, "casa " + houseLevel[tile]);
+                require(houseLevel[tile] >= TENT && houseLevel[tile] <= BIG_HOUSE, "casa " + houseLevel[tile]);
+                builtBy[tile] = version >= 15 ? readPeople(in) : 0;
             }
             require(center[v] >= 0 && center[v] < houseOwner.length && houseOwner[center[v]] == v,
                     "centro em " + center[v]);
@@ -997,6 +1053,12 @@ public final class Villages {
         if (version >= 13) {
             ruins.readFrom(in);
         }
+    }
+
+    private static byte readPeople(DataInput in) throws IOException {
+        byte who = in.readByte();
+        require(who >= 0 && who < Species.PEOPLE.length, "povo " + who);
+        return who;
     }
 
     private static void require(boolean condition, String what) throws IOException {

@@ -56,6 +56,8 @@ public final class Politics {
     static final float THREAT = 1.5f;
     /** Mágoa, em mortos, para querer ajuda contra alguém. */
     static final float GRUDGE_FOR_ALLIANCE = 3f;
+    /** Povos diferentes só se unem com o dobro dela. */
+    private static final float WARY_GRUDGE = 2f;
     private static final float TRUCE_AFTER_ALLIANCE_SECONDS = 120f;
 
     private static final int LOOK_EVERY_SECONDS = 5;
@@ -349,7 +351,9 @@ public final class Politics {
                     continue;
                 }
                 for (int b = a + 1; b < count; b++) {
-                    if (fears(b, enemy) && relations.canAlly() && !chronicle.atWar(a, b)) {
+                    if (fears(b, enemy) && relations.canAlly() && !chronicle.atWar(a, b)
+                            && (!relations.wary(a, b) || wars.grudgeWeight(a, enemy)
+                            >= WARY_GRUDGE * GRUDGE_FOR_ALLIANCE)) {
                         Chronicle.Entry entry = chronicle.write(Chronicle.Kind.ALLIANCE_MADE,
                                 Chronicle.Cause.COMMON_ENEMY, a, villages.centerOf(villages.capitalOf(a)));
                         entry.other = b;

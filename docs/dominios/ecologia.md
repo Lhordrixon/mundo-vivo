@@ -81,5 +81,4 @@ de despencar.
   [dívida técnica](../divida-tecnica.md).
 - `FoodMap.regrowthPerSecond(float)` permite ajustar a rebrota, mas nada no
   jogo o chama.
-- Ninguém corta árvore nem quebra pedra, e a mata não pega fogo. Veja o
-  [roadmap](../roadmap.md).
+- Pedra e minério que acabam não voltam, e ninguém os busca longe.
