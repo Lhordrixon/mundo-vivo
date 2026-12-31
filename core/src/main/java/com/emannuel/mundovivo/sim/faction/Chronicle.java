@@ -1,5 +1,8 @@
 package com.emannuel.mundovivo.sim.faction;
 
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
+
 import java.io.DataInput;
 import java.io.DataOutput;
 import java.io.IOException;
@@ -44,7 +47,14 @@ public final class Chronicle {
         /** Morre o último bicho de uma espécie, que fica em {@code amount}. */
         ANIMALS_GONE,
         /** Um incêndio se apaga. Árvores queimadas em {@code amount}, e casas em {@code otherAmount}. */
-        WILDFIRE;
+        WILDFIRE,
+        /**
+         * Alguém passa a reinar. Antes reinava {@code second}, por
+         * {@code amount} segundos; a casa é a de {@code third}.
+         */
+        KING_CROWNED,
+        /** A capital passa para outra vila. O nome da antiga, em número, em {@code amount}. */
+        CAPITAL_MOVED;
 
         static final Kind[] VALUES = values();
 
@@ -99,7 +109,11 @@ public final class Chronicle {
         /** Um lobo faminto. */
         WOLF,
         /** Um incêndio. */
-        FIRE;
+        FIRE,
+        /** Filho, ou irmão, de quem reinava. */
+        CHILD, SIBLING,
+        /** Sem família que herde, reina quem melhor lidera. */
+        CHOSEN;
 
         static final Cause[] VALUES = values();
     }
@@ -280,6 +294,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_6 = 23;
     private static final int CAUSES_IN_VERSION_7 = 26;
     private static final int CAUSES_IN_VERSION_8 = 27;
+    private static final int CAUSES_IN_VERSION_10 = 28;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -569,6 +584,18 @@ public final class Chronicle {
         return null;
     }
 
+    /** Quem veio de um save sem pais os recupera das linhas de nascimento que restam. */
+    public void recallParents(CreaturePool pool) {
+        for (int i = 0; i < pool.activeCount(); i++) {
+            Creature c = pool.activeAt(i);
+            Entry birth = find(birthOf(c.id));
+            if (birth != null) {
+                c.firstParent = birth.second;
+                c.secondParent = birth.third;
+            }
+        }
+    }
+
     /** A linha do nascimento de alguém, ou {@link #NONE} se não há ou foi esquecida. */
     public int birthOf(long person) {
         for (int back = 0; back < lives.size; back++) {
@@ -712,7 +739,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 10 ? Cause.VALUES.length : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7
+        int causes = version >= 11 ? Cause.VALUES.length : version == 10 ? CAUSES_IN_VERSION_10
+                : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7
                 : version == 6 ? CAUSES_IN_VERSION_6
                 : version == 5 ? CAUSES_IN_VERSION_5 : CAUSES_IN_VERSION_4;
         if (factionCount > 0) {

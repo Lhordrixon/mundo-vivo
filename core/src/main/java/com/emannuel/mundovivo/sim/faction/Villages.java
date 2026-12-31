@@ -93,6 +93,9 @@ public final class Villages {
     private final int[] siegeSeconds = new int[CAPACITY];
     private final int[] besieger = new int[CAPACITY];
 
+    /** É a capital do reino. Só deixa de ser se for tomada ou acabar. */
+    private final boolean[] seat = new boolean[CAPACITY];
+
     /**
      * Como cada vila esvaziou: quem foi visto lá por último, se já se sabe o
      * que houve com essa pessoa, o quê, e as linhas da crônica que dizem isso.
@@ -298,8 +301,37 @@ public final class Villages {
         return home != NONE && squaredDistance(home, x, y) <= RESIDENT_TILES * RESIDENT_TILES ? home : NONE;
     }
 
-    /** A vila com mais casas do reino, e entre iguais a mais antiga; ou {@link #NONE}. */
+    /** A capital do reino, ou {@link #NONE} se ele não tem vila. */
     public int capitalOf(int factionId) {
+        for (int v = 0; v < CAPACITY; v++) {
+            if (seat[v] && faction[v] == factionId && exists(v)) {
+                return v;
+            }
+        }
+        return NONE;
+    }
+
+    /** A capital {@code v} se perdeu: o reino, se ainda tem vila, escolhe outra e isso é escrito. */
+    private void moveCapital(int v, int kingdom, Chronicle.Cause cause, int because) {
+        seat[v] = false;
+        int next = largestOf(kingdom);
+        if (next != NONE) {
+            seat[next] = true;
+            Chronicle.Entry entry = chronicle.write(Chronicle.Kind.CAPITAL_MOVED, cause, kingdom, center[next]);
+            entry.village = nameSeed[next];
+            entry.amount = nameSeed[v];
+            entry.because = because;
+        }
+    }
+
+    /** O tile de um ponto do mundo. */
+    int tileAt(float x, float y) {
+        return world.index(Math.max(0, Math.min(world.width() - 1, (int) x)),
+                Math.max(0, Math.min(world.height() - 1, (int) y)));
+    }
+
+    /** A vila com mais casas do reino, e entre iguais a mais antiga; ou {@link #NONE}. */
+    private int largestOf(int factionId) {
         int best = NONE;
         for (int v = 0; v < CAPACITY; v++) {
             if (exists(v) && faction[v] == factionId && (best == NONE || houses[v] > houses[best]
@@ -439,7 +471,12 @@ public final class Villages {
             entry.otherAmount = foes[v] - guards[v];
             noteLoss(v, Chronicle.Cause.SIEGE, entry.id);
             forgetResidents(v);
+            int old = faction[v];
             faction[v] = besieger[v];
+            if (seat[v]) {
+                moveCapital(v, old, Chronicle.Cause.SIEGE, entry.id);
+            }
+            seat[v] = capitalOf(besieger[v]) == NONE;
             siegeSeconds[v] = 0;
             besieger[v] = NONE;
             residents[v] = foes[v];
@@ -451,6 +488,7 @@ public final class Villages {
     void secede(int v, int newFaction, Chronicle.Cause cause, int because) {
         noteLoss(v, cause, because);
         faction[v] = newFaction;
+        seat[v] = capitalOf(newFaction) == NONE;
         siegeSeconds[v] = 0;
         besieger[v] = NONE;
         version++;
@@ -636,6 +674,7 @@ public final class Villages {
             if (exists(v)) {
                 continue;
             }
+            seat[v] = capitalOf(factionId) == NONE;
             faction[v] = factionId;
             center[v] = tile;
             foundedAt[v] = now;
@@ -683,7 +722,11 @@ public final class Villages {
                 entry.because = deserted[v] != NONE ? deserted[v] : emptiedBecause[v];
             }
             lossBecause[v] = entry.id;
+            int old = faction[v];
             faction[v] = NONE;
+            if (seat[v]) {
+                moveCapital(v, old, cause, entry.id);
+            }
         } else if (center[v] == tile) {
             center[v] = nearestHouse(v, tile);
         }
@@ -795,6 +838,7 @@ public final class Villages {
             out.writeByte(emptiedBy[v].ordinal());
             out.writeInt(emptiedBecause[v]);
             out.writeInt(deserted[v]);
+            out.writeBoolean(seat[v]);
             for (int tile = 0; tile < houseOwner.length; tile++) {
                 if (houseOwner[tile] == v) {
                     out.writeInt(tile);
@@ -841,6 +885,7 @@ public final class Villages {
                 emptiedBecause[v] = in.readInt();
                 deserted[v] = in.readInt();
             }
+            seat[v] = version >= 11 && in.readBoolean();
             for (int i = 0; i < houses[v]; i++) {
                 int tile = in.readInt();
                 require(tile >= 0 && tile < houseOwner.length && houseOwner[tile] == NONE, "casa em " + tile);
@@ -852,6 +897,12 @@ public final class Villages {
             }
             require(center[v] >= 0 && center[v] < houseOwner.length && houseOwner[center[v]] == v,
                     "centro em " + center[v]);
+        }
+        for (int f = 0; version < 11 && f < factionCount; f++) {
+            int capital = largestOf(f);
+            if (capital != NONE) {
+                seat[capital] = true;
+            }
         }
         for (int v = 0; version >= 5 && v < CAPACITY; v++) {
             lossFaction[v] = in.readInt();

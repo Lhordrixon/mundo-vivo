@@ -166,11 +166,6 @@ final class TerrainPainter {
      */
     void paint(int left, int top, int width, int height, int[] out) {
         lookAt(left - REACH_SIDE, top - REACH_DOWN, left + width + REACH_SIDE, top + height + REACH_UP);
-        paintAsSeen(left, top, width, height, out);
-    }
-
-    /** Como {@link #paint}, sem reler o mundo: só lê, e por isso serve a várias linhas de execução. */
-    void paintAsSeen(int left, int top, int width, int height, int[] out) {
         paintGround(left, top, width, height, out);
         int clipLeft = left * PIXELS;
         int clipTop = top * PIXELS;

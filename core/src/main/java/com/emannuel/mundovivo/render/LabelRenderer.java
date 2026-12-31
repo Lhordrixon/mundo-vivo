@@ -35,6 +35,9 @@ public final class LabelRenderer implements Disposable {
     /** Metade da maior placa, com folga, na tela de referência. */
     private static final float WIDEST_LABEL = 320f;
 
+    /** O lado de um pixel de bandeira ao lado de um nome, na tela de referência. */
+    private static final float FLAG_PIXEL = 1.6f;
+
     /** Altura de tela que corresponde à fonte no tamanho original. */
     private static final float REFERENCE_HEIGHT = 480f;
 
@@ -140,17 +143,23 @@ public final class LabelRenderer implements Disposable {
 
     /** O mesmo, com uma faixa da cor dada embaixo da placa; nula, sem faixa. */
     public void draw(SpriteBatch batch, String text, Color stripe, float centerX, float centerY) {
-        drawScaled(batch, text, stripe, centerX, centerY, scale);
+        drawScaled(batch, text, stripe, null, 0, centerX, centerY, scale);
+    }
+
+    /** O nome de um reino, com a bandeira dele à esquerda. */
+    void drawWithFlag(SpriteBatch batch, String text, Color stripe, Flags flags, int faction,
+                      float centerX, float centerY) {
+        drawScaled(batch, text, stripe, flags, faction, centerX, centerY, scale);
     }
 
     /** O mesmo, com letra menor: nome de vila não disputa com o do reino. */
     void drawSmall(SpriteBatch batch, String text, Color stripe, float centerX, float centerY) {
         font.getData().setScale(scale * 0.75f);
-        drawScaled(batch, text, stripe, centerX, centerY, scale * 0.6f);
+        drawScaled(batch, text, stripe, null, 0, centerX, centerY, scale * 0.6f);
         font.getData().setScale(scale);
     }
 
-    private void drawScaled(SpriteBatch batch, String text, Color stripe,
+    private void drawScaled(SpriteBatch batch, String text, Color stripe, Flags flags, int faction,
                             float centerX, float centerY, float scale) {
         // Nome de lugar fora da tela: nem a placa mais larga chegaria até ela.
         float margin = scaled(WIDEST_LABEL);
@@ -160,18 +169,24 @@ public final class LabelRenderer implements Disposable {
         }
         layout.setText(font, text);
         float padding = 6f * scale;
-        float left = centerX - layout.width / 2f;
+        float pixelSize = Math.max(1f, Math.round(FLAG_PIXEL * scale));
+        float flagRoom = flags == null ? 0f : Flags.WIDTH * pixelSize + padding;
+        float width = layout.width + flagRoom;
+        float left = centerX - width / 2f;
 
         batch.setColor(PLATE);
         batch.draw(pixel, left - padding, centerY - layout.height / 2f - padding,
-                layout.width + 2f * padding, layout.height + 2f * padding);
+                width + 2f * padding, layout.height + 2f * padding);
         if (stripe != null) {
             batch.setColor(stripe);
             batch.draw(pixel, left - padding, centerY - layout.height / 2f - padding - 3f * scale,
-                    layout.width + 2f * padding, 3f * scale);
+                    width + 2f * padding, 3f * scale);
         }
         batch.setColor(Color.WHITE);
-        font.draw(batch, layout, left, centerY + layout.height / 2f);
+        if (flags != null) {
+            flags.draw(batch, faction, Math.round(left), Math.round(centerY - Flags.HEIGHT * pixelSize / 2f), pixelSize);
+        }
+        font.draw(batch, layout, left + flagRoom, centerY + layout.height / 2f);
     }
 
     @Override

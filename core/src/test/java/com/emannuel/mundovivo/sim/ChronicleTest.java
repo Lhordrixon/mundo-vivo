@@ -225,6 +225,15 @@ class ChronicleTest {
                 assertEquals(Kind.BIRTH, reason.kind);
                 assertEquals(e.second, reason.person);
                 break;
+            case KING_CROWNED:
+                assertEquals(Kind.DEATH, reason.kind);
+                assertEquals(e.second, reason.person, "a coroa veio de outra pessoa");
+                assertEquals(e.kingdom, reason.kingdom);
+                break;
+            case CAPITAL_MOVED:
+                assertEquals(e.cause == Cause.SIEGE ? Kind.VILLAGE_TAKEN : Kind.VILLAGE_ENDED, reason.kind);
+                assertEquals(e.amount, reason.village, "a capital perdida é outra");
+                break;
             case KINGDOM_FELL:
                 assertEquals(Kind.DEATH, reason.kind);
                 assertEquals(e.person, reason.person);

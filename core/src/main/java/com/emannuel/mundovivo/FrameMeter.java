@@ -20,10 +20,12 @@ final class FrameMeter {
     private boolean measured;
 
     /**
-     * O primeiro quadro conta o tempo desde antes de o mundo ser montado:
-     * é a demora de abrir, e não um engasgo.
+     * O primeiro quadro conta o tempo de montar o mundo, e o segundo, o do
+     * primeiro desenho, que prepara a placa de vídeo. Os dois são a demora de
+     * abrir, com a tela ainda vazia, e não um engasgo.
      */
-    private boolean first = true;
+    private static final int OPENING_FRAMES = 2;
+    private int skipped;
 
     /**
      * Conta um quadro.
@@ -31,8 +33,8 @@ final class FrameMeter {
      * @return {@code true} quando acaba de fechar uma medida nova
      */
     boolean count(float deltaSeconds, long nanosInSimulation) {
-        if (first) {
-            first = false;
+        if (skipped < OPENING_FRAMES) {
+            skipped++;
             return false;
         }
         seconds += deltaSeconds;
@@ -53,7 +55,7 @@ final class FrameMeter {
     /** Joga fora a medida em curso: carregar ou voltar ao jogo não é engasgo. */
     void restart() {
         clear();
-        first = true;
+        skipped = 0;
     }
 
     private void clear() {

@@ -10,6 +10,7 @@ import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.ecology.TrailMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Genome;
@@ -122,6 +123,7 @@ public final class Simulation {
     private final CreatureGrid grid;
     private final Relations relations = new Relations();
     private final Villages villages;
+    private final Crowns crowns;
     private final Wars wars;
     private final Politics politics;
 
@@ -169,8 +171,9 @@ public final class Simulation {
         this.territory = new Territory(world, chronicle);
         this.grid = new CreatureGrid(world.width(), world.height(), config.maxCreatures);
         this.villages = new Villages(world, chronicle, relations);
-        this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
-        this.politics = new Politics(villages, wars, relations, factions, chronicle);
+        this.crowns = new Crowns(villages, factions, chronicle);
+        this.wars = new Wars(world, chronicle, relations, villages, factions, territory, crowns);
+        this.politics = new Politics(villages, wars, relations, factions, chronicle, crowns);
         this.works = new Works(world, villages, territory);
         this.trails = new TrailMap(world);
         // Semente derivada da do mundo: dois mundos iguais geram a mesma
@@ -267,6 +270,16 @@ public final class Simulation {
         return wars;
     }
 
+    /** Quem reina em cada reino. */
+    public Crowns crowns() {
+        return crowns;
+    }
+
+    /** A lealdade das vilas. */
+    public Politics politics() {
+        return politics;
+    }
+
     public Relations relations() {
         return relations;
     }
@@ -348,6 +361,7 @@ public final class Simulation {
         elapsedSeconds += dt;
         chronicle.setTime(elapsedSeconds);
         relations.setTime(elapsedSeconds);
+        crowns.setTime(elapsedSeconds);
         wars.setTime(elapsedSeconds);
         politics.setTime(elapsedSeconds);
 
@@ -370,6 +384,7 @@ public final class Simulation {
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
             works.update();
+            crowns.update(pool, config);
             wars.update(pool, config);
             politics.update(pool, rng);
             chronicle.closeWars(factions);
@@ -426,7 +441,7 @@ public final class Simulation {
         if (c.hunger >= 1f) {
             c.hunger = 1f;
             c.applyDamage(config.starvationDamagePerSecond * dt, Creature.CAUSE_STARVATION);
-        } else if (c.hunger <= config.hungerFullThreshold && c.health < 1f) {
+        } else if (c.hunger <= config.hungerFullThreshold && c.health < 1f && c.health > 0f) {
             c.health = Math.min(1f, c.health + config.healthRegenPerSecond
                     * (isByTheFire(c) ? FIRE_HEALING : 1f) * dt);
         }
@@ -452,7 +467,8 @@ public final class Simulation {
         // pelo caminho que já existia.
         int hostiles = hostileNeighbours(c);
         if (hostiles > 0) {
-            c.applyDamage(hostiles * config.combatDamagePerSecond * dt, Creature.CAUSE_COMBAT);
+            c.applyDamage(hostiles * config.combatDamagePerSecond * crowns.armorOf(c.factionId) * dt,
+                    Creature.CAUSE_COMBAT);
         }
 
         c.applyDamage(wildlife.bitersOf(c) * Wildlife.BITE_PER_SECOND * 0.5f * dt, Creature.CAUSE_WOLF);
@@ -777,6 +793,8 @@ public final class Simulation {
             // de "um dos dois" e herdar de a são a mesma coisa aqui — e
             // escrever um sorteio sugeriria que podem divergir.
             child.species = a.species;
+            child.firstParent = a.id;
+            child.secondParent = b.id;
             int motherLine = chronicle.birthOf(a.id);
             Chronicle.Entry entry = tell(Chronicle.Kind.BIRTH, Chronicle.Cause.PARENTS, child);
             entry.because = motherLine;
@@ -876,6 +894,7 @@ public final class Simulation {
         Chronicle.Entry death = tell(Chronicle.Kind.DEATH, cause, c);
         death.amount = (int) c.age;
         int deathLine = death.id;
+        crowns.mourn(c, deathLine);
         if (cause == Chronicle.Cause.COMBAT) {
             Creature killer = nearestHostile(c, config.combatRangeTiles);
             if (killer != null) {
@@ -1469,6 +1488,7 @@ public final class Simulation {
         relations.writeTo(out);
         wars.writeTo(out);
         politics.writeTo(out);
+        crowns.writeTo(out);
         out.writeLong(deathsByWolf);
         flora.writeTo(out);
         wildlife.writeTo(out);
@@ -1496,8 +1516,9 @@ public final class Simulation {
         this.foodMap = new FoodMap(world);
         this.territory = new Territory(world, chronicle);
         this.villages = new Villages(world, chronicle, relations);
-        this.wars = new Wars(world, chronicle, relations, villages, factions, territory);
-        this.politics = new Politics(villages, wars, relations, factions, chronicle);
+        this.crowns = new Crowns(villages, factions, chronicle);
+        this.wars = new Wars(world, chronicle, relations, villages, factions, territory, crowns);
+        this.politics = new Politics(villages, wars, relations, factions, chronicle, crowns);
         this.works = new Works(world, villages, territory);
         this.trails = new TrailMap(world);
 
@@ -1514,7 +1535,7 @@ public final class Simulation {
         for (int i = 0; i < amount.length; i++) {
             amount[i] = in.readFloat();
         }
-        factions.readFrom(in);
+        factions.readFrom(in, version);
         politics.startNow(elapsedSeconds);
         this.pool = CreaturePool.readFrom(in, version, world.tileCount(), factions.factionCount());
         this.grid = new CreatureGrid(world.width(), world.height(), pool.capacity());
@@ -1557,7 +1578,12 @@ public final class Simulation {
                     wars.readFrom(in, elapsedSeconds);
                 }
                 if (version >= 7) {
-                    politics.readFrom(in);
+                    politics.readFrom(in, version);
+                }
+                if (version >= 11) {
+                    crowns.readFrom(in, elapsedSeconds);
+                } else {
+                    chronicle.recallParents(pool);
                 }
             } else {
                 chronicle.startNow(elapsedSeconds);

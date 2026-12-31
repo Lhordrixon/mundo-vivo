@@ -214,12 +214,17 @@ deste documento, é de antes do combate.
   gasta de bateria, nem o tempo que a placa dele leva para pintar a tela.
   Por isso o jogo mede no próprio aparelho: toque na placa do ano, no alto, e
   a página "Números" diz quantos quadros por segundo ele faz ali.
-- **O "quadro mais lento" da CI até a entrega 13 era, ao que tudo indica, a
-  abertura do jogo.** Ele subiu de 886 para 1.249 ms quando o mapa ganhou arte
-  de 8 pixels por tile. A libGDX põe no primeiro quadro o tempo de montar o
-  mundo, e nove décimos desse tempo eram pintar o mapa. Agora o mapa é pintado
-  em até quatro linhas de execução, o primeiro quadro fica fora da medida, e a
-  CI mostra a abertura num número à parte.
+- **O "quadro mais lento" da CI até a entrega 13 era a abertura do jogo**, e
+  não um engasgo. A libGDX põe no primeiro quadro o tempo de montar o mundo, e
+  no segundo o do primeiro desenho, que prepara a placa de vídeo. A abertura
+  subiu quando o mapa ganhou arte de 8 pixels por tile, porque nove décimos
+  dela são pintar o mapa. Os dois quadros agora ficam fora da medida, e a CI
+  mostra a abertura à parte.
+- **Encurtar a abertura: duas tentativas sem ganho.** Pintar o mapa em várias
+  linhas de execução e pular a conta de borda onde não há borda. As duas
+  aceleram a pintura com o Java aquecido, mas a abertura inteira continuou
+  igual, dentro do ruído: uns 600 ms num PC de 4 núcleos e 650 com 2. No
+  emulador, 986 ms com a pintura em paralelo. As duas foram desfeitas.
 - **`CameraController.resize()` não tem teste.** A conta de matriz do
   libGDX exige biblioteca nativa, que não carrega nos testes.
 

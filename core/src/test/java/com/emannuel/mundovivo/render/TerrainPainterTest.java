@@ -63,20 +63,6 @@ class TerrainPainterTest {
     }
 
     @Test
-    @DisplayName("várias linhas de execução pintam os mesmos pixels que uma")
-    void paintingTogetherMatchesPaintingAlone() {
-        World world = world();
-        int[] whole = paintAll(world, flora(world));
-        TerrainPainter painter = new TerrainPainter(world, flora(world), null, null);
-        java.util.stream.IntStream.range(0, world.height()).parallel().forEach(top -> {
-            int[] row = new int[world.width() * P * P];
-            painter.paintAsSeen(0, top, world.width(), 1, row);
-            int from = top * P * world.width() * P;
-            assertArrayEquals(java.util.Arrays.copyOfRange(whole, from, from + row.length), row);
-        });
-    }
-
-    @Test
     @DisplayName("mudar um tile só muda pixels na vizinhança que o jogo repinta")
     void aChangedTileOnlyTouchesItsNeighbourhood() {
         World world = world();

@@ -3,6 +3,7 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.render.CreatureSprites.Pose;
+import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -62,6 +63,7 @@ public final class CreatureRenderer {
     private final CreatureSprites sprites;
     private final Simulation simulation;
     private final Labour labour;
+    private final Crowns crowns;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final float worldPixelHeight;
@@ -98,6 +100,7 @@ public final class CreatureRenderer {
         this.sprites = houses.people();
         this.simulation = simulation;
         this.labour = simulation.labour();
+        this.crowns = simulation.crowns();
         this.pool = simulation.creatures();
         this.config = simulation.config();
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
@@ -316,6 +319,11 @@ public final class CreatureRenderer {
         return Math.max(0, Math.min(rowStart.length - 2, Math.round(pool.activeAt(activeIndex).y)));
     }
 
+    /** Altura da cabeça, em pixels do boneco: onde a coroa assenta. */
+    private static final float CROWN_ON_ADULT = 6f;
+    private static final float CROWN_ON_CHILD = 4f;
+    private static final float CROWN_ON_CARGO = 9f;
+
     private void draw(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
         boolean child = !c.isAdult(config);
@@ -334,6 +342,11 @@ public final class CreatureRenderer {
             place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B), x, y, scale, facesLeft[slot]);
         } else if (c.cargo != Works.Good.NONE) {
             place(batch, sprites.cargo(c.cargo), x, y, scale, facesLeft[slot]);
+        }
+        if (crowns.isKing(c)) {
+            // Por cima da carga, que também vai na cabeça.
+            float head = child ? CROWN_ON_CHILD : c.cargo != Works.Good.NONE ? CROWN_ON_CARGO : CROWN_ON_ADULT;
+            place(batch, sprites.crown(), x, y + head * scale, scale, facesLeft[slot]);
         }
     }
 

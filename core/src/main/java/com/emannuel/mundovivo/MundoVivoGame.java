@@ -133,12 +133,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     private final FrameMeter meter = new FrameMeter();
 
+    /** Quando o jogo começou a abrir; zero depois da primeira imagem. */
+    private long openingSince;
+
     /** Projeção em pixels de tela, para os textos. */
     private final Matrix4 screen = new Matrix4();
 
     @Override
     public void create() {
-        long before = System.nanoTime();
+        openingSince = System.nanoTime();
         batch = new SpriteBatch();
         camera = new OrthographicCamera();
 
@@ -157,7 +160,6 @@ public final class MundoVivoGame extends ApplicationAdapter {
         refreshControls();
 
         Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
-        Gdx.app.log("MundoVivo", "abertura: " + (System.nanoTime() - before) / 1_000_000L + " ms");
     }
 
     /**
@@ -623,12 +625,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 0f, 0f, Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
         if (showKingdoms) {
             villageRenderer.renderNames(batch, camera, labels, camera.zoom * creaturePixelSize());
-            territoryRenderer.renderNames(batch, camera, labels, delta);
+            territoryRenderer.renderNames(batch, camera, labels, villageRenderer.flags(), delta);
         }
         if (!chronicle.isOpen()) {
             plate.render(batch, labels, icons);
         }
-        chronicle.render(batch, labels);
+        chronicle.render(batch, labels, villageRenderer.flags());
         controls.render(batch, labels, icons);
         String text = messageSecondsLeft > 0f ? message : hint();
         if (text != null) {
@@ -636,6 +638,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
                     Gdx.graphics.getWidth() * 0.5f, controls.top() + labels.lineHeight());
         }
         batch.end();
+        if (openingSince != 0L) {
+            Gdx.app.log("MundoVivo", "abertura: " + (System.nanoTime() - openingSince) / 1_000_000L
+                    + " ms ate a primeira imagem");
+            openingSince = 0L;
+        }
     }
 
     /** O app saiu da frente, ou a janela está fechando: é a hora de salvar. */

@@ -106,6 +106,7 @@ public final class FactionRegistry {
     private int[] memberCount = new int[16];
     private String[] names = new String[16];
     private int[] colors = new int[16];
+    private int[] flags = new int[16];
     private int count;
 
     /**
@@ -147,6 +148,7 @@ public final class FactionRegistry {
         memberCount[count] = 1;
         names[count] = nameFrom(roll);
         colors[count] = paletteColor(count, roll);
+        flags[count] = firstFlag(count, names[count]);
 
         return count++;
     }
@@ -175,6 +177,45 @@ public final class FactionRegistry {
     public int colorOf(int factionId) {
         checkId(factionId);
         return colors[factionId];
+    }
+
+    // -------------------------------------------------------------- bandeira
+
+    /** Quantas faixas, emblemas e tintas há: uma bandeira é um número que junta os três. */
+    public static final int FLAG_BANDS = 8;
+    public static final int FLAG_EMBLEMS = 10;
+    public static final int FLAG_DYES = 6;
+    private static final int FLAGS = FLAG_BANDS * FLAG_EMBLEMS * FLAG_DYES;
+
+    /** Sem divisor em comum com {@link #FLAGS}: trocar muitas vezes passa por todas. */
+    private static final int NEXT_FLAG = 7 * 7 * 7;
+
+    public int flagOf(int factionId) {
+        checkId(factionId);
+        return flags[factionId];
+    }
+
+    public static int bandOf(int flag) {
+        return flag % FLAG_BANDS;
+    }
+
+    public static int emblemOf(int flag) {
+        return flag / FLAG_BANDS % FLAG_EMBLEMS;
+    }
+
+    public static int dyeOf(int flag) {
+        return flag / (FLAG_BANDS * FLAG_EMBLEMS);
+    }
+
+    /** O jogador quer outra. */
+    public void changeFlag(int factionId) {
+        checkId(factionId);
+        flags[factionId] = (flags[factionId] + NEXT_FLAG) % FLAGS;
+    }
+
+    /** Sai do nome e do número, sem gastar sorteio: mundo salvo antes das bandeiras também tem. */
+    private static int firstFlag(int factionId, String name) {
+        return (Villages.scramble(name.hashCode(), factionId) & 0x7FFFFFFF) % FLAGS;
     }
 
     /** Facção sem nenhum membro vivo. */
@@ -222,11 +263,12 @@ public final class FactionRegistry {
             out.writeInt(memberCount[i]);
             out.writeUTF(names[i]);
             out.writeInt(colors[i]);
+            out.writeShort(flags[i]);
         }
     }
 
     /** Troca o registro inteiro pelo que foi salvo com {@link #writeTo}. */
-    public void readFrom(DataInput in) throws IOException {
+    public void readFrom(DataInput in, int version) throws IOException {
         int saved = in.readInt();
         if (saved < 0 || saved > MAX_SAVED_FACTIONS) {
             throw new IOException("número de reinos impossível: " + saved);
@@ -236,6 +278,10 @@ public final class FactionRegistry {
             memberCount[i] = in.readInt();
             names[i] = in.readUTF();
             colors[i] = in.readInt();
+            flags[i] = version >= 11 ? in.readShort() : firstFlag(i, names[i]);
+            if (flags[i] < 0 || flags[i] >= FLAGS) {
+                throw new IOException("bandeira impossível: " + flags[i]);
+            }
         }
         count = saved;
     }
@@ -316,6 +362,7 @@ public final class FactionRegistry {
             memberCount = Arrays.copyOf(memberCount, grown);
             names = Arrays.copyOf(names, grown);
             colors = Arrays.copyOf(colors, grown);
+            flags = Arrays.copyOf(flags, grown);
         }
     }
 
