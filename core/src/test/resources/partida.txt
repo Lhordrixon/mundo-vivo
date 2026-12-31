@@ -1,0 +1,34 @@
+# Uma partida escrita. Entre um "andar" e outro o mundo está parado:
+# o que vem no meio é o que o jogador faz em pausa.
+mundo pequeno 42
+foto
+andar 200
+foto
+# terreno mexido em pausa: um braço de mar, e parte dele aterrada de novo
+pintar 30 30 SEA LARGE
+pintar 36 30 SEA MEDIUM
+pintar 30 30 FIELD MEDIUM
+pintar 60 40 MOUNTAIN LARGE
+desfazer-terreno 60 40 ONE
+foto
+andar 60
+foto
+lei EXPANSION
+lei GROWTH
+raio 40 40
+chuva 45 45
+plantar 50 50 LARGE
+gente 20 50 HORNED
+bicho 25 50 WOLF
+guerra 0 1
+andar 90
+foto
+paz 0 1
+forca QUAKE 48 48
+forca VOLCANO 70 20
+andar 120
+foto
+lei WAR
+lei HUNGER
+andar 120
+foto

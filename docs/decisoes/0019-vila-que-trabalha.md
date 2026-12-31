@@ -47,7 +47,7 @@ mora ali.
 
 - Num campo de teste com 60 contra 16 pessoas, a guerra acabava em paz em 37
   de 40 sementes. Agora são 31: nas outras 9 o reino fraco é extinto antes. A
-  causa não foi achada.
+  causa foi achada e corrigida depois, na [0027](0027-quem-perde-foge.md).
 - Num campo fechado, onde ninguém tem filhos, uma multidão de 250 pessoas
   passa fome mais cedo e morre mais. A causa provável é que a lavoura e as
   casas tomam o lugar do capim. Isso não foi testado. No mundo gerado

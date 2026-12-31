@@ -84,6 +84,26 @@ O `WorldPreview` serve para ajustar `WorldConfig` em segundos. O
 
 ---
 
+## Como comparo duas versões do jogo?
+
+A partida escrita em `core/src/test/resources/partida.txt` é jogada igual por
+qualquer versão do código. O que está entre dois `andar` acontece com o mundo
+parado.
+
+```bash
+mkdir -p build/partida
+javac -d build/partida $(find core/src/main/java/com/emannuel/mundovivo/sim -name '*.java') \
+  core/src/test/java/com/emannuel/mundovivo/sim/Replay.java
+java -cp build/partida com.emannuel.mundovivo.sim.Replay core/src/test/resources/partida.txt
+```
+
+Faça isso nas duas versões e passe as saídas pelo `diff`: a primeira linha
+diferente diz quando as partidas se separaram e em quê. Mudou de propósito?
+Guarde a saída em `core/src/test/resources/fotografia.txt`, e a diferença
+aparece no PR.
+
+---
+
 ## 🧪 O que os testes garantem?
 
 Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
@@ -144,6 +164,10 @@ minutos (semente 42):
 | 775 | 1,05 ms | **0,10 ms** |
 | 1.500 | 6,3 ms | **0,30 ms** |
 | 3.000, o máximo | 15,4 ms | **0,48 ms** |
+
+Esses são os números do dia da grade. Com clima, obras e povos, o passo foi a
+0,16, 0,43 e 0,95 ms, e depois da [0027](decisoes/0027-quem-perde-foge.md) está
+em cerca de 0,14, 0,30 e 0,65 ms.
 
 O passo mais lento de cada segundo, o que refaz vilas e guerras, custa 0,7 ms
 com 775 pessoas e uns 2 ms com 1.500 ou mais. A memória não cresce durante o

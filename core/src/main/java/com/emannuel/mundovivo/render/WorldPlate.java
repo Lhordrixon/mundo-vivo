@@ -39,7 +39,8 @@ public final class WorldPlate {
         gap = labels.scaled(6f);
         iconSize = Icons.SIZE * Math.max(1, (int) ((buttonHeight - 2f * gap) / Icons.SIZE));
         left = gap;
-        height = buttonHeight;
+        // Em tela baixa o botão é menor que as duas linhas: a placa cresce até caber o texto.
+        height = Math.max(buttonHeight, linesHeight(labels) + 2f * gap);
         bottom = screenHeight - gap - height;
         width = Math.min(controls.gameRowLeft() - 2f * gap,
                 iconSize + 4f * gap + labels.widthOf(WIDEST, DETAIL_SIZE));
@@ -63,11 +64,14 @@ public final class WorldPlate {
         labels.drawPlate(batch, left, bottom, width, height, false);
         icons.drawTime(batch, simulation.climate(), left + 1.5f * gap, (float) Math.floor(bottom + (height - iconSize) / 2f), iconSize);
         float textLeft = left + iconSize + 3f * gap;
-        float lines = labels.capHeight(YEAR_SIZE) + 1.6f * gap + labels.capHeight(DETAIL_SIZE);
-        float top = bottom + (height + lines) / 2f;
+        float top = bottom + (height + linesHeight(labels)) / 2f;
         labels.drawLeft(batch, year, ChroniclePanel.HEADING, YEAR_SIZE, textLeft, top);
         labels.drawLeft(batch, detail, ChroniclePanel.INK, DETAIL_SIZE, textLeft,
                 top - labels.capHeight(YEAR_SIZE) - 1.6f * gap);
+    }
+
+    private float linesHeight(LabelRenderer labels) {
+        return labels.capHeight(YEAR_SIZE) + 1.6f * gap + labels.capHeight(DETAIL_SIZE);
     }
 
     private void write() {

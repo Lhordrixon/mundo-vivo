@@ -150,7 +150,7 @@ public final class Labour {
             return works.depotOf(v);
         }
         int site = works.siteOf(v);
-        if (site != Villages.NONE && workersAt(site, c) < MOST_BUILDERS && isClear(c.tileX(), c.tileY(), site)) {
+        if (site != Villages.NONE && isClear(c.tileX(), c.tileY(), site) && workersAt(site, c) < MOST_BUILDERS) {
             return site;
         }
         int field = fieldFor(v, c);
@@ -187,7 +187,7 @@ public final class Labour {
                 Job job = jobAt(tile);
                 int distance = squared(tile, c.tileX(), c.tileY());
                 if ((job == Job.SOW || job == Job.REAP && !full) && distance < bestDistance
-                        && workersAt(tile, c) == 0 && isClear(c.tileX(), c.tileY(), tile)) {
+                        && isClear(c.tileX(), c.tileY(), tile) && workersAt(tile, c) == 0) {
                     best = tile;
                     bestDistance = distance;
                 }
@@ -216,9 +216,9 @@ public final class Labour {
                     if (flora.kindAt(tile) == kind && jobAt(tile) == wanted
                             && squared(tile, center % world.width(), center / world.width())
                             <= GATHER_TILES * GATHER_TILES
-                            && workersAt(tile, c) == 0
                             && isClearBeside(c.tileX(), c.tileY(), tile)
-                            && isClearBeside(depot % world.width(), depot / world.width(), tile)) {
+                            && isClearBeside(depot % world.width(), depot / world.width(), tile)
+                            && workersAt(tile, c) == 0) {
                         best = tile;
                         bestDistance = dx * dx + dy * dy;
                     }
@@ -234,7 +234,7 @@ public final class Labour {
         return dx * dx + dy * dy;
     }
 
-    /** Quantos outros já foram para este tile. */
+    /** Quantos outros já foram para este tile. Olha todo mundo: é a última pergunta a fazer. */
     private int workersAt(int tile, Creature except) {
         int workers = 0;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {

@@ -72,6 +72,9 @@ public final class Simulation {
     /** De até onde a gente volta para defender a vila. */
     private static final int DEFENSE_TILES = 24;
 
+    /** Até onde corre quem larga a vila que está caindo: fora do alcance do cerco. */
+    private static final float EXILE_TILES = 11f;
+
     /** Na marcha se aguenta mais fome, e de até onde se parte para cima. */
     private static final float SOLDIER_HUNGER = 0.7f;
     private static final float CHARGE_TILES = 5f;
@@ -604,7 +607,7 @@ public final class Simulation {
             escape(c, dt);
             return;
         }
-        if (isInDanger(c)) {
+        if (isInDanger(c) || isLosingHome(c)) {
             flee(c, dt);
             return;
         }
@@ -645,6 +648,23 @@ public final class Simulation {
             return true;
         }
         return false;
+    }
+
+    /** A vila dela está caindo, e ela não é soldado: corre para fora em vez de morrer ali. */
+    private boolean isLosingHome(Creature c) {
+        int home = c.factionId < 0 || c.soldier ? Villages.NONE
+                : villages.fallingNear(c.factionId, c.x, c.y, EXILE_TILES);
+        if (home == Villages.NONE) {
+            return false;
+        }
+        int center = villages.centerOf(home);
+        float dx = c.x - (center % world.width() + 0.5f);
+        float dy = c.y - (center / world.width() + 0.5f);
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        // Bem no meio não há lado de fora: cada um escolhe o seu.
+        awayX = distance > 0.1f ? dx / distance : c.id % 2 == 0 ? 1f : -1f;
+        awayY = distance > 0.1f ? dy / distance : 0f;
+        return true;
     }
 
     float awayX() {
@@ -865,7 +885,7 @@ public final class Simulation {
         }
         float distance = (float) Math.sqrt(villages.squaredDistance(home, c.x, c.y));
         // Vila que vê o inimigo chegar chama os seus: quem está por perto vai.
-        boolean called = isUnderAttack(home) && distance > 2f && distance <= DEFENSE_TILES;
+        boolean called = isUnderAttack(home) && !villages.isFalling(home) && distance > 2f && distance <= DEFENSE_TILES;
         if (!isUnderAttack(home)) {
             int ally = allyInNeed(c);
             if (ally != Villages.NONE) {
@@ -953,7 +973,6 @@ public final class Simulation {
         // Pool cheio devolve null: é o teto de população, não um erro.
         Creature child = pool.spawn(x, y, config.newbornHunger, 0f, genomaDeNascimento);
         if (child != null) {
-            grid.place(child);
             births++;
             Phenotype.apply(child, config);
             // Herda a facção de um dos pais, sorteado. Os dois quase sempre
@@ -968,6 +987,7 @@ public final class Simulation {
                 childFaction = Math.max(a.factionId, b.factionId);
             }
             child.factionId = childFaction;
+            grid.place(child); // depois do reino: a grade anota de quem é cada quadrado
             if (childFaction >= 0) {
                 factions.join(childFaction);
             }
@@ -1361,6 +1381,9 @@ public final class Simulation {
         int lastRow = grid.rowOf(c.y + range);
         for (int row = grid.rowOf(c.y - range); row <= lastRow; row++) {
             for (int column = grid.columnOf(c.x - range); column <= lastColumn; column++) {
+                if (!grid.mayHoldOthers(column, row, c.factionId)) {
+                    continue; // só gente do próprio reino: é quase todo quadrado
+                }
                 for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
                     Creature other = pool.bySlot(s);
                     float dx = other.x - c.x;

@@ -74,6 +74,8 @@ public final class Villages {
     static final int BESIEGERS = 2;
     static final int SIEGE_TILES = 7;
     static final int SIEGE_SECONDS = 12;
+    /** Com o cerco apertando há tantos segundos, os moradores veem que perderam. */
+    static final int HOPELESS_SECONDS = 4;
 
     /** Até onde um fato aconteceu "perto" de uma vila. */
     private static final int PLACE_TILES = 20;
@@ -94,6 +96,8 @@ public final class Villages {
     private final int[] declineSeconds = new int[CAPACITY];
     private final int[] siegeSeconds = new int[CAPACITY];
     private final int[] besieger = new int[CAPACITY];
+    /** Há alguma vila caindo? Conta de uma vez por segundo. */
+    private boolean anyFalling;
 
     /** É a capital do reino. Só deixa de ser se for tomada ou acabar. */
     private final boolean[] seat = new boolean[CAPACITY];
@@ -192,6 +196,31 @@ public final class Villages {
     /** Mais inimigos que defensores em volta: falta pouco para cair. */
     public boolean isUnderSiege(int village) {
         return siegeSeconds[village] > 0;
+    }
+
+    /** Os de casa já são menos que os de fora há segundos: ficar é morrer. */
+    public boolean isFalling(int village) {
+        return siegeSeconds[village] >= HOPELESS_SECONDS;
+    }
+
+    /** A vila do reino que está caindo a até tantos tiles do ponto, ou {@link #NONE}. */
+    public int fallingNear(int factionId, float x, float y, float tiles) {
+        if (!anyFalling) {
+            return NONE; // quase sempre: a pergunta é feita por pessoa e por passo
+        }
+        for (int v = 0; v < CAPACITY; v++) {
+            if (faction[v] == factionId && exists(v) && isFalling(v) && squaredDistance(v, x, y) <= tiles * tiles) {
+                return v;
+            }
+        }
+        return NONE;
+    }
+
+    private void lookForFalling() {
+        anyFalling = false;
+        for (int v = 0; v < CAPACITY; v++) {
+            anyFalling |= exists(v) && isFalling(v);
+        }
     }
 
     /** Em que segundo do mundo a vila foi fundada. */
@@ -442,6 +471,7 @@ public final class Villages {
                 growOrDecline(v, territory);
             }
         }
+        lookForFalling();
         foundWherePeopleGather(pool, config, now);
     }
 
@@ -621,19 +651,28 @@ public final class Villages {
 
     /** A ruína por perto em que dá para recomeçar, ou {@link #NONE}. */
     private int ruinToRaise(int tile) {
-        int ruin = ruins.nearest(tile);
-        return ruin != NONE && world.tileAtUnsafe(ruin % world.width(), ruin / world.width()).isFirm()
-                && roomAround(ruin % world.width() + 0.5f, ruin / world.width() + 0.5f) ? ruin : NONE;
+        return ruins.nearest(tile, this);
     }
 
-    /** Funda sobre a ruína, com o nome da vila antiga, se nenhuma outra o usa. */
-    private int foundAgain(int factionId, int ruin, float now) {
-        int name = ruins.nameAt(ruin);
+    /** Dá para recomeçar nesta ruína: chão firme, longe de outra vila, e um nome que ninguém usa. */
+    boolean canRaise(int ruin) {
+        int x = ruin % world.width();
+        int y = ruin / world.width();
+        return world.tileAtUnsafe(x, y).isFirm() && roomAround(x + 0.5f, y + 0.5f) && !isNamed(ruins.nameAt(ruin));
+    }
+
+    private boolean isNamed(int name) {
         for (int v = 0; v < CAPACITY; v++) {
             if (exists(v) && nameSeed[v] == name) {
-                return found(factionId, ruin, now);
+                return true;
             }
         }
+        return false;
+    }
+
+    /** Funda sobre a ruína, com o nome da vila antiga. */
+    private int foundAgain(int factionId, int ruin, float now) {
+        int name = ruins.nameAt(ruin);
         int v = found(factionId, ruin, now);
         if (v != NONE) {
             nameSeed[v] = name;
@@ -1053,6 +1092,7 @@ public final class Villages {
         if (version >= 13) {
             ruins.readFrom(in);
         }
+        lookForFalling();
     }
 
     private static byte readPeople(DataInput in) throws IOException {

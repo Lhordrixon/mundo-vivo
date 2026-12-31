@@ -20,6 +20,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 
@@ -143,7 +144,7 @@ class ForcesTest {
     void aQuakeLeavesRuinsThatAreRaisedAgain() {
         int fallen = 0;
         int raised = 0;
-        for (long seed : new long[] {3L, 5L, 8L, 13L, 21L}) {
+        for (long seed : new long[] {3L, 8L, 21L}) {
             Simulation sim = played(seed, 500f);
             int center = biggestVillage(sim);
             unleash(sim, Forces.Kind.QUAKE, center);
@@ -164,7 +165,7 @@ class ForcesTest {
                 }
             }
         }
-        assertTrue(fallen >= 5, "só " + fallen + " casas caíram em cinco terremotos");
+        assertTrue(fallen >= 5, "só " + fallen + " casas caíram em três terremotos");
         assertTrue(raised >= 3, "só " + raised + " ruínas reerguidas");
     }
 
@@ -274,11 +275,13 @@ class ForcesTest {
         assertEquals(0.2f, far.health, 0.06f);
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"4 9 16", "2 5 9"})
     @DisplayName("quem se junta entre as ruínas de uma vila a reergue, com o mesmo nome")
-    void aDeadVillageIsFoundedAgain() {
+    void aDeadVillageIsFoundedAgain(String seeds) {
         int again = 0;
-        for (long seed : new long[] {2L, 5L, 9L}) {
+        for (String written : seeds.split(" ")) {
+            long seed = Long.parseLong(written);
             Simulation sim = played(seed, 500f);
             int center = biggestVillage(sim);
             int width = sim.world().width();

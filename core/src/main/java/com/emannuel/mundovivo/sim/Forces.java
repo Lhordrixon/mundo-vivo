@@ -425,7 +425,7 @@ public final class Forces {
         // De trás para frente: quem morre dá o lugar ao último da lista.
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             Creature c = pool.activeAt(i);
-            float distance = (float) Math.hypot(c.x - x[slot], c.y - y[slot]);
+            float distance = (float) StrictMath.hypot(c.x - x[slot], c.y - y[slot]);
             if (distance <= BLAST_TILES) {
                 float damage = distance <= DEADLY_TILES ? 1f
                         : 0.9f * (BLAST_TILES - distance) / (BLAST_TILES - DEADLY_TILES);
@@ -456,8 +456,8 @@ public final class Forces {
     // --------------------------------------------------------------- tornado
 
     private void blow(int slot, float dt) {
-        x[slot] += Math.cos(heading[slot]) * TORNADO_SPEED * dt;
-        y[slot] += Math.sin(heading[slot]) * TORNADO_SPEED * dt;
+        x[slot] += StrictMath.cos(heading[slot]) * TORNADO_SPEED * dt;
+        y[slot] += StrictMath.sin(heading[slot]) * TORNADO_SPEED * dt;
         if (x[slot] < 0f || y[slot] < 0f || x[slot] >= world.width() || y[slot] >= world.height()) {
             left[slot] = 0f;
             return;
@@ -539,8 +539,8 @@ public final class Forces {
                     }
                 }
                 angle += (simulation.rng().nextFloat() - 0.5f) * 1.2f;
-                atX += side * Math.cos(angle);
-                atY += side * Math.sin(angle);
+                atX += side * StrictMath.cos(angle);
+                atY += side * StrictMath.sin(angle);
             }
         }
     }
@@ -548,7 +548,7 @@ public final class Forces {
     private void shake(int slot) {
         for (int row = (int) y[slot] - QUAKE_TILES; row <= (int) y[slot] + QUAKE_TILES; row++) {
             for (int column = (int) x[slot] - QUAKE_TILES; column <= (int) x[slot] + QUAKE_TILES; column++) {
-                float distance = (float) Math.hypot(column + 0.5f - x[slot], row + 0.5f - y[slot]);
+                float distance = (float) StrictMath.hypot(column + 0.5f - x[slot], row + 0.5f - y[slot]);
                 if (distance > QUAKE_TILES || !world.inBounds(column, row)) {
                     continue;
                 }
@@ -818,7 +818,7 @@ public final class Forces {
         int best = -1;
         float nearest = Float.MAX_VALUE;
         for (int slot = 0; slot < CAPACITY; slot++) {
-            float distance = (float) Math.hypot(c.x - x[slot], c.y - y[slot]);
+            float distance = (float) StrictMath.hypot(c.x - x[slot], c.y - y[slot]);
             if (kind[slot] == Kind.VOLCANO && distance < nearest) {
                 nearest = distance;
                 best = slot;
