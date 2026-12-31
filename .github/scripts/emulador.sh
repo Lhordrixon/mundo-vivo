@@ -103,12 +103,13 @@ echo "::notice title=Emulador::o mundo salvo voltou ao reabrir"
 mede() {
   adb logcat -c
   sleep 35
-  echo "::notice title=Experimento::$1: $(adb logcat -d | grep -a "MundoVivo.*quadros:" | sed 's/.*quadros: \([0-9]*\) por segundo, o mais lento \([0-9]*\) ms, simulacao \([0-9.]*\).*/\1 q, \2 ms, sim \3;/' | tr '\n' ' ')"
+  tudo="$tudo | $1: $(adb logcat -d | grep -a "MundoVivo.*quadros:" | sed 's/.*quadros: \([0-9]*\) por segundo, o mais lento \([0-9]*\) ms, simulacao \([0-9.]*\).*/\1 q, \2 ms, sim \3;/' | tr '\n' ' ')"
 }
+tudo=
 troca() {
   adb shell input tap 549 32
   sleep 2
   adb logcat -d | grep -a "MundoVivo.*som ligado" | tail -n 1
 }
 mede "com som 1"; troca; mede "sem som 1"; troca; mede "com som 2"; troca; mede "sem som 2"; troca; mede "com som 3"; troca; mede "sem som 3"
-adb logcat -d | grep -a "som ligado" || true
+echo "::error title=Experimento::EXP $tudo"
