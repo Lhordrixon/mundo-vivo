@@ -9,3 +9,5 @@ Nada aqui é linkado nas aulas nem no COMECE-AQUI.
   sabe só Python e C++ básicos) em cada aula alterada. É filtro de
   defeitos, não prova de que o Alan aprendeu.
 - `METRICAS.md`: números semanais gravados pelo `acompanhar.yml`.
+- `relatorio-23.md`: o que as entregas 14 a 22 ensinaram, quanto custaram e
+  o que vem depois.
