@@ -1732,7 +1732,7 @@ public final class ChronicleText {
         }
     }
 
-    private static String speciesOf(Species species) {
+    static String speciesOf(Species species) {
         return species == Species.EARED ? "Orelhudo" : "Chifrudo";
     }
 
@@ -1745,7 +1745,7 @@ public final class ChronicleText {
                 + " e a casa de pedra deles não queima.";
     }
 
-    private String doing(Creature c) {
+    String doing(Creature c) {
         switch (simulation.labour().jobOf(c)) {
             case CHOP:  return "corta lenha para a vila";
             case MINE:  return "quebra pedra para a vila";

@@ -16,6 +16,7 @@ import com.emannuel.mundovivo.Synth.Voice;
 import com.emannuel.mundovivo.render.CameraController;
 import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
+import com.emannuel.mundovivo.render.CreatureCard;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.DamTouch;
 import com.emannuel.mundovivo.render.EffectRenderer;
@@ -85,6 +86,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private PlayerPowers powers;
     private LabelRenderer labels;
     private ChroniclePanel chronicle;
+    private final CreatureCard card = new CreatureCard();
     private WorldPlate plate;
     private WorldStorage storage;
     private SoundPlayer sounds;
@@ -285,6 +287,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         simulation = next;
         powers = new PlayerPowers(next);
         chronicle.show(next);
+        card.show(next);
         plate.show(next);
         ear.enter(next);
         World world = next.world();
@@ -449,6 +452,17 @@ public final class MundoVivoGame extends ApplicationAdapter {
             chronicle.tap(screenX, Gdx.graphics.getHeight() - screenY);
             return;
         }
+        if (power == null && card.contains(screenX, Gdx.graphics.getHeight() - screenY)) {
+            Creature person = card.person();
+            if (person != null) {
+                messageSecondsLeft = 0f;
+                letGo();
+                card.close();
+                chronicle.openPerson(person);
+                Gdx.app.log("MundoVivo", "crônica aberta: pessoa " + person.id);
+            }
+            return;
+        }
         if (!chronicle.isOpen() && plate.contains(screenX, Gdx.graphics.getHeight() - screenY)) {
             messageSecondsLeft = 0f;
             letGo();
@@ -463,6 +477,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         sounds.play(Voice.CLICK);
         firstKingdom = Territory.UNCLAIMED;
+        if (button.isGroup() || button.isPower() || button == ControlBar.Button.MENU) {
+            card.close();
+        }
         if (button == ControlBar.Button.SIZE) {
             size = size.next();
             Gdx.app.log("MundoVivo", "pincel de " + size.width());
@@ -488,6 +505,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         refreshControls();
     }
 
+    /** Por quanto tempo se vê a ficha de quem acaba de ser criado. */
+    private static final float NEWBORN_SECONDS = 6f;
     /** Quanto do mundo se vê ao chegar, em tiles de altura: a gente ainda é grande na tela. */
     private static final float ARRIVAL_TILES = 27f;
     /** Até onde se conta quem está junto. */
@@ -840,10 +859,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void inspect(int x, int y) {
         messageSecondsLeft = 0f; // o aviso cairia em cima da página
         letGo();
-        Creature person = personAt(touchPoint.x, touchPoint.y);
-        if (person != null) {
-            chronicle.openPerson(person);
-            Gdx.app.log("MundoVivo", "crônica aberta: pessoa " + person.id);
+        Creature near = nearer(personAt(touchPoint.x, touchPoint.y),
+                nearestIn(simulation.wildlife().animals(), touchPoint.x, touchPoint.y));
+        if (near != null) {
+            chronicle.close();
+            card.follow(near, Float.POSITIVE_INFINITY);
+            Gdx.app.log("MundoVivo", "ficha aberta: " + near.species + " " + near.id);
+            return;
+        }
+        if (card.isOpen()) {
+            card.close(); // o toque fora só guarda a ficha
             return;
         }
         int water = waterAt(x, y);
@@ -1001,6 +1026,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
         return nearestIn(simulation.creatures(), x, y);
     }
 
+    /** Dos dois, o mais perto do dedo; qualquer um pode faltar. */
+    private Creature nearer(Creature one, Creature other) {
+        if (one == null || other == null) {
+            return one == null ? other : one;
+        }
+        return Math.hypot(one.x - touchPoint.x, one.y - 0.6f - touchPoint.y)
+                <= Math.hypot(other.x - touchPoint.x, other.y - 0.6f - touchPoint.y) ? one : other;
+    }
+
     private Creature nearestIn(CreaturePool pool, float x, float y) {
         float reach = FINGER_DP * Gdx.graphics.getDensity() * camera.zoom / WorldRenderer.TILE_SIZE;
         float best = Math.max(0.8f, Math.min(MAX_FINGER_TILES, reach));
@@ -1024,6 +1058,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                     + simulation.factions().nameOf(born.factionId));
             Gdx.app.log("MundoVivo", "nasceu pessoa " + born.id);
             effects.start(EffectRenderer.Effect.BIRTH, x, y);
+            card.follow(born, NEWBORN_SECONDS);
             sounds.play(Voice.CREATE);
         } else if (simulation.creatures().isFull()) {
             say("O mundo está cheio: não cabe mais ninguém");
@@ -1033,8 +1068,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     private void createAnimal(int x, int y, Species species) {
-        if (powers.createAnimalAt(x, y, species) != null) {
+        Creature born = powers.createAnimalAt(x, y, species);
+        if (born != null) {
             effects.start(EffectRenderer.Effect.BIRTH, x, y);
+            card.follow(born, NEWBORN_SECONDS);
             sounds.play(Voice.CREATE);
         } else if (simulation.world().tileAt(x, y).walkable()) {
             say("Já há bichos demais no mundo");
@@ -1224,6 +1261,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
         damHand.render();
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
+        card.update(delta);
+        card.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
 
         if (tremor != 0f) {
             camera.position.x -= tremor; // o nome dos reinos não treme
@@ -1239,6 +1278,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         if (!chronicle.isOpen()) {
             plate.render(batch, labels, icons);
+        }
+        if (!chronicle.isOpen()) {
+            card.render(batch, camera, labels, controls, power == null);
         }
         chronicle.render(batch, labels, villageRenderer.flags());
         controls.render(batch, labels, icons);
