@@ -201,6 +201,7 @@ public final class PlayerPowers {
 
     /** Espalha mudas de árvore em volta do ponto. @return quantas pegaram */
     public int plantAt(int centerX, int centerY, Size size) {
+        simulation.clearYards();
         int planted = 0;
         for (int dy = -size.reach; dy <= size.reach; dy++) {
             for (int dx = -size.reach; dx <= size.reach; dx++) {

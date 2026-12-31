@@ -66,8 +66,13 @@ public final class Creature {
     /** Foi chamada para a guerra, mesmo que agora esteja procurando comida. */
     public boolean soldier;
 
-    /** Leva ferro: trabalha mais depressa, fere mais e aguenta mais. */
-    public boolean iron;
+    /** A ferramenta na mão, e quantos segundos de trabalho ela ainda aguenta. */
+    public Tool tool = Tool.NONE;
+    public float edge;
+
+    /** Quanto sabe do ofício de fazer ferramentas, de 0 a 1; e com quem aprendeu, ou -1 se sozinha. */
+    public float craft;
+    public long taughtBy = -1L;
 
     /** Segundos até poder atirar outra flecha, ou até olhar em volta de novo. */
     public float reload;
@@ -194,7 +199,10 @@ public final class Creature {
         this.secondParent = -1L;
         this.factionId = -1;
         this.soldier = false;
-        this.iron = false;
+        this.tool = Tool.NONE;
+        this.edge = 0f;
+        this.craft = 0f;
+        this.taughtBy = -1L;
         this.reload = 0f;
         this.work = 0f;
         this.cargo = Works.Good.NONE;
@@ -243,6 +251,17 @@ public final class Creature {
         this.lastDamageCause = cause;
         this.health = Math.max(0f, health - amount);
         return health <= 0f;
+    }
+
+    /** Leva ferro: trabalha mais depressa, fere mais e aguenta mais. */
+    public boolean hasIron() {
+        return tool == Tool.IRON;
+    }
+
+    /** Pega uma ferramenta, com o fio que ela tem; a que estava na mão some. */
+    public void hold(Tool tool, float edge) {
+        this.tool = tool;
+        this.edge = edge;
     }
 
     public int tileX() {

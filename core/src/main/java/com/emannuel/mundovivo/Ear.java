@@ -243,7 +243,7 @@ final class Ear {
     private void hearForge(Stage stage) {
         int width = simulation.world().width();
         for (int v = 0; v < Villages.CAPACITY && closeness > 0f; v++) {
-            if (simulation.villages().exists(v) && simulation.works().isForging(v) && rng.chance(FORGE_HEARD)) {
+            if (simulation.villages().exists(v) && simulation.crafts().isForging(v) && rng.chance(FORGE_HEARD)) {
                 int forge = simulation.works().forgeOf(v);
                 if (sees(forge % width, forge / width, 0f)) {
                     playAt(stage, Voice.ANVIL, forge % width, forge / width, 0.6f * closeness, rng.range(0.97f, 1.03f));
@@ -256,7 +256,8 @@ final class Ear {
         switch (job) {
             case CHOP:  return Voice.CHOP;
             case MINE:  return Voice.PICK;
-            case BUILD: return Voice.HAMMER;
+            case BUILD:
+            case FORGE: return Voice.HAMMER;
             case REAP:  return Voice.SCYTHE;
             default:    return null;
         }

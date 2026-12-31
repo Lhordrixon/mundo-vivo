@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.Arrows;
+import com.emannuel.mundovivo.sim.Crafts;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.Tales;
@@ -80,6 +81,7 @@ public final class VillageRenderer implements Disposable {
 
     private final Villages villages;
     private final Works works;
+    private final Crafts crafts;
     private final Simulation simulation;
     private final World world;
     private final Waters waters;
@@ -139,6 +141,7 @@ public final class VillageRenderer implements Disposable {
         this.simulation = simulation;
         this.villages = simulation.villages();
         this.works = simulation.works();
+        this.crafts = simulation.crafts();
         this.world = simulation.world();
         this.waters = simulation.waters();
         this.firstOfRow = new int[world.height() + 1];
@@ -358,7 +361,7 @@ public final class VillageRenderer implements Disposable {
                 }
                 break;
             case FORGE:
-                boolean hot = works.isForging(v);
+                boolean hot = crafts.isForging(v);
                 batch.setColor(hot ? Color.WHITE : sky.nature(1f));
                 forge[hot ? 1 : 0].draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
@@ -607,7 +610,7 @@ public final class VillageRenderer implements Disposable {
                 continue;
             }
             if (minScale <= 1f && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
-                weapons[c.species.isArcher() ? 0 : c.iron ? 2 : 1]
+                weapons[c.species.isArcher() ? 0 : c.hasIron() ? 2 : 1]
                         .draw(batch, screenX(c) + 4f * scale, screenY(c) + scale, scale);
             }
             int steps = wars.stepsToGoal(march, world.index(c.tileX(), c.tileY()));

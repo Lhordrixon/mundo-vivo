@@ -367,6 +367,7 @@ final class WorkArt {
         switch (job) {
             case CHOP:  return down ? new String[] {"..mm", "wwwm"} : new String[] {"mm.", "mw.", ".w.", ".w."};
             case MINE:  return down ? new String[] {"..m.", "wwwm", "...m"} : new String[] {"mmmm", ".w.m", ".w..", ".w.."};
+            case FORGE:
             case BUILD: return down ? new String[] {"..qq", "wwqq"} : new String[] {"qq", "qq", "w.", "w."};
             case SOW:   return down ? new String[] {"w..", ".w.", "..m"} : new String[] {"..m", ".w.", "w.."};
             case REAP:  return down ? new String[] {"wwm.", "...m", "..m."} : new String[] {"mm.", "..m", ".w.", "w.."};
@@ -383,6 +384,7 @@ final class WorkArt {
             case MEAL:  return new String[] {".nn.", "nnnN", "nnNN"};
             case ORE:   return new String[] {".fqf.", "qffqQ", "fqQfQ"};
             case IRON:  return new String[] {".mmM.", "mmmmM"};
+            case FLINT: return new String[] {"..qq", ".qqQ", "qqQ.", ".w.."};
             default:    return new String[0];
         }
     }
@@ -400,9 +402,13 @@ final class WorkArt {
     static final String[] BOWL = {"nnnnn", "n...n", ".nnn."};
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
 
+    static final String[] ANVIL = {"qqqqq", "qqqq.", "..q..", ".qqq."};
+    /** Um olho: quem aprende, olha. */
+    static final String[] EYE = {".BBB.", "BnBnB", ".BBB."};
+
     static final String[] HELMET = {".MMM.", "MMMMM", "MM.MM", "M...M"};
 
-    static final String[][] THOUGHTS = {HELMET, AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR, SLEEP};
+    static final String[][] THOUGHTS = {HELMET, AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR, SLEEP, ANVIL, EYE};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {

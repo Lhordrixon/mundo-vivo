@@ -307,7 +307,7 @@ public final class Villages {
     }
 
     /** O reino forjou ferro nesta vila: a primeira vez vai para a crônica. */
-    void tellIron(int v) {
+    public void tellIron(int v) {
         if (!relations.peoples().knowsIron(faction[v])) {
             relations.peoples().learnIron(faction[v]);
             chronicle.write(Chronicle.Kind.FIRST_IRON, Chronicle.Cause.FORGE, faction[v], center[v]).village =

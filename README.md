@@ -35,7 +35,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   com fome ou de luto perde a lealdade e rompe.
 - 🏠 **Vilas** — 🟡 parcial. Nascem onde a gente se junta e seguram a terra do
   reino. A gente corta, carrega, planta e constrói: a tenda só vira casa com
-  madeira e trabalho. Ainda não há ofícios nem comércio.
+  madeira e trabalho. Uma leva comida à outra, e na oficina um mestre faz
+  ferramentas e ensina. Ainda não há preço.
 - ⚔️ **Combate** — 🟢 implementado e testado. Criaturas de reinos
   diferentes se ferem quando ficam perto.
 - 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
@@ -111,6 +112,10 @@ Sem água que chegue, a roda do moinho para.</sub>
 ![Antes e depois do mesmo lugar, agora com estradas calçadas entre as vilas; uma pessoa que leva comida a outra vila; e a página de uma vila com a marca da cheia e o que ali se conta](docs/img/consequencia.png)
 <sub>O que acontece fica. Muita viagem vira estrada, a cheia marca a parede, e
 cada vila conta do rio o que viu ou ouviu.</sub>
+
+![A forja antes, trabalhando sem ninguém; agora, com o mestre e o aprendiz na frente do fogo; e as páginas de quem aprende e de quem ensina](docs/img/oficio.png)
+<sub>O ofício: antes a forja trabalhava sozinha. Agora um mestre faz a
+ferramenta, um aprendiz acompanha, e o que se sabe morre com quem sabia.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

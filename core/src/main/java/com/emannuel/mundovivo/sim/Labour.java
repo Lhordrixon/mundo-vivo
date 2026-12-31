@@ -5,6 +5,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.creature.Tool;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -14,7 +15,7 @@ import com.emannuel.mundovivo.sim.world.World;
  * O trabalho da gente: cortar, quebrar pedra, plantar, colher, erguer e
  * carregar para o depósito.
  *
- * <p>Ninguém tem profissão. Quem está à toa em casa, sem fome e sem par,
+ * <p>Só quem faz ferramenta tem ofício: {@link Crafts}. Quem está à toa em casa, sem fome e sem par,
  * olha o que a vila precisa e pega a tarefa mais perto. O que a pessoa está
  * fazendo sai do estado dela e do que há no tile para onde ela foi, então a
  * tela mostra sempre o trabalho de verdade.
@@ -22,7 +23,7 @@ import com.emannuel.mundovivo.sim.world.World;
 public final class Labour {
 
     /** O que alguém está fazendo pela vila. */
-    public enum Job { NONE, CHOP, MINE, SOW, REAP, BUILD, CARRY, ARM }
+    public enum Job { NONE, CHOP, MINE, SOW, REAP, BUILD, CARRY, ARM, FORGE, LEARN }
 
     private static final float CHOP_SECONDS = 4f;
     private static final float MINE_SECONDS = 5f;
@@ -36,8 +37,6 @@ public final class Labour {
     private static final int ORE_PER_TRIP = FloraMap.FULL / 10;
     private static final int ORES = 2;
 
-    /** Quantas vezes mais depressa se trabalha com ferramenta de ferro. */
-    private static final float IRON_TOOL = 1.25f;
     /** A muda que o orelhudo deixa no lugar da árvore que cortou. */
     static final int SAPLING = 5;
     private static final int SHEAF = 1;
@@ -48,7 +47,6 @@ public final class Labour {
 
     /** Com isto guardado, a vila para de buscar. */
     private static final int WOOD_GOAL = 24;
-    private static final int STONE_GOAL = 16;
 
     /** Quem está quase pronto para ter filho não pega tarefa: senão a vila trabalha e acaba. */
     private static final float COURTING_SECONDS = 15f;
@@ -64,6 +62,7 @@ public final class Labour {
 
     /** Quem corta fica ao lado da árvore; quem planta, em cima da terra. */
     private static final float BESIDE_TILES = 0.95f;
+    private static final float ON_TILE = 0.4f;
 
     private final Simulation simulation;
     private final World world;
@@ -72,6 +71,7 @@ public final class Labour {
     private final FloraMap flora;
     private final Villages villages;
     private final Works works;
+    private final Crafts crafts;
 
     Labour(Simulation simulation) {
         this.simulation = simulation;
@@ -81,12 +81,19 @@ public final class Labour {
         this.flora = simulation.flora();
         this.villages = simulation.villages();
         this.works = simulation.works();
+        this.crafts = simulation.crafts();
     }
 
     /** O que a pessoa está fazendo agora, a caminho ou já com a mão na massa. */
     public Job jobOf(Creature c) {
         return c.state == CreatureState.CARRYING ? Job.CARRY : isRaisingBridge(c) ? Job.BUILD
-                : c.state == CreatureState.WORKING && c.targetTile >= 0 ? jobAt(c.targetTile) : Job.NONE;
+                : c.state == CreatureState.WORKING && c.targetTile >= 0 ? jobAt(c.targetTile, c) : Job.NONE;
+    }
+
+    /** O que esta pessoa faz ali: na bancada, um faz a peça e outro aprende. */
+    private Job jobAt(int tile, Creature c) {
+        Job job = jobAt(tile);
+        return job == Job.FORGE && crafts.isFollowing(c, works.villageAt(tile)) ? Job.LEARN : job;
     }
 
     /** Já chegou e está trabalhando, e não a caminho. */
@@ -104,7 +111,10 @@ public final class Labour {
             return Job.BUILD;
         }
         if (works.placeAt(tile) == Works.Place.DEPOT) {
-            return works.stockOf(works.villageAt(tile), Works.Good.IRON) > 0 ? Job.ARM : Job.NONE;
+            return works.hasTool(works.villageAt(tile)) ? Job.ARM : Job.NONE;
+        }
+        if (works.placeAt(tile) == Works.Place.FORGE) {
+            return Job.FORGE;
         }
         if (works.placeAt(tile) == Works.Place.FIELD) {
             int growth = works.growthAt(tile);
@@ -126,7 +136,8 @@ public final class Labour {
      * @return se a pessoa achou o que fazer
      */
     boolean takeJob(Creature c) {
-        if (c.factionId < 0 || c.soldier || !c.isAdult(config) || c.reproductionCooldown < COURTING_SECONDS) {
+        if (c.factionId < 0 || c.soldier || !c.isAdult(config)
+                || c.reproductionCooldown < COURTING_SECONDS && !(c.reproductionCooldown > 0f && crafts.counts(c))) {
             return false;
         }
         int v = homeOf(c);
@@ -150,9 +161,13 @@ public final class Labour {
     }
 
     private int jobIn(int v, Creature c) {
-        if (!isSparing(v) && !c.iron && works.stockOf(v, Works.Good.IRON) > 0
-                && isClear(c.tileX(), c.tileY(), works.depotOf(v))) {
+        if (!isSparing(v) && wantsTool(v, c) && isClear(c.tileX(), c.tileY(), works.depotOf(v))) {
             return works.depotOf(v);
+        }
+        // Sem nenhuma ferramenta guardada, a oficina vem antes da obra e da lavoura; com alguma, depois.
+        int urgent = isSparing(v) || works.hasTool(v) ? Crafts.NONE : benchFor(v, c);
+        if (urgent != Crafts.NONE) {
+            return urgent;
         }
         int site = isSparing(v) ? Villages.NONE : works.siteOf(v);
         if (site != Villages.NONE && isClear(c.tileX(), c.tileY(), site) && workersAt(site, c) < MOST_BUILDERS) {
@@ -162,18 +177,34 @@ public final class Labour {
         if (field >= 0 || isSparing(v)) {
             return field;
         }
+        int bench = benchFor(v, c);
+        if (bench != Crafts.NONE) {
+            return bench;
+        }
         int ore = works.wantsOre(v) ? nearest(v, c, FloraMap.Kind.ORE) : -1;
         if (ore >= 0) {
             return ore;
         }
         float wood = works.stockOf(v, Works.Good.WOOD) / (float) WOOD_GOAL;
-        float stone = works.needsStone(v) ? works.stockOf(v, Works.Good.STONE) / (float) STONE_GOAL : 1f;
+        float stone = works.stoneGoalOf(v) > 0 ? works.stockOf(v, Works.Good.STONE) / (float) works.stoneGoalOf(v) : 1f;
         int first = wood >= 1f && stone >= 1f ? -1
                 : nearest(v, c, wood <= stone ? FloraMap.Kind.TREE : FloraMap.Kind.ROCK);
         if (first < 0 && Math.max(wood, stone) < 1f) {
             return nearest(v, c, wood <= stone ? FloraMap.Kind.ROCK : FloraMap.Kind.TREE);
         }
         return first;
+    }
+
+    private int benchFor(int v, Creature c) {
+        int forge = works.forgeOf(v);
+        return forge != Villages.NONE && isClear(c.tileX(), c.tileY(), standAt(forge, Job.FORGE))
+                ? crafts.benchFor(v, c) : Crafts.NONE;
+    }
+
+    /** De mão vazia, qualquer ferramenta serve; quem tem a de pedra troca pela de ferro. */
+    private boolean wantsTool(int v, Creature c) {
+        return c.tool == Tool.NONE ? works.hasTool(v)
+                : c.tool == Tool.STONE && works.stockOf(v, Works.Good.IRON) > 0;
     }
 
     /** Com fome e sem para onde ir, a vila larga a obra e a mata e só cuida da lavoura. */
@@ -280,6 +311,14 @@ public final class Labour {
         return true;
     }
 
+    /** Na oficina se fica à frente do forno, à vista: o mestre no meio, e quem aprende ao lado. */
+    private int standAt(int tile, Job job) {
+        int x = tile % world.width() - (job == Job.LEARN ? 1 : 0);
+        int y = tile / world.width() + 1;
+        return (job == Job.FORGE || job == Job.LEARN) && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
+                ? world.index(x, y) : tile;
+    }
+
     // --------------------------------------------------------------- trabalhar
 
     void stepWorking(Creature c, float dt) {
@@ -289,28 +328,38 @@ public final class Labour {
             return;
         }
         int tile = c.targetTile;
-        Job job = c.soldier || tile < 0 ? Job.NONE : jobAt(tile);
+        Job job = c.soldier || tile < 0 ? Job.NONE : jobAt(tile, c);
         if (job == Job.NONE) {
             rest(c);
             return;
         }
-        if (job == Job.ARM && c.iron) {
+        if (job == Job.ARM && !wantsTool(works.villageAt(tile), c)) {
             rest(c);
             return;
         }
-        boolean beside = job != Job.SOW && job != Job.REAP;
-        float dx = tile % world.width() + 0.5f - c.x;
-        float dy = tile / world.width() + 0.5f - c.y;
-        if (c.work == 0f && dx * dx + dy * dy > (beside ? BESIDE_TILES * BESIDE_TILES : 0.16f)) {
-            simulation.moveToTile(c, tile, dt);
+        int stand = standAt(tile, job);
+        float reach = stand != tile || job == Job.SOW || job == Job.REAP ? ON_TILE : BESIDE_TILES;
+        float dx = stand % world.width() + 0.5f - c.x;
+        float dy = stand / world.width() + 0.5f - c.y;
+        if (c.work == 0f && dx * dx + dy * dy > reach * reach) {
+            simulation.moveToTile(c, stand, dt);
             return;
         }
         float effort = dt * paceOf(c, job);
         c.work += effort;
+        if (job != Job.ARM && job != Job.LEARN) {
+            wear(c, dt);
+        }
         switch (job) {
             case ARM:
-                c.iron = works.takeIron(works.villageAt(tile));
+                takeTool(works.villageAt(tile), c);
                 rest(c);
+                break;
+            case FORGE:
+            case LEARN:
+                if (!crafts.step(works.villageAt(tile), c, dt)) {
+                    rest(c);
+                }
                 break;
             case BUILD:
                 works.hammer(works.villageOfSite(tile), effort);
@@ -347,11 +396,39 @@ public final class Labour {
         }
     }
 
-    /** Cada povo tem mão boa para uma coisa, e ferro ajuda em todas. */
+    /** O ferro primeiro. A que ela tinha, se ainda serve, fica para outro. */
+    private void takeTool(int v, Creature c) {
+        Tool better = works.takeOut(v, Works.Good.IRON, 1) ? Tool.IRON
+                : works.takeOut(v, Works.Good.FLINT, 1) ? Tool.STONE : Tool.NONE;
+        if (better != Tool.NONE) {
+            leaveTool(v, c);
+            c.hold(better, better.edge);
+        }
+    }
+
+    /** A ferramenta volta ao depósito se ainda aguenta metade do que aguentava; gasta demais, vai fora. */
+    void leaveTool(int v, Creature c) {
+        if (c.tool != Tool.NONE && c.edge >= c.tool.edge / 2f) {
+            works.store(v, c.hasIron() ? Works.Good.IRON : Works.Good.FLINT, 1);
+        }
+        c.hold(Tool.NONE, 0f);
+    }
+
+    /** O uso gasta a ferramenta, até ela quebrar. */
+    private static void wear(Creature c, float dt) {
+        if (c.tool != Tool.NONE) {
+            c.edge -= dt;
+            if (c.edge <= 0f) {
+                c.hold(Tool.NONE, 0f);
+            }
+        }
+    }
+
+    /** Cada povo tem mão boa para uma coisa, e a ferramenta ajuda em todas. */
     private static float paceOf(Creature c, Job job) {
         float skill = job == Job.CHOP ? c.species.chopping : job == Job.MINE ? c.species.mining
                 : job == Job.BUILD ? c.species.building : c.species.farming;
-        return c.iron ? skill * IRON_TOOL : skill;
+        return skill * c.tool.pace;
     }
 
     private static void rest(Creature c) {

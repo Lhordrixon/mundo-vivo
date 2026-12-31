@@ -34,13 +34,15 @@ public final class Works {
 
     /** O que se carrega e se guarda. Novas só no fim. */
     public enum Good {
-        NONE, WOOD, STONE, GRAIN, MEAL, ORE, IRON;
+        NONE, WOOD, STONE, GRAIN, MEAL, ORE, IRON,
+        /** Ferramenta de pedra lascada. */
+        FLINT;
 
         public static final Good[] VALUES = values();
     }
 
     /** Quanto cabe de cada coisa, na ordem de {@link Good}. */
-    private static final int[] ROOM = {0, 40, 30, 60, 120, 12, 12};
+    private static final int[] ROOM = {0, 40, 30, 60, 120, 12, 12, 12};
 
     /** Uma lavoura são 3 por 2 tiles, e a vila tem até três. */
     static final int PLOT_WIDTH = 3;
@@ -77,10 +79,9 @@ public final class Works {
     static final int FORGE_WOOD = 4;
     static final int FORGE_STONE = 6;
 
-    /** Minério guardado que faz a vila querer uma forja. */
-    static final int FORGE_ORE = 2;
-    /** Quanto a forja leva para fazer uma peça de ferro, com um minério e uma lenha. */
-    private static final int FORGING_SECONDS = 6;
+    /** Pedra guardada para as casas grandes; e a que basta para as ferramentas. */
+    private static final int STONE_GOAL = 16;
+    private static final int STONE_FOR_TOOLS = 4;
     /** Com isto guardado, a vila para de buscar minério. */
     private static final int ORE_GOAL = 6;
     private static final int IRON_GOAL = 6;
@@ -213,16 +214,9 @@ public final class Works {
         return millStateOf(village) == MillState.WORKING;
     }
 
-    /** A forja pronta da vila, ou {@link Villages#NONE}. */
+    /** A oficina pronta da vila, que com minério vira forja, ou {@link Villages#NONE}. */
     public int forgeOf(int village) {
         return forge[village] != Villages.NONE && grown[forge[village]] > 0 ? forge[village] : Villages.NONE;
-    }
-
-    /** A forja trabalha quando há minério, lenha e lugar para o que sai dela. */
-    public boolean isForging(int village) {
-        return forgeOf(village) != Villages.NONE && stockOf(village, Good.ORE) > 0
-                && stockOf(village, Good.WOOD) > 0 && stockOf(village, Good.IRON) < roomFor(Good.IRON)
-                && villages.residentsOf(village) > 0;
     }
 
     /** Vila que já passou das tendas, e tem lenha para a forja, quer minério. */
@@ -232,12 +226,12 @@ public final class Works {
     }
 
     private boolean wantsForge(int village) {
-        return forge[village] == Villages.NONE && stockOf(village, Good.ORE) >= FORGE_ORE;
+        return forge[village] == Villages.NONE && villages.stageOf(village) > Villages.TENT;
     }
 
-    /** Alguém leva uma peça de ferro do depósito. @return se havia */
-    public boolean takeIron(int village) {
-        return spend(village, Good.IRON, 1);
+    /** Há no depósito uma ferramenta, de pedra ou de ferro. */
+    public boolean hasTool(int village) {
+        return stockOf(village, Good.IRON) + stockOf(village, Good.FLINT) > 0;
     }
 
     /** Fogo aceso: há lenha, e gente para cuidar dele. */
@@ -274,12 +268,15 @@ public final class Works {
     }
 
     /**
-     * Pedra só faz falta para a forja e, na vila de chifrudos, quando não há
-     * mais tenda. A casa grande dos orelhudos é de madeira.
+     * Quanta pedra a vila quer guardada. Para a oficina e as ferramentas,
+     * pouca; muita, só a de chifrudos quando não há mais tenda. A casa
+     * grande dos orelhudos é de madeira.
      */
-    public boolean needsStone(int village) {
-        return wantsForge(village) || villages.peopleOf(village) == Species.HORNED
-                && villages.lowestHouse(village, 1) == Villages.NONE;
+    public int stoneGoalOf(int village) {
+        if (villages.peopleOf(village) == Species.HORNED && villages.lowestHouse(village, 1) == Villages.NONE) {
+            return STONE_GOAL;
+        }
+        return wantsForge(village) ? FORGE_STONE : forgeOf(village) != Villages.NONE ? STONE_FOR_TOOLS : 0;
     }
 
     /** Muda quando algo é posto ou tirado do mapa. */
@@ -440,12 +437,6 @@ public final class Works {
                     && spend(v, Good.GRAIN, 1)) {
                 store(v, Good.MEAL, MEALS_PER_GRAIN);
             }
-        }
-        if ((seconds + v) % FORGING_SECONDS == 0 && isForging(v)) {
-            spend(v, Good.ORE, 1);
-            spend(v, Good.WOOD, 1);
-            store(v, Good.IRON, 1);
-            villages.tellIron(v);
         }
         growCrops(v, climate, rng);
         if ((seconds + v) % PLAN_SECONDS == 0) {
@@ -712,7 +703,8 @@ public final class Works {
 
     /** @param saveVersion a do save: antes da 15 não havia forja, minério nem ferro */
     public void readFrom(DataInput in, int saveVersion) throws IOException {
-        int goods = saveVersion >= 15 ? Good.VALUES.length : Good.ORE.ordinal();
+        int goods = saveVersion >= 18 ? Good.VALUES.length
+                : saveVersion >= 15 ? Good.FLINT.ordinal() : Good.ORE.ordinal();
         version++;
         seconds = in.readInt();
         in.readFully(place);

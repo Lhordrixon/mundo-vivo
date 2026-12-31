@@ -211,7 +211,10 @@ public final class CreaturePool {
             out.writeByte(c.cargoAmount);
             out.writeLong(c.firstParent);
             out.writeLong(c.secondParent);
-            out.writeBoolean(c.iron);
+            out.writeByte(c.tool.ordinal());
+            out.writeFloat(c.edge);
+            out.writeFloat(c.craft);
+            out.writeLong(c.taughtBy);
             out.writeFloat(c.reload);
             for (int block : c.genome) {
                 out.writeInt(block);
@@ -226,7 +229,7 @@ public final class CreaturePool {
      * Refaz o pool salvo com {@link #writeTo}. Os traços não vêm no arquivo:
      * quem chama os recalcula do genoma com {@code Phenotype}.
      *
-     * @param version      a do save: antes da 6 não havia soldados, antes da 9, trabalho, antes da 11, pais, e antes da 15, ferro
+     * @param version      a do save: antes da 6 não havia soldados, antes da 9, trabalho, antes da 11, pais, antes da 15, ferro, e antes da 18, ofício
      * @param tileCount    tiles do mundo, para recusar destino fora dele
      * @param factionCount reinos do mundo, para recusar reino que não existe
      */
@@ -267,7 +270,7 @@ public final class CreaturePool {
                 c.secondParent = in.readLong();
             }
             if (version >= 15) {
-                c.iron = in.readBoolean();
+                readTool(c, in, version);
                 c.reload = in.readFloat();
             }
             for (int b = 0; b < c.genome.length; b++) {
@@ -285,6 +288,19 @@ public final class CreaturePool {
             pool.freeStack[i] = slot;
         }
         return pool;
+    }
+
+    /** Antes da 18 só se sabia se a pessoa levava ferro: ele vem inteiro. */
+    private static void readTool(Creature c, DataInput in, int version) throws IOException {
+        Tool tool = Tool.VALUES[in.readByte()];
+        if (version < 18) {
+            tool = tool == Tool.NONE ? tool : Tool.IRON;
+            c.hold(tool, tool.edge);
+            return;
+        }
+        c.hold(tool, in.readFloat());
+        c.craft = in.readFloat();
+        c.taughtBy = in.readLong();
     }
 
     /** Põe o slot no fim da lista de ativos, sem passar pela pilha de livres. */

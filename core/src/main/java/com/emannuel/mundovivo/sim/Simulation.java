@@ -6,6 +6,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureGrid;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.creature.Tool;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.ecology.TrailMap;
@@ -130,6 +131,7 @@ public final class Simulation {
     private final Fire fire;
     private final Climate climate;
     private final Waters waters;
+    private final Crafts crafts;
     private final Tales tales;
     private final Journeys journeys;
     private final Forces forces;
@@ -225,6 +227,7 @@ public final class Simulation {
         territory.update(villages);
         this.flora = new FloraMap(world);
         this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
+        this.crafts = new Crafts(this);
         this.labour = new Labour(this);
         this.fire = new Fire(this);
         this.climate = new Climate(world, foodMap);
@@ -316,6 +319,11 @@ public final class Simulation {
     /** O que as vilas sabem do rio, e a marca da cheia nas casas. */
     public Tales tales() {
         return tales;
+    }
+
+    /** Quem faz as ferramentas de cada vila, e quem aprende. */
+    public Crafts crafts() {
+        return crafts;
     }
 
     /** Quem vai de uma vila a outra. */
@@ -439,6 +447,7 @@ public final class Simulation {
             return;
         }
         float dt = Math.min(deltaSeconds, MAX_STEP_SECONDS);
+        clearYards(); // o jogador pode ter derrubado algo em pausa
         elapsedSeconds += dt;
         chronicle.setTime(elapsedSeconds);
         relations.setTime(elapsedSeconds);
@@ -472,6 +481,7 @@ public final class Simulation {
             territory.update(villages);
             waters.update();
             works.update(climate, rng);
+            crafts.update();
             tales.update();
             crowns.update(pool, config);
             wars.update(pool, config);
@@ -487,6 +497,7 @@ public final class Simulation {
             // inteiro de novo, só o que sobrou.
             timeSinceTerritoryRecompute -= TERRITORY_RECOMPUTE_INTERVAL_SECONDS;
         }
+        clearYards(); // e a gente, ter erguido
     }
 
     /** Uma volta da mata por segundo no ritmo normal; na metade dele, uma a cada dois. */
@@ -539,7 +550,12 @@ public final class Simulation {
     private static final int YARD_SIDE = 1;
     private static final int YARD_FRONT = 2;
 
-    private void clearYards() {
+    /**
+     * Refaz os quintais, se algo foi erguido ou caiu. Um mundo reaberto os
+     * refaz ao abrir: por isso eles não podem ficar velhos em nenhum passo,
+     * nem entre um poder e outro com o jogo em pausa.
+     */
+    void clearYards() {
         // Os dois contadores só sobem: a soma muda quando qualquer um muda.
         if (yardsVersion == villages.version() + works.version()) {
             return;
@@ -1056,6 +1072,7 @@ public final class Simulation {
         int x = tile % world.width();
         int y = tile / world.width();
         TileType before = world.tileAtUnsafe(x, y);
+        clearYards();
         world.setTile(x, y, type);
         foodMap.retile(x, y, type);
         flora.retile(tile, rng);
@@ -1202,13 +1219,14 @@ public final class Simulation {
         death.because = because;
         int deathLine = death.id;
         crowns.mourn(c, deathLine);
+        crafts.mourn(c, deathLine);
         if (cause == Chronicle.Cause.COMBAT) {
             Creature killer = nearestHostile(c, config.combatRangeTiles);
             if (killer != null) {
                 blame(c, death, killer.id, killer.factionId);
-                if (c.iron && !killer.iron && killer.isAdult(config)) {
-                    killer.iron = true;
-                    c.iron = false;
+                if (c.hasIron() && !killer.hasIron() && killer.isAdult(config)) {
+                    killer.hold(c.tool, c.edge);
+                    c.hold(Tool.NONE, 0f);
                 }
             }
         } else if (cause == Chronicle.Cause.ARROW) {
@@ -1218,8 +1236,8 @@ public final class Simulation {
             politics.mournStarved(c.factionId, c.x, c.y, deathLine);
         }
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
-        if (c.iron && c.factionId >= 0) {
-            leaveIron(c);
+        if (c.tool != Tool.NONE && c.factionId >= 0) {
+            leaveTool(c);
         }
         if (c.factionId >= 0) {
             factions.leave(c.factionId);
@@ -1241,12 +1259,12 @@ public final class Simulation {
         }
     }
 
-    /** O ferro de quem morre em casa volta para o depósito; o de quem morre longe se perde. */
-    private void leaveIron(Creature c) {
+    /** A ferramenta de quem morre em casa volta para o depósito; a de quem morre longe se perde. */
+    private void leaveTool(Creature c) {
         int home = villages.nearestOf(c.factionId, c.x, c.y);
         if (home != Villages.NONE && works.depotOf(home) != Villages.NONE
                 && villages.squaredDistance(home, c.x, c.y) <= HOME_TILES * HOME_TILES) {
-            works.store(home, Works.Good.IRON, 1);
+            labour.leaveTool(home, c);
         }
     }
 
@@ -1345,12 +1363,12 @@ public final class Simulation {
 
     /** Ferro ao bater. */
     private static float forceOf(Creature c) {
-        return c.iron ? IRON_FORCE : 1f;
+        return c.hasIron() ? IRON_FORCE : 1f;
     }
 
     /** Quanto de cada golpe passa: a arte de guerra do rei, o corpo do povo e o ferro que se veste. */
     private float frailtyOf(Creature c) {
-        return crowns.armorOf(c.factionId) / c.species.toughness * (c.iron ? IRON_ARMOR : 1f);
+        return crowns.armorOf(c.factionId) / c.species.toughness * (c.hasIron() ? IRON_ARMOR : 1f);
     }
 
     /** Atira no inimigo mais perto, se os reinos estão em guerra. Quem ama, dorme ou é criança não atira. */
@@ -1901,6 +1919,7 @@ public final class Simulation {
         trails.writeLoads(out);
         tales.writeTo(out);
         journeys.writeTo(out);
+        crafts.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -2001,6 +2020,7 @@ public final class Simulation {
             this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
             bringNature();
         }
+        this.crafts = new Crafts(this);
         this.labour = new Labour(this);
         this.fire = new Fire(this);
         if (version >= 10) {
@@ -2040,6 +2060,9 @@ public final class Simulation {
             trails.readLoads(in);
             tales.readFrom(in);
             journeys.readFrom(in);
+        }
+        if (version >= 18) {
+            crafts.readFrom(in);
         }
         climate.follow(waters);
         works.follow(waters);
