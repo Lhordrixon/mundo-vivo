@@ -1143,6 +1143,11 @@ public final class Simulation {
         return c;
     }
 
+    /** Quem o jogador cria também nasceu: entra na conta que se vê na tela. */
+    void countBirth() {
+        births++;
+    }
+
     /** Funda um reino que já conta com o fundador. */
     int foundKingdom() {
         return factions.create(rng);
