@@ -10,14 +10,12 @@ package com.emannuel.mundovivo;
  */
 public final class GameSpeed {
 
-    private static final int[] SPEEDS = {1, 2, 5};
-
-    private int index;
+    private int multiplier = 1;
     private boolean paused;
 
     /** Quantas vezes mais rápido que o normal, com ou sem pausa. */
     public int multiplier() {
-        return SPEEDS[index];
+        return multiplier;
     }
 
     public boolean paused() {
@@ -33,8 +31,9 @@ public final class GameSpeed {
         paused = !paused;
     }
 
-    /** Vai para a próxima velocidade; depois da maior, volta à normal. */
-    public void next() {
-        index = (index + 1) % SPEEDS.length;
+    /** Muda a velocidade e, se estava pausado, volta a andar: quem pede 3x quer ver 3x. */
+    public void run(int times) {
+        multiplier = times;
+        paused = false;
     }
 }

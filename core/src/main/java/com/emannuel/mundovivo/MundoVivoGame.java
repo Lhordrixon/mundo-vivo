@@ -540,8 +540,14 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case PAUSE:
                 speed.togglePause();
                 break;
-            case SPEED:
-                speed.next();
+            case SPEED_1:
+                speed.run(1);
+                break;
+            case SPEED_3:
+                speed.run(3);
+                break;
+            case SPEED_10:
+                speed.run(10);
                 break;
             case KINGDOMS:
                 showKingdoms = !showKingdoms;
@@ -584,8 +590,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
             damHand.letGo();
         }
         controls.setText(ControlBar.Button.PAUSE, speed.paused() ? "Continuar" : "Pausar");
-        controls.setText(ControlBar.Button.SPEED, "Vel. " + speed.multiplier() + "x");
         controls.setOn(ControlBar.Button.PAUSE, speed.paused());
+        controls.setOn(ControlBar.Button.SPEED_1, speed.stepsPerFrame() == 1);
+        controls.setOn(ControlBar.Button.SPEED_3, speed.stepsPerFrame() == 3);
+        controls.setOn(ControlBar.Button.SPEED_10, speed.stepsPerFrame() == 10);
         controls.setOn(ControlBar.Button.KINGDOMS, showKingdoms);
         controls.setOn(ControlBar.Button.SOUND, sounds.isOn());
         for (ControlBar.Button button : ControlBar.Button.values()) {

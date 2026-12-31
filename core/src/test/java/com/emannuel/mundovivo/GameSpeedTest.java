@@ -8,13 +8,13 @@ import org.junit.jupiter.api.Test;
 class GameSpeedTest {
 
     @Test
-    @DisplayName("as velocidades vão de 1 a 5 e voltam ao começo")
-    void speedsCycle() {
+    @DisplayName("cada botão dá tantos passos por quadro")
+    void speedsAreStepsPerFrame() {
         GameSpeed speed = new GameSpeed();
-        int[] expected = {1, 2, 5, 1};
-        for (int steps : expected) {
-            assertEquals(steps, speed.stepsPerFrame());
-            speed.next();
+        assertEquals(1, speed.stepsPerFrame());
+        for (int times : new int[] {3, 10, 1}) {
+            speed.run(times);
+            assertEquals(times, speed.stepsPerFrame());
         }
     }
 
@@ -22,13 +22,21 @@ class GameSpeedTest {
     @DisplayName("pausado, nenhum passo; ao continuar, a velocidade é a mesma")
     void pauseKeepsTheSpeed() {
         GameSpeed speed = new GameSpeed();
-        speed.next();
+        speed.run(3);
 
         speed.togglePause();
         assertEquals(0, speed.stepsPerFrame());
-        assertEquals(2, speed.multiplier());
 
         speed.togglePause();
-        assertEquals(2, speed.stepsPerFrame());
+        assertEquals(3, speed.stepsPerFrame());
+    }
+
+    @Test
+    @DisplayName("escolher uma velocidade tira da pausa")
+    void choosingASpeedResumes() {
+        GameSpeed speed = new GameSpeed();
+        speed.togglePause();
+        speed.run(10);
+        assertEquals(10, speed.stepsPerFrame());
     }
 }

@@ -16,12 +16,14 @@ import com.emannuel.mundovivo.sim.PlayerPowers;
  */
 public final class ControlBar {
 
-    private enum Row { GAME, GROUPS, POWERS, TOOL }
+    private enum Row { CLOCK, GAME, GROUPS, POWERS, TOOL }
 
     /** Os botões de cada fileira, da esquerda para a direita. */
     public enum Button {
-        PAUSE(Row.GAME, null, "Continuar"),
-        SPEED(Row.GAME, null, "Vel. 5x"),
+        PAUSE(Row.CLOCK, null, "Continuar"),
+        SPEED_1(Row.CLOCK, null, "1x"),
+        SPEED_3(Row.CLOCK, null, "3x"),
+        SPEED_10(Row.CLOCK, null, "10x"),
         KINGDOMS(Row.GAME, null, "Reinos"),
         SOUND(Row.GAME, null, "Som"),
         MENU(Row.GAME, null, "Menu"),
@@ -205,7 +207,8 @@ public final class ControlBar {
         float room = height - labelHeight - 3f * gap;
         iconSize = Icons.SIZE * Math.max(1, (int) (room / Icons.SIZE));
 
-        layoutRow(labels, Row.GAME, null, screenHeight - gap - height);
+        layoutRow(labels, Row.CLOCK, null, screenHeight - gap - height);
+        layoutRow(labels, Row.GAME, null, screenHeight - 2f * (gap + height));
         layoutRow(labels, Row.GROUPS, null, gap);
         layoutRow(labels, Row.TOOL, null, 2f * height + 3f * gap);
         for (Button button : BUTTONS) {
@@ -224,7 +227,7 @@ public final class ControlBar {
                 total += widths[i] + gap;
             }
         }
-        float left = row == Row.GAME || row == Row.TOOL ? screenWidth - total - gap : (screenWidth - total) / 2f;
+        float left = row == Row.CLOCK || row == Row.GAME || row == Row.TOOL ? screenWidth - total - gap : (screenWidth - total) / 2f;
         for (int i = 0; i < BUTTONS.length; i++) {
             if (BUTTONS[i].row == row && BUTTONS[i].group == group) {
                 lefts[i] = left;
