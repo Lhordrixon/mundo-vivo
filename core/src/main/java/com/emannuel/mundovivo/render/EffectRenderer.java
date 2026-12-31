@@ -22,6 +22,7 @@ public final class EffectRenderer implements Disposable {
         LIGHTNING(0.7f),
         RAIN(2.6f),
         CREATION(0.6f),
+        BIRTH(1.4f),
         HEALING(1.1f);
 
         private final float seconds;
@@ -129,6 +130,7 @@ public final class EffectRenderer implements Disposable {
                 case LIGHTNING: drawLightning(batch, xs[i], ys[i], scale, progress); break;
                 case RAIN:      drawRain(batch, xs[i], ys[i], progress); break;
                 case HEALING:   drawCure(batch, xs[i], ys[i], scale, progress); break;
+                case BIRTH:     drawBirth(batch, xs[i], ys[i], scale, progress); break;
                 default:        drawSparks(batch, xs[i], ys[i], scale, progress, SPARK); break;
             }
         }
@@ -153,6 +155,17 @@ public final class EffectRenderer implements Disposable {
             float dy = Math.round(Math.sin(angle) * reach * 0.6f + progress * 6f * scale);
             batch.draw(pixel, x + dx - scale, y + dy - scale, 2f * scale, 2f * scale);
         }
+    }
+
+    /** Um facho de luz desce onde alguém nasce e se fecha; as faíscas saem do pé dele. Não pisca. */
+    private void drawBirth(SpriteBatch batch, float x, float y, float scale, float progress) {
+        float light = Math.min(1f, 2f * (1f - progress));
+        for (int i = 0; i < 3; i++) {
+            float wide = (14f - 4f * i) * (1f - 0.7f * progress) * scale;
+            batch.setColor(SPARK.r, SPARK.g, SPARK.b, 0.28f * light);
+            batch.draw(pixel, x - wide / 2f, y - scale, wide, 70f * scale);
+        }
+        drawSparks(batch, x, y, 1.6f * scale, progress, SPARK);
     }
 
     /** Cruzes verdes que sobem de onde a cura alcança. */

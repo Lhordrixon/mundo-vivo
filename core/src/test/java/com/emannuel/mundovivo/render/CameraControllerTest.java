@@ -101,6 +101,28 @@ class CameraControllerTest {
     }
 
     @Test
+    @DisplayName("chegar perto põe o ponto no meio da tela e, na beira do mundo, não mostra o vazio")
+    void closeUpCentersOnThePoint() {
+        OrthographicCamera camera = new OrthographicCamera();
+        camera.viewportWidth = 800f;
+        camera.viewportHeight = 600f;
+        CameraController controller = controller(camera);
+        float middleX = camera.position.x;
+        float middleY = camera.position.y;
+
+        controller.closeUp(middleX + 10f, middleY - 10f, 216f);
+        assertAll(
+                () -> assertEquals(216f / 600f, camera.zoom, 1e-4f),
+                () -> assertEquals(middleX + 10f, camera.position.x, 1e-3f),
+                () -> assertEquals(middleY - 10f, camera.position.y, 1e-3f)
+        );
+
+        controller.closeUp(0f, 0f, 216f);
+        assertEquals(800f * camera.zoom / 2f, camera.position.x, 1e-3f);
+        assertEquals(108f, camera.position.y, 1e-3f);
+    }
+
+    @Test
     @DisplayName("pinçar continua aproximando, a partir do zoom em que o gesto começou")
     void pinchStillZoomsFromTheGestureBaseline() {
         OrthographicCamera camera = new OrthographicCamera();
