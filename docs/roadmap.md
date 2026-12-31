@@ -43,13 +43,13 @@ entram, mesmo quando são boas decisões. Elas estão em
 |---|---|---|
 | 🟢 implementado e testado | 107 | 49,3% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 21 | 9,7% |
-| ⚪ planejado | 89 | 41,0% |
+| 🟡 parcial | 22 | 10,1% |
+| ⚪ planejado | 88 | 40,6% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~54,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(107 + 0 + 10,5) ÷ 217.
+**Progresso: ~54,4%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(107 + 0 + 11) ÷ 217.
 
 ---
 
@@ -553,7 +553,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **213. Efeitos visuais** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, chuva, cura, chamas com fumaça, cinza no chão e o brilho de quem é criado, sem clarão na tela inteira. Faltam explosão e poeira. Evidência: `EffectRenderer`, `VillageRenderer.renderFire()`.
 
-**214. Som e música** — ⚪ planejado. Busca por "sound/music/audio": nada.
+**214. Som e música** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Vinte e cinco sons feitos por código, sem arquivo de terceiros: mar, vento, chuva, fogo, grilos, tremor, pássaros, uivo, trabalho, luta, trompa e os poderes. Só soa o que está na tela, do lado em que acontece. O botão Som desliga tudo, e a escolha fica guardada. Falta música. Evidência: `Synth`, `Ear`, `SoundPlayer`; `SynthTest`, `EarTest`.
 
 **215. Menu de opções** — ⚪ planejado.
 
@@ -685,6 +685,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | 141, 144 a 146, 174 a 176, 181 a 188, 203 e 204 — A mão do jogador | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado | — | `PlayerPowers`, `Laws`, `WorldMenu` e `WorldStorage` ([decisão 0024](decisoes/0024-mao-do-jogador.md)). Save na versão 14, que ainda abre as antigas; com desastres sozinhos, a população média foi de 440 para 436 em 16 sementes |
 | 31/12/2026 | Desempenho — abertura | 🟡 a conferir → 🟢 conferido | — | a medida seguinte do emulador voltou a 53 quadros por segundo e 0,8 ms de simulação, com o mais lento em 52 ms. A queda para 44 não se repetiu; a causa dela não foi encontrada |
 | 31/12/2026 | 15, 69 a 71, 82 e 85 — Povos diferentes | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado; 85: ⚪ → 🟡 parcial | — | `Species`, `Peoples`, `Arrows`, `Works` ([decisão 0025](decisoes/0025-povos-diferentes.md)). Save na versão 15, que ainda abre as antigas. População média de 436 para 586 em 16 sementes, por cada reino ter um povo só |
+| 31/12/2026 | 214 — Som | ⚪ planejado → 🟡 parcial | — | `Synth`, `Ear`, `SoundPlayer` ([decisão 0026](decisoes/0026-som.md)). Efeitos e ambiente prontos; falta música. Gravado do jogo rodando no PC e conferido por medida, não de ouvido |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

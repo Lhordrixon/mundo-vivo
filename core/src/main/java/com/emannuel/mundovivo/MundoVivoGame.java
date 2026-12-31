@@ -3,6 +3,7 @@ package com.emannuel.mundovivo;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputMultiplexer;
+import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -10,6 +11,7 @@ import com.badlogic.gdx.input.GestureDetector;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.emannuel.mundovivo.Synth.Voice;
 import com.emannuel.mundovivo.render.CameraController;
 import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
@@ -77,6 +79,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private ChroniclePanel chronicle;
     private WorldPlate plate;
     private WorldStorage storage;
+    private SoundPlayer sounds;
+    private final Ear ear = new Ear();
 
     /** Quanto tempo um aviso fica na tela, e quanto vale a confirmação. */
     private static final float MESSAGE_SECONDS = 4f;
@@ -94,6 +98,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** Altura de um botão com desenho e nome, em dp. O dedo pede 48. */
     private static final float BUTTON_DP = 54f;
+
+    /** O que a pessoa escolheu para este aparelho, em qualquer mundo. */
+    private static final String CHOICES = "mundo-vivo";
+    private static final String SOUND_ON = "som";
 
     /** De quanto em quanto o arraste dá uma pincelada: menos que o pincel, sem vãos. */
     private static final float SMALLEST_STEP_TILES = 0.7f;
@@ -216,6 +224,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 camera, worldRenderer.worldPixelWidth(), worldRenderer.worldPixelHeight());
         controller.onTap(this::onTap);
         controller.onDrag(this::onDrag);
+        sounds = new SoundPlayer(Gdx.app.getPreferences(CHOICES).getBoolean(SOUND_ON, true));
         refreshControls();
 
         Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
@@ -263,6 +272,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         powers = new PlayerPowers(next);
         chronicle.show(next);
         plate.show(next);
+        ear.enter(next);
         World world = next.world();
         buildRenderers();
 
@@ -436,6 +446,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             usePower(screenX, screenY);
             return;
         }
+        sounds.play(Voice.CLICK);
         firstKingdom = Territory.UNCLAIMED;
         if (button == ControlBar.Button.SIZE) {
             size = size.next();
@@ -474,6 +485,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case KINGDOMS:
                 showKingdoms = !showKingdoms;
                 break;
+            case SOUND:
+                turnSound(!sounds.isOn());
+                break;
             case MENU:
                 if (chronicle.isMenuOpen()) {
                     chronicle.close();
@@ -490,6 +504,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
     }
 
+    private void turnSound(boolean on) {
+        sounds.turn(on);
+        sounds.play(Voice.CLICK); // desligado, não toca
+        Preferences choices = Gdx.app.getPreferences(CHOICES);
+        choices.putBoolean(SOUND_ON, on);
+        choices.flush();
+        Gdx.app.log("MundoVivo", "som ligado: " + on);
+    }
+
     /** O toque vem com Y para baixo; os botões usam Y para cima. */
     private ControlBar.Button buttonAt(float screenX, float screenY) {
         return controls.at(screenX, Gdx.graphics.getHeight() - screenY);
@@ -500,6 +523,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         controls.setText(ControlBar.Button.SPEED, "Vel. " + speed.multiplier() + "x");
         controls.setOn(ControlBar.Button.PAUSE, speed.paused());
         controls.setOn(ControlBar.Button.KINGDOMS, showKingdoms);
+        controls.setOn(ControlBar.Button.SOUND, sounds.isOn());
         for (ControlBar.Button button : ControlBar.Button.values()) {
             if (button.isPower() || button.isGroup()) {
                 controls.setOn(button, button == power || button == group);
@@ -587,6 +611,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 int healed = powers.healAt(x, y);
                 say(healed == 0 ? "Ninguém ferido aqui" : healed == 1 ? "1 ferido curado" : healed + " feridos curados");
                 effects.start(EffectRenderer.Effect.HEALING, x, y);
+                if (healed > 0) {
+                    sounds.play(Voice.HEAL);
+                }
                 break;
             case PLANT:
                 if (plant(x, y) == 0) {
@@ -604,11 +631,13 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 powers.lightningAt(x, y);
                 worldRenderer.terrainChanged(x, y, PlayerPowers.LIGHTNING_REACH);
                 effects.start(EffectRenderer.Effect.LIGHTNING, x, y);
+                sounds.play(Voice.THUNDER);
                 break;
             case RAIN:
                 powers.rainAt(x, y);
                 worldRenderer.terrainChanged(x, y, PlayerPowers.RAIN_REACH);
                 effects.start(EffectRenderer.Effect.RAIN, x, y);
+                sounds.play(Voice.SHOWER);
                 break;
             case HEALING_RAIN:
                 unleash(Forces.Kind.HEALING_RAIN, x, y, 0);
@@ -634,6 +663,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
                     eraseOne();
                 } else if (powers.removeLifeAt(x, y, size) == 0) {
                     say("Não há ninguém aqui");
+                } else {
+                    sounds.play(Voice.BRUSH);
                 }
                 break;
             case DEMOLISH:
@@ -657,6 +688,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             say("Não há ninguém aqui");
         } else {
             powers.remove(found);
+            sounds.play(Voice.BRUSH);
         }
     }
 
@@ -664,6 +696,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int gone = powers.demolishAt(x, y, size);
         if (gone > 0) {
             worldRenderer.terrainChanged(x, y, size.reach + 1);
+            sounds.play(Voice.BRUSH);
         }
         return gone;
     }
@@ -767,6 +800,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void create(int x, int y, Species species) {
         if (powers.createAt(x, y, species) != null) {
             effects.start(EffectRenderer.Effect.CREATION, x, y);
+            sounds.play(Voice.CREATE);
         } else if (simulation.creatures().isFull()) {
             say("O mundo está cheio: não cabe mais ninguém");
         } else {
@@ -777,6 +811,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void createAnimal(int x, int y, Species species) {
         if (powers.createAnimalAt(x, y, species) != null) {
             effects.start(EffectRenderer.Effect.CREATION, x, y);
+            sounds.play(Voice.CREATE);
         } else if (simulation.world().tileAt(x, y).walkable()) {
             say("Já há bichos demais no mundo");
         } else {
@@ -788,6 +823,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int planted = powers.plantAt(x, y, size);
         if (planted > 0) {
             worldRenderer.terrainChanged(x, y, size.reach);
+            sounds.play(Voice.BRUSH);
         }
         return planted;
     }
@@ -802,15 +838,19 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 demolish(x, y);
                 break;
             case ERASE_LIFE:
-                powers.removeLifeAt(x, y, size);
+                if (powers.removeLifeAt(x, y, size) > 0) {
+                    sounds.play(Voice.BRUSH);
+                }
                 break;
             case ERASE_GROUND:
                 powers.eraseGroundAt(x, y, size);
                 worldRenderer.terrainChanged(x, y, size.reach + 1);
+                sounds.play(Voice.BRUSH);
                 break;
             default:
                 powers.paintAt(x, y, BRUSHES[power.ordinal() - ControlBar.Button.SEA.ordinal()], size);
                 worldRenderer.terrainChanged(x, y, size.reach);
+                sounds.play(Voice.BRUSH);
                 break;
         }
     }
@@ -892,6 +932,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
                     impact / simulation.world().width(), 5);
         }
         view.look(camera);
+        ear.stand(camera.position.x / WorldRenderer.TILE_SIZE,
+                simulation.world().height() - camera.position.y / WorldRenderer.TILE_SIZE,
+                camera.viewportWidth * camera.zoom * 0.5f / WorldRenderer.TILE_SIZE,
+                camera.viewportHeight * camera.zoom * 0.5f / WorldRenderer.TILE_SIZE);
+        ear.listen(delta, speed.paused(), sounds);
+        sounds.update(delta, ear);
         float tremor = forces.tremor(view);
         if (tremor != 0f) {
             camera.position.x += tremor;
@@ -965,6 +1011,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     @Override
     public void dispose() {
         disposeRenderers();
+        if (sounds != null) {
+            sounds.dispose();
+        }
         if (labels != null) {
             labels.dispose();
             icons.dispose();

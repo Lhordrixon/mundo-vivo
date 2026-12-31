@@ -28,7 +28,8 @@ public final class Icons implements Disposable {
     enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
         SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
         METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN,
-        SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE }
+        SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE,
+        SOUND, NO_SOUND }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -589,6 +590,42 @@ public final class Icons implements Disposable {
             "....wwwwwwww....",
             "......sww.......",
         },
+        { // SOUND
+            "................",
+            "......ww........",
+            ".....www....w...",
+            "....wwww.....w..",
+            "...wwwww..w...w.",
+            "wwwwwwww...w..w.",
+            "wwwwwwww...w...w",
+            "wwwwwwww...w...w",
+            "wwwwwwww...w...w",
+            "wwwwwwww...w...w",
+            "ggggwwww...w..w.",
+            "...gwwww..w...w.",
+            "....gwww.....w..",
+            ".....gww....w...",
+            "......gg........",
+            "................",
+        },
+        { // NO_SOUND
+            "................",
+            "......gg........",
+            ".....ggg........",
+            "....gggg........",
+            "...ggggg........",
+            "gggggggg.w....w.",
+            "gggggggg.ww..ww.",
+            "gggggggg..wwww..",
+            "gggggggg...ww...",
+            "gggggggg..wwww..",
+            "ssssgggg.ww..ww.",
+            "...sgggg.w....w.",
+            "....sggg........",
+            ".....sgg........",
+            "......ss........",
+            "................",
+        },
     };
 
     /** Na ordem de {@link Climate.Season}. */
@@ -684,6 +721,7 @@ public final class Icons implements Disposable {
             case PAUSE:     draw(batch, on ? Icon.PLAY : Icon.PAUSE, left, bottom, size); break;
             case SPEED:     draw(batch, Icon.FAST, left, bottom, size); break;
             case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
+            case SOUND:     draw(batch, on ? Icon.SOUND : Icon.NO_SOUND, left, bottom, size); break;
             case MENU:      draw(batch, Icon.WORLD, left, bottom, size); break;
             case EARED:     drawPerson(batch, Species.EARED, left, bottom, size); break;
             case HORNED:    drawPerson(batch, Species.HORNED, left, bottom, size); break;

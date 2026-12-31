@@ -32,6 +32,9 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `FrameMeter` | mede quadros por segundo no próprio aparelho |
 | `WorldStorage` | grava e lê os arquivos dos mundos salvos |
 | `WorldMenu` | a página dos mundos: abrir, criar, apagar e trazer de volta |
+| `Synth` | faz os sons por conta, sem arquivo gravado nem libGDX; mudou uma receita, sobe `VERSION` |
+| `Ear` | decide o que se ouve de onde a câmera está; só lê a simulação |
+| `SoundPlayer` | guarda os sons no aparelho e os toca |
 
 `creature` e `genetics` dependem uma da outra (ciclo conhecido). Combate e
 jogador não têm pacote próprio.

@@ -49,12 +49,15 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   raio, fogo, meteoro, tornado, terremoto e vulcão. Dá para mandar um reino
   atacar outro, impor a paz e apagar chão, construção ou vida, com pincel de
   quatro tamanhos. Também pausa e acelera até 5 vezes.
-- ⚖️ **Leis do mundo** — 🟢 implementado e testado. Nove chaves no menu: fome,
-  velhice, guerra, revoltas, alianças, vilas novas, desastres, filhotes de
-  bicho e o ritmo da mata.
+- ⚖️ **Leis do mundo** — 🟢 implementado e testado. Dez chaves no menu: fome,
+  velhice, guerra, estranhamento entre povos, revoltas, alianças, vilas novas,
+  desastres, filhotes de bicho e o ritmo da mata.
 - 📊 **Números** — 🟢 implementado e testado. A placa do alto diz o ano, a era
   e quanta gente há; um toque nela abre mortes por causa, reinos,
   construções e bichos.
+- 🔊 **Som** — 🟡 parcial. Mar, vento, chuva, fogo, pássaros, trabalho e luta,
+  feitos por código, sem arquivo gravado. Só soa o que está na tela, e um
+  botão desliga tudo. Falta música.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
   art, que andam, comem e lutam. O terreno tem mata, montanha em degraus,
   sombra e mar com ondas. Faltam mais efeitos.

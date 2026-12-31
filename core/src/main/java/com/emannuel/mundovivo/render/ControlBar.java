@@ -23,6 +23,7 @@ public final class ControlBar {
         PAUSE(Row.GAME, null, "Continuar"),
         SPEED(Row.GAME, null, "Vel. 5x"),
         KINGDOMS(Row.GAME, null, "Reinos"),
+        SOUND(Row.GAME, null, "Som"),
         MENU(Row.GAME, null, "Menu"),
 
         PEOPLE(Row.GROUPS, null, "Gente"),

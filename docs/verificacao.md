@@ -116,6 +116,8 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
   recusado sem derrubar o jogo.
 - 🖥️ **Tela:** cada tile e cada criatura aparecem onde o toque os
   encontra (`ScreenTest`, que desenha de verdade e lê os pixels).
+- 🔊 **Som:** nenhum estoura nem estala, e todos sobrevivem a um alto-falante
+  sem graves. O mar só soa perto do mar. Ouvir não muda o mundo.
 - 📈 **População:** três sementes sobrevivem 20 minutos sem extinguir e sem
   lotar o pool.
 

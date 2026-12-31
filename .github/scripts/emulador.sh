@@ -31,6 +31,12 @@ echo "::notice title=Emulador::${quadros:-sem medida de quadros ainda}"
 abertura=$(grep -a "MundoVivo.*abertura:" logcat.txt | tail -n 1 | sed 's/.*abertura:/abertura:/')
 echo "::notice title=Emulador::${abertura:-sem medida da abertura}"
 
+# O emulador roda sem alto-falante: isto só diz que os sons foram feitos e
+# que o Android aceitou tocar, não como eles soam.
+sons=$(grep -a "MundoVivo.*sons prontos:" logcat.txt | tail -n 1 | sed 's/.*sons prontos:/sons prontos:/')
+tocando=$(grep -a "MundoVivo.*som tocando:" logcat.txt | head -n 1 | sed 's/.*som tocando:/som tocando:/')
+echo "::notice title=Emulador::${sons:-os sons não ficaram prontos}; ${tocando:-nenhum som tocando}"
+
 # A tela tem um mapa desenhado, e não só preto? screencap sem -p devolve
 # largura, altura, formato e os pixels, quatro bytes cada.
 adb exec-out screencap > tela.raw
