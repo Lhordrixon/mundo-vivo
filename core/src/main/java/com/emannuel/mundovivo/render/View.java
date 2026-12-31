@@ -47,6 +47,11 @@ public final class View {
     }
 
     /** Algum pedaço do retângulo está na tela? */
+    /** Quantas unidades de mundo cabem na altura da tela. */
+    float height() {
+        return top - bottom;
+    }
+
     boolean touches(float x, float y, float width, float height) {
         return x < right && x + width > left && y < top && y + height > bottom;
     }

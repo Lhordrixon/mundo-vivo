@@ -29,8 +29,16 @@ import java.util.Arrays;
  */
 public final class TerritoryRenderer implements Disposable {
 
-    /** Opacidade do interior: só um tom, para o bioma manter a cor dele. */
-    private static final int FILL_ALPHA = 0x12;
+    /**
+     * Opacidade do interior. De perto é só um tom, para o chão manter a cor
+     * dele; de longe a cor manda, e o mapa se lê como um mapa de reinos.
+     */
+    private static final float NEAR_ALPHA = 0.14f;
+    private static final float FAR_ALPHA = 0.46f;
+
+    /** Altura da tela, em tiles, em que o tom começa a crescer e em que ele acaba. */
+    private static final float NEAR_TILES = 30f;
+    private static final float FAR_TILES = 90f;
 
     /** Opacidade da linha contra outro reino, e contra terra sem dono. */
     private static final float BORDER_ALPHA = 0.95f;
@@ -111,7 +119,7 @@ public final class TerritoryRenderer implements Disposable {
             for (int x = 0; x < world.width(); x++) {
                 int owner = territory.ownerAt(x, y);
                 colors[world.index(x, y)] = owner == Territory.UNCLAIMED
-                        ? 0 : factions.colorOf(owner) & 0xFFFFFF00 | FILL_ALPHA;
+                        ? 0 : factions.colorOf(owner) | 0xFF;
                 if (owner != Territory.UNCLAIMED) {
                     addBorder(owner, x, y, LEFT, x - 1, y);
                     addBorder(owner, x, y, RIGHT, x + 1, y);
@@ -225,8 +233,11 @@ public final class TerritoryRenderer implements Disposable {
             paint();
             texture.draw(pixmap, 0, 0);
         }
+        float away = (view.height() / TileMapping.TILE_SIZE - NEAR_TILES) / (FAR_TILES - NEAR_TILES);
+        batch.setColor(1f, 1f, 1f, NEAR_ALPHA + (FAR_ALPHA - NEAR_ALPHA) * Math.max(0f, Math.min(1f, away)));
         batch.draw(texture, 0f, 0f,
                 world.width() * TileMapping.TILE_SIZE, world.height() * TileMapping.TILE_SIZE);
+        batch.setColor(Color.WHITE);
         drawBorders(batch, view, unitsPerPixel);
     }
 
