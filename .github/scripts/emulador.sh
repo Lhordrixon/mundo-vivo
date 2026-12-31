@@ -75,6 +75,8 @@ toca() { # x, y, o que o jogo precisa responder, nome da captura
   fi
   echo "::notice title=Emulador::toque em $1,$2 respondeu: $3"
 }
+# Na primeira abertura a tela de novidades está por cima; o botão dela fecha.
+toca $((largura / 2)) $((altura - 30 * dp / 160)) "novidades fechadas" tela-novidades.png
 toca $((largura / 2)) $((altura / 2)) "nasceu pessoa" tela-nasce.png
 toca $((60 * dp / 160)) $((20 * dp / 160)) "nica aberta" tela-cronica.png
 toca $((largura / 2)) $((altura - 30 * dp / 160)) "aberto: TERRAIN" tela-poder.png

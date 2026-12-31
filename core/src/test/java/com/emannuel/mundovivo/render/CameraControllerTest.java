@@ -112,14 +112,14 @@ class CameraControllerTest {
 
         controller.closeUp(middleX + 10f, middleY - 10f, 216f);
         assertAll(
-                () -> assertEquals(216f / 600f, camera.zoom, 1e-4f),
+                () -> assertEquals(1f / 3f, camera.zoom, 1e-4f, "a escala inteira mais perto de 216 / 600"),
                 () -> assertEquals(middleX + 10f, camera.position.x, 1e-3f),
                 () -> assertEquals(middleY - 10f, camera.position.y, 1e-3f)
         );
 
         controller.closeUp(0f, 0f, 216f);
         assertEquals(800f * camera.zoom / 2f, camera.position.x, 1e-3f);
-        assertEquals(108f, camera.position.y, 1e-3f);
+        assertEquals(100f, camera.position.y, 1e-3f);
     }
 
     @Test
@@ -147,7 +147,7 @@ class CameraControllerTest {
         controller.touchDown(0f, 0f, 0, 0);
         pinch(controller, 1f, 1000f);
 
-        assertTrue(camera.zoom >= 0.2f, "zoom passou do mínimo: " + camera.zoom);
+        assertTrue(camera.zoom >= 0.125f, "zoom passou do mínimo: " + camera.zoom);
     }
 
     /** Dois dedos em volta do meio da tela, que mudam de distância. */
@@ -203,5 +203,15 @@ class CameraControllerTest {
 
         assertEquals(before - 40f, camera.position.x, 1e-3f);
         assertEquals(1f, camera.zoom, 1e-4f);
+    }
+
+    @Test
+    @DisplayName("de perto o zoom assenta numa escala inteira; de longe fica como está")
+    void nearZoomSettlesOnWholePixels() {
+        for (float zoom = 0.13f; zoom < 0.75f; zoom += 0.01f) {
+            float pixels = 1f / CameraController.whole(zoom);
+            assertEquals(Math.round(pixels), pixels, 0.001f);
+        }
+        assertEquals(1.3f, CameraController.whole(1.3f));
     }
 }

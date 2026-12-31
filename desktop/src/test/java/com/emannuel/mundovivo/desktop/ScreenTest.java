@@ -56,7 +56,7 @@ class ScreenTest {
     private static int[] terrainOnly;
     private static int[] withTerritory;
 
-    /** Cor lida no peito de cada pessoa, com e sem ela, na ordem do pool. */
+    /** O que se lê no peito de cada pessoa, com e sem ela, na ordem do pool. */
     private static int[] behindPeople;
     private static int[] people;
 
@@ -271,7 +271,10 @@ class ScreenTest {
         atPeople = new int[simulation.population()];
         for (int i = 0; i < atPeople.length; i++) {
             Creature c = simulation.creatures().activeAt(i);
-            atPeople[i] = pixels.getPixel((int) (c.x * TILE), (int) (height - c.y * TILE) + 2);
+            // O peito, da criança ao adulto: um ponto só pode ter a cor do que está atrás.
+            for (int up = 4; up <= 9; up++) {
+                atPeople[i] = 31 * atPeople[i] + pixels.getPixel((int) (c.x * TILE), (int) (height - c.y * TILE) + up);
+            }
         }
         pixels.dispose();
         buffer.dispose();
@@ -310,9 +313,10 @@ class ScreenTest {
         assertTrue(wrongIfFlipped > 10 * wrong, "mapa simétrico demais para provar que não está de cabeça para baixo");
     }
 
-    /** Só a água é bem mais azul que vermelha: neve e pinheiro não chegam lá. */
+    /** Só a água é bem mais azul que vermelha e que verde: neve e mata fria não chegam lá. */
     private static boolean looksLikeWater(int rgba) {
-        return (rgba >>> 8 & 0xFF) - (rgba >>> 24) > 0x30;
+        int blue = rgba >>> 8 & 0xFF;
+        return blue - (rgba >>> 24) > 0x30 && blue > (rgba >>> 16 & 0xFF) + 8;
     }
 
     @Test

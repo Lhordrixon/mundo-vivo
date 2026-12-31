@@ -1,6 +1,5 @@
 package com.emannuel.mundovivo.render;
 
-import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.faction.Works;
 
 /**
@@ -353,28 +352,6 @@ final class WorkArt {
 
     // ------------------------------------------------------ ferramenta e carga
 
-    /** A ferramenta erguida, e a mesma no fim do golpe. Vazio para quem só carrega. */
-    static String[] tool(Labour.Job job, boolean down, boolean iron) {
-        String[] made = tool(job, down);
-        // Sem ferro, a lâmina é de pedra lascada.
-        for (int i = 0; i < made.length && !iron; i++) {
-            made[i] = made[i].replace('m', 'q');
-        }
-        return made;
-    }
-
-    private static String[] tool(Labour.Job job, boolean down) {
-        switch (job) {
-            case CHOP:  return down ? new String[] {"..mm", "wwwm"} : new String[] {"mm.", "mw.", ".w.", ".w."};
-            case MINE:  return down ? new String[] {"..m.", "wwwm", "...m"} : new String[] {"mmmm", ".w.m", ".w..", ".w.."};
-            case FORGE:
-            case BUILD: return down ? new String[] {"..qq", "wwqq"} : new String[] {"qq", "qq", "w.", "w."};
-            case SOW:   return down ? new String[] {"w..", ".w.", "..m"} : new String[] {"..m", ".w.", "w.."};
-            case REAP:  return down ? new String[] {"wwm.", "...m", "..m."} : new String[] {"mm.", "..m", ".w.", "w.."};
-            default:    return new String[0];
-        }
-    }
-
     /** O que vai no ombro. */
     static String[] cargo(Works.Good good) {
         switch (good) {
@@ -387,6 +364,20 @@ final class WorkArt {
             case FLINT: return new String[] {"..qq", ".qqQ", "qqQ.", ".w.."};
             default:    return new String[0];
         }
+    }
+
+    /** A carga como desenho, com o pé embaixo e no meio: vai na cabeça de quem leva. */
+    static Drawing load(Works.Good good) {
+        String[] art = cargo(good);
+        Drawing d = new Drawing(art[0].length(), art.length, art[0].length() / 2, art.length - 1);
+        for (int y = 0; y < art.length; y++) {
+            for (int x = 0; x < art[y].length(); x++) {
+                if (art[y].charAt(x) != '.') {
+                    d.set(x, y, colorOf(art[y].charAt(x)));
+                }
+            }
+        }
+        return d;
     }
 
     // ----------------------------------------------------------------- balões

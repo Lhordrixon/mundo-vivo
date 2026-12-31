@@ -16,7 +16,7 @@ import java.util.List;
  */
 final class Sheet implements Disposable {
 
-    private static final int WIDTH = 512;
+    private static final int WIDTH = 1024;
 
     /** Um desenho já no lugar dele na folha. */
     static final class Piece {
@@ -46,11 +46,8 @@ final class Sheet implements Disposable {
                     -drawing.width * scale, drawing.height * scale);
         }
 
-        /** Deitado, com as costas em (x, y). */
-        void drawLying(SpriteBatch batch, float x, float y, float scale) {
-            float width = drawing.width * scale;
-            float height = drawing.height * scale;
-            batch.draw(region, x - width / 2f, y - height / 2f, width / 2f, height / 2f, width, height, 1f, 1f, 90f);
+        int height() {
+            return drawing.height;
         }
     }
 

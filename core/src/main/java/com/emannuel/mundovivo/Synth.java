@@ -19,7 +19,7 @@ final class Synth {
     static final int RATE = 22050;
 
     /** Mudou uma receita, sobe: o aparelho refaz os arquivos que guardou. */
-    static final int VERSION = 1;
+    static final int VERSION = 2;
 
     enum Voice {
         // Os que não param: o fim emenda no começo.
@@ -29,7 +29,9 @@ final class Synth {
         CHOP(false), PICK(false), HAMMER(false), ANVIL(false), SCYTHE(false),
         BOW(false), CLASH(false), HORN(false),
         THUNDER(false), BOOM(false), SHOWER(false),
-        CREATE(false), HEAL(false), BRUSH(false), CLICK(false), FALL(false);
+        CREATE(false), HEAL(false), BRUSH(false), CLICK(false), FALL(false),
+        // O que responde ao dedo.
+        HELLO(false), CALL(false), LEAVES(false), KNOCK(false), CHIP(false), SPLASH(false), TUFT(false);
 
         static final Voice[] VALUES = values();
 
@@ -225,6 +227,53 @@ final class Synth {
                 start(0.05f);
                 ring(880f, 0.009f, 1f);
                 peak(0.30f);
+                break;
+            case HELLO: // duas sílabas curtas, de baixo para cima
+                start(0.34f);
+                sweep(0f, 0.10f, 300f, 390f, 1f);
+                sweep(0f, 0.10f, 600f, 780f, 0.4f);
+                sweep(0.13f, 0.17f, 430f, 620f, 1f);
+                sweep(0.13f, 0.17f, 860f, 1240f, 0.35f);
+                peak(0.42f);
+                break;
+            case CALL: // um balido
+                start(0.42f);
+                for (int i = 0; i < 6; i++) {
+                    sweep(i * 0.06f, 0.055f, 430f - 14f * i, 405f - 14f * i, 1f);
+                    sweep(i * 0.06f, 0.055f, 1290f - 42f * i, 1215f - 42f * i, 0.4f);
+                }
+                peak(0.36f);
+                break;
+            case LEAVES:
+                start(0.42f);
+                whoosh(0.20f, 5200f, 2600f);
+                drops(60);
+                fade(0.01f, 0.25f);
+                peak(0.30f);
+                break;
+            case KNOCK:
+                start(0.30f);
+                ring(210f, 0.03f, 1f);
+                ring(340f, 0.02f, 0.5f);
+                peak(0.50f);
+                break;
+            case CHIP:
+                start(0.16f);
+                ring(1250f, 0.018f, 1f);
+                ring(2100f, 0.012f, 0.6f);
+                peak(0.32f);
+                break;
+            case SPLASH:
+                start(0.50f);
+                whoosh(0.30f, 2600f, 700f);
+                drops(120);
+                fade(0.005f, 0.3f);
+                peak(0.36f);
+                break;
+            case TUFT:
+                start(0.12f);
+                whoosh(0.12f, 900f, 300f);
+                peak(0.26f);
                 break;
             default:
                 throw new IllegalStateException("voz sem receita: " + voice);

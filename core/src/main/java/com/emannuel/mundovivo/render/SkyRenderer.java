@@ -236,8 +236,8 @@ public final class SkyRenderer implements Disposable {
 
     private float bare() {
         switch (climate.season()) {
-            case WINTER: return 0.55f * Math.min(1f, climate.seasonProgress() * 5f);
-            case SPRING: return 0.55f * Math.max(0f, 1f - climate.seasonProgress() * 4f);
+            case WINTER: return 0.22f * Math.min(1f, climate.seasonProgress() * 5f);
+            case SPRING: return 0.22f * Math.max(0f, 1f - climate.seasonProgress() * 4f);
             default:     return 0f;
         }
     }

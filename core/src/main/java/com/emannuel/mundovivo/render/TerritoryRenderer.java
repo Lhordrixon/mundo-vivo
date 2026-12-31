@@ -33,7 +33,7 @@ public final class TerritoryRenderer implements Disposable {
      * Opacidade do interior. De perto é só um tom, para o chão manter a cor
      * dele; de longe a cor manda, e o mapa se lê como um mapa de reinos.
      */
-    private static final float NEAR_ALPHA = 0.14f;
+    private static final float NEAR_ALPHA = 0.05f;
     private static final float FAR_ALPHA = 0.46f;
 
     /** Altura da tela, em tiles, em que o tom começa a crescer e em que ele acaba. */

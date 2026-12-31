@@ -23,8 +23,10 @@ import com.emannuel.mundovivo.render.EffectRenderer;
 import com.emannuel.mundovivo.render.ForceRenderer;
 import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
+import com.emannuel.mundovivo.render.NewsScreen;
 import com.emannuel.mundovivo.render.SkyRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
+import com.emannuel.mundovivo.render.TouchReply;
 import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
@@ -81,6 +83,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private VillageRenderer villageRenderer;
     private CreatureRenderer creatureRenderer;
     private EffectRenderer effects;
+    private TouchReply reply;
+    private NewsScreen news;
     private ForceRenderer forces;
     private Icons icons;
     private Simulation simulation;
@@ -113,6 +117,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** O que a pessoa escolheu para este aparelho, em qualquer mundo. */
     private static final String CHOICES = "mundo-vivo";
     private static final String SOUND_ON = "som";
+    private static final String NEWS_SEEN = "novidades";
 
     /** De quanto em quanto o arraste dá uma pincelada: menos que o pincel, sem vãos. */
     private static final float SMALLEST_STEP_TILES = 0.7f;
@@ -209,6 +214,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
         labels = new LabelRenderer();
         icons = new Icons();
+        news = new NewsScreen(icons);
         chronicle = new ChroniclePanel();
         plate = new WorldPlate();
         storage = new WorldStorage(Gdx.files.local("").file());
@@ -232,6 +238,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
             public void restoreDeleted() {
                 changeFiles(storage::restoreDeleted);
             }
+
+            @Override
+            public void news() {
+                openNews();
+            }
         });
         chronicle.setWorlds(() -> menu.page(simulation));
 
@@ -243,8 +254,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
         controller.onDrag(this::onDrag);
         sounds = new SoundPlayer(Gdx.app.getPreferences(CHOICES).getBoolean(SOUND_ON, true));
         refreshControls();
+        if (Gdx.app.getPreferences(CHOICES).getInteger(NEWS_SEEN, 0) < NewsScreen.EDITION) {
+            openNews();
+        }
 
-        Gdx.input.setInputProcessor(new InputMultiplexer(damHand, new GestureDetector(controller), controller));
+        Gdx.input.setInputProcessor(new InputMultiplexer(new ButtonPress(), damHand, new GestureDetector(controller), controller));
     }
 
     /**
@@ -269,6 +283,32 @@ public final class MundoVivoGame extends ApplicationAdapter {
             say(HINT_READ);
         }
         createWorld(System.nanoTime());
+    }
+
+    private void openNews() {
+        chronicle.close();
+        news.open();
+        Preferences choices = Gdx.app.getPreferences(CHOICES);
+        choices.putInteger(NEWS_SEEN, NewsScreen.EDITION);
+        choices.flush();
+        Gdx.app.log("MundoVivo", "novidades abertas");
+    }
+
+    /** O botão afunda assim que o dedo encosta, antes de se saber se é toque ou arraste. */
+    private final class ButtonPress extends InputAdapter {
+        @Override
+        public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+            if (!news.isOpen()) {
+                controls.press(buttonAt(screenX, screenY));
+            }
+            return false;
+        }
+
+        @Override
+        public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+            controls.press(null);
+            return false;
+        }
     }
 
     private void setUnreadableAside() {
@@ -316,6 +356,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
         forces = new ForceRenderer(simulation);
+        reply = new TouchReply(simulation, worldRenderer, villageRenderer, creatureRenderer, effects);
         shownLife = newestLife();
     }
 
@@ -450,6 +491,13 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** Todo toque simples entra aqui: primeiro os botões, depois o mundo. */
     private void onTap(float screenX, float screenY) {
+        if (news.isOpen()) {
+            sounds.play(news.tap(screenX, Gdx.graphics.getHeight() - screenY) ? Voice.HELLO : Voice.CLICK);
+            if (!news.isOpen()) {
+                Gdx.app.log("MundoVivo", "novidades fechadas");
+            }
+            return;
+        }
         if (chronicle.contains(screenX, Gdx.graphics.getHeight() - screenY)) {
             chronicle.tap(screenX, Gdx.graphics.getHeight() - screenY);
             return;
@@ -664,6 +712,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
      * com gente demais, ele anda menos do que o pedido em vez de travar.
      */
     private void advance(float delta) {
+        if (news.isOpen()) {
+            return; // o mundo espera
+        }
         long start = System.nanoTime();
         for (int i = speed.stepsPerFrame(); i > 0; i--) {
             simulation.step(delta);
@@ -682,11 +733,32 @@ public final class MundoVivoGame extends ApplicationAdapter {
         toTile(screenX, screenY);
         int x = (int) Math.floor(touchPoint.x);
         int y = (int) Math.floor(touchPoint.y);
+        answer();
         if (power == null) {
             inspect(x, y);
             return;
         }
         apply(x, y);
+    }
+
+    /** Tudo o que o dedo toca responde na hora, com ou sem poder na mão. */
+    private void answer() {
+        Creature near = nearer(personAt(touchPoint.x, touchPoint.y),
+                nearestIn(simulation.wildlife().animals(), touchPoint.x, touchPoint.y));
+        TouchReply.What what = reply.touch(touchPoint.x, touchPoint.y, near);
+        // Cada um tem o seu tom de voz, e a criança fala mais fino.
+        float pitch = near == null ? 1f
+                : (0.86f + 0.07f * (near.id % 5)) * (near.isAdult(simulation.config()) ? 1f : 1.5f);
+        switch (what) {
+            case PERSON: sounds.play(Voice.HELLO, 1f, 0f, near.species == Species.HORNED ? pitch * 0.62f : pitch); break;
+            case ANIMAL: sounds.play(Voice.CALL, 1f, 0f, near.species == Species.WOLF ? pitch * 0.55f : pitch); break;
+            case HOUSE:  sounds.play(Voice.KNOCK); break;
+            case PLANT:  sounds.play(Voice.LEAVES); break;
+            case STONE:  sounds.play(Voice.CHIP); break;
+            case WATER:  sounds.play(Voice.SPLASH); break;
+            case GROUND: sounds.play(Voice.TUFT); break;
+            default:     break;
+        }
     }
 
     /** A cor do anel e dos torrões: a do que o dedo faz. */
@@ -1124,6 +1196,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         Creature found = null;
         for (int i = 0; i < pool.activeCount(); i++) {
             Creature c = pool.activeAt(i);
+            if (creatureRenderer.isIndoors(c)) {
+                continue; // o dedo na casa abre a casa
+            }
             // O ponto da criatura é o pé; o dedo mira o corpo, logo acima.
             float distance = (float) Math.hypot(c.x - x, c.y - 0.6f - y);
             if (distance < best) {
@@ -1205,6 +1280,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** A página rola; com um pincel na mão, um dedo pinta; dois movem o mapa. */
     private boolean onDrag(float startX, float startY, float fromX, float fromY, float toX, float toY) {
+        if (news.isOpen()) {
+            news.scroll(fromY - toY);
+            return true;
+        }
         if (chronicle.contains(startX, Gdx.graphics.getHeight() - startY)) {
             chronicle.scroll(fromY - toY);
             return true;
@@ -1284,6 +1363,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         controls.layout(labels, width, height, BUTTON_DP * Gdx.graphics.getDensity());
         chronicle.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
         plate.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
+        news.layout(labels, width, height, BUTTON_DP * Gdx.graphics.getDensity());
         if (!framed) {
             framed = true;
             arrive();
@@ -1301,11 +1381,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         messageSecondsLeft -= delta;
         saveFromTimeToTime(delta);
-        String news = chronicle.news();
+        String headline = chronicle.news();
         // Com a página aberta, a notícia já entra na história dela.
-        if (news != null && !chronicle.isOpen() && messageSecondsLeft <= 0f) {
-            say(news);
-            Gdx.app.log("MundoVivo", "notícia: " + news);
+        if (headline != null && !news.isOpen() && !chronicle.isOpen() && messageSecondsLeft <= 0f) {
+            say(headline);
+            Gdx.app.log("MundoVivo", "notícia: " + headline);
         }
 
         ScreenUtils.clear(SEA);
@@ -1348,6 +1428,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         forces.render(batch, view, camera.zoom * creaturePixelSize(), delta);
         showDeaths();
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
+        effects.renderParticles(batch, view, delta);
+        reply.render(batch, labels, camera.zoom * creaturePixelSize() * CreatureRenderer.FAR_SCALE, delta);
         sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
         damHand.render();
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
@@ -1382,6 +1464,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (damHand.isShowing()) {
             labels.draw(batch, damHand.sentence(),
                     Gdx.graphics.getWidth() * 0.5f, controls.top() + 2.3f * labels.lineHeight());
+        }
+        if (news.isOpen()) {
+            news.render(batch, labels, delta);
         }
         batch.end();
         if (openingSince != 0L) {

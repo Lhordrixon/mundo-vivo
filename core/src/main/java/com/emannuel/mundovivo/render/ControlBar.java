@@ -279,14 +279,56 @@ public final class ControlBar {
         return bottoms[button.ordinal()] + height / 2f;
     }
 
+    /** A tábua em que os botões de baixo se apoiam: larga como a fileira mais larga à vista. */
+    private void drawDock(SpriteBatch batch, LabelRenderer labels) {
+        float left = screenWidth;
+        float right = 0f;
+        for (int i = 0; i < BUTTONS.length; i++) {
+            if (isVisible(BUTTONS[i]) && (BUTTONS[i].row == Row.GROUPS || BUTTONS[i].row == Row.POWERS)) {
+                left = Math.min(left, lefts[i]);
+                right = Math.max(right, lefts[i] + widths[i]);
+            }
+        }
+        labels.drawPlate(batch, left - 2f * gap, -2f * gap, right - left + 4f * gap, top() + 3f * gap, false);
+    }
+
+    /** O dedo desceu neste botão, ou nulo: ele afunda enquanto o dedo está nele, e volta com um pulo. */
+    public void press(Button button) {
+        if (button != null) {
+            pressed = button;
+            pressedAt = System.nanoTime();
+        } else if (releasedAt < pressedAt) {
+            releasedAt = System.nanoTime();
+        }
+    }
+
+    private static final float BOUNCE_SECONDS = 0.28f;
+    private Button pressed;
+    private long pressedAt;
+    private long releasedAt;
+
+    /** Quanto o botão sai do lugar agora, em partes da altura dele. */
+    private float bounceOf(Button button) {
+        if (button != pressed) {
+            return 0f;
+        }
+        if (releasedAt < pressedAt) {
+            return -0.07f;
+        }
+        float t = (System.nanoTime() - releasedAt) / 1e9f / BOUNCE_SECONDS;
+        return t >= 1f ? 0f : 0.10f * (float) Math.sin(t * Math.PI) * (1f - t);
+    }
+
     public void render(SpriteBatch batch, LabelRenderer labels, Icons icons) {
+        drawDock(batch, labels);
         for (int i = 0; i < BUTTONS.length; i++) {
             if (!isVisible(BUTTONS[i])) {
                 continue;
             }
-            labels.drawPlate(batch, lefts[i], bottoms[i], widths[i], height, on[i]);
+            float lift = Math.round(height * bounceOf(BUTTONS[i]));
+            labels.drawPlate(batch, lefts[i], bottoms[i] + lift, widths[i], height, on[i] || lift < 0f);
             float content = iconSize + gap + labelHeight;
-            float base = bottoms[i] + (height - content) / 2f;
+            float base = bottoms[i] + lift + (height - content) / 2f;
             float iconLeft = (float) Math.floor(lefts[i] + (widths[i] - iconSize) / 2f);
             float iconBottom = (float) Math.floor(base + labelHeight + gap);
             if (BUTTONS[i] == Button.SIZE) {

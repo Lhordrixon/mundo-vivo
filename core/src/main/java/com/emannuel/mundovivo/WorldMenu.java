@@ -22,6 +22,8 @@ final class WorldMenu {
         void delete(int slot);
 
         void restoreDeleted();
+
+        void news();
     }
 
     private final WorldStorage storage;
@@ -55,6 +57,7 @@ final class WorldMenu {
             stale = false;
         }
         ChronicleText.Page page = new ChronicleText.Page("Mundos");
+        page.button("Novidades: Era das Lendas", "O que chegou, com cada desenho se mexendo", actions::news);
         page.heading("Aberto agora");
         page.say(nameOf(open.world().seed()) + ", " + ageOf(open.elapsedSeconds(), open.population()));
         page.say("O jogo salva sozinho: ao sair, ao trocar de mundo e de tempos em tempos.");
