@@ -125,6 +125,7 @@ public final class Simulation {
     private final Labour labour;
     private final Fire fire;
     private final Climate climate;
+    private final Forces forces;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final Rng rng;
@@ -140,6 +141,8 @@ public final class Simulation {
     private final Politics politics;
 
     private float elapsedSeconds;
+    private float awayX;
+    private float awayY;
     private float timeSinceTerritoryRecompute;
 
     /** A versão das vilas para a qual os quintais foram limpos. */
@@ -205,6 +208,7 @@ public final class Simulation {
         this.fire = new Fire(this);
         this.climate = new Climate(world, foodMap);
         climate.begin(elapsedSeconds);
+        this.forces = new Forces(this);
         bringNature();
     }
 
@@ -278,6 +282,11 @@ public final class Simulation {
     /** Dia e noite, estações, chuva e neve. */
     public Climate climate() {
         return climate;
+    }
+
+    /** Meteoro, tornado, terremoto, vulcão, lava e chuva de cura. */
+    public Forces forces() {
+        return forces;
     }
 
     /** Os caminhos que surgem de tanto passarem. */
@@ -396,10 +405,12 @@ public final class Simulation {
             stepCreature(pool.activeAt(i), dt);
         }
         wildlife.step(dt);
+        forces.step(dt);
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
-            climate.update(fire);
+            climate.update(fire, forces);
+            forces.update();
             // Antes das vilas: a que perde a última casa no fogo some já nesta volta.
             fire.update();
             villages.update(pool, config, territory, elapsedSeconds);
@@ -410,6 +421,7 @@ public final class Simulation {
             politics.update(pool, rng);
             chronicle.closeWars(factions);
             clearYards();
+            villages.ruins().update(flora, villages);
             flora.update(rng, climate);
             trails.update();
             // Subtrai em vez de zerar: um dt levemente maior que o
@@ -476,7 +488,7 @@ public final class Simulation {
         // andando no oceano profundo. Dispara quando o chão muda debaixo de
         // alguém, que é para onde os poderes de deus e os desastres vão.
         if (tileUnder(c).hazardous()) {
-            c.applyDamage(config.hazardDamagePerSecond * dt, Creature.CAUSE_HAZARDOUS_TERRAIN);
+            hurtByGround(c, tileUnder(c), dt);
         }
 
         // Combate corpo a corpo. Depois do terreno pela mesma razão que o
@@ -510,8 +522,8 @@ public final class Simulation {
             escape(c, dt);
             return;
         }
-        if (fire.threatens(c)) {
-            fleeFire(c, dt);
+        if (isInDanger(c)) {
+            flee(c, dt);
             return;
         }
 
@@ -528,15 +540,45 @@ public final class Simulation {
         }
     }
 
+    /** Água funda afoga; lava queima, e bem mais depressa. */
+    void hurtByGround(Creature c, TileType ground, float dt) {
+        boolean lava = ground == TileType.LAVA;
+        c.applyDamage((lava ? Forces.LAVA_DAMAGE : config.hazardDamagePerSecond) * dt,
+                lava ? Creature.CAUSE_LAVA : Creature.CAUSE_HAZARDOUS_TERRAIN);
+    }
+
+    /** Fogo, lava, tornado ou meteoro por perto. Para onde fugir fica em {@link #awayX()}. */
+    boolean isInDanger(Creature c) {
+        if (fire.threatens(c)) {
+            awayX = fire.awayX();
+            awayY = fire.awayY();
+            return true;
+        }
+        if (forces.threatens(c)) {
+            awayX = forces.awayX();
+            awayY = forces.awayY();
+            return true;
+        }
+        return false;
+    }
+
+    float awayX() {
+        return awayX;
+    }
+
+    float awayY() {
+        return awayY;
+    }
+
     /** Larga o que fazia e corre; barrado pela água ou pela montanha, vai pela beira. */
-    private void fleeFire(Creature c, float dt) {
+    private void flee(Creature c, float dt) {
         if (c.state != CreatureState.CARRYING) {
             c.state = CreatureState.WANDERING;
         }
         c.work = 0f;
         float speed = c.speedTilesPerSecond > 0f ? c.speedTilesPerSecond : config.speedTilesPerSecond;
-        float x = fire.awayX() * speed * PANIC_SPEED * dt;
-        float y = fire.awayY() * speed * PANIC_SPEED * dt;
+        float x = awayX * speed * PANIC_SPEED * dt;
+        float y = awayY * speed * PANIC_SPEED * dt;
         float fromX = c.x;
         float fromY = c.y;
         moveTo(c, fromX + x, fromY + y);
@@ -869,6 +911,43 @@ public final class Simulation {
         resolveDeathFromDamage(c);
     }
 
+    /** Muda o chão de um tile, e tudo que dependia dele acompanha. */
+    void changeGround(int tile, TileType type) {
+        int x = tile % world.width();
+        int y = tile / world.width();
+        TileType before = world.tileAtUnsafe(x, y);
+        world.setTile(x, y, type);
+        foodMap.retile(x, y, type);
+        flora.retile(tile, rng);
+        climate.retile(tile);
+        works.retile(tile);
+        trails.clear(tile);
+        fire.retile(tile);
+        villages.ruins().clear(tile);
+        forces.retile(tile, before);
+    }
+
+    /** O vento leva a criatura, se ali dá para pôr o pé. */
+    void carry(Creature c, float x, float y) {
+        if (!world.inBounds((int) Math.floor(x), (int) Math.floor(y))
+                || !world.tileAtUnsafe((int) x, (int) y).walkable()) {
+            return;
+        }
+        c.x = x;
+        c.y = y;
+        c.targetTile = -1;
+        (c.species.isPerson() ? grid : wildlife.grid()).place(c);
+    }
+
+    /** A vida já chegou a zero por uma força da natureza, contada na linha {@code because}. */
+    void dieOf(Creature c, int because) {
+        if (c.species.isPerson()) {
+            resolveDeathFromDamage(c, because);
+        } else {
+            die(c, causeOf(c), because);
+        }
+    }
+
     /** O mesmo caminho de morte, para os bichos: dano ou velhice. */
     boolean resolveDeath(Creature animal) {
         if (animal.health <= 0f) {
@@ -908,6 +987,10 @@ public final class Simulation {
      * @return {@code true} se a criatura morreu nesta chamada
      */
     private boolean resolveDeathFromDamage(Creature c) {
+        return resolveDeathFromDamage(c, Chronicle.NONE);
+    }
+
+    private boolean resolveDeathFromDamage(Creature c, int because) {
         if (c.health > 0f) {
             return false;
         }
@@ -919,7 +1002,7 @@ public final class Simulation {
             case FIRE:   deathsByFire++; break;
             default:     deathsByExternalDamage++; break;
         }
-        die(c, cause);
+        die(c, cause, because);
         return true;
     }
 
@@ -935,11 +1018,22 @@ public final class Simulation {
             case Creature.CAUSE_FIRE:              return Chronicle.Cause.FIRE;
             case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
             case Creature.CAUSE_HAZARDOUS_TERRAIN: return Chronicle.Cause.DROWNING;
+            case Creature.CAUSE_METEOR:            return Chronicle.Cause.METEOR;
+            case Creature.CAUSE_TORNADO:           return Chronicle.Cause.TORNADO;
+            case Creature.CAUSE_QUAKE:             return Chronicle.Cause.QUAKE;
+            case Creature.CAUSE_LAVA:              return Chronicle.Cause.LAVA;
             default:                               return Chronicle.Cause.UNKNOWN;
         }
     }
 
     private void die(Creature c, Chronicle.Cause cause) {
+        die(c, cause, Chronicle.NONE);
+    }
+
+    private void die(Creature c, Chronicle.Cause cause, int because) {
+        if (cause == Chronicle.Cause.LAVA) {
+            because = forces.blameFor(c);
+        }
         if (!c.species.isPerson()) {
             foodMap.deposit(currentTile(c), config.corpseFoodValue);
             wildlife.bury(c, cause);
@@ -947,6 +1041,7 @@ public final class Simulation {
         }
         Chronicle.Entry death = tell(Chronicle.Kind.DEATH, cause, c);
         death.amount = (int) c.age;
+        death.because = because;
         int deathLine = death.id;
         crowns.mourn(c, deathLine);
         if (cause == Chronicle.Cause.COMBAT) {
@@ -1560,6 +1655,7 @@ public final class Simulation {
         out.writeLong(deathsByFire);
         fire.writeTo(out);
         climate.writeTo(out);
+        forces.writeTo(out);
     }
 
     /**
@@ -1627,13 +1723,17 @@ public final class Simulation {
         this.fire = new Fire(this);
         if (version >= 10) {
             this.deathsByFire = in.readLong();
-            fire.readFrom(in);
+            fire.readFrom(in, version);
         }
         this.climate = new Climate(world, foodMap);
         if (version >= 12) {
             climate.readFrom(in, elapsedSeconds);
         } else {
             climate.begin(elapsedSeconds);
+        }
+        this.forces = new Forces(this);
+        if (version >= 13) {
+            forces.readFrom(in);
         }
     }
 

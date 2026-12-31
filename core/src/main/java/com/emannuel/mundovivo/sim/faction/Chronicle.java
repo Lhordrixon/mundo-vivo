@@ -54,7 +54,9 @@ public final class Chronicle {
          */
         KING_CROWNED,
         /** A capital passa para outra vila. O nome da antiga, em número, em {@code amount}. */
-        CAPITAL_MOVED;
+        CAPITAL_MOVED,
+        /** Uma força da natureza. Mortos até agora em {@code amount}, e casas em {@code otherAmount}. */
+        DISASTER;
 
         static final Kind[] VALUES = values();
 
@@ -113,9 +115,14 @@ public final class Chronicle {
         /** Filho, ou irmão, de quem reinava. */
         CHILD, SIBLING,
         /** Sem família que herde, reina quem melhor lidera. */
-        CHOSEN;
+        CHOSEN,
+        METEOR, TORNADO, QUAKE,
+        /** Um vulcão, ou a lava dele. */
+        LAVA,
+        /** Gente que se junta entre as ruínas de outra vila. */
+        RUINS;
 
-        static final Cause[] VALUES = values();
+        public static final Cause[] VALUES = values();
     }
 
     /** Uma linha. O que não se aplica fica em {@link #NONE} ou zero. */
@@ -295,6 +302,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_7 = 26;
     private static final int CAUSES_IN_VERSION_8 = 27;
     private static final int CAUSES_IN_VERSION_10 = 28;
+    private static final int CAUSES_IN_VERSION_12 = 31;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -359,6 +367,16 @@ public final class Chronicle {
             }
         }
         return entry;
+    }
+
+    /** Um desastre levou mais alguém, ou mais uma casa: soma na linha dele, se ela ainda existe. */
+    public void addLoss(int disaster, int people, int houses) {
+        Entry entry = find(disaster);
+        if (entry != null && entry.kind == Kind.DISASTER) {
+            entry.amount += people;
+            entry.otherAmount += houses;
+            version++;
+        }
     }
 
     /** Só aloca quando aparece um reino novo, como o registro de reinos. */
@@ -739,7 +757,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 11 ? Cause.VALUES.length : version == 10 ? CAUSES_IN_VERSION_10
+        int causes = version >= 13 ? Cause.VALUES.length : version >= 11 ? CAUSES_IN_VERSION_12
+                : version == 10 ? CAUSES_IN_VERSION_10
                 : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7
                 : version == 6 ? CAUSES_IN_VERSION_6
                 : version == 5 ? CAUSES_IN_VERSION_5 : CAUSES_IN_VERSION_4;

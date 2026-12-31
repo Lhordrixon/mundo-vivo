@@ -356,6 +356,10 @@ public final class SkyRenderer implements Disposable {
                     && (tile * 7 & 3) != 0) {
                 light(batch, view, tile, 0.42f * strength, 1.1f * scale, 3f);
             }
+            float glow = simulation.forces().glowAt(tile);
+            if (glow > 0f && (tile & 1) == 0) {
+                light(batch, view, tile, 0.26f * glow * strength, 2.2f * scale, 0f);
+            }
         }
         Fire fire = simulation.fire();
         for (int i = 0; i < fire.count(); i++) {
@@ -388,7 +392,7 @@ public final class SkyRenderer implements Disposable {
     }
 
     /** Um monte de bolas brancas, com a barriga cinza; ou só a mancha escura dela no chão. */
-    private static Drawing cloud(int look, boolean shadow) {
+    static Drawing cloud(int look, boolean shadow) {
         Drawing d = new Drawing(CLOUD_WIDTH, CLOUD_HEIGHT, CLOUD_WIDTH / 2, CLOUD_HEIGHT / 2);
         int puffs = 15;
         for (int y = 1; y < CLOUD_HEIGHT - 1; y++) {

@@ -115,7 +115,7 @@ public final class SimSelfTest {
         hazardousTerrainDrainsHealthAndKills();
         deathByHazardStillLeavesACorpse();
         safeTerrainDoesNoDamage();
-        onlyDeepOceanIsHazardous();
+        onlyDeepOceanAndLavaAreHazardous();
         strikeDamagesCreatureOnThatTile();
         repeatedStrikesKillThroughTheSharedDeathPath();
         strikeOnEmptyTileChangesNothing();
@@ -1174,15 +1174,15 @@ public final class SimSelfTest {
                 "vida=" + c.health + " causa=" + c.lastDamageCause);
     }
 
-    private static void onlyDeepOceanIsHazardous() {
+    private static void onlyDeepOceanAndLavaAreHazardous() {
         StringBuilder hazards = new StringBuilder();
         for (TileType type : TileType.VALUES) {
             if (type.hazardous()) {
                 hazards.append(type).append(' ');
             }
         }
-        check("só o oceano profundo é terreno perigoso",
-                TileType.DEEP_OCEAN.hazardous() && hazards.toString().trim().equals("DEEP_OCEAN"),
+        check("só o oceano profundo e a lava são terreno perigoso",
+                TileType.DEEP_OCEAN.hazardous() && hazards.toString().trim().equals("DEEP_OCEAN LAVA"),
                 "perigosos: " + hazards);
     }
 

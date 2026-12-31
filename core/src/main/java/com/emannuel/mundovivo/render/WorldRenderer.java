@@ -61,6 +61,8 @@ public final class WorldRenderer implements Disposable {
 
     /** O desenho que cada tile tinha quando foi pintado: planta cresce, cai e brota. */
     private final short[] drawn;
+    /** E o chão: lava, cratera e pedra que vira terra mudam sem o jogador tocar. */
+    private final byte[] drawnGround;
     private int nextLook;
     private int framesSinceCopy;
     private boolean copiesAreOld;
@@ -68,6 +70,7 @@ public final class WorldRenderer implements Disposable {
     public WorldRenderer(Simulation simulation) {
         this.world = simulation.world();
         this.drawn = new short[world.tileCount()];
+        this.drawnGround = new byte[world.tileCount()];
         this.painter = new TerrainPainter(world, simulation.flora(), simulation.trails(), simulation.fire());
         // Lado em potência de 2: em celular com OpenGL ES 2, textura com
         // cópias menores e outro tamanho pode sair toda preta.
@@ -145,8 +148,9 @@ public final class WorldRenderer implements Disposable {
             int x = nextLook % world.width();
             int y = nextLook / world.width();
             int look = painter.lookOf(x, y);
-            if (drawn[nextLook] != look) {
-                if (TerrainPainter.sameThing(drawn[nextLook], look)) {
+            boolean sameGround = drawnGround[nextLook] == (byte) world.tileAtUnsafe(x, y).ordinal();
+            if (drawn[nextLook] != look || !sameGround) {
+                if (sameGround && TerrainPainter.sameThing(drawn[nextLook], look)) {
                     // Só o chão mudou: ele alcança o tile vizinho, e não a altura de uma árvore.
                     drawn[nextLook] = (short) look;
                     sendAround(x, y, x, y, 1, 1, 1);
@@ -170,6 +174,7 @@ public final class WorldRenderer implements Disposable {
         for (int y = Math.max(0, top); y <= Math.min(world.height() - 1, bottom); y++) {
             for (int x = Math.max(0, left); x <= Math.min(world.width() - 1, right); x++) {
                 drawn[world.index(x, y)] = (short) painter.lookOf(x, y);
+                drawnGround[world.index(x, y)] = (byte) world.tileAtUnsafe(x, y).ordinal();
             }
         }
     }

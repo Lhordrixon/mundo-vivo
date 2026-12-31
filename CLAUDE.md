@@ -12,6 +12,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
 | `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio e fogo |
 | `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
+| `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; e a chuva de cura |
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/Labour` | o trabalho: cortar, quebrar pedra, plantar, colher, construir e carregar |
@@ -21,7 +22,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`); o chão gasto pelos pés (`TrailMap`) |
 | `sim/creature` | criatura, estados, espécie, pool, grade de vizinhos (`CreatureGrid`) e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
-| `sim/faction` | registro de reinos, vilas (`Villages`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
+| `sim/faction` | registro de reinos, vilas (`Villages`), as ruínas (`Ruins`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, `ChronicleText`, as frases da crônica, e `WorldNumbers`, o ano, a era e as contas do mundo) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |

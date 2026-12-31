@@ -217,6 +217,7 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
 | 6. Poderes de deus, em quatro grupos: gente, natureza, terreno e perigo | pronto e testado |
 | 6a. Fogo que se espalha, fere, queima e se apaga | pronto e testado |
+| 6c. Meteoro, tornado, terremoto, vulcão, chuva de cura e ruínas | pronto e testado |
 | 6b. Placa e página com os números do mundo | pronto e testado |
 | 7. Reinos que marcham para a guerra, se partem e se aliam, sempre com causa | pronto e testado |
 | 8. Desempenho com o mundo cheio, e medição no próprio aparelho | pronto e testado; falta o número de um celular |

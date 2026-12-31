@@ -322,6 +322,7 @@ public final class ChronicleText {
             case KING_CROWNED:
             case CAPITAL_MOVED:
             case WILDFIRE:
+            case DISASTER:
                 return true;
             default:
                 return false;
@@ -517,7 +518,7 @@ public final class ChronicleText {
         page.part("em luta", simulation.deathsByCombat(), dead, Chronicle.NONE);
         page.part("por lobos", simulation.deathsByWolf(), dead, Chronicle.NONE);
         page.part("no fogo", simulation.deathsByFire(), dead, Chronicle.NONE);
-        page.part("por raio ou água", simulation.deathsByExternalDamage(), dead, Chronicle.NONE);
+        page.part("por desastre, raio ou água", simulation.deathsByExternalDamage(), dead, Chronicle.NONE);
 
         page.heading("Reinos");
         FactionRegistry factions = simulation.factions();
@@ -593,7 +594,8 @@ public final class ChronicleText {
                 return "Fim de " + kingdom(e.kingdom) + ": " + nameOf(e.person)
                         + ", a última pessoa, morre " + deathCause(e) + ", " + place(e) + ".";
             case VILLAGE_FOUNDED:
-                return kingdom(e.kingdom) + " funda " + village(e) + " " + terrain(e.tile) + ": "
+                return kingdom(e.kingdom) + (e.cause == Cause.RUINS ? " reergue " + village(e) + " das ruínas" : " funda "
+                        + village(e) + " " + terrain(e.tile)) + ": "
                         + (e.amount == 1 ? "alguém morava ali." : e.amount + " pessoas viviam juntas ali.");
             case VILLAGE_TAKEN:
                 return kingdom(e.kingdom) + " toma " + village(e) + " de " + kingdom(e.other)
@@ -636,7 +638,10 @@ public final class ChronicleText {
                         + "o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo")
                         + " do mundo, " + place(e) + ".";
             case WILDFIRE:
-                return "Um incêndio que você acendeu queima " + burnt(e) + ", " + place(e) + ".";
+                return "Um incêndio que " + (e.cause == Cause.METEOR ? "um meteoro" : e.cause == Cause.LAVA ? "a lava" : "você")
+                        + " acendeu queima " + burnt(e) + ", " + place(e) + ".";
+            case DISASTER:
+                return disaster(e) + " " + place(e) + ": " + toll(e) + ".";
             case KING_CROWNED:
                 return coronation(e);
             case CAPITAL_MOVED:
@@ -672,6 +677,23 @@ public final class ChronicleText {
         }
         return who + ", " + (e.cause == Cause.CHILD ? "filho" : "irmão") + " de " + nameOf(e.second)
                 + ", herda a coroa de " + kingdom(e.kingdom) + ". " + end + ".";
+    }
+
+    private static String disaster(Entry e) {
+        switch (e.cause) {
+            case METEOR:  return "Um meteoro cai";
+            case TORNADO: return "Um tornado passa";
+            case QUAKE:   return "A terra treme";
+            default:      return "Um vulcão entra em erupção";
+        }
+    }
+
+    /** O que o desastre levou até agora. */
+    private static String toll(Entry e) {
+        String dead = count(e.amount, "pessoa morre", "pessoas morrem");
+        String houses = count(e.otherAmount, "casa cai", "casas caem");
+        return e.amount + e.otherAmount == 0 ? "ninguém morre, e nenhuma casa cai"
+                : e.otherAmount == 0 ? dead : e.amount == 0 ? houses : dead + ", e " + houses;
     }
 
     private static String burnt(Entry e) {
@@ -732,6 +754,11 @@ public final class ChronicleText {
                     return "Morreu o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo");
                 case WILDFIRE:
                     return "O fogo se apagou. Queimou " + burnt(e);
+                case DISASTER:
+                    if (e.cause == Cause.LAVA) {
+                        return "Um vulcão entra em erupção " + place(e);
+                    }
+                    break;
                 case KING_CROWNED:
                     if (e.cause == Cause.CHOSEN && e.second != Chronicle.NONE) {
                         return "Nova casa em " + kingdom(e.kingdom) + ": " + nameOf(e.person) + " reina";
@@ -821,6 +848,10 @@ public final class ChronicleText {
             case DROWNING:  return "na água funda";
             case WOLF:      return "em ataque de lobos";
             case FIRE:      return "no fogo";
+            case METEOR:    return "por um meteoro";
+            case TORNADO:   return "num tornado";
+            case QUAKE:     return "num terremoto";
+            case LAVA:      return "na lava";
             case COMBAT:
                 return e.second == Chronicle.NONE ? "em luta"
                         : "em luta com " + nameOf(e.second)
@@ -846,9 +877,18 @@ public final class ChronicleText {
             case EMPTINESS: return village(e) + " ficou vazia e perdeu casas";
             case LIGHTNING: return "um raio seu derrubou uma casa de " + village(e);
             case FIRE:      return "o fogo queimou uma casa de " + village(e);
+            case METEOR:
+            case TORNADO:
+            case QUAKE:
+            case LAVA:      return force(e.cause) + " derrubou uma casa de " + village(e);
             case TERRAIN:   return "o chão de uma casa de " + village(e) + " virou água ou montanha";
             default:        return "causa desconhecida";
         }
+    }
+
+    private static String force(Cause cause) {
+        return cause == Cause.METEOR ? "um meteoro" : cause == Cause.TORNADO ? "um tornado"
+                : cause == Cause.QUAKE ? "um terremoto" : "a lava";
     }
 
     /** O que houve com quem morava por último na vila. */
@@ -873,6 +913,10 @@ public final class ChronicleText {
                         : e.person == Chronicle.NONE ? "não morava mais ninguém lá" : lastResident(e);
             case LIGHTNING: return "um raio seu derrubou a última casa";
             case FIRE:      return "o fogo queimou a última casa";
+            case METEOR:
+            case TORNADO:
+            case QUAKE:
+            case LAVA:      return force(e.cause) + " derrubou a última casa";
             case TERRAIN:   return "o chão embaixo dela virou água ou montanha";
             default:        return "causa desconhecida";
         }
@@ -897,7 +941,12 @@ public final class ChronicleText {
         if (fire > 0) {
             text.append(", ").append(fire).append(" no fogo");
         }
-        int rest = total - hunger - age - combat - wolf - fire;
+        int nature = chronicle.deathsOf(id, Cause.METEOR) + chronicle.deathsOf(id, Cause.TORNADO)
+                + chronicle.deathsOf(id, Cause.QUAKE) + chronicle.deathsOf(id, Cause.LAVA);
+        if (nature > 0) {
+            text.append(", ").append(nature).append(" em desastres");
+        }
+        int rest = total - hunger - age - combat - wolf - fire - nature;
         if (rest > 0) {
             text.append(", ").append(rest).append(" por raio ou água");
         }
@@ -928,6 +977,8 @@ public final class ChronicleText {
             case DEEP_OCEAN:
             case OCEAN:         return "no mar";
             case SHALLOW_WATER: return "na água rasa";
+            case RIVER:         return "no rio";
+            case LAVA:          return "na lava";
             case BEACH:         return "na praia";
             case DESERT:        return "no deserto";
             case SAVANNA:       return "na savana";

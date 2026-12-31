@@ -255,8 +255,9 @@ public final class CreatureRenderer {
             if (c.health < lastHealth[slot]) {
                 if (Creature.CAUSE_COMBAT.equals(c.lastDamageCause)) {
                     foughtAt[slot] = now;
-                } else if (Creature.CAUSE_LIGHTNING.equals(c.lastDamageCause)
-                        || Creature.CAUSE_FIRE.equals(c.lastDamageCause)) {
+                } else if (!Creature.CAUSE_STARVATION.equals(c.lastDamageCause)
+                        && !Creature.CAUSE_HAZARDOUS_TERRAIN.equals(c.lastDamageCause)
+                        && !Creature.CAUSE_WOLF.equals(c.lastDamageCause)) {
                     hurtAt[slot] = now;
                 }
             }

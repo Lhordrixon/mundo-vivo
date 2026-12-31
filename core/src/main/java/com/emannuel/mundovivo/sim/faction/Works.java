@@ -380,8 +380,9 @@ public final class Works {
             return;
         }
         boolean tent = villages.levelOf(house) == Villages.TENT;
-        if (spend(v, tent ? Good.WOOD : Good.STONE, tent ? HOUSE_WOOD : HOUSE_STONE)) {
-            begin(v, house, HOUSE_LABOUR);
+        int part = villages.standsOnRuins(house) ? 2 : 1;
+        if (spend(v, tent ? Good.WOOD : Good.STONE, (tent ? HOUSE_WOOD : HOUSE_STONE) / part)) {
+            begin(v, house, HOUSE_LABOUR / part);
         }
     }
 

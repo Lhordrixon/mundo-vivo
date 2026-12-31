@@ -45,8 +45,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   ela nasceu e o que viveu; toque num reino e leia a história dele. Tudo diz
   quem, onde e por quê.
 - ✋ **Jogador** — 🟡 parcial. Quatro grupos de poderes: criar gente e
-  bichos, curar, plantar, fazer chover, pintar o terreno com o dedo, soltar
-  raio e pôr fogo. Também pausa e acelera até 5 vezes.
+  bichos, curar, plantar, fazer chover, pintar o terreno com o dedo e soltar
+  raio, fogo, meteoro, tornado, terremoto e vulcão. Também pausa e acelera até 5 vezes.
 - 📊 **Números** — 🟢 implementado e testado. A placa do alto diz o ano, a era
   e quanta gente há; um toque nela abre mortes por causa, reinos,
   construções e bichos.
@@ -81,6 +81,10 @@ troca com um toque.</sub>
 ![Um incêndio passa da mata para as casas de uma vila e deixa o chão preto](docs/img/incendio.png)
 <sub>O fogo passa de árvore em árvore e chega às casas. Quem está perto foge, a
 chuva apaga, casa de pedra não pega, e a mata volta aos poucos.</sub>
+
+![Um meteoro cai, um tornado cruza a vila, um vulcão solta lava e um terremoto deixa casas em ruínas](docs/img/forcas.png)
+<sub>Meteoro, tornado, vulcão e terremoto. A lava vira pedra, e a pedra vira
+terra boa. A vila reergue as casas por cima das ruínas.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

@@ -67,8 +67,11 @@ Nenhum em aberto que a gente conheça.
 - **Minério não serve para nada, e a pedra perto da vila acaba.** Depois
   disso as casas novas ficam de madeira. Falta ir buscar longe, ou uma mina.
 - **Ninguém caça cervo.** Só o lobo.
-- **O fogo só começa pelo dedo do jogador.** O raio não acende a mata, e a
-  fogueira da vila não solta fagulha.
+- **Nada queima nem treme sozinho.** Fogo, meteoro, tornado e terremoto só
+  vêm do dedo do jogador. A exceção é o vulcão que ele já ergueu, que volta a
+  acordar. O raio não acende a mata.
+- **Quem mora na casa que cai não foge do terremoto.** Não há aviso, e a
+  gente segue o que fazia.
 - **O jogador não pinta rio.** Só o gerador abre. Pintar terra por cima
   apaga o rio dali, e a água não acha outro caminho.
 - **A estação é a mesma no mapa inteiro**, sem o sul trocado com o norte, e

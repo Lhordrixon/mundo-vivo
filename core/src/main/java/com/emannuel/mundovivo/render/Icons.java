@@ -25,7 +25,8 @@ public final class Icons implements Disposable {
 
     /** Os desenhos soltos, na ordem de {@link #DRAWINGS}. */
     enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
-        SPRING, SUMMER, AUTUMN, WINTER, NIGHT }
+        SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
+        METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -352,6 +353,96 @@ public final class Icons implements Disposable {
             "................",
             "................",
         },
+        { // METEOR
+            ".............yf.",
+            "...........yyff.",
+            "..........yyff..",
+            "........yyyff...",
+            ".......yyyff....",
+            "......yyyff.....",
+            "....ffyyfff.....",
+            "...fRRRfyf......",
+            "..fRooRRff......",
+            "..RoRRooRf......",
+            "..RRRoRRRf......",
+            "..RoRRRoR.......",
+            "...RRoRR........",
+            "....RRR.........",
+            "................",
+            ".dd.ddddd.ddd...",
+        },
+        { // TORNADO
+            "................",
+            ".gwwwwwwwwwwwg..",
+            "..sggggggggggs..",
+            "...wwwwwwwwwww..",
+            "...sgggggggggs..",
+            "....wwwwwwwww...",
+            "....sggggggs....",
+            ".....wwwwww.....",
+            ".....sgggs......",
+            "......wwww......",
+            ".....sggs.......",
+            ".....www........",
+            ".....sg...o.....",
+            "..o..ww..o......",
+            "...ddsgddd......",
+            ".dddddddddddd...",
+        },
+        { // QUAKE
+            "................",
+            "......RRR.......",
+            ".....RRRRR..R...",
+            "....RRRRRRR.RR..",
+            "...RRRRRRRRR.RR.",
+            "....twtttRRR....",
+            "....tttt.twt....",
+            "....twtt..tt....",
+            "....ttt..tttt...",
+            "dddddd..ddddddd.",
+            "dddddLd..dddddd.",
+            ".ooooo...ooooo..",
+            "..oooo..ooooo...",
+            "...oooo..ooo....",
+            "....ooo..oo.....",
+            "................",
+        },
+        { // VOLCANO
+            "......ss..s.....",
+            "....sssgss......",
+            ".....ssgs..f....",
+            "...f..ss........",
+            ".......y..f.....",
+            ".....f.yf.......",
+            "......fyy.......",
+            ".....ssyfss.....",
+            ".....sfyfgs.....",
+            "....ssfyfggs....",
+            "....sgsffgggs...",
+            "...ssggsfsggs...",
+            "...sgggsffsggs..",
+            "..ssggggsfsgggs.",
+            ".ssgggggsffggggs",
+            ".sgggggggssggggs",
+        },
+        { // HEALING_RAIN
+            "......wwww......",
+            "....wwwwwwww....",
+            "..wwwwwwwwwwww..",
+            ".wwwwwwwwwwwwww.",
+            ".gwwwwwwwwwwwwg.",
+            "..gggggggggggg..",
+            "................",
+            "...L...LL....L..",
+            "...L...LL....L..",
+            ".L...LLLLLL.....",
+            ".L...LLLLLL..L..",
+            ".......LL....L..",
+            "...L...LL..L....",
+            "...L.......L....",
+            ".L....L......L..",
+            "......L......L..",
+        },
     };
 
     /** Na ordem de {@link Climate.Season}. */
@@ -458,6 +549,11 @@ public final class Icons implements Disposable {
             case FIRE:      draw(batch, Icon.FIRE, left, bottom, size); break;
             case LIGHTNING: draw(batch, Icon.LIGHTNING, left, bottom, size); break;
             case RAIN:      draw(batch, Icon.RAIN, left, bottom, size); break;
+            case HEALING_RAIN: draw(batch, Icon.HEALING_RAIN, left, bottom, size); break;
+            case METEOR:    draw(batch, Icon.METEOR, left, bottom, size); break;
+            case TORNADO:   draw(batch, Icon.TORNADO, left, bottom, size); break;
+            case QUAKE:     draw(batch, Icon.QUAKE, left, bottom, size); break;
+            case VOLCANO:   draw(batch, Icon.VOLCANO, left, bottom, size); break;
             default:
                 batch.draw(terrains[button.ordinal() - ControlBar.Button.SEA.ordinal()],
                         left, bottom, size, size);

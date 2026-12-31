@@ -253,6 +253,10 @@ public final class Wildlife {
         }
     }
 
+    CreatureGrid grid() {
+        return grid;
+    }
+
     // ------------------------------------------------------------------ passo
 
     void step(float dt) {
@@ -274,7 +278,7 @@ public final class Wildlife {
         }
         TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
         if (ground.hazardous()) {
-            c.applyDamage(config.hazardDamagePerSecond * dt, Creature.CAUSE_HAZARDOUS_TERRAIN);
+            simulation.hurtByGround(c, ground, dt);
         }
         simulation.fire().scorch(c, dt);
         boolean wolf = c.species == Species.WOLF;
@@ -291,10 +295,10 @@ public final class Wildlife {
         }
         if (!ground.walkable()) {
             simulation.escape(c, dt, grid);
-        } else if (simulation.fire().threatens(c)) {
+        } else if (simulation.isInDanger(c)) {
             c.state = CreatureState.FLEEING;
             c.targetTile = -1;
-            run(c, simulation.fire().awayX(), simulation.fire().awayY(), dt);
+            run(c, simulation.awayX(), simulation.awayY(), dt);
         } else if (wolf) {
             stepWolf(c, dt);
         } else {
