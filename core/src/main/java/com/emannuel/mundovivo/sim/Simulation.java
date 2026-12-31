@@ -128,6 +128,7 @@ public final class Simulation {
     private final Labour labour;
     private final Fire fire;
     private final Climate climate;
+    private final Waters waters;
     private final Forces forces;
     private final Arrows arrows;
     private final Laws laws = new Laws();
@@ -226,6 +227,10 @@ public final class Simulation {
         this.climate = new Climate(world, foodMap);
         climate.begin(elapsedSeconds);
         this.forces = new Forces(this);
+        this.waters = new Waters(this);
+        waters.begin();
+        climate.follow(waters);
+        works.follow(waters);
         this.arrows = new Arrows(this);
         world.rememberGround();
         bringNature();
@@ -299,6 +304,10 @@ public final class Simulation {
     }
 
     /** Dia e noite, estações, chuva e neve. */
+    public Waters waters() {
+        return waters;
+    }
+
     public Climate climate() {
         return climate;
     }
@@ -446,6 +455,7 @@ public final class Simulation {
             relations.peoples().update(pool, factions.factionCount());
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
+            waters.update();
             works.update(climate, rng);
             crowns.update(pool, config);
             wars.update(pool, config);
@@ -1032,6 +1042,7 @@ public final class Simulation {
         fire.retile(tile);
         villages.ruins().clear(tile);
         forces.retile(tile, before);
+        waters.retile(tile);
     }
 
     /** O tile volta a ser como nasceu, sem marca do que houve ali. */
@@ -1491,7 +1502,7 @@ public final class Simulation {
         if (trails.levelAt(tile) == 2) {
             return river ? 1f : TRAIL_SPEED;
         }
-        return river ? RIVER_SPEED : climate.isDeepSnow(tile) ? SNOW_SPEED : 1f;
+        return river ? waters.isWet(tile) ? RIVER_SPEED : 1f : climate.isDeepSnow(tile) ? SNOW_SPEED : 1f;
     }
 
     /** O quanto está gasto o chão um tile adiante; -1 onde não se anda. */
@@ -1862,6 +1873,7 @@ public final class Simulation {
         writeBornGround(out);
         relations.peoples().writeTo(out, factions.factionCount());
         arrows.writeTo(out);
+        waters.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -1988,6 +2000,14 @@ public final class Simulation {
             relations.peoples().readFrom(in, factions.factionCount());
             arrows.readFrom(in, factions.factionCount());
         }
+        this.waters = new Waters(this);
+        if (version >= 16) {
+            waters.readFrom(in);
+        } else {
+            waters.begin();
+        }
+        climate.follow(waters);
+        works.follow(waters);
         applyLaws();
     }
 

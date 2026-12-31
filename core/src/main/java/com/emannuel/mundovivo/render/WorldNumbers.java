@@ -117,7 +117,7 @@ public final class WorldNumbers {
                 }
             }
             Works.Place place = simulation.works().placeAt(tile);
-            mills += place == Works.Place.MILL && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
+            mills += (place == Works.Place.MILL || place == Works.Place.WATERMILL) && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
             forges += place == Works.Place.FORGE && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
             fields += place == Works.Place.FIELD ? 1 : 0;
             if (simulation.world().tileAtUnsafe(tile % width, tile / width).isLand()) {

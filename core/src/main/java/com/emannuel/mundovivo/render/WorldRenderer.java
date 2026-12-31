@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
@@ -64,14 +65,23 @@ public final class WorldRenderer implements Disposable {
     /** E o chão: lava, cratera e pedra que vira terra mudam sem o jogador tocar. */
     private final byte[] drawnGround;
     private int nextLook;
+
+    /** O que a água muda não espera a volta do mapa: aparece logo, uns tiles por quadro. */
+    private static final int WATER_REPAINTS = 8;
+    private final Waters waters;
+    private int seenWaters;
+    private boolean waterIsMoving;
     private int framesSinceCopy;
     private boolean copiesAreOld;
 
     public WorldRenderer(Simulation simulation) {
         this.world = simulation.world();
+        this.waters = simulation.waters();
+        this.seenWaters = waters.version();
         this.drawn = new short[world.tileCount()];
         this.drawnGround = new byte[world.tileCount()];
         this.painter = new TerrainPainter(world, simulation.flora(), simulation.trails(), simulation.fire());
+        this.painter.follow(simulation.waters());
         // Lado em potência de 2: em celular com OpenGL ES 2, textura com
         // cópias menores e outro tamanho pode sair toda preta.
         int width = world.width() * TerrainPainter.PIXELS;
@@ -135,6 +145,27 @@ public final class WorldRenderer implements Disposable {
         void render(SpriteBatch batch) {
             batch.draw(region, left, bottom, region.getRegionWidth(), region.getRegionHeight());
         }
+    }
+
+    /** Repinta onde o rio encheu, secou ou mudou de leito. */
+    private void followWater() {
+        if (seenWaters == waters.version() && !waterIsMoving) {
+            return;
+        }
+        seenWaters = waters.version();
+        int repaints = 0;
+        for (int tile = 0; tile < drawn.length && repaints < WATER_REPAINTS; tile++) {
+            int x = tile % world.width();
+            int y = tile / world.width();
+            TileType type = world.tileAtUnsafe(x, y);
+            if (drawnGround[tile] != (byte) type.ordinal()
+                    || type == TileType.RIVER && painter.isPaintedDry(drawn[tile]) != waters.isDry(tile)) {
+                repaint(x, y, x, y);
+                repaints++;
+            }
+        }
+        waterIsMoving = repaints == WATER_REPAINTS;
+        copiesAreOld |= repaints > 0;
     }
 
     /**
@@ -267,6 +298,7 @@ public final class WorldRenderer implements Disposable {
             clearDirty();
         }
         batch.flush();
+        followWater();
         followNature();
         batch.setColor(sky.nature(1f));
         for (Rim rim : rims) {

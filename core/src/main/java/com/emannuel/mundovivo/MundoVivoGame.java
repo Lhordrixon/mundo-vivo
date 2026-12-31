@@ -2,6 +2,7 @@ package com.emannuel.mundovivo;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.Color;
@@ -16,6 +17,7 @@ import com.emannuel.mundovivo.render.CameraController;
 import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
+import com.emannuel.mundovivo.render.DamTouch;
 import com.emannuel.mundovivo.render.EffectRenderer;
 import com.emannuel.mundovivo.render.ForceRenderer;
 import com.emannuel.mundovivo.render.Icons;
@@ -30,6 +32,10 @@ import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.PlayerPowers;
+import com.emannuel.mundovivo.sim.Waters;
+import com.emannuel.mundovivo.sim.faction.Works;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.render.ChronicleText;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.WorldSave;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -152,11 +158,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final String HINT_DEMOLISH = "Arraste sobre casas e lavouras. Não fere ninguém";
     private static final String HINT_ERASE_ONE = "Toque em quem vai sumir. Com o pincel maior, some quem estiver embaixo";
     private static final String HINT_ERASE_LIFE = "Some toda gente e todo bicho embaixo do dedo. Pincel 1 tira um só";
+    private static final String HINT_DAM = "Segure o dedo num rio para ver aonde a água iria";
+    private static final String HINT_DAM_HELD = "Solte no rio para erguer, ou fora dele para desistir";
+    private static final String HINT_DAM_SHOWN = "Toque de novo ali para erguer, ou fora para desistir";
     private static final String HINT_WAR = "Toque no reino que vai atacar";
     private static final String HINT_PEACE = "Toque em um dos dois reinos";
 
     /** Os pincéis, na ordem dos botões de terreno. */
     private static final PlayerPowers.Brush[] BRUSHES = PlayerPowers.Brush.values();
+
+    private final DamHand damHand = new DamHand();
 
     private String message;
     private float messageSecondsLeft;
@@ -227,7 +238,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         sounds = new SoundPlayer(Gdx.app.getPreferences(CHOICES).getBoolean(SOUND_ON, true));
         refreshControls();
 
-        Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
+        Gdx.input.setInputProcessor(new InputMultiplexer(damHand, new GestureDetector(controller), controller));
     }
 
     /**
@@ -291,7 +302,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         disposeRenderers();
         worldRenderer = new WorldRenderer(simulation);
         sky = new SkyRenderer(simulation);
-        waterRenderer = new WaterRenderer(simulation.world());
+        waterRenderer = new WaterRenderer(simulation);
+        damHand.startOver();
         territoryRenderer = new TerritoryRenderer(simulation);
         villageRenderer = new VillageRenderer(simulation);
         creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
@@ -519,6 +531,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     private void refreshControls() {
+        if (power != ControlBar.Button.DAM) {
+            damHand.letGo();
+        }
         controls.setText(ControlBar.Button.PAUSE, speed.paused() ? "Continuar" : "Pausar");
         controls.setText(ControlBar.Button.SPEED, "Vel. " + speed.multiplier() + "x");
         controls.setOn(ControlBar.Button.PAUSE, speed.paused());
@@ -556,6 +571,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case ERASE_GROUND: return HINT_ERASE_GROUND;
             case DEMOLISH:  return HINT_DEMOLISH;
             case ERASE_LIFE: return size == PlayerPowers.Size.ONE ? HINT_ERASE_ONE : HINT_ERASE_LIFE;
+            case DAM:       return !damHand.isShowing() ? HINT_DAM
+                    : damHand.isHeld() ? HINT_DAM_HELD : HINT_DAM_SHOWN;
             case WAR:       return firstKingdom < 0 ? HINT_WAR
                     : "Agora toque em quem " + simulation.factions().nameOf(firstKingdom) + " vai atacar";
             case PEACE:     return firstKingdom < 0 ? HINT_PEACE
@@ -654,6 +671,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case VOLCANO:
                 unleash(Forces.Kind.VOLCANO, x, y, Forces.CONE_TILES + 1);
                 break;
+            case DAM:
+                break; // quem ergue é o soltar do dedo, em DamHand
             case WAR:
             case PEACE:
                 pickKingdom(x, y);
@@ -765,6 +784,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
             Gdx.app.log("MundoVivo", "crônica aberta: pessoa " + person.id);
             return;
         }
+        int water = waterAt(x, y);
+        if (water != Waters.NONE) {
+            chronicle.openWater(water);
+            Gdx.app.log("MundoVivo", "crônica aberta: água " + water);
+            return;
+        }
         int owner = simulation.world().inBounds(x, y)
                 ? simulation.territory().ownerAt(x, y) : Territory.UNCLAIMED;
         if (owner != Territory.UNCLAIMED) {
@@ -773,6 +798,114 @@ public final class MundoVivoGame extends ApplicationAdapter {
         } else {
             chronicle.openWorld();
             Gdx.app.log("MundoVivo", "crônica aberta: mundo");
+        }
+    }
+
+    /** O moinho, a barragem ou o rio tocado, ou {@link Waters#NONE}. O moinho é mais alto que o tile dele. */
+    private int waterAt(int x, int y) {
+        World world = simulation.world();
+        for (int foot = y; foot <= y + 1; foot++) {
+            if (world.inBounds(x, foot)) {
+                Works.Place place = simulation.works().placeAt(world.index(x, foot));
+                if ((place == Works.Place.WATERMILL || place == Works.Place.MILL)) {
+                    return world.index(x, foot);
+                }
+            }
+        }
+        return world.inBounds(x, y) && (world.tileAt(x, y) == TileType.DAM || world.tileAt(x, y) == TileType.RIVER)
+                ? world.index(x, y) : Waters.NONE;
+    }
+
+    /** Leva o dedo ao {@link DamTouch}, e faz o que ele decidir. */
+    private final class DamHand extends InputAdapter {
+
+        private DamTouch touch;
+
+        void startOver() {
+            touch = new DamTouch(simulation.world().width());
+        }
+
+        boolean isShowing() {
+            return touch.isShowing();
+        }
+
+        boolean isHeld() {
+            return touch.isHeld();
+        }
+
+        void letGo() {
+            touch.cancel();
+        }
+
+        private int riverUnder(int screenX, int screenY) {
+            toTile(screenX, screenY);
+            int x = (int) Math.floor(touchPoint.x);
+            int y = (int) Math.floor(touchPoint.y);
+            return simulation.waters().riverNear(x, y, DamTouch.FINGER_TILES);
+        }
+
+        @Override
+        public boolean touchDown(int screenX, int screenY, int pointer, int button) {
+            if (pointer > 0) {
+                letGo(); // dois dedos movem o mapa
+                return false;
+            }
+            float up = Gdx.graphics.getHeight() - screenY;
+            if (power != ControlBar.Button.DAM || buttonAt(screenX, screenY) != null
+                    || chronicle.contains(screenX, up) || !chronicle.isOpen() && plate.contains(screenX, up)) {
+                return false;
+            }
+            touch.press(riverUnder(screenX, screenY), System.nanoTime());
+            messageSecondsLeft = 0f;
+            if (!isHeld()) {
+                say("Aqui não há rio com água");
+            }
+            return false;
+        }
+
+        @Override
+        public boolean touchDragged(int screenX, int screenY, int pointer) {
+            if (isHeld() && pointer == 0) {
+                touch.drag(riverUnder(screenX, screenY));
+            }
+            return false;
+        }
+
+        @Override
+        public boolean touchUp(int screenX, int screenY, int pointer, int button) {
+            int river = pointer > 0 ? Waters.NONE : touch.release(System.nanoTime());
+            if (river != Waters.NONE) {
+                raise(river);
+            }
+            return false;
+        }
+
+        private void raise(int river) {
+            int width = simulation.world().width();
+            if (powers.raiseDamAt(river % width, river / width)) {
+                int middle = simulation.waters().plan(river).tile;
+                worldRenderer.terrainChanged(middle % width, middle / width, 2);
+                effects.start(EffectRenderer.Effect.CREATION, middle % width, middle / width);
+                sounds.play(Voice.BRUSH);
+                say("Barragem erguida. Solte o poder e toque nela para abrir a comporta");
+                Gdx.app.log("MundoVivo", "barragem em " + middle % width + "," + middle / width);
+            } else {
+                say(ChronicleText.planSentence(simulation.waters().plan(river)));
+            }
+        }
+
+        void render() {
+            if (isShowing()) {
+                Waters.Plan plan = simulation.waters().plan(touch.shown());
+                if (plan.refusal == Waters.Refusal.NONE) {
+                    waterRenderer.renderPlan(batch, plan, camera.zoom * creaturePixelSize());
+                }
+            }
+        }
+
+        /** O que vai acontecer, ou nulo sem plano à vista. */
+        String sentence() {
+            return isShowing() ? ChronicleText.planSentence(simulation.waters().plan(touch.shown())) : null;
         }
     }
 
@@ -859,6 +992,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private boolean onDrag(float startX, float startY, float fromX, float fromY, float toX, float toY) {
         if (chronicle.contains(startX, Gdx.graphics.getHeight() - startY)) {
             chronicle.scroll(fromY - toY);
+            return true;
+        }
+        if (damHand.isHeld()) {
             return true;
         }
         if (power == null || !power.isDragged() || buttonAt(startX, startY) != null) {
@@ -963,6 +1099,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         forces.render(batch, view, camera.zoom * creaturePixelSize(), delta);
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
+        damHand.render();
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
 
         if (tremor != 0f) {
@@ -986,6 +1123,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (text != null) {
             labels.draw(batch, text,
                     Gdx.graphics.getWidth() * 0.5f, controls.top() + labels.lineHeight());
+        }
+        if (damHand.isShowing()) {
+            labels.draw(batch, damHand.sentence(),
+                    Gdx.graphics.getWidth() * 0.5f, controls.top() + 2.3f * labels.lineHeight());
         }
         batch.end();
         if (openingSince != 0L) {

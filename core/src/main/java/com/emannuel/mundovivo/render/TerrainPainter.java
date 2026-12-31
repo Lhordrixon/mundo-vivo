@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.render;
 
 import com.emannuel.mundovivo.sim.Fire;
+import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.TrailMap;
@@ -58,6 +59,7 @@ final class TerrainPainter {
     private static final int PATH = 0xB8996AFF;
     private static final int[] CLIFF_TONES = {0xA49C90FF, 0x847D75FF, 0x6B655FFF, 0x55504DFF, 0x413E3EFF};
     private static final int[] SNOW_CLIFF = {0xCBD5DEFF, 0x98A0A9FF, 0x757A82FF, 0x5C5F67FF, 0x474A52FF};
+    private static final int DRY_BED = 0xA98C66FF;
     private static final int[] FLOWERS = {0xE8DA7AFF, 0xE08F9BFF, 0xE9E4DCFF, 0xB59BD6FF};
 
     private static final Drawing[] FLORA = FloraArt.all();
@@ -81,6 +83,10 @@ final class TerrainPainter {
     private final Fire fire;
     private final byte[] burnt;
 
+    /** De onde se sabe que rio secou; nulo, nenhum. E se cada tile está pintado seco. */
+    private Waters waters;
+    private final byte[] dry;
+
     /** Cinza que ainda se vê, e a que deixa o chão preto. */
     private static final int THIN_ASH = 10;
     private static final int THICK_ASH = 55;
@@ -102,6 +108,7 @@ final class TerrainPainter {
         this.trail = new byte[world.tileCount()];
         this.fire = fire;
         this.burnt = new byte[world.tileCount()];
+        this.dry = new byte[world.tileCount()];
         for (int tile = 0; tile < trail.length; tile++) {
             followGround(tile);
         }
@@ -110,11 +117,19 @@ final class TerrainPainter {
         lookAt(-RIM, -RIM, world.width() + RIM, world.height() + RIM);
     }
 
+    /** Daqui em diante, rio sem água se pinta como leito seco. */
+    void follow(Waters waters) {
+        this.waters = waters;
+        for (int tile = 0; tile < dry.length; tile++) {
+            followGround(tile);
+        }
+    }
+
     /** O número de tudo que um tile mostra e que muda sozinho: a planta, o caminho e a cinza. */
     int lookOf(int x, int y) {
         int tile = world.index(x, y);
         followGround(tile);
-        return thingIndexAt(x, y) + 1 + (trail[tile] + 3 * burnt[tile]) * (FloraArt.COUNT + 1);
+        return thingIndexAt(x, y) + 1 + (trail[tile] + 3 * burnt[tile] + 9 * dry[tile]) * (FloraArt.COUNT + 1);
     }
 
     /** Se de um número de {@link #lookOf} para outro só o chão mudou, e não a planta. */
@@ -122,11 +137,17 @@ final class TerrainPainter {
         return look % (FloraArt.COUNT + 1) == other % (FloraArt.COUNT + 1);
     }
 
+    /** Se este número de {@link #lookOf} é de um rio pintado sem água. */
+    boolean isPaintedDry(int look) {
+        return look / (FloraArt.COUNT + 1) >= 9;
+    }
+
     private void followGround(int tile) {
         if (fire != null) {
             int ash = fire.ashAt(tile);
             burnt[tile] = (byte) (ash >= THICK_ASH ? 2 : ash >= THIN_ASH ? 1 : 0);
         }
+        dry[tile] = (byte) (waters != null && waters.isDry(tile) ? 1 : 0);
         if (trails == null) {
             return;
         }
@@ -228,6 +249,7 @@ final class TerrainPainter {
             case MOUNTAIN:      return 0x837C74FF;
             case RIVER:         return 0x4F9CC0FF;
             case LAVA:          return 0x4A2E28FF;
+            case DAM:           return 0x8E8A80FF;
             default:            return 0xEDF2F6FF;
         }
     }
@@ -365,7 +387,7 @@ final class TerrainPainter {
 
     private int water(int[] tiles, byte[] steps, int at, int stride, int px, int py) {
         if (typeOf(tiles[at]) == TileType.RIVER) {
-            return river(steps, at, stride, px, py);
+            return river(steps, at, stride, px, py, isDryAt(tiles[at]));
         }
         if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
             return FOAM;
@@ -380,10 +402,13 @@ final class TerrainPainter {
     }
 
     /** Rio não tem onda: a margem é só mais clara. Onde muita gente passa, uma ponte de tábuas. */
-    private int river(byte[] steps, int at, int stride, int px, int py) {
+    private int river(byte[] steps, int at, int stride, int px, int py, boolean empty) {
         if (smoothLevel(trail, px, py) > 0.60f) {
             int plank = Math.floorMod(px + py, 4);
             return plank == 0 ? 0x6C4D33FF : (hash(px >> 2, py >> 2, 19) & 3) == 0 ? 0x9A7346FF : 0xB58A57FF;
+        }
+        if (empty) {
+            return dryBed(steps, at, stride, px, py);
         }
         int color = baseColor(TileType.RIVER);
         if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
@@ -391,6 +416,27 @@ final class TerrainPainter {
         }
         int dash = hash(px >> 1, py >> 1, 3) & 15;
         return dash == 0 ? shade(color, 18) : dash == 1 ? shade(color, -8) : color;
+    }
+
+    /** O número é o de {@link #rimIndex}. */
+    private boolean isDryAt(int tile) {
+        int stride = world.width() + 2 * RIM;
+        int x = tile % stride - RIM;
+        int y = tile / stride - RIM;
+        return world.inBounds(x, y) && dry[world.index(x, y)] != 0;
+    }
+
+    /** Lama rachada, seixos e a margem em degrau: lê-se que ali houve rio. */
+    private int dryBed(byte[] steps, int at, int stride, int px, int py) {
+        if (steps[at - stride] >= 0 || steps[at - 1] >= 0) {
+            return 0x6F5A41FF; // sombra do barranco
+        }
+        int pebble = hash(px, py, 61) & 31;
+        if (pebble < 2) {
+            return pebble == 0 ? 0xC9C2B4FF : 0x8F887AFF;
+        }
+        boolean crack = (hash(px >> 2, py, 29) & 7) == 0 || (hash(px, py >> 2, 31) & 7) == 0;
+        return crack ? 0x8A7050FF : shade(DRY_BED, (hash(px >> 1, py >> 1, 37) & 7) - 3);
     }
 
     private int land(int[] tiles, byte[] steps, int at, int stride, int px, int py) {

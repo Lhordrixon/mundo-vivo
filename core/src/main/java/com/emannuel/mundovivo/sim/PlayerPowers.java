@@ -284,6 +284,23 @@ public final class PlayerPowers {
         }
     }
 
+    // -------------------------------------------------------------- barragem
+
+    /** Ergue terra no rio, onde {@link Waters#plan} mostrou. @return se ergueu */
+    public boolean raiseDamAt(int x, int y) {
+        return world.inBounds(x, y) && simulation.waters().raiseDam(world.index(x, y));
+    }
+
+    /** A comporta passa para a posição seguinte, e da última volta à primeira. */
+    public void turnGate(int dam) {
+        simulation.waters().setGate(dam, (simulation.waters().gateOf(dam) + 1) % Waters.GATES);
+    }
+
+    /** O rio volta ao leito, com a água guardada de uma vez. */
+    public void breakDam(int dam) {
+        simulation.waters().breakDam(dam);
+    }
+
     /**
      * Derruba casas, moinhos, depósitos, fogueiras e lavouras, sem ferir
      * ninguém e sem deixar ruína: ali ninguém reergue a vila antiga.
@@ -303,6 +320,10 @@ public final class PlayerPowers {
                         | simulation.villages().ruins().levelAt(tile) != 0;
                 simulation.works().strike(tile);
                 simulation.villages().ruins().clear(tile);
+                if (world.tileAt(x, y) == TileType.DAM) {
+                    breakDam(simulation.waters().damNear(tile));
+                    stood = true;
+                }
                 gone += stood ? 1 : 0;
             }
         }

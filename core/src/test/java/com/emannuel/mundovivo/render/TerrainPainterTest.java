@@ -9,6 +9,10 @@ import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.PlayerPowers;
+import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Waters;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
@@ -178,5 +182,47 @@ class TerrainPainterTest {
         assertEquals(java.util.Set.of(-1), looks.get(FloraMap.Kind.NONE));
         assertTrue(looks.get(FloraMap.Kind.TREE).size() >= 4, "broto, muda e adultas: " + looks);
         assertTrue(looks.get(FloraMap.Kind.BUSH).size() >= 3, "broto, arbusto e fruta: " + looks);
+    }
+
+    @Test
+    @DisplayName("o leito que secou não se parece com o rio que corre, e quem repinta sabe a diferença")
+    void aDryBedLooksDry() {
+        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(205L)), new CreatureConfig());
+        TerrainPainter painter = new TerrainPainter(sim.world(), sim.flora(), null, null);
+        painter.follow(sim.waters());
+        int dam = Waters.NONE;
+        int dry = Waters.NONE;
+        for (int tile = 0; tile < sim.world().tileCount() && dry == Waters.NONE; tile++) {
+            if (sim.waters().flowAt(tile) >= 40 && sim.waters().plan(tile).dryCount > 5) {
+                dam = sim.waters().plan(tile).tile;
+                dry = sim.waters().plan(tile).dry[2];
+            }
+        }
+        int width = sim.world().width();
+        int height = sim.world().height();
+        int[] bed = java.util.Arrays.copyOf(sim.waters().plan(dam).dry, sim.waters().plan(dam).dryCount);
+        int[] wet = new int[sim.world().tileCount() * P * P];
+        painter.paint(0, 0, width, height, wet);
+        assertTrue(!painter.isPaintedDry(painter.lookOf(dry % width, dry / width)));
+        assertTrue(new PlayerPowers(sim).raiseDamAt(dam % width, dam / width));
+        for (int i = 0; i < 30 * 40 && !sim.waters().isDry(dry); i++) {
+            sim.step(1f / 30f);
+        }
+        assertTrue(sim.waters().isDry(dry), "o rio não secou");
+        assertTrue(painter.isPaintedDry(painter.lookOf(dry % width, dry / width)));
+        for (int tile : bed) {
+            painter.lookOf(tile % width, tile / width); // quem repinta pergunta antes, tile por tile
+        }
+        int[] now = new int[wet.length];
+        painter.paint(0, 0, width, height, now);
+        int changed = 0;
+        for (int tile : bed) {
+            for (int i = 0; i < P * P; i++) {
+                int at = (tile / width * P + i / P) * width * P + tile % width * P + i % P;
+                changed += now[at] != wet[at] ? 1 : 0;
+            }
+        }
+        // Árvore e barranco tapam uma parte: o que se vê do leito é que muda.
+        assertTrue(changed > bed.length * P * P / 2, changed + " pixels em " + bed.length + " tiles");
     }
 }

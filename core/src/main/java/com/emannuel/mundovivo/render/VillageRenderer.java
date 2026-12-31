@@ -9,6 +9,8 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Waters;
+import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.faction.Ruins;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -79,6 +81,7 @@ public final class VillageRenderer implements Disposable {
     private final Works works;
     private final Simulation simulation;
     private final World world;
+    private final Waters waters;
 
     /** Quantos desenhos de casa cada povo tem, sem e com as principais. */
     private static final int HOUSES = HouseArt.STAGES * HouseArt.VARIANTS;
@@ -99,6 +102,10 @@ public final class VillageRenderer implements Disposable {
     private final Sheet.Piece[] forge = new Sheet.Piece[2];
     private final Sheet.Piece[] ironHeap = new Sheet.Piece[WorkArt.HEAPS];
     private final Sheet.Piece[] sails = new Sheet.Piece[WorkArt.MILL_TURNS];
+    private final Sheet.Piece waterMill;
+    private final Sheet.Piece[] wheel = new Sheet.Piece[WorkArt.WHEEL_TURNS];
+    /** As barragens: primeiro as que atravessam a tela, por posição da comporta. */
+    private final Sheet.Piece[] dams = new Sheet.Piece[2 * WorkArt.DAM_GATES];
     private final Sheet.Piece scaffold;
     private final Sheet.Piece[] ruins = new Sheet.Piece[HouseArt.RUINS];
     private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
@@ -118,6 +125,7 @@ public final class VillageRenderer implements Disposable {
     private int seenVersion = -1;
     private int seenWorks = -1;
     private int seenRuins = -1;
+    private int seenWaters = -1;
 
     /** A vila que é capital de cada reino. */
     private int[] capital = new int[0];
@@ -131,6 +139,7 @@ public final class VillageRenderer implements Disposable {
         this.villages = simulation.villages();
         this.works = simulation.works();
         this.world = simulation.world();
+        this.waters = simulation.waters();
         this.firstOfRow = new int[world.height() + 1];
 
         walls = new Sheet.Piece[Species.PEOPLE.length * DRAWINGS];
@@ -169,6 +178,13 @@ public final class VillageRenderer implements Disposable {
         }
         for (int i = 0; i < sails.length; i++) {
             sails[i] = sheet.add(WorkArt.sails(i));
+        }
+        waterMill = sheet.add(WorkArt.waterMill());
+        for (int i = 0; i < wheel.length; i++) {
+            wheel[i] = sheet.add(WorkArt.wheel(i));
+        }
+        for (int i = 0; i < dams.length; i++) {
+            dams[i] = sheet.add(WorkArt.dam(i < WorkArt.DAM_GATES, i % WorkArt.DAM_GATES));
         }
         for (int i = 0; i < ruins.length; i++) {
             ruins[i] = sheet.add(HouseArt.ruin(i));
@@ -231,7 +247,7 @@ public final class VillageRenderer implements Disposable {
             kingdomColor[i] = KingdomColor.of(simulation.factions(), i);
         }
         if (seenVersion == villages.version() && seenWorks == works.version()
-                && seenRuins == villages.ruins().version() && capital.length == total) {
+                && seenRuins == villages.ruins().version() && seenWaters == waters.version() && capital.length == total) {
             return;
         }
         if (capital.length < total) {
@@ -243,6 +259,7 @@ public final class VillageRenderer implements Disposable {
         seenVersion = villages.version();
         seenWorks = works.version();
         seenRuins = villages.ruins().version();
+        seenWaters = waters.version();
         buildingCount = 0;
         for (int y = 0; y < world.height(); y++) {
             firstOfRow[y] = buildingCount;
@@ -251,7 +268,8 @@ public final class VillageRenderer implements Disposable {
                 Works.Place place = works.placeAt(tile);
                 if (villages.villageAt(tile) != Villages.NONE
                         || place != Works.Place.NONE && place != Works.Place.FIELD
-                        || villages.ruins().levelAt(tile) != 0) {
+                        || villages.ruins().levelAt(tile) != 0
+                        || world.tileAtUnsafe(x, y) == TileType.DAM && waters.damAt(tile) != Waters.NONE) {
                     buildingTiles[buildingCount++] = tile;
                 }
             }
@@ -349,6 +367,9 @@ public final class VillageRenderer implements Disposable {
                     drawSmoke(batch, tile, x + 4f, y + 14f);
                 }
                 break;
+            case WATERMILL:
+                drawWaterMill(batch, sky, tile, v, scale, minScale);
+                break;
             default:
                 batch.setColor(sky.nature(1f));
                 mill.draw(batch, x, y, scale);
@@ -382,6 +403,10 @@ public final class VillageRenderer implements Disposable {
                 drawPlace(batch, sky, tile, scale, minScale);
                 continue;
             }
+            if (world.tileAtUnsafe(tile % world.width(), row) == TileType.DAM) {
+                drawDam(batch, sky, tile, scale);
+                continue;
+            }
             int v = villages.villageAt(tile);
             if (v == Villages.NONE) {
                 drawRuin(batch, sky, tile, scale);
@@ -408,6 +433,63 @@ public final class VillageRenderer implements Disposable {
             if (villages.residentsOf(v) > 0 && villages.levelOf(tile) > Villages.TENT && minScale <= 1f) {
                 drawSmoke(batch, tile, x + (hall ? 7f : 4f), y + (hall ? 20f : 15f));
             }
+        }
+    }
+
+    private void drawDam(SpriteBatch batch, SkyRenderer sky, int tile, float scale) {
+        int dam = waters.damAt(tile);
+        if (dam == Waters.NONE) {
+            return;
+        }
+        boolean across = Math.abs(waters.nextOf(tile) - tile) != 1;
+        batch.setColor(sky.nature(1f));
+        dams[(across ? 0 : WorkArt.DAM_GATES) + waters.gateOf(dam)].draw(batch, centerX(tile), centerY(tile), scale);
+        batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * A roda gira quando a água dá conta, haja grão ou não: isso é força. A
+     * poeira de farinha na porta só sai quando há farinha saindo.
+     */
+    private void drawWaterMill(SpriteBatch batch, SkyRenderer sky, int tile, int v, float scale, float minScale) {
+        float x = centerX(tile);
+        float y = centerY(tile) - 3f;
+        int side = waters.sideOfWater(tile);
+        int flow = waters.flowBeside(tile);
+        boolean ready = works.villageOfSite(tile) == Villages.NONE;
+        boolean turning = ready && flow >= Waters.WHEEL;
+        // Com mais água, mais depressa.
+        float pace = SAIL_SECONDS * Waters.WHEEL / Math.max(Waters.WHEEL, Math.min(4 * Waters.WHEEL, flow));
+        int turn = turning ? (int) (simulation.elapsedSeconds() / pace) % wheel.length : 0;
+        float wheelX = x + (side == 0 ? 9f : side == 1 ? -10f : 0f) * scale;
+        float wheelY = y + (side == 2 ? -1f : side == 3 ? 16f : 4f) * scale;
+        Color light = sky.nature(1f);
+        if (side == 3) {
+            batch.setColor(light);
+            wheel[turn].draw(batch, wheelX, wheelY, scale);
+        }
+        batch.setColor(light);
+        waterMill.draw(batch, x, y, scale);
+        if (side != 3) {
+            wheel[turn].draw(batch, wheelX, wheelY, scale);
+        }
+        if (turning && minScale <= 1f) {
+            for (int i = 0; i < 4; i++) { // a espuma onde a pá entra na água
+                float beat = (simulation.elapsedSeconds() * 1.7f + i * 0.31f) % 1f;
+                batch.setColor(0.92f, 0.97f, 1f, 0.9f * (1f - beat));
+                white.draw(batch, wheelX + (float) Math.floor((i - 1.5f) * 3f), wheelY - 7f + (float) Math.floor(beat * 3f), 1f);
+            }
+        }
+        batch.setColor(Color.WHITE);
+        if (!ready) {
+            scaffold.draw(batch, x, y, scale);
+        } else if (works.isMilling(v) && minScale <= 1f) {
+            for (int i = 0; i < 4; i++) {
+                float drift = (simulation.elapsedSeconds() * 0.6f + i / 4f) % 1f;
+                batch.setColor(0.98f, 0.95f, 0.84f, 0.9f * (1f - drift));
+                white.draw(batch, x - 1f + (float) Math.floor(drift * 5f) - i % 2 * 2f, y + 1f + (float) Math.floor(drift * 4f), 1f + i % 2);
+            }
+            batch.setColor(Color.WHITE);
         }
     }
 

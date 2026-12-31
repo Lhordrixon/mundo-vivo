@@ -113,7 +113,8 @@ public final class Fire {
         Works works = simulation.works();
         switch (works.placeAt(tile)) {
             case DEPOT:
-            case MILL:  return BUILDING;
+            case MILL:
+            case WATERMILL: return BUILDING;
             case FIELD: return works.growthAt(tile) >= CROP_BURNS ? LOW : 0;
             case FIRE:  return 0; // a roda de pedras segura o fogo dela
             default:    break;

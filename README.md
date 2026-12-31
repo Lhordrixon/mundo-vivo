@@ -45,8 +45,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   ela nasceu e o que viveu; toque num reino e leia a história dele. Tudo diz
   quem, onde e por quê.
 - ✋ **Jogador** — 🟡 parcial. Cinco grupos de poderes: criar gente e
-  bichos, curar, plantar, fazer chover, pintar o terreno com o dedo e soltar
-  raio, fogo, meteoro, tornado, terremoto e vulcão. Dá para mandar um reino
+  bichos, curar, plantar, fazer chover, pintar o terreno com o dedo, erguer
+  barragem e soltar raio, fogo, meteoro, tornado, terremoto e vulcão. Dá para mandar um reino
   atacar outro, impor a paz e apagar chão, construção ou vida, com pincel de
   quatro tamanhos. Também pausa e acelera até 5 vezes.
 - ⚖️ **Leis do mundo** — 🟢 implementado e testado. Dez chaves no menu: fome,
@@ -102,6 +102,10 @@ terra boa. A vila reergue as casas por cima das ruínas.</sub>
 
 ![Quatro telas: a página das leis com chaves, a dos mundos salvos, o pincel grande pintando mar e a guerra pedida pelo jogador](docs/img/mao.png)
 <sub>As leis do mundo, os mundos salvos, o pincel e a guerra que você manda.</sub>
+
+![O mesmo rio antes, com o aviso do que a barragem faria, represado com um leito novo, e de volta depois de derrubada](docs/img/agua.png)
+<sub>A água tem dono. Encoste a barragem no rio e veja antes para onde ele vai.
+Sem água que chegue, a roda do moinho para.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

@@ -92,6 +92,7 @@ public final class Climate {
 
     /** Sorteador só do céu: o tempo que faz não muda a sorte de ninguém. */
     private final Rng sky;
+    private Waters waters;
 
     private final float[] cloudX = new float[MOST_CLOUDS];
     private final float[] cloudY = new float[MOST_CLOUDS];
@@ -111,6 +112,11 @@ public final class Climate {
         this.wet = new byte[world.tileCount()];
         this.snow = new byte[world.tileCount()];
         this.sky = new Rng(world.seed() ^ 0x5C1EL);
+    }
+
+    /** Daqui em diante, leito seco não molha a margem. */
+    void follow(Waters waters) {
+        this.waters = waters;
     }
 
     /** O céu de um mundo que ainda não o tinha: o novo, e o salvo antes de ele existir. */
@@ -333,7 +339,8 @@ public final class Climate {
     }
 
     private boolean isRiver(int x, int y) {
-        return world.inBounds(x, y) && world.tileAtUnsafe(x, y) == TileType.RIVER;
+        return world.inBounds(x, y) && world.tileAtUnsafe(x, y) == TileType.RIVER
+                && (waters == null || waters.isWet(world.index(x, y)));
     }
 
     // ----------------------------------------------------------------- efeitos

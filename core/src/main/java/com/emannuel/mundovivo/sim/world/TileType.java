@@ -42,7 +42,9 @@ public enum TileType {
     /** Água rasa que corre: dá para atravessar a pé, devagar. */
     RIVER         (0x3E86B4FF,    true,       0.00f,       false),
     /** Pedra derretida: queima quem ela alcança e vira {@link #ROCK} ao esfriar. */
-    LAVA          (0xE0561EFF,    false,      0.00f,       true);
+    LAVA          (0xE0561EFF,    false,      0.00f,       true),
+    /** Barragem de terra e pedra no meio de um rio: passa-se por cima. */
+    DAM           (0x8C7650FF,    true,       0.00f,       false);
 
     /** Cache imutável de {@code values()} — ver nota na documentação da classe. */
     public static final TileType[] VALUES = values();
@@ -105,7 +107,7 @@ public enum TileType {
 
     /** Chão em que se para e se constrói: caminhável e seco. */
     public boolean isFirm() {
-        return walkable && this != RIVER;
+        return walkable && this != RIVER && this != DAM;
     }
 
     /** Converte o id salvo em disco de volta para o enum. */
