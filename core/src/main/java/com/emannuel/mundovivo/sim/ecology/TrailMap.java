@@ -29,11 +29,51 @@ public final class TrailMap {
     /** Uma parte em tantas do gasto some a cada visita. */
     private static final int HEALING = 16;
 
+    /** Quantas viagens com carga firmam o chão para sempre. */
+    static final int LOADS_FOR_ROAD = 8;
+
     private final byte[] wear;
+    /** Quantas viagens já passaram; de {@link #LOADS_FOR_ROAD} em diante, é estrada. */
+    private final byte[] loads;
+    private int roads;
     private int cursor;
 
     public TrailMap(World world) {
         wear = new byte[world.tileCount()];
+        loads = new byte[world.tileCount()];
+    }
+
+    /** Passou uma viagem de uma vila a outra. @return se o tile virou estrada agora */
+    public boolean carry(int tile) {
+        if (loads[tile] >= LOADS_FOR_ROAD) {
+            return false;
+        }
+        loads[tile]++;
+        roads += isRoad(tile) ? 1 : 0;
+        return isRoad(tile);
+    }
+
+    /** Põe estrada de uma vez: na água, é uma ponte. */
+    public void layRoad(int tile) {
+        if (!isRoad(tile)) {
+            loads[tile] = LOADS_FOR_ROAD;
+            roads++;
+        }
+    }
+
+    /** Chão firmado: não se refaz sozinho. */
+    public boolean isRoad(int tile) {
+        return loads[tile] >= LOADS_FOR_ROAD;
+    }
+
+    /** Num rio, há tábuas por onde passar. */
+    public boolean isPassage(int tile) {
+        return isRoad(tile) || levelAt(tile) == 2;
+    }
+
+    /** Quantos tiles de estrada e ponte há no mundo. */
+    public int roads() {
+        return roads;
     }
 
     /** Alguém entrou no tile. */
@@ -48,15 +88,17 @@ public final class TrailMap {
 
     /** O mesmo, pedindo {@code more} de gasto a mais para cada nível. */
     public int levelAt(int tile, int more) {
-        return wear[tile] >= PATH + more ? 2 : wear[tile] >= WORN + more ? 1 : 0;
+        return isRoad(tile) || wear[tile] >= PATH + more ? 2 : wear[tile] >= WORN + more ? 1 : 0;
     }
 
     public int wearAt(int tile) {
-        return wear[tile];
+        return isRoad(tile) ? MOST : wear[tile];
     }
 
     public void clear(int tile) {
         wear[tile] = 0;
+        roads -= isRoad(tile) ? 1 : 0;
+        loads[tile] = 0;
     }
 
     /** Um segundo: a fatia da vez se refaz. */
@@ -72,6 +114,33 @@ public final class TrailMap {
     public void writeTo(DataOutput out) throws IOException {
         out.writeInt(cursor);
         out.write(wear);
+    }
+
+    /** Só os tiles por onde alguma viagem passou: quase todo o mapa fica de fora. */
+    public void writeLoads(DataOutput out) throws IOException {
+        int used = 0;
+        for (byte load : loads) {
+            used += load == 0 ? 0 : 1;
+        }
+        out.writeInt(used);
+        for (int tile = 0; tile < loads.length; tile++) {
+            if (loads[tile] != 0) {
+                out.writeInt(tile);
+                out.writeByte(loads[tile]);
+            }
+        }
+    }
+
+    public void readLoads(DataInput in) throws IOException {
+        for (int left = in.readInt(); left > 0; left--) {
+            int tile = in.readInt();
+            byte load = in.readByte();
+            if (tile < 0 || tile >= loads.length || load < 1 || load > LOADS_FOR_ROAD) {
+                throw new IOException("estrada impossível no save: tile " + tile);
+            }
+            loads[tile] = load;
+            roads += isRoad(tile) ? 1 : 0;
+        }
     }
 
     public void readFrom(DataInput in) throws IOException {

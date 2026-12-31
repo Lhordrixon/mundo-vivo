@@ -9,6 +9,7 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Tales;
 import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -424,6 +425,9 @@ public final class VillageRenderer implements Disposable {
             batch.setColor(kingdomColor[villages.factionOf(v)]);
             cloth[drawing].draw(batch, x, y, scale);
             batch.setColor(Color.WHITE);
+            if (simulation.tales().markAt(tile) != Tales.NONE) {
+                drawFloodMark(batch, sky, tile, x, y, scale);
+            }
             if (works.villageOfSite(tile) != Villages.NONE) {
                 scaffold.draw(batch, x, y, scale);
             }
@@ -434,6 +438,25 @@ public final class VillageRenderer implements Disposable {
                 drawSmoke(batch, tile, x + (hall ? 7f : 4f), y + (hall ? 20f : 15f));
             }
         }
+    }
+
+    /** Até onde a água subiu na parede: a lama embaixo, e a risca escura no alto dela. */
+    private void drawFloodMark(SpriteBatch batch, SkyRenderer sky, int tile, float x, float y, float scale) {
+        Color light = sky.nature(1f);
+        for (int i = -5; i <= 5; i++) {
+            int look = Villages.scramble(tile, i) >>> 8;
+            float top = 4f + look % 2;
+            batch.setColor(0.25f * light.r, 0.18f * light.g, 0.12f * light.b, 0.9f);
+            white.draw(batch, x + i * scale, y + top * scale, scale);
+            // Manchas soltas de lama daí para baixo: a parede e a porta continuam à vista.
+            batch.setColor(0.45f * light.r, 0.35f * light.g, 0.24f * light.b, 0.8f);
+            for (int h = 0; h < top; h++) {
+                if ((look >> 2 + h & 3) == 0 || h == top - 1 && (look & 2) == 0) {
+                    white.draw(batch, x + i * scale, y + h * scale, scale);
+                }
+            }
+        }
+        batch.setColor(Color.WHITE);
     }
 
     private void drawDam(SpriteBatch batch, SkyRenderer sky, int tile, float scale) {

@@ -384,7 +384,7 @@ public final class Villages {
     }
 
     /** A vila do reino em que mora quem está no ponto, ou {@link #NONE}. */
-    int homeOf(int factionId, float x, float y) {
+    public int homeOf(int factionId, float x, float y) {
         int home = nearestOf(factionId, x, y);
         return home != NONE && squaredDistance(home, x, y) <= RESIDENT_TILES * RESIDENT_TILES ? home : NONE;
     }

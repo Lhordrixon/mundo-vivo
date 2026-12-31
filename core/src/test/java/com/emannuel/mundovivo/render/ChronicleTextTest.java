@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.Journeys;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.Waters;
@@ -10,6 +11,7 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Kind;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.world.WorldGenerator;
 import org.junit.jupiter.api.BeforeAll;
@@ -350,5 +352,59 @@ class ChronicleTextTest {
         assertEquals("Aqui já há uma barragem ou a represa dela",
                 ChronicleText.planSentence(world.waters().plan(river)));
         assertEquals("Só num rio com água", ChronicleText.planSentence(world.waters().plan(0)));
+    }
+
+    @Test
+    @DisplayName("a página de cada vila abre, e quem está na estrada diz o que leva e para onde")
+    void villagesAndTravellersReadWell() {
+        Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.medium(206L)), new CreatureConfig());
+        ChronicleText words = new ChronicleText(world);
+        int seen = 0;
+        int trades = 0;
+        for (int i = 0; i < 30 * 900; i++) {
+            world.step(1f / 30f);
+            for (int k = 0; i % 30 == 0 && k < world.population(); k++) {
+                Creature c = world.creatures().activeAt(k);
+                if (world.journeys().of(c) != Journeys.NONE) {
+                    String doing = all(words.personPage(c.id));
+                    assertTrue(doing.contains("Agora: "), doing);
+                    doing = doing.substring(doing.indexOf("Agora: "));
+                    doing = doing.substring(0, doing.indexOf('\n'));
+                    assertFalse(doing.contains("null") || doing.contains(" 0 de "), doing);
+                    seen++;
+                }
+            }
+        }
+        assertTrue(seen > 20, "ninguém viajou: " + seen);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (world.villages().exists(v)) {
+                String page = all(words.villagePage(v));
+                assertTrue(page.startsWith(world.villages().nameOf(v)) && page.contains("Refeições")
+                        && page.contains("O que se conta aqui sobre o rio"), page);
+                assertFalse(page.contains("null") || page.contains("-1"), page);
+                trades += page.contains("Viagens com outras vilas") ? 1 : 0;
+            }
+        }
+        assertTrue(trades > 0, "nenhuma página fala das viagens");
+    }
+
+    @Test
+    @DisplayName("a roda parada só culpa a barragem quando a crônica aponta para ela")
+    void theWaterIsBlamedOnlyWithProof() {
+        Entry dam = sim.chronicle().write(Kind.DAM_RAISED, Cause.PLAYER, Chronicle.NONE, 0);
+        int raised = dam.id;
+        Entry stop = new Chronicle().write(Kind.WHEEL_STOPPED, Cause.WATER, 0, 0);
+        stop.village = 12;
+        stop.because = raised;
+        assertTrue(text.sentence(stop).contains("a barragem que você ergueu"), text.sentence(stop));
+        stop.because = Chronicle.NONE;
+        stop.cause = Cause.UNKNOWN;
+        assertTrue(text.sentence(stop).endsWith("não se sabe por quê."), text.sentence(stop));
+
+        Entry spares = new Chronicle().write(Kind.VILLAGE_SPARES, Cause.NO_PATH, 0, 0);
+        spares.village = 12;
+        spares.because = Chronicle.NONE;
+        assertFalse(text.sentence(spares).contains("roda"), text.sentence(spares));
+        assertTrue(text.sentence(spares).contains("nenhum caminho a pé"), text.sentence(spares));
     }
 }

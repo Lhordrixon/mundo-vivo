@@ -74,6 +74,10 @@ final class TerrainPainter {
     private final TrailMap trails;
 
     /** O quanto cada tile está pintado como caminho: 0, 1 ou 2. */
+    /** O que {@link #trail} guarda a mais que os níveis do caminho batido. */
+    private static final int ROAD = 3;
+    /** Meia largura da estrada, em tiles. */
+    private static final float ROAD_HALF = 0.36f;
     private final byte[] trail;
 
     /** Quanto o gasto precisa passar do limite para o desenho mudar, senão pisca. */
@@ -129,7 +133,7 @@ final class TerrainPainter {
     int lookOf(int x, int y) {
         int tile = world.index(x, y);
         followGround(tile);
-        return thingIndexAt(x, y) + 1 + (trail[tile] + 3 * burnt[tile] + 9 * dry[tile]) * (FloraArt.COUNT + 1);
+        return thingIndexAt(x, y) + 1 + (trail[tile] + 4 * burnt[tile] + 12 * dry[tile]) * (FloraArt.COUNT + 1);
     }
 
     /** Se de um número de {@link #lookOf} para outro só o chão mudou, e não a planta. */
@@ -139,7 +143,7 @@ final class TerrainPainter {
 
     /** Se este número de {@link #lookOf} é de um rio pintado sem água. */
     boolean isPaintedDry(int look) {
-        return look / (FloraArt.COUNT + 1) >= 9;
+        return look / (FloraArt.COUNT + 1) >= 12;
     }
 
     private void followGround(int tile) {
@@ -153,7 +157,7 @@ final class TerrainPainter {
         }
         int up = trails.levelAt(tile, TRAIL_SLACK);
         int down = trails.levelAt(tile, -TRAIL_SLACK);
-        trail[tile] = (byte) Math.max(up, Math.min(down, trail[tile]));
+        trail[tile] = (byte) (trails.isRoad(tile) ? ROAD : Math.max(up, Math.min(down, trail[tile])));
     }
 
     /** De 0 a 1, o quanto um nível de 0 a 2 pesa neste pixel: liso de um tile ao outro. */
@@ -164,8 +168,12 @@ final class TerrainPainter {
         int y0 = (int) Math.floor(y);
         float fx = x - x0;
         float fy = y - y0;
-        return ((levelAt(levels, x0, y0) * (1f - fx) + levelAt(levels, x0 + 1, y0) * fx) * (1f - fy)
-                + (levelAt(levels, x0, y0 + 1) * (1f - fx) + levelAt(levels, x0 + 1, y0 + 1) * fx) * fy) / 2f;
+        return ((depthAt(levels, x0, y0) * (1f - fx) + depthAt(levels, x0 + 1, y0) * fx) * (1f - fy)
+                + (depthAt(levels, x0, y0 + 1) * (1f - fx) + depthAt(levels, x0 + 1, y0 + 1) * fx) * fy) / 2f;
+    }
+
+    private float depthAt(byte[] levels, int x, int y) {
+        return Math.min(2, levelAt(levels, x, y));
     }
 
     private int levelAt(byte[] levels, int x, int y) {
@@ -403,7 +411,10 @@ final class TerrainPainter {
 
     /** Rio não tem onda: a margem é só mais clara. Onde muita gente passa, uma ponte de tábuas. */
     private int river(byte[] steps, int at, int stride, int px, int py, boolean empty) {
-        if (smoothLevel(trail, px, py) > 0.60f) {
+        if (isBoarded(px, py)) {
+            if (!isBoarded(px, py - 1) || !isBoarded(px, py + 1) || !isBoarded(px - 1, py) || !isBoarded(px + 1, py)) {
+                return 0x4A3322FF; // a viga da beira
+            }
             int plank = Math.floorMod(px + py, 4);
             return plank == 0 ? 0x6C4D33FF : (hash(px >> 2, py >> 2, 19) & 3) == 0 ? 0x9A7346FF : 0xB58A57FF;
         }
@@ -416,6 +427,12 @@ final class TerrainPainter {
         }
         int dash = hash(px >> 1, py >> 1, 3) & 15;
         return dash == 0 ? shade(color, 18) : dash == 1 ? shade(color, -8) : color;
+    }
+
+    /** Há tábua neste pixel de rio: gente demais atravessa ali, ou uma ponte foi erguida. */
+    private boolean isBoarded(int px, int py) {
+        float worn = smoothLevel(trail, px, py);
+        return worn > 0.60f || worn > 0f && isOnRoad(px, py);
     }
 
     /** O número é o de {@link #rimIndex}. */
@@ -548,7 +565,9 @@ final class TerrainPainter {
         if (worn > 0f) {
             worn += ((dot >> 13 & 15) - 7.5f) * 0.018f;
             boolean pale = type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH;
-            if (worn > 0.62f) {
+            if (isOnRoad(px, py)) {
+                return shade(cobble(px, py), light(type));
+            } else if (worn > 0.62f) {
                 color = mix(color, pale ? WET_EDGE : PATH, pale ? 0.22f : 0.86f);
                 amount = (dot >> 18 & 15) == 0 ? -12 : 0;
             } else if (worn > 0.36f) {
@@ -565,6 +584,50 @@ final class TerrainPainter {
         }
         int grain = dot & 15;
         return shade(color, amount + (grain < 2 ? -6 : grain > 13 ? 5 : 0));
+    }
+
+    /**
+     * Se o pixel está na faixa que liga o meio de um tile de estrada ao do
+     * vizinho. Na diagonal também: sem isso a estrada seria um colar de
+     * pedaços soltos. Ela tem calçamento, e o caminho batido não.
+     */
+    private boolean isOnRoad(int px, int py) {
+        float x = (px + 0.5f) / PIXELS - 0.5f;
+        float y = (py + 0.5f) / PIXELS - 0.5f;
+        int x0 = (int) Math.floor(x);
+        int y0 = (int) Math.floor(y);
+        float fx = x - x0;
+        float fy = y - y0;
+        boolean a = levelAt(trail, x0, y0) == ROAD;
+        boolean b = levelAt(trail, x0 + 1, y0) == ROAD;
+        boolean c = levelAt(trail, x0, y0 + 1) == ROAD;
+        boolean d = levelAt(trail, x0 + 1, y0 + 1) == ROAD;
+        return a && isInside(fx, fy) || b && isInside(1f - fx, fy) || c && isInside(fx, 1f - fy)
+                || d && isInside(1f - fx, 1f - fy)
+                || a && b && fy < ROAD_HALF || c && d && fy > 1f - ROAD_HALF
+                || a && c && fx < ROAD_HALF || b && d && fx > 1f - ROAD_HALF
+                || a && d && !b && !c && Math.abs(fx - fy) < ROAD_HALF * 1.41f
+                || b && c && !a && !d && Math.abs(fx + fy - 1f) < ROAD_HALF * 1.41f;
+    }
+
+    private static boolean isInside(float dx, float dy) {
+        return dx * dx + dy * dy < ROAD_HALF * ROAD_HALF;
+    }
+
+    /** Pedras chatas de 4 por 3, em fiadas desencontradas, com junta de terra. */
+    private int cobble(int px, int py) {
+        int row = Math.floorDiv(py, 3);
+        int along = px + (row & 1) * 2;
+        if (Math.floorMod(py, 3) == 0 || Math.floorMod(along, 4) == 0) {
+            return 0x7D6B52FF;
+        }
+        int tone = hash(Math.floorDiv(along, 4), row, 43) & 3;
+        return tone == 0 ? 0xA89B86FF : tone == 1 ? 0xC4B8A2FF : 0xB6AA94FF;
+    }
+
+    /** Na neve e na areia a pedra pega a cor clara de em volta. */
+    private static int light(TileType type) {
+        return type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH ? 10 : 0;
     }
 
     /** Luz do relevo, em porcentagem e em degraus, como convém a pixel art. */

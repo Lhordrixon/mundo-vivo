@@ -185,7 +185,7 @@ class ChronicleTest {
     void chainsOfCausesMatchTheWorld() {
         int land = 0;
         int longest = 0;
-        for (long seed : new long[] {12345L, 42L}) {
+        for (long seed : new long[] {12345L, 42L, 7L}) {
             Simulation sim = played(seed, 0f);
             Observer seen = new Observer();
             seen.watch(sim, 900);

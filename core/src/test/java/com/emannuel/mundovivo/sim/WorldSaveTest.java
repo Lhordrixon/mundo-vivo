@@ -249,6 +249,27 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes das viagens abre: a barragem continua, e ninguém está na estrada nem conta nada")
+    void sixteenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-16.save.gz");
+        assertEquals(122, world.population());
+        int dams = 0;
+        for (int d = 0; d < Waters.CAPACITY; d++) {
+            dams += world.waters().damInPlace(d) != Waters.NONE ? 1 : 0;
+        }
+        assertEquals(1, dams);
+        assertEquals(0, world.journeys().travellers());
+        assertEquals(0, world.trails().roads());
+        assertEquals(0, world.tales().markCount());
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            assertEquals(Tales.NONE, world.tales().eventOf(v, 0));
+        }
+        run(world, 120f);
+        assertTrue(world.population() > 60, "só " + world.population() + " vivos dois minutos depois");
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de cada povo ter o seu jeito abre: as casas ficam de quem mora nelas")
     void fourteenthVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-14.save.gz");

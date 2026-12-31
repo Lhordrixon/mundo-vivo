@@ -306,6 +306,11 @@ public final class Works {
         name[v] = villages.nameSeedOf(v);
     }
 
+    /** Alguém tira do depósito para levar embora. @return se havia tudo isso */
+    public boolean takeOut(int village, Good good, int amount) {
+        return spend(village, good, amount);
+    }
+
     private boolean spend(int village, Good good, int amount) {
         if (stockOf(village, good) < amount) {
             return false;

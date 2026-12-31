@@ -62,7 +62,25 @@ public final class Chronicle {
         /** O jogador muda uma lei do mundo: a lei em {@code amount}, e o ponto dela em {@code otherAmount}. */
         LAW_CHANGED,
         /** Um reino forja o primeiro ferro dele. */
-        FIRST_IRON;
+        FIRST_IRON,
+        /** O jogador ergue uma barragem num rio. */
+        DAM_RAISED,
+        /** Ela cai. A água que desceu em {@code amount}, e as casas que ela alcançou em {@code otherAmount}. */
+        DAM_FELL,
+        /** Uma roda de moinho para por falta de água, e volta a girar. */
+        WHEEL_STOPPED, WHEEL_TURNS,
+        /** Quem levava carga ergue uma ponte. A vila do outro lado, em número, em {@code amount}. */
+        BRIDGE_BUILT,
+        /** Uma ponte cai. */
+        BRIDGE_FELL,
+        /** O caminho entre duas vilas firmou. A outra em {@code amount}, e os passos em {@code otherAmount}. */
+        ROAD_MADE,
+        /** Duas vilas passam a trocar comida. A outra em {@code amount}. */
+        TRADE_BEGAN,
+        /** Uma família chega à vila nova. A de onde saiu em {@code amount}, e quantos são em {@code otherAmount}. */
+        FAMILY_MOVED,
+        /** Falta comida e não há para onde ir: a vila trabalha só no que se come. */
+        VILLAGE_SPARES;
 
         static final Kind[] VALUES = values();
 
@@ -130,7 +148,13 @@ public final class Chronicle {
         /** Uma flecha, de longe. */
         ARROW,
         /** A forja da vila, com o minério que a gente trouxe. */
-        FORGE;
+        FORGE,
+        /** A água não chegou. */
+        WATER,
+        /** Nenhum caminho até outra vila; ou o caminho custa mais do que ela oferece. */
+        NO_PATH, NOT_WORTH,
+        /** Uma vila bebeu do rio o que faltou aqui. */
+        THIRST;
 
         public static final Cause[] VALUES = values();
     }
@@ -317,6 +341,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_10 = 28;
     private static final int CAUSES_IN_VERSION_12 = 31;
     private static final int CAUSES_IN_VERSION_14 = 36;
+    private static final int CAUSES_IN_VERSION_16 = 38;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -801,7 +826,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 15 ? Cause.VALUES.length : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12
+        int causes = version >= 17 ? Cause.VALUES.length : version >= 15 ? CAUSES_IN_VERSION_16
+                : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12
                 : version == 10 ? CAUSES_IN_VERSION_10
                 : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7
                 : version == 6 ? CAUSES_IN_VERSION_6

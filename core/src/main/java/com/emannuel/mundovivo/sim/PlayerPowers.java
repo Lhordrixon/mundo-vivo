@@ -324,6 +324,7 @@ public final class PlayerPowers {
                     breakDam(simulation.waters().damNear(tile));
                     stood = true;
                 }
+                stood |= simulation.journeys().breakBridge(tile, Chronicle.Cause.PLAYER);
                 gone += stood ? 1 : 0;
             }
         }
@@ -415,6 +416,7 @@ public final class PlayerPowers {
         }
         simulation.villages().destroyHouse(world.index(x, y), Chronicle.Cause.LIGHTNING);
         simulation.works().strike(world.index(x, y));
+        simulation.journeys().breakBridge(world.index(x, y), Chronicle.Cause.LIGHTNING);
         // Antes de ferir: o corpo de quem morre ainda vira comida ali.
         burn(x, y);
         burn(x - 1, y);

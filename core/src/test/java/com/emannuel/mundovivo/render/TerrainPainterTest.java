@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
+import com.emannuel.mundovivo.sim.ecology.TrailMap;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.PlayerPowers;
@@ -224,5 +225,33 @@ class TerrainPainterTest {
         }
         // Árvore e barranco tapam uma parte: o que se vê do leito é que muda.
         assertTrue(changed > bed.length * P * P / 2, changed + " pixels em " + bed.length + " tiles");
+    }
+
+    @Test
+    @DisplayName("a estrada é uma faixa só, mesmo na diagonal, e no rio é uma ponte")
+    void aRoadIsOneUnbrokenBand() {
+        World world = new World(20, 20, 3L);
+        for (int y = 0; y < 20; y++) {
+            for (int x = 0; x < 20; x++) {
+                world.setTile(x, y, x == 10 ? TileType.RIVER : TileType.GRASSLAND);
+            }
+        }
+        TrailMap trails = new TrailMap(world);
+        TerrainPainter painter = new TerrainPainter(world, new FloraMap(world), trails, null);
+        int[] before = new int[world.tileCount() * P * P];
+        painter.paint(0, 0, 20, 20, before);
+        for (int i = 4; i <= 14; i++) {
+            trails.layRoad(world.index(i, i));
+            painter.lookOf(i, i);
+        }
+        int[] after = new int[before.length];
+        painter.paint(0, 0, 20, 20, after);
+        for (int at = 4 * P + P / 2; at < 14 * P + P / 2; at++) {
+            int pixel = at * 20 * P + at;
+            boolean bank = Math.abs(at - 10 * P) <= 1 || Math.abs(at - 11 * P) <= 1; // o barranco se pinta por cima
+            assertTrue(bank || before[pixel] != after[pixel], "falha na estrada em " + at / (float) P);
+        }
+        // Longe dela nada muda.
+        assertEquals(before[2 * P * 20 * P + 16 * P], after[2 * P * 20 * P + 16 * P]);
     }
 }

@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.sim;
 
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -106,6 +107,10 @@ public final class Waters {
     private final int[] leaving = new int[CAPACITY];
     private final int[] spilling = new int[CAPACITY];
     private final int[] idle = new int[CAPACITY];
+    /** A linha da crônica em que cada barragem subiu; ou, da que já foi, a em que ela caiu. */
+    private final int[] line = new int[CAPACITY];
+    /** É a mão do jogador que a derruba agora. */
+    private boolean byPlayer;
     private final int[] pondCount = new int[CAPACITY];
     private final int[] covered = new int[CAPACITY];
     private final int[] pondTiles = new int[CAPACITY * POND];
@@ -161,6 +166,7 @@ public final class Waters {
         Arrays.fill(next, NONE);
         Arrays.fill(block, Block.FREE);
         Arrays.fill(at, NONE);
+        Arrays.fill(line, NONE);
         Arrays.fill(intake, NONE);
     }
 
@@ -425,6 +431,53 @@ public final class Waters {
 
     public int storedIn(int dam) {
         return stored[dam];
+    }
+
+    /** A linha da crônica em que ela subiu, ou {@link #NONE} se foi antes de haver essa linha. */
+    public int lineOf(int dam) {
+        return line[dam];
+    }
+
+    /** O tile da barragem de uma vaga, de 0 a {@link #CAPACITY} - 1, ou {@link #NONE} se não há. */
+    int damInPlace(int slot) {
+        return block[slot] == Block.DAM ? at[slot] : NONE;
+    }
+
+    /** O tile de rio que empurra uma roda neste tile, ou {@link #NONE}. */
+    int besideOf(int tile) {
+        int side = sideOfWater(tile);
+        return side == NONE ? NONE : beside(tile, side);
+    }
+
+    /**
+     * Quem segura a água que passaria por este tile: a barragem, ou a terra
+     * no rio, que recebe mais do que deixa seguir; ou a que caiu e deixou
+     * seco o leito que tinha aberto. {@link #NONE} se ninguém.
+     */
+    int holderAbove(int tile) {
+        if (pond[tile] != 0) {
+            return pond[tile] - 1; // a roda ficou dentro do lago, onde nada corre
+        }
+        for (int s = 0; s < CAPACITY; s++) {
+            if (block[s] == Block.LEFTOVER ? holds(s, tile)
+                    : block[s] != Block.FREE && entering[s] > leaving[s] && leadsTo(at[s], tile)) {
+                return s;
+            }
+        }
+        return NONE;
+    }
+
+    /** A vila que mais bebe do rio antes deste tile, se sem ela e as outras a água daria para uma roda; ou {@link #NONE}. */
+    int drinkerAbove(int tile) {
+        int most = NONE;
+        int all = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (intake[v] != NONE && drunkBy[v] > 0 && leadsTo(intake[v], tile)) {
+                all += drunkBy[v];
+                most = most == NONE || drunkBy[v] > drunkBy[most] ? v : most;
+            }
+        }
+        return flow[tile] + all >= WHEEL ? most : NONE;
     }
 
     /** O que chegou, o que passou pela comporta ou por cima, e o que foi pelo leito novo. */
@@ -974,6 +1027,7 @@ public final class Waters {
         }
         simulation.changeGround(main, TileType.DAM);
         version++;
+        line[s] = simulation.tales().damRaised(main);
         return true;
     }
 
@@ -987,6 +1041,7 @@ public final class Waters {
             }
         }
         block[s] = what;
+        line[s] = NONE;
         at[s] = tile;
         stored[s] = 0;
         gate[s] = 0;
@@ -1021,7 +1076,9 @@ public final class Waters {
     /** Derruba a barragem: a água guardada desce de uma vez, e o rio volta. */
     void breakDam(int dam) {
         if (dam != NONE && block[dam] == Block.DAM) {
+            byPlayer = true;
             simulation.changeGround(at[dam], TileType.RIVER);
+            byPlayer = false;
         }
     }
 
@@ -1042,6 +1099,8 @@ public final class Waters {
 
     /** O que estava guardado desce, e a vaga fica só com o que ainda há para secar. */
     private void release(int s) {
+        int water = stored[s];
+        boolean wasDam = block[s] == Block.DAM;
         waiting[at[s]] += stored[s];
         stored[s] = 0;
         spilling[s] = 0;
@@ -1056,6 +1115,11 @@ public final class Waters {
             if (bank != NONE && typeAt(bank) == TileType.DAM && slotAt(bank) == NONE) {
                 simulation.changeGround(bank, TileType.RIVER);
             }
+        }
+        if (wasDam) {
+            // Dali em diante, o que o leito novo perder é por causa da queda.
+            line[s] = simulation.tales().damFell(tile, water, line[s],
+                    byPlayer ? Chronicle.Cause.PLAYER : Chronicle.Cause.TERRAIN);
         }
     }
 
@@ -1433,6 +1497,18 @@ public final class Waters {
         int tile = in.readInt();
         require(tile >= NONE && tile < next.length);
         return tile;
+    }
+
+    void writeLines(DataOutput out) throws IOException {
+        for (int l : line) {
+            out.writeInt(l);
+        }
+    }
+
+    void readLines(DataInput in) throws IOException {
+        for (int s = 0; s < CAPACITY; s++) {
+            line[s] = in.readInt();
+        }
     }
 
     private static void require(boolean condition) throws IOException {

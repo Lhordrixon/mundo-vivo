@@ -31,6 +31,8 @@ core/
     Simulation.java o passo de vida, o combate e o poder do jogador
     WorldSave.java  transforma a simulação em bytes, e de volta
     Labour.java     o trabalho da gente nas vilas
+    Journeys.java   quem viaja de uma vila a outra, com Paths.java para achar o caminho
+    Tales.java      a marca da cheia e o que cada vila conta
     Arrows.java     as flechas no ar
     creature/       criatura, estados, espécie, pool, parâmetros
     ecology/        comida por tile e rebrota; árvores, arbustos e pedras; caminhos
