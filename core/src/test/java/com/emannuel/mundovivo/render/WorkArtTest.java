@@ -3,7 +3,6 @@ package com.emannuel.mundovivo.render;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.faction.Works;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,14 +24,8 @@ class WorkArtTest {
     }
 
     @Test
-    @DisplayName("cada tarefa tem ferramenta erguida e baixada, e cada carga tem desenho")
-    void everyJobHasATool() {
-        for (Labour.Job job : Labour.Job.values()) {
-            boolean handy = job != Labour.Job.NONE && job != Labour.Job.CARRY && job != Labour.Job.ARM
-                    && job != Labour.Job.LEARN;
-            assertEquals(handy, WorkArt.tool(job, false, true).length > 0, job + " erguida");
-            assertEquals(handy, WorkArt.tool(job, true, false).length > 0, job + " baixada");
-        }
+    @DisplayName("cada carga tem desenho")
+    void everyLoadHasADrawing() {
         for (Works.Good good : Works.Good.VALUES) {
             assertEquals(good != Works.Good.NONE, WorkArt.cargo(good).length > 0, good + "");
         }

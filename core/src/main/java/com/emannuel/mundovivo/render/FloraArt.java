@@ -23,25 +23,25 @@ final class FloraArt {
     static final int VARIANTS = 6;
 
     private static final int[][] OAK = {
-            {0x1D4229FF, 0x2C5E30FF, 0x417C37FF, 0x629C41FF, 0x8DBA52FF},
-            {0x22452AFF, 0x35662DFF, 0x4F8434FF, 0x76A23FFF, 0xA3BE54FF},
-            {0x2A4526FF, 0x40632CFF, 0x5C8133FF, 0x82A040FF, 0xAEBE58FF},
+            {Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW},
+            {Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4},
+            {Palette.LEAF_2, Palette.LEAF_3, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4},
     };
-    private static final int[] AUTUMN = {0x57301CFF, 0x80491FFF, 0xAA6A28FF, 0xCB8D3AFF, 0xE3B25AFF};
+    private static final int[] AUTUMN = {Palette.RED_2, Palette.RED_3, Palette.FIRE_1, Palette.FIRE_2, Palette.FIRE_3};
     private static final int[][] WET = {
-            {0x123826FF, 0x1C532DFF, 0x2C7235FF, 0x48933DFF, 0x74B24BFF},
-            {0x173F33FF, 0x215A3FFF, 0x33794AFF, 0x529857FF, 0x82B86CFF},
+            {Palette.LEAF_1, Palette.LAKE_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW},
+            {Palette.LEAF_1, Palette.LAKE_1, Palette.LAKE_1, Palette.LAKE_2, Palette.LEAF_4},
     };
     private static final int[][] PINE = {
-            {0x14302FFF, 0x1E4640FF, 0x2D5F50FF, 0x457C62FF, 0x6A9B78FF},
-            {0x1A3429FF, 0x264C36FF, 0x386645FF, 0x518255FF, 0x779F6BFF},
+            {Palette.LEAF_1, Palette.LEAF_1, Palette.LAKE_1, Palette.LAKE_2, Palette.LEAF_4},
+            {Palette.LEAF_1, Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW},
     };
-    private static final int[] SNOW = {0x95A7BCFF, 0xB8C8D8FF, 0xD7E2ECFF, 0xEDF4FAFF, 0xFFFFFFFF};
-    private static final int[] DRY = {0x4A4A20FF, 0x67662AFF, 0x868335FF, 0xA6A046FF, 0xC5BC62FF};
-    private static final int[] SWAMP = {0x2B3B2BFF, 0x3E5236FF, 0x566B42FF, 0x728452FF, 0x949F68FF};
-    private static final int[] CACTUS = {0x23492FFF, 0x33653AFF, 0x4A8147FF, 0x6B9D58FF, 0x93B972FF};
-    private static final int[] STONE = {0x45444AFF, 0x605E62FF, 0x7E7B7BFF, 0x9D9993FF, 0xBDB8ADFF};
-    private static final int[] BARK = {0x35241BFF, 0x4E3625FF, 0x6C4D33FF, 0x8B6843FF};
+    private static final int[] SNOW = {Palette.GREY_3, Palette.SEA_4, Palette.WHITE, Palette.WHITE, Palette.WHITE};
+    private static final int[] DRY = {Palette.EARTH_2, Palette.LEAF_2, Palette.MEADOW, Palette.LEAF_4, Palette.FIRE_3};
+    private static final int[] SWAMP = {Palette.INK, Palette.LEAF_1, Palette.PURPLE_1, Palette.LEAF_2, Palette.LAKE_2};
+    private static final int[] CACTUS = {Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4};
+    private static final int[] STONE = {Palette.GREY_1, Palette.GREY_2, Palette.GREY_2, Palette.GREY_3, Palette.WHITE};
+    private static final int[] BARK = {Palette.EARTH_1, Palette.EARTH_1, Palette.EARTH_2, Palette.EARTH_3};
 
     private FloraArt() {
     }
@@ -82,6 +82,9 @@ final class FloraArt {
         }
         all[sprout(0)] = sproutDrawing(0);
         all[sprout(1)] = sproutDrawing(1);
+        for (int i = 0; i < SPROUTS; i++) {
+            all[i] = Palette.outline(all[i]);
+        }
         return all;
     }
 
@@ -117,8 +120,8 @@ final class FloraArt {
         for (int y = 1; y < bush.height - 1; y++) {
             for (int x = 1; x < bush.width - 1; x++) {
                 if (bush.at(x, y) != 0 && (x * 3 + y * 5 + salt) % 8 == 0 && bush.at(x + 1, y) != 0) {
-                    bush.set(x, y, 0xE8505AFF);
-                    bush.set(x + 1, y, 0x9C2A3CFF);
+                    bush.set(x, y, Palette.RED_3);
+                    bush.set(x + 1, y, Palette.RED_2);
                 }
             }
         }
@@ -190,7 +193,7 @@ final class FloraArt {
                 }
                 // A copa inteira também é uma bola: a base direita escurece.
                 light = light * 0.72f - 0.30f * (x - half) / radius - 0.42f * (y - up) / tall;
-                light += (unit(salt, x >> 1, y * 31 + 7) - 0.5f) * 0.34f;
+                light += (unit(salt, x >> 1, (y >> 1) * 31 + 7) - 0.5f) * 0.30f;
                 d.set(x, y, ramp[step(light)]);
             }
         }
@@ -343,7 +346,7 @@ final class FloraArt {
 
     /** Veios à vista: cobre, ferro ou ouro. */
     private static Drawing ore(Drawing rock, int v) {
-        int[] veins = {0xD08147FF, 0xB5553CFF, 0xE3C04FFF};
+        int[] veins = {Palette.FIRE_1, Palette.RED_3, Palette.FIRE_2};
         for (int y = 1; y < rock.height - 2; y++) {
             for (int x = 1; x < rock.width - 1; x++) {
                 if (rock.at(x, y) != 0 && rock.at(x + 1, y) != 0 && (x * 2 + y * 3 + v) % 7 == 0) {

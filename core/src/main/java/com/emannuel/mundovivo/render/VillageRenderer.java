@@ -156,46 +156,46 @@ public final class VillageRenderer implements Disposable {
             HouseArt art = which < HOUSES
                     ? HouseArt.house(people, which / HouseArt.VARIANTS, which % HouseArt.VARIANTS)
                     : HouseArt.hall(people, which - HOUSES);
-            walls[i] = sheet.add(art.body);
+            walls[i] = sheet.add(Palette.outline(Palette.repaint(art.body)));
             cloth[i] = sheet.add(art.cloth);
         }
         Drawing[] plants = FloraArt.all();
         for (int i = 0; i < flora.length; i++) {
             flora[i] = sheet.add(plants[i]);
         }
-        hearth[0] = sheet.add(WorkArt.hearth(false));
-        hearth[1] = sheet.add(WorkArt.hearth(true));
+        hearth[0] = sheet.add(Palette.outline(Palette.repaint(WorkArt.hearth(false))));
+        hearth[1] = sheet.add(Palette.outline(Palette.repaint(WorkArt.hearth(true))));
         for (int i = 0; i < flames.length; i++) {
             flames[i] = sheet.add(WorkArt.flame(i));
             blaze[i] = sheet.add(WorkArt.blaze(i));
         }
-        store = sheet.add(WorkArt.store());
+        store = sheet.add(Palette.outline(Palette.repaint(WorkArt.store())));
         for (int i = 0; i < heaps.length; i++) {
             heaps[i] = sheet.add(WorkArt.heap(PILED[i / WorkArt.HEAPS], i % WorkArt.HEAPS + 1));
         }
         for (int i = 0; i < crops.length; i++) {
-            crops[i] = sheet.add(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS));
+            crops[i] = sheet.add(Palette.outline(Palette.repaint(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS))));
         }
-        mill = sheet.add(WorkArt.mill());
-        forge[0] = sheet.add(WorkArt.forge(false));
-        forge[1] = sheet.add(WorkArt.forge(true));
+        mill = sheet.add(Palette.outline(Palette.repaint(WorkArt.mill())));
+        forge[0] = sheet.add(Palette.outline(Palette.repaint(WorkArt.forge(false))));
+        forge[1] = sheet.add(Palette.outline(Palette.repaint(WorkArt.forge(true))));
         for (int i = 0; i < ironHeap.length; i++) {
             ironHeap[i] = sheet.add(WorkArt.heap(Works.Good.IRON, i + 1));
         }
         for (int i = 0; i < sails.length; i++) {
             sails[i] = sheet.add(WorkArt.sails(i));
         }
-        waterMill = sheet.add(WorkArt.waterMill());
+        waterMill = sheet.add(Palette.outline(Palette.repaint(WorkArt.waterMill())));
         for (int i = 0; i < wheel.length; i++) {
-            wheel[i] = sheet.add(WorkArt.wheel(i));
+            wheel[i] = sheet.add(Palette.outline(Palette.repaint(WorkArt.wheel(i))));
         }
         for (int i = 0; i < dams.length; i++) {
-            dams[i] = sheet.add(WorkArt.dam(i < WorkArt.DAM_GATES, i % WorkArt.DAM_GATES));
+            dams[i] = sheet.add(Palette.outline(Palette.repaint(WorkArt.dam(i < WorkArt.DAM_GATES, i % WorkArt.DAM_GATES))));
         }
         for (int i = 0; i < ruins.length; i++) {
-            ruins[i] = sheet.add(HouseArt.ruin(i));
+            ruins[i] = sheet.add(Palette.outline(Palette.repaint(HouseArt.ruin(i))));
         }
-        scaffold = sheet.add(WorkArt.scaffold());
+        scaffold = sheet.add(Palette.outline(Palette.repaint(WorkArt.scaffold())));
         swords = sheet.add(stamp(SWORDS));
         flags = new Flags(sheet, simulation.factions());
         for (int i = 0; i < weapons.length; i++) {
@@ -547,8 +547,18 @@ public final class VillageRenderer implements Disposable {
         batch.setColor(Color.WHITE);
     }
 
+    private int poked = -1;
+    private long pokedAt;
+
+    /** O dedo tocou na construção deste tile: ela treme. */
+    void poke(int tile) {
+        poked = tile;
+        pokedAt = System.nanoTime();
+    }
+
     private float centerX(int tile) {
-        return (tile % world.width() + 0.5f) * TileMapping.TILE_SIZE;
+        return (tile % world.width() + 0.5f) * TileMapping.TILE_SIZE
+                + (tile == poked ? TouchReply.wobble(pokedAt) : 0f);
     }
 
     private float centerY(int tile) {

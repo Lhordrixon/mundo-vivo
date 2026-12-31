@@ -24,13 +24,10 @@ public final class LabelRenderer implements Disposable {
 
     private static final Color PLATE = new Color(0.05f, 0.06f, 0.09f, 0.85f);
 
-    /** Opaca: a borda é desenhada embaixo e apareceria através dela. */
-    private static final Color BUTTON_FACE = new Color(0.10f, 0.12f, 0.17f, 1f);
-
-    private static final Color BUTTON_FACE_ON = new Color(0.22f, 0.27f, 0.38f, 1f);
-
-    private static final Color BUTTON_EDGE = new Color(0.40f, 0.45f, 0.55f, 1f);
-    private static final Color BUTTON_EDGE_ON = new Color(1f, 0.85f, 0.35f, 1f);
+    /** Uma tábua de madeira: contorno, borda na luz, borda na sombra e miolo; a acesa tem borda de ouro. */
+    private static final Color INK = new Color(Palette.INK);
+    private static final Color[] WOOD = {new Color(Palette.SAND_1), new Color(Palette.EARTH_2), new Color(Palette.EARTH_1)};
+    private static final Color[] GOLD = {new Color(Palette.FIRE_3), new Color(Palette.FIRE_1), new Color(Palette.EARTH_2)};
 
     /** Metade da maior placa, com folga, na tela de referência. */
     private static final float WIDEST_LABEL = 320f;
@@ -86,13 +83,21 @@ public final class LabelRenderer implements Disposable {
         return font.getCapHeight() * size;
     }
 
-    /** Fundo de um botão; o aceso é mais claro e tem moldura grossa. */
+    /** Fundo de um botão: tábua com os cantos cortados; a acesa tem moldura de ouro, e mais grossa. */
     void drawPlate(SpriteBatch batch, float left, float bottom, float width, float height, boolean on) {
-        float edge = (float) Math.ceil(on ? 3f * scale : scale);
-        batch.setColor(on ? BUTTON_EDGE_ON : BUTTON_EDGE);
-        batch.draw(pixel, left, bottom, width, height);
-        batch.setColor(on ? BUTTON_FACE_ON : BUTTON_FACE);
-        batch.draw(pixel, left + edge, bottom + edge, width - 2f * edge, height - 2f * edge);
+        float p = Math.max(1f, Math.round(scale * 1.2f));
+        float edge = on ? 2f * p : p;
+        Color[] tones = on ? GOLD : WOOD;
+        batch.setColor(INK);
+        batch.draw(pixel, left + p, bottom, width - 2f * p, height);
+        batch.draw(pixel, left, bottom + p, width, height - 2f * p);
+        batch.setColor(tones[1]);
+        batch.draw(pixel, left + p, bottom + p, width - 2f * p, height - 2f * p);
+        batch.setColor(tones[0]);
+        batch.draw(pixel, left + p, bottom + height - p - edge, width - 2f * p, edge);
+        batch.draw(pixel, left + p, bottom + p + edge, edge, height - 2f * p - edge);
+        batch.setColor(tones[2]);
+        batch.draw(pixel, left + p + edge, bottom + p + edge, width - 2f * (p + edge), height - 2f * (p + edge));
         batch.setColor(Color.WHITE);
     }
 
@@ -102,6 +107,14 @@ public final class LabelRenderer implements Disposable {
         layout.setText(font, text);
         font.draw(batch, layout, Math.round(centerX - layout.width / 2f), Math.round(top));
         font.getData().setScale(scale);
+    }
+
+    /** Texto centralizado, sem placa, numa cor e com a sombra dura de quem é talhado. */
+    void drawTitle(SpriteBatch batch, String text, Color color, float size, float centerX, float top) {
+        float width = widthOf(text, size);
+        float drop = Math.max(1f, Math.round(scale * size));
+        drawLeft(batch, text, INK, size, centerX - width / 2f + drop, top - drop);
+        drawLeft(batch, text, color, size, centerX - width / 2f, top);
     }
 
     /** Uma linha a partir da esquerda, sem placa. */

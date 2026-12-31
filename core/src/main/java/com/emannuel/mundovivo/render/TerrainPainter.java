@@ -47,20 +47,22 @@ final class TerrainPainter {
     /** Pixels em volta da região que o cálculo do chão consulta. */
     private static final int MARGIN_TOP = 2 * CLIFF;
     private static final int MARGIN_SIDE = 4;
-    private static final int MARGIN_BOTTOM = 2;
+    private static final int MARGIN_BOTTOM = 4;
 
-    /** Quanto a sombra escurece, em porcentagem. */
-    private static final int SHADOW = -30;
+    private static final int[] CLIFF_TONES =
+            {Palette.WHITE, Palette.GREY_3, Palette.GREY_2, Palette.GREY_1, Palette.INK};
+    private static final int[] SNOW_CLIFF =
+            {Palette.WHITE, Palette.SEA_4, Palette.GREY_3, Palette.GREY_2, Palette.GREY_1};
+    private static final int[] FLOWERS = {Palette.FIRE_2, Palette.PINK, Palette.WHITE, Palette.PURPLE_3};
 
-    private static final int FOAM = 0xBFE0DFFF;
-    private static final int WET_EDGE = 0x4A3F33FF;
-    private static final int SOIL = 0x9A7F55FF;
-    private static final int CHAR = 0x2E2A29FF;
-    private static final int PATH = 0xB8996AFF;
-    private static final int[] CLIFF_TONES = {0xA49C90FF, 0x847D75FF, 0x6B655FFF, 0x55504DFF, 0x413E3EFF};
-    private static final int[] SNOW_CLIFF = {0xCBD5DEFF, 0x98A0A9FF, 0x757A82FF, 0x5C5F67FF, 0x474A52FF};
-    private static final int DRY_BED = 0xA98C66FF;
-    private static final int[] FLOWERS = {0xE8DA7AFF, 0xE08F9BFF, 0xE9E4DCFF, 0xB59BD6FF};
+    /** Carimbos do chão, em blocos de 8: l, luz; m, meio; d, sombra; f, flor. */
+    private static final String[] TUFT = {"l...l", "dl.ld", ".dld."};
+    private static final String[] GRASS = {"l.l", "dld"};
+    private static final String[] FLOWER = {".f.", "fmf", ".f.", ".d."};
+    private static final String[] PEBBLE = {".ll.", "lmmd", ".dd."};
+    private static final String[] WAVE = {".ll..ll", "l..ll.."};
+    private static final String[] DUNE = {"..lll..", "dd...dd"};
+    private static final String[] CRACK = {"d...", ".dd.", "...d"};
 
     private static final Drawing[] FLORA = FloraArt.all();
 
@@ -218,7 +220,7 @@ final class TerrainPainter {
         }
         for (int i = 0; i < shaded.length; i++) {
             if (shaded[i]) {
-                out[i] = shade(out[i], SHADOW);
+                out[i] = Palette.shadowOf(out[i]);
             }
         }
         // De cima para baixo: a copa da árvore da frente cobre a de trás.
@@ -240,25 +242,25 @@ final class TerrainPainter {
     /** A cor de base de um terreno, sem granulado nem sombra. */
     static int baseColor(TileType type) {
         switch (type) {
-            case DEEP_OCEAN:    return 0x1D4566FF;
-            case OCEAN:         return 0x28597CFF;
-            case SHALLOW_WATER: return 0x4389A5FF;
-            case BEACH:         return 0xE2D2A2FF;
-            case DESERT:        return 0xDBC283FF;
-            case SAVANNA:       return 0xB4A65BFF;
-            case GRASSLAND:     return 0x7FA54FFF;
-            case FOREST:        return 0x5D8B45FF;
-            case JUNGLE:        return 0x47793FFF;
-            case SWAMP:         return 0x617552FF;
-            case TAIGA:         return 0x5C7D63FF;
-            case TUNDRA:        return 0x929D83FF;
-            case SNOW:          return 0xE3EAEEFF;
-            case ROCK:          return 0x968F84FF;
-            case MOUNTAIN:      return 0x837C74FF;
-            case RIVER:         return 0x4F9CC0FF;
-            case LAVA:          return 0x4A2E28FF;
-            case DAM:           return 0x8E8A80FF;
-            default:            return 0xEDF2F6FF;
+            case DEEP_OCEAN:    return Palette.SEA_1;
+            case OCEAN:         return Palette.SEA_2;
+            case SHALLOW_WATER: return Palette.SEA_3;
+            case BEACH:         return Palette.SAND_2;
+            case DESERT:        return Palette.SAND_2;
+            case SAVANNA:       return Palette.SAND_1;
+            case GRASSLAND:     return Palette.LEAF_3;
+            case FOREST:        return Palette.LEAF_3;
+            case JUNGLE:        return Palette.LEAF_2;
+            case SWAMP:          return Palette.LEAF_2;
+            case TAIGA:          return Palette.LEAF_3;
+            case TUNDRA:        return Palette.GREY_3;
+            case SNOW:          return Palette.WHITE;
+            case ROCK:          return Palette.GREY_2;
+            case MOUNTAIN:      return Palette.GREY_2;
+            case RIVER:         return Palette.SEA_3;
+            case LAVA:          return Palette.RED_1;
+            case DAM:           return Palette.GREY_3;
+            default:             return Palette.WHITE;
         }
     }
 
@@ -397,36 +399,43 @@ final class TerrainPainter {
         if (typeOf(tiles[at]) == TileType.RIVER) {
             return river(steps, at, stride, px, py, isDryAt(tiles[at]));
         }
-        if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
-            return FOAM;
+        if (isShore(steps, at, stride, 1)) {
+            return Palette.WHITE;
         }
-        int color = baseColor(typeOf(tiles[at]));
-        if (steps[at - 2] >= 0 || steps[at + 2] >= 0 || steps[at - 2 * stride] >= 0 || steps[at - 3 * stride] >= 0) {
-            return shade(color, 16);
+        TileType type = typeOf(tiles[at]);
+        if (isShore(steps, at, stride, 2) || steps[at - 3 * stride] >= 0) {
+            return Palette.SEA_4;
         }
-        // Riscos deitados, quase da mesma cor.
-        int dash = hash(px >> 2, py, 3) & 31;
-        return dash == 0 ? shade(color, 8) : dash == 1 ? shade(color, -6) : color;
+        int mark = stamp(WAVE, px, py, 16, type == TileType.SHALLOW_WATER ? 3 : 4, 3);
+        if (mark == 'l') {
+            return type == TileType.DEEP_OCEAN ? Palette.SEA_2
+                    : type == TileType.OCEAN ? Palette.SEA_3 : Palette.SEA_4;
+        }
+        return baseColor(type);
+    }
+
+    private static boolean isShore(byte[] steps, int at, int stride, int away) {
+        return steps[at - away] >= 0 || steps[at + away] >= 0
+                || steps[at - away * stride] >= 0 || steps[at + away * stride] >= 0;
     }
 
     /** Rio não tem onda: a margem é só mais clara. Onde muita gente passa, uma ponte de tábuas. */
     private int river(byte[] steps, int at, int stride, int px, int py, boolean empty) {
         if (isBoarded(px, py)) {
             if (!isBoarded(px, py - 1) || !isBoarded(px, py + 1) || !isBoarded(px - 1, py) || !isBoarded(px + 1, py)) {
-                return 0x4A3322FF; // a viga da beira
+                return Palette.EARTH_1; // a viga da beira
             }
             int plank = Math.floorMod(px + py, 4);
-            return plank == 0 ? 0x6C4D33FF : (hash(px >> 2, py >> 2, 19) & 3) == 0 ? 0x9A7346FF : 0xB58A57FF;
+            return plank == 0 ? Palette.EARTH_2 : (hash(px >> 2, py >> 2, 19) & 3) == 0 ? Palette.EARTH_3 : Palette.SAND_1;
         }
         if (empty) {
             return dryBed(steps, at, stride, px, py);
         }
-        int color = baseColor(TileType.RIVER);
-        if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
-            return shade(color, 22);
+        if (isShore(steps, at, stride, 1)) {
+            return Palette.SEA_4;
         }
-        int dash = hash(px >> 1, py >> 1, 3) & 15;
-        return dash == 0 ? shade(color, 18) : dash == 1 ? shade(color, -8) : color;
+        int dash = hash(px >> 1, py >> 2, 3) & 15;
+        return dash == 0 ? Palette.WHITE : dash == 1 ? Palette.SEA_4 : dash < 4 ? Palette.SEA_2 : Palette.SEA_3;
     }
 
     /** Há tábua neste pixel de rio: gente demais atravessa ali, ou uma ponte foi erguida. */
@@ -446,14 +455,13 @@ final class TerrainPainter {
     /** Lama rachada, seixos e a margem em degrau: lê-se que ali houve rio. */
     private int dryBed(byte[] steps, int at, int stride, int px, int py) {
         if (steps[at - stride] >= 0 || steps[at - 1] >= 0) {
-            return 0x6F5A41FF; // sombra do barranco
+            return Palette.EARTH_1; // sombra do barranco
         }
-        int pebble = hash(px, py, 61) & 31;
-        if (pebble < 2) {
-            return pebble == 0 ? 0xC9C2B4FF : 0x8F887AFF;
+        int stone = stamp(PEBBLE, px, py, 8, 3, 61);
+        if (stone != 0) {
+            return stone == 'l' ? Palette.WHITE : stone == 'm' ? Palette.GREY_3 : Palette.GREY_2;
         }
-        boolean crack = (hash(px >> 2, py, 29) & 7) == 0 || (hash(px, py >> 2, 31) & 7) == 0;
-        return crack ? 0x8A7050FF : shade(DRY_BED, (hash(px >> 1, py >> 1, 37) & 7) - 3);
+        return stamp(CRACK, px, py, 6, 9, 29) != 0 ? Palette.EARTH_2 : Palette.EARTH_3;
     }
 
     private int land(int[] tiles, byte[] steps, int at, int stride, int px, int py) {
@@ -465,30 +473,59 @@ final class TerrainPainter {
             }
         }
         TileType type = typeOf(tiles[at]);
-        if (level == 0 && type != TileType.BEACH
-                && (steps[at + stride] < 0 || steps[at + 2 * stride] < 0)) {
-            return mix(baseColor(type), WET_EDGE, 0.45f); // barranco na água
+        for (int k = 1; k <= MARGIN_BOTTOM; k++) {
+            if (steps[at + k * stride] < 0) { // a terra acaba em barranco, e o barranco na água
+                return bank(type, k, px, py);
+            }
         }
-        int light = relief(px, py);
-        if (type == TileType.SNOW_PEAK) {
-            light += 4 * (level - 8); // quanto mais alto, mais claro
+        if (level == 0 && (steps[at - 1] < 0 || steps[at + 1] < 0 || steps[at - stride] < 0)) {
+            return darkOf(type);
         }
         if (level > 0) {
-            if (steps[at + stride] < level) {
-                light += 14; // a quina, antes de despencar
-            } else if (steps[at - 1] < level || steps[at - stride] < level) {
-                light += 9;
-            } else if (steps[at + 1] < level) {
-                light -= 14;
+            if (steps[at - 1] < level || steps[at - stride] < level || steps[at + stride] < level) {
+                return Palette.WHITE; // a quina, na luz
+            }
+            if (steps[at + 1] < level) {
+                return Palette.GREY_1;
             }
         }
         for (int k = 1; k <= MARGIN_SIDE; k++) {
-            if (steps[at - k] > level) {
-                light += SHADOW * 2 / 3; // sombra do paredão, à direita dele
-                break;
+            if (steps[at - k] > level) { // sombra do paredão, à direita dele
+                return k < MARGIN_SIDE || (px + py & 1) == 0 ? darkOf(type) : surface(type, px, py);
             }
         }
-        return shade(surface(type, px, py), light);
+        return surface(type, px, py);
+    }
+
+    /** O corte de terra de frente para a água, de baixo para cima. */
+    private int bank(TileType type, int up, int px, int py) {
+        if (type == TileType.BEACH) {
+            return up == 1 ? Palette.SAND_1 : up == 2 && (px & 1) == 0 ? Palette.SAND_1 : surface(type, px, py);
+        }
+        if (up == MARGIN_BOTTOM) {
+            return darkOf(type);
+        }
+        boolean crack = (hash(px >> 1, 0, 23) & 3) == 0;
+        return up == 1 ? Palette.EARTH_1 : up == 2 ? crack ? Palette.EARTH_1 : Palette.EARTH_2
+                : crack ? Palette.EARTH_2 : Palette.EARTH_3;
+    }
+
+    /** O tom de sombra de um chão. */
+    private static int darkOf(TileType type) {
+        switch (type) {
+            case BEACH:
+            case DESERT:    return Palette.SAND_1;
+            case SAVANNA:   return Palette.EARTH_3;
+            case GRASSLAND:
+            case FOREST:
+            case TAIGA:     return Palette.LEAF_2;
+            case JUNGLE:
+            case SWAMP:     return Palette.LEAF_1;
+            case TUNDRA:    return Palette.GREY_2;
+            case SNOW:
+            case SNOW_PEAK: return Palette.GREY_3;
+            default:        return Palette.GREY_1;
+        }
     }
 
     /** Paredão: fendas de cima a baixo, mais escuro no pé. */
@@ -506,84 +543,113 @@ final class TerrainPainter {
         return tones[Math.max(0, Math.min(4, tone))];
     }
 
-    /** O chão de cada bioma: manchas, tufos, flores e pedrinhas. */
-    private int surface(TileType type, int px, int py) {
-        int color = baseColor(type);
-        int dot = hash(px, py, 5);
-        float patch = smooth(px, py, 26f, 9);
-        int amount = patch > 0.60f ? 4 : patch < 0.40f ? -4 : 0;
-        switch (type) {
-            case GRASSLAND:
-            case FOREST:
-            case SAVANNA:
-            case JUNGLE: {
-                float soil = smooth(px, py, 19f, 51) + ((dot >> 4 & 7) - 3.5f) * 0.012f;
-                if (soil > (type == TileType.SAVANNA ? 0.70f : 0.78f)) {
-                    color = mix(color, SOIL, 0.62f);
-                } else if (type != TileType.JUNGLE && smooth(px, py, 30f, 73) > 0.66f && (dot & 31) == 0) {
-                    return FLOWERS[(hash(px / 24, py / 24, 7) & 0x7FFFFFFF) % FLOWERS.length];
-                } else if ((dot >> 8 & 31) == 0) {
-                    amount += 16; // ponta do tufo
-                } else if ((hash(px, py - 1, 5) >> 8 & 31) == 0) {
-                    amount -= 14; // pé do tufo
-                }
-                break;
-            }
-            case DESERT:
-            case BEACH: {
-                // Ondas de areia, deitadas.
-                float dune = (float) Math.sin(py * 0.9f + smooth(px, py, 14f, 33) * 12f);
-                amount += type == TileType.DESERT && dune > 0.82f ? -7 : dune < -0.9f ? 5 : 0;
-                break;
-            }
-            case SWAMP:
-                if (smooth(px, py, 11f, 61) > 0.70f) {
-                    return shade(0x46645FFF, (dot & 15) == 0 ? 12 : 0); // poça
-                }
-                break;
-            case TUNDRA:
-                if (smooth(px, py, 17f, 51) > 0.68f) {
-                    color = mix(color, SOIL, 0.35f);
-                }
-                break;
-            case LAVA: {
-                // Crosta escura, com veias acesas entre as placas.
-                float vein = Math.abs(smooth(px, py, 4.5f, 83) - 0.5f);
-                return vein < 0.05f ? 0xFFD257FF : vein < 0.11f ? 0xF58A2CFF : vein < 0.17f ? 0xC2451EFF
-                        : (dot & 7) == 0 ? 0x5E3A30FF : color;
-            }
-            case ROCK:
-                if (height(px / PIXELS, py / PIXELS) < BROKEN) {
-                    color = mix(color, CHAR, 0.55f);
-                    amount = (dot >> 8 & 7) == 0 ? 22 : 0; // pedra solta
-                }
-                break;
-            default:
-                break;
+    /**
+     * O que um carimbo mostra neste pixel, ou zero. O mapa se divide em
+     * blocos de {@code cell}; {@code few} de cada 16 têm um, num canto sorteado.
+     */
+    private int stamp(String[] shape, int px, int py, int cell, int few, int salt) {
+        int row = Math.floorDiv(py, cell);
+        int along = px + (row & 1) * cell / 2;
+        int column = Math.floorDiv(along, cell);
+        int h = hash(column, row, salt);
+        if ((h & 15) >= few) {
+            return 0;
         }
+        int x = along - column * cell - (h >> 8 & 0xFF) % Math.max(1, cell - shape[0].length() + 1);
+        int y = py - row * cell - (h >> 16 & 0xFF) % Math.max(1, cell - shape.length + 1);
+        if (x < 0 || y < 0 || y >= shape.length || x >= shape[y].length() || shape[y].charAt(x) == '.') {
+            return 0;
+        }
+        return shape[y].charAt(x);
+    }
+
+    /** O chão de cada bioma: cor cheia, manchas grandes, e tufos, flores e pedrinhas em carimbo. */
+    private int surface(TileType type, int px, int py) {
+        boolean checker = (px + py & 1) == 0;
         float worn = smoothLevel(trail, px, py);
         if (worn > 0f) {
-            worn += ((dot >> 13 & 15) - 7.5f) * 0.018f;
-            boolean pale = type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH;
             if (isOnRoad(px, py)) {
-                return shade(cobble(px, py), light(type));
-            } else if (worn > 0.62f) {
-                color = mix(color, pale ? WET_EDGE : PATH, pale ? 0.22f : 0.86f);
-                amount = (dot >> 18 & 15) == 0 ? -12 : 0;
-            } else if (worn > 0.36f) {
-                color = mix(color, pale ? WET_EDGE : PATH, pale ? 0.10f : 0.42f);
+                return cobble(px, py);
+            }
+            boolean pale = type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH;
+            if (worn > 0.62f || worn > 0.42f && checker) {
+                return stamp(PEBBLE, px, py, 8, 2, 71) != 0 ? Palette.EARTH_3
+                        : pale ? darkOf(type) : type == TileType.SAVANNA ? Palette.SAND_2 : Palette.SAND_1;
             }
         }
         float ash = smoothLevel(burnt, px, py);
-        if (ash > 0f) {
-            ash += ((dot >> 22 & 15) - 7.5f) * 0.03f;
-            if (ash > 0.25f) {
-                color = mix(color, CHAR, ash > 0.6f ? 0.78f : 0.42f);
-                amount = (dot >> 18 & 15) == 0 ? 30 : 0; // farelo de cinza clara
-            }
+        if (ash > 0.6f || ash > 0.25f && checker) {
+            int bit = stamp(PEBBLE, px, py, 8, 3, 77);
+            return bit == 'l' ? Palette.GREY_2 : bit != 0 ? Palette.INK : Palette.GREY_1;
         }
-        int grain = dot & 15;
-        return shade(color, amount + (grain < 2 ? -6 : grain > 13 ? 5 : 0));
+        float patch = smooth(px >> 1, py >> 1, 11f, 9);
+        int mark;
+        switch (type) {
+            case GRASSLAND:
+            case FOREST: {
+                mark = stamp(FLOWER, px, py, 8, smooth(px, py, 30f, 73) > 0.62f ? 7 : 0, 7);
+                if (mark != 0) {
+                    return mark == 'f' ? FLOWERS[(hash(px / 24, py / 24, 7) & 0x7FFFFFFF) % FLOWERS.length]
+                            : mark == 'm' ? Palette.FIRE_1 : Palette.LEAF_2;
+                }
+                boolean light = type == TileType.GRASSLAND ? patch > 0.46f : patch > 0.70f;
+                mark = stamp(patch > 0.6f ? TUFT : GRASS, px, py, 8, 5, 5);
+                return mark == 'l' ? light ? Palette.LEAF_4 : Palette.MEADOW
+                        : mark == 'd' ? light ? Palette.LEAF_3 : Palette.LEAF_2 : light ? Palette.MEADOW : Palette.LEAF_3;
+            }
+            case SAVANNA:
+                mark = stamp(TUFT, px, py, 8, 5, 5);
+                return mark == 'l' ? Palette.FIRE_2 : mark == 'd' ? Palette.EARTH_3
+                        : patch > 0.62f ? Palette.MEADOW : Palette.SAND_1;
+            case JUNGLE:
+                mark = stamp(TUFT, px, py, 8, 7, 5);
+                return mark == 'l' ? Palette.MEADOW : mark == 'd' ? Palette.LEAF_1
+                        : patch > 0.60f ? Palette.LEAF_3 : Palette.LEAF_2;
+            case TAIGA:
+                mark = stamp(patch > 0.5f ? PEBBLE : GRASS, px, py, 8, patch > 0.5f ? 3 : 5, 5);
+                return mark == 'l' ? patch > 0.5f ? Palette.WHITE : Palette.MEADOW
+                        : mark == 'm' ? Palette.GREY_3 : mark == 'd' ? Palette.LEAF_2
+                        : patch > 0.62f ? Palette.LAKE_2 : Palette.LEAF_3;
+            case DESERT:
+            case BEACH:
+                mark = stamp(DUNE, px, py, 8, type == TileType.DESERT ? 7 : 2, 33);
+                return mark == 'l' ? Palette.FIRE_3 : mark == 'd' ? Palette.SAND_1 : Palette.SAND_2;
+            case SWAMP: {
+                float pool = smooth(px, py, 11f, 61);
+                if (pool > 0.60f) { // poça
+                    mark = stamp(WAVE, px, py, 8, 3, 3);
+                    return pool < 0.63f ? Palette.LAKE_2 : mark == 'l' ? Palette.SEA_4 : Palette.LAKE_1;
+                }
+                mark = stamp(TUFT, px, py, 8, 5, 5);
+                return mark == 'l' ? Palette.LEAF_4 : mark == 'd' ? Palette.PURPLE_1 : Palette.LEAF_2;
+            }
+            case TUNDRA:
+                mark = stamp(PEBBLE, px, py, 8, 3, 5);
+                return mark == 'l' ? Palette.WHITE : mark == 'd' ? Palette.GREY_1 : mark == 'm' ? Palette.GREY_2
+                        : patch > 0.56f || patch > 0.52f && checker ? Palette.LEAF_3 : Palette.GREY_3;
+            case SNOW:
+            case SNOW_PEAK:
+                mark = stamp(DUNE, px, py, 12, 5, 33);
+                return mark != 0 ? mark == 'l' ? Palette.SEA_4 : Palette.GREY_3 : Palette.WHITE;
+            case LAVA: {
+                // Crosta escura, com veias acesas entre as placas.
+                float vein = Math.abs(smooth(px, py, 4.5f, 83) - 0.5f);
+                return vein < 0.05f ? Palette.FIRE_3 : vein < 0.11f ? Palette.FIRE_1 : vein < 0.17f ? Palette.RED_2
+                        : Palette.RED_1;
+            }
+            case ROCK:
+                if (height(px / PIXELS, py / PIXELS) < BROKEN) {
+                    mark = stamp(PEBBLE, px, py, 8, 6, 5);
+                    return mark == 'l' ? Palette.GREY_3 : mark != 0 ? Palette.INK : Palette.GREY_1;
+                }
+                // pedra inteira: igual à montanha
+            case MOUNTAIN:
+                mark = stamp((py >> 3 & 1) == 0 ? CRACK : PEBBLE, px, py, 8, 5, 5);
+                return mark == 'd' ? Palette.GREY_1 : mark == 'l' ? Palette.WHITE
+                        : patch > 0.58f ? Palette.GREY_3 : Palette.GREY_2;
+            default:
+                return baseColor(type);
+        }
     }
 
     /**
@@ -619,34 +685,10 @@ final class TerrainPainter {
         int row = Math.floorDiv(py, 3);
         int along = px + (row & 1) * 2;
         if (Math.floorMod(py, 3) == 0 || Math.floorMod(along, 4) == 0) {
-            return 0x7D6B52FF;
+            return Palette.EARTH_2;
         }
         int tone = hash(Math.floorDiv(along, 4), row, 43) & 3;
-        return tone == 0 ? 0xA89B86FF : tone == 1 ? 0xC4B8A2FF : 0xB6AA94FF;
-    }
-
-    /** Na neve e na areia a pedra pega a cor clara de em volta. */
-    private static int light(TileType type) {
-        return type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH ? 10 : 0;
-    }
-
-    /** Luz do relevo, em porcentagem e em degraus, como convém a pixel art. */
-    private int relief(int px, int py) {
-        float x = (px + 0.5f) / PIXELS - 0.5f;
-        float y = (py + 0.5f) / PIXELS - 0.5f;
-        float slope = elevation(x + 1f, y + 1f) - elevation(x - 1f, y - 1f);
-        int steps = Math.round(slope * 40f);
-        return Math.max(-3, Math.min(3, steps)) * 4;
-    }
-
-    private float elevation(float x, float y) {
-        int x0 = (int) Math.floor(x);
-        int y0 = (int) Math.floor(y);
-        float fx = x - x0;
-        float fy = y - y0;
-        float upper = height(x0, y0) * (1f - fx) + height(x0 + 1, y0) * fx;
-        float lower = height(x0, y0 + 1) * (1f - fx) + height(x0 + 1, y0 + 1) * fx;
-        return upper * (1f - fy) + lower * fy;
+        return tone == 0 ? Palette.GREY_2 : tone == 1 ? Palette.WHITE : Palette.GREY_3;
     }
 
     private float height(int x, int y) {

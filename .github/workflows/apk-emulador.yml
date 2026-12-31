@@ -61,6 +61,7 @@ jobs:
           path: |
             tela.png
             logcat.txt
+            tela-novidades.png
             tela-nasce.png
             tela-cronica.png
             tela-poder.png

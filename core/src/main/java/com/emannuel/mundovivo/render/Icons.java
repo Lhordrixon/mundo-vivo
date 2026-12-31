@@ -683,6 +683,18 @@ public final class Icons implements Disposable {
     private final AnimalSprites animals = new AnimalSprites(sheet);
     private final Sheet.Piece tree = sheet.add(FloraArt.all()[FloraArt.adult(FloraArt.Kind.BROADLEAF, 0)]);
 
+    CreatureSprites people() {
+        return sprites;
+    }
+
+    AnimalSprites animals() {
+        return animals;
+    }
+
+    Sheet.Piece tree() {
+        return tree;
+    }
+
     public Icons() {
         sheet.build();
         Pixmap sheet = new Pixmap(SIZE * Math.max(DRAWINGS.length, TERRAINS.length),
@@ -691,7 +703,7 @@ public final class Icons implements Disposable {
         for (int i = 0; i < DRAWINGS.length; i++) {
             for (int y = 0; y < SIZE; y++) {
                 for (int x = 0; x < SIZE; x++) {
-                    sheet.drawPixel(i * SIZE + x, y, colorOf(DRAWINGS[i][y].charAt(x)));
+                    sheet.drawPixel(i * SIZE + x, y, inked(DRAWINGS[i], x, y));
                 }
             }
         }
@@ -726,6 +738,17 @@ public final class Icons implements Disposable {
         flora.populate(new Rng(5L));
         new TerrainPainter(patch, flora, null, null).paint(1, 1, tiles, tiles, colors);
         return colors;
+    }
+
+    /** A cor da paleta, ou o contorno escuro em volta do desenho, até onde o quadro deixa. */
+    private static int inked(String[] art, int x, int y) {
+        int color = colorOf(art[y].charAt(x));
+        if (color != 0) {
+            return Palette.near(color);
+        }
+        boolean touches = x > 0 && art[y].charAt(x - 1) != '.' || x < SIZE - 1 && art[y].charAt(x + 1) != '.'
+                || y > 0 && art[y - 1].charAt(x) != '.' || y < SIZE - 1 && art[y + 1].charAt(x) != '.';
+        return touches ? Palette.INK : 0;
     }
 
     private static int colorOf(char letter) {
@@ -817,8 +840,7 @@ public final class Icons implements Disposable {
 
     /** O bicho do mapa, ampliado o quanto couber sem quebrar os pixels. */
     private void drawAnimal(SpriteBatch batch, Species species, float left, float bottom, float size) {
-        TextureRegion region = animals.piece(species, false, species == Species.DEER, AnimalSprites.Pose.STAND)
-                .region();
+        TextureRegion region = animals.figure(species, false, true).body(Figure.Gesture.STAND, 0).region();
         drawFitting(batch, region, left, bottom, size);
     }
 
@@ -830,13 +852,12 @@ public final class Icons implements Disposable {
                 width, region.getRegionHeight() * pixel);
     }
 
+    /** A gente do mapa, de corpo inteiro, em pixels do tamanho que couber. */
     private void drawPerson(SpriteBatch batch, Species species, float left, float bottom, float size) {
-        float width = size * CreatureSprites.WIDTH / CreatureSprites.HEIGHT;
-        float x = left - (width - size) / 2f;
-        batch.draw(sprites.body(species, false, CreatureSprites.Pose.STAND).region(), x, bottom, width, size);
-        batch.setColor(Color.LIGHT_GRAY);
-        batch.draw(sprites.clothes(species, false, CreatureSprites.Pose.STAND).region(), x, bottom, width, size);
-        batch.setColor(Color.WHITE);
+        Figure figure = sprites.figure(species, false, false);
+        float pixel = Math.max(1f, Math.round(1.2f * size / figure.tall));
+        figure.draw(batch, Figure.Gesture.STAND, 0, (float) Math.floor(left + size / 2f), bottom + pixel, pixel, false,
+                Color.WHITE, Color.LIGHT_GRAY);
     }
 
     /** A nuvem, para quem desenha a chuva no mapa. */

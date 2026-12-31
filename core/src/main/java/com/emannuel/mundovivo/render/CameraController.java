@@ -23,8 +23,11 @@ import com.badlogic.gdx.math.Vector2;
  */
 public final class CameraController extends InputAdapter implements GestureDetector.GestureListener {
 
-    /** Zoom mínimo: quanto menor, mais perto. 0.2 deixa um tile com ~40 px. */
-    private static final float MIN_ZOOM = 0.2f;
+    /** Zoom mínimo: quanto menor, mais perto. Aqui um pixel do desenho tem 8 da tela. */
+    private static final float MIN_ZOOM = 0.125f;
+
+    /** Quanto do caminho até a escala inteira se anda por quadro. */
+    private static final float SETTLE = 0.3f;
 
     /** Folga além do mundo: deixa ver o mar em volta dele. */
     private static final float MAX_ZOOM_MARGIN = 1.1f;
@@ -116,6 +119,11 @@ public final class CameraController extends InputAdapter implements GestureDetec
 
     /** Aplica os limites e atualiza a matriz. Chamar uma vez por frame. */
     public void update() {
+        if (settledZoom > 0f) {
+            float left = settledZoom - camera.zoom;
+            camera.zoom = Math.abs(left) < 0.002f * settledZoom ? settledZoom : camera.zoom + left * SETTLE;
+            settledZoom = camera.zoom == settledZoom ? 0f : settledZoom;
+        }
         clampPosition();
         camera.update();
     }
@@ -129,9 +137,22 @@ public final class CameraController extends InputAdapter implements GestureDetec
         update();
     }
 
+    /** O zoom que a câmera está procurando, ou zero. */
+    private float settledZoom;
+
+    /**
+     * O zoom mais perto deste em que cada pixel do desenho ocupa um número
+     * inteiro de pixels da tela. De longe, onde um pixel do desenho é menor
+     * que um da tela, não há escala inteira: fica como está.
+     */
+    static float whole(float zoom) {
+        return zoom > 0.75f ? zoom : 1f / Math.round(1f / zoom);
+    }
+
     /** Chega perto de um ponto do mundo, com tantos pixels dele de altura na tela. */
     public void closeUp(float x, float y, float height) {
-        camera.zoom = MathUtils.clamp(height / camera.viewportHeight, MIN_ZOOM, maxZoom);
+        settledZoom = 0f;
+        camera.zoom = MathUtils.clamp(whole(height / camera.viewportHeight), MIN_ZOOM, maxZoom);
         camera.position.set(x, y, 0f);
         clampPosition();
     }
@@ -163,6 +184,7 @@ public final class CameraController extends InputAdapter implements GestureDetec
     @Override
     public boolean touchDown(float x, float y, int pointer, int button) {
         zoomAtGestureStart = camera.zoom;
+        settledZoom = 0f;
         if (pointer == 0) {
             downX = x;
             downY = y;
@@ -250,15 +272,18 @@ public final class CameraController extends InputAdapter implements GestureDetec
 
     @Override
     public void pinchStop() {
-        // sem estado a limpar
+        settledZoom = whole(camera.zoom);
     }
 
     // ------------------------------------------------------------ InputAdapter
 
     @Override
     public boolean scrolled(float amountX, float amountY) {
-        camera.zoom = MathUtils.clamp(
-                camera.zoom * (1f + amountY * SCROLL_STEP), MIN_ZOOM, maxZoom);
+        float next = camera.zoom * (1f + amountY * SCROLL_STEP);
+        if (next < 0.75f) { // de perto a roda anda de escala inteira em escala inteira
+            next = 1f / Math.max(1f, Math.round(1f / camera.zoom) - Math.signum(amountY));
+        }
+        camera.zoom = MathUtils.clamp(next, MIN_ZOOM, maxZoom);
         clampPosition();
         return true;
     }

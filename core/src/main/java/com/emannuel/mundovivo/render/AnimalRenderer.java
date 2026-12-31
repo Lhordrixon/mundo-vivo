@@ -16,12 +16,16 @@ import java.util.Arrays;
 final class AnimalRenderer {
 
     /** Tiles andados entre um passo e o outro. */
-    private static final float STRIDE_TILES = 0.55f;
+    private static final float STRIDE_TILES = 0.36f;
     private static final float STILL_SECONDS = 0.12f;
+    private static final float IDLE_SECONDS = 0.8f;
+    private static final float ACT_SECONDS = 0.4f;
 
     private final Simulation simulation;
     private final CreaturePool pool;
     private final AnimalSprites sprites;
+    private final Corpses corpses;
+    private final Figure[] lastFigure;
     private final float worldPixelHeight;
 
     // Memória do quadro anterior, por slot do pool.
@@ -35,12 +39,14 @@ final class AnimalRenderer {
     private final int[] order;
     private final int[] rowEnd;
 
-    AnimalRenderer(Simulation simulation, AnimalSprites sprites, float worldPixelHeight) {
+    AnimalRenderer(Simulation simulation, AnimalSprites sprites, Corpses corpses, float worldPixelHeight) {
+        this.corpses = corpses;
         this.simulation = simulation;
         this.pool = simulation.wildlife().animals();
         this.sprites = sprites;
         this.worldPixelHeight = worldPixelHeight;
         int capacity = pool.capacity();
+        lastFigure = new Figure[capacity];
         seenId = new long[capacity];
         Arrays.fill(seenId, -1L);
         lastX = new float[capacity];
@@ -60,6 +66,12 @@ final class AnimalRenderer {
         for (int i = 0; i < count; i++) {
             observe(pool.activeAt(i), now);
             rowEnd[rowOf(pool.activeAt(i)) + 1]++;
+        }
+        for (int slot = 0; slot < seenId.length; slot++) {
+            if (seenId[slot] >= 0 && !pool.isAlive(slot)) {
+                bury(slot, now);
+                seenId[slot] = -1L;
+            }
         }
         for (int row = 1; row < rowEnd.length; row++) {
             rowEnd[row] += rowEnd[row - 1];
@@ -85,6 +97,9 @@ final class AnimalRenderer {
     private void observe(Creature c, float now) {
         int slot = c.slot();
         if (seenId[slot] != c.id) {
+            if (seenId[slot] >= 0) {
+                bury(slot, now);
+            }
             seenId[slot] = c.id;
             walked[slot] = 0f;
             movedAt[slot] = -1000f;
@@ -102,26 +117,46 @@ final class AnimalRenderer {
         }
         lastX[slot] = c.x;
         lastY[slot] = c.y;
+        lastFigure[slot] = figureOf(c);
     }
+
+    private void bury(int slot, float now) {
+        corpses.add(lastFigure[slot], Color.WHITE, lastX[slot] * TileMapping.TILE_SIZE,
+                worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE, facesLeft[slot], now);
+    }
+
+    Figure figureOf(Creature c) {
+        return sprites.figure(c.species, !c.isAdult(simulation.config()), c.id % 3 == 0);
+    }
+
+    void poke(Creature c) {
+        poked = c.id;
+        pokedAt = System.nanoTime();
+    }
+
+    private long poked = -1L;
+    private long pokedAt;
 
     void draw(SpriteBatch batch, Creature c, float scale) {
         int slot = c.slot();
-        AnimalSprites.Pose pose = AnimalSprites.Pose.STAND;
-        if (simulation.elapsedSeconds() - movedAt[slot] < STILL_SECONDS) {
-            pose = ((int) (walked[slot] / STRIDE_TILES) & 1) == 0
-                    ? AnimalSprites.Pose.STEP_A : AnimalSprites.Pose.STEP_B;
+        float now = simulation.elapsedSeconds();
+        Figure figure = lastFigure[slot];
+        Figure.Gesture gesture = Figure.Gesture.STAND;
+        float frame = (now + slot * 0.17f) / IDLE_SECONDS;
+        if (now - movedAt[slot] < STILL_SECONDS) {
+            gesture = Figure.Gesture.WALK;
+            frame = walked[slot] / STRIDE_TILES;
         } else if (c.state == CreatureState.EATING) {
-            pose = AnimalSprites.Pose.EAT;
+            gesture = Figure.Gesture.ACT;
+            frame = (now + slot * 0.13f) / ACT_SECONDS;
         }
         float x = c.x * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         batch.setColor(Color.WHITE);
-        sprites.shadow().draw(batch, x, y, scale);
-        Sheet.Piece piece = sprites.piece(c.species, !c.isAdult(simulation.config()), c.id % 3 == 0, pose);
-        if (facesLeft[slot]) {
-            piece.drawMirrored(batch, x, y, scale);
-        } else {
-            piece.draw(batch, x, y, scale);
+        figure.shadow().draw(batch, x, y, scale);
+        if (c.id == poked) {
+            y += CreatureRenderer.hop(pokedAt) * scale;
         }
+        figure.draw(batch, gesture, (int) frame, x, y, scale, facesLeft[slot], Color.WHITE, Color.WHITE);
     }
 }

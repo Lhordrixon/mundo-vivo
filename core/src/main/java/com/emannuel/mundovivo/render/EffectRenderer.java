@@ -74,6 +74,9 @@ public final class EffectRenderer implements Disposable {
             "...y......",
     };
 
+    private final Particles particles = new Particles();
+    private final Sheet dots = new Sheet();
+    private final Sheet.Piece dot;
     private final Texture bolt;
     private final Texture pixel;
     private final TextureRegion cloud;
@@ -90,6 +93,10 @@ public final class EffectRenderer implements Disposable {
     public EffectRenderer(Icons icons, float worldPixelHeight) {
         this.cloud = icons.cloud();
         this.worldPixelHeight = worldPixelHeight;
+        Drawing one = new Drawing(1, 1, 0, 0);
+        one.set(0, 0, 0xFFFFFFFF);
+        dot = dots.add(one);
+        dots.build();
 
         Pixmap drawing = new Pixmap(BOLT[0].length(), BOLT.length, Pixmap.Format.RGBA8888);
         drawing.setBlending(Pixmap.Blending.None);
@@ -107,6 +114,15 @@ public final class EffectRenderer implements Disposable {
         dot.fill();
         pixel = new Texture(dot);
         dot.dispose();
+    }
+
+    Particles particles() {
+        return particles;
+    }
+
+    /** O que voa: fica por cima de tudo. */
+    public void renderParticles(SpriteBatch batch, View view, float delta) {
+        particles.render(batch, view, dot, delta);
     }
 
     /** Começa um efeito no meio de um tile. */
@@ -264,6 +280,7 @@ public final class EffectRenderer implements Disposable {
     @Override
     public void dispose() {
         bolt.dispose();
+        dots.dispose();
         pixel.dispose();
     }
 }

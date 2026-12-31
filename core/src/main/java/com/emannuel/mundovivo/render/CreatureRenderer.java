@@ -2,7 +2,6 @@ package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.emannuel.mundovivo.render.CreatureSprites.Pose;
 import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Labour;
@@ -11,6 +10,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.World;
 
@@ -28,14 +28,15 @@ import com.emannuel.mundovivo.sim.world.World;
 public final class CreatureRenderer {
 
     /** Tiles andados entre um pé e o outro. */
-    private static final float STRIDE_TILES = 0.45f;
+    private static final float STRIDE_TILES = 0.32f;
 
     /** Segundos em cada quadro de comer e de lutar. */
+    private static final float IDLE_SECONDS = 0.7f;
     private static final float EAT_SECONDS = 0.35f;
-    private static final float FIGHT_SECONDS = 0.22f;
+    private static final float FIGHT_SECONDS = 0.13f;
 
     /** Quanto tempo, em segundos do mundo, um golpe levado fica visível. */
-    private static final float HURT_SECONDS = 0.25f;
+    private static final float HURT_SECONDS = 0.4f;
 
     /** Quem parou há menos que isto ainda está com o passo no ar. */
     private static final float STILL_SECONDS = 0.12f;
@@ -52,6 +53,10 @@ public final class CreatureRenderer {
 
     /** Quantas vezes maior que o mínimo o boneco precisa estar para ter ícone. */
     private static final float ICON_ZOOM = 1.5f;
+
+    /** De longe o boneco cresce menos que as casas: já é grande. */
+    private static final float FAR = 0.6f;
+    public static final float FAR_SCALE = VillageRenderer.FAR * FAR;
 
     private static final float NEVER = -1000f;
 
@@ -102,6 +107,11 @@ public final class CreatureRenderer {
 
     private final VillageRenderer houses;
     private final AnimalRenderer animals;
+    private final Corpses corpses = new Corpses();
+
+    // De quem morreu só resta o que se guardou no último quadro.
+    private final Figure[] lastFigure;
+    private final int[] lastKingdom;
 
     public CreatureRenderer(WorldRenderer worldRenderer, VillageRenderer houses, Simulation simulation) {
         this.houses = houses;
@@ -114,7 +124,10 @@ public final class CreatureRenderer {
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
         this.painter = worldRenderer.painter();
         this.world = simulation.world();
-        this.animals = new AnimalRenderer(simulation, houses.animals(), worldPixelHeight);
+        this.animals = new AnimalRenderer(simulation, houses.animals(), corpses, worldPixelHeight);
+        this.lastFigure = new Figure[pool.capacity()];
+        this.lastKingdom = new int[pool.capacity()];
+        this.indoors = new boolean[pool.capacity()];
         this.hidesSomeone = new int[world.tileCount()];
 
         int capacity = pool.capacity();
@@ -143,7 +156,7 @@ public final class CreatureRenderer {
      */
     public void render(SpriteBatch batch, View view, SkyRenderer sky, float minScale) {
         float now = simulation.elapsedSeconds();
-        float scale = Math.max(1f, minScale * VillageRenderer.FAR);
+        float scale = Math.max(1f, minScale * FAR_SCALE);
         boolean near = minScale <= NEAR;
         frame++;
         int count = pool.activeCount();
@@ -152,11 +165,13 @@ public final class CreatureRenderer {
         for (int i = 0; i < count; i++) {
             observe(pool.activeAt(i), now);
         }
+        buryTheGone(now);
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
         houses.prepare();
         houses.renderFields(batch, view, sky);
         animals.prepare();
+        corpses.render(batch, view, now, scale);
         int next = 0;
         int nextAnimal = 0;
         for (int row = 0; row < rowStart.length - 1; row++) {
@@ -228,7 +243,7 @@ public final class CreatureRenderer {
     }
 
     private boolean isSeen(View view, Creature c, float scale) {
-        return view.shows(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE,
+        return !isIndoors(c) && view.shows(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE,
                 VillageRenderer.OVERHANG * scale);
     }
 
@@ -244,12 +259,102 @@ public final class CreatureRenderer {
         }
     }
 
+    /** Quem estava no quadro passado e não está mais morreu: tomba onde estava. */
+    private void buryTheGone(float now) {
+        for (int slot = 0; slot < seenId.length; slot++) {
+            if (seenId[slot] >= 0 && !pool.isAlive(slot)) {
+                bury(slot, now);
+                seenId[slot] = -1L;
+            }
+        }
+    }
+
+    private void bury(int slot, float now) {
+        int kingdom = lastKingdom[slot];
+        corpses.add(lastFigure[slot], kingdom >= 0 ? kingdomColor[kingdom] : Color.LIGHT_GRAY,
+                lastX[slot] * TileMapping.TILE_SIZE, worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE,
+                facesLeft[slot], now);
+    }
+
+    Figure figureOf(Creature c) {
+        return c.species.isPerson() ? sprites.figure(c.species, !c.isAdult(config), c.hasIron()) : animals.figureOf(c);
+    }
+
+    /** A que distância da casa, em tiles, se entra nela, e a que distância já se saiu. */
+    private static final float DOOR_TILES = 1.5f;
+    private static final float YARD_TILES = 2.4f;
+
+    /** Quem está dentro de casa, por slot: não se desenha nem se toca. */
+    private final boolean[] indoors;
+
+    public boolean isIndoors(Creature c) {
+        return c.species.isPerson() && indoors[c.slot()];
+    }
+
+    /** À toa e à porta de uma casa, a pessoa entra: a vila mostra as casas, e na rua fica quem tem o que fazer. */
+    private boolean staysIn(Creature c, float now) {
+        int slot = c.slot();
+        boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
+                || c.state == CreatureState.SEEKING_MATE;
+        if (!idle || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
+                || now - hurtAt[slot] < HURT_SECONDS || now - battleAt[slot] < BATTLE_SECONDS) {
+            return false;
+        }
+        float reach = indoors[slot] ? YARD_TILES : DOOR_TILES;
+        int around = (int) Math.ceil(reach);
+        for (int y = Math.max(0, c.tileY() - around); y <= Math.min(world.height() - 1, c.tileY() + around); y++) {
+            for (int x = Math.max(0, c.tileX() - around); x <= Math.min(world.width() - 1, c.tileX() + around); x++) {
+                float dx = x + 0.5f - c.x;
+                float dy = y + 0.5f - c.y;
+                if (dx * dx + dy * dy <= reach * reach
+                        && simulation.villages().villageAt(world.index(x, y)) != Villages.NONE) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Ainda é a mesma criatura, e está viva? */
+    boolean isAround(Creature c) {
+        return (c.species.isPerson() ? pool : simulation.wildlife().animals()).isAlive(c.slot());
+    }
+
+    /** O dedo tocou nela: dá um pulo. */
+    void poke(Creature c) {
+        if (!c.species.isPerson()) {
+            animals.poke(c);
+            return;
+        }
+        poked = c.id;
+        pokedAt = System.nanoTime();
+    }
+
+    static final float HOP_SECONDS = 0.45f;
+    private long poked = -1L;
+    private long pokedAt;
+
+    /** Altura do pulo agora, em pixels do desenho. */
+    static float hop(long since) {
+        return hopAt((System.nanoTime() - since) / 1e9f);
+    }
+
+    /** O mesmo, tantos segundos depois do toque. */
+    static float hopAt(float seconds) {
+        float t = seconds / HOP_SECONDS;
+        return t >= 1f ? 0f : Math.round(9f * (float) Math.sin(t * Math.PI));
+    }
+
     /** Compara a criatura com o quadro anterior e anota o que mudou. */
     private void observe(Creature c, float now) {
         int slot = c.slot();
         if (seenId[slot] != c.id) {
             // Slot reciclado: é outra vida, sem passado.
+            if (seenId[slot] >= 0) {
+                bury(slot, now);
+            }
             seenId[slot] = c.id;
+            indoors[slot] = false;
             walked[slot] = 0f;
             movedAt[slot] = NEVER;
             foughtAt[slot] = NEVER;
@@ -291,6 +396,9 @@ public final class CreatureRenderer {
         lastX[slot] = c.x;
         lastY[slot] = c.y;
         lastHealth[slot] = c.health;
+        lastFigure[slot] = sprites.figure(c.species, !c.isAdult(config), c.hasIron());
+        lastKingdom[slot] = c.factionId;
+        indoors[slot] = staysIn(c, now);
     }
 
     /** Só quem está lutando procura, então a varredura é de poucos. */
@@ -333,72 +441,70 @@ public final class CreatureRenderer {
         return Math.max(0, Math.min(rowStart.length - 2, Math.round(pool.activeAt(activeIndex).y)));
     }
 
-    /** Altura da cabeça, em pixels do boneco: onde a coroa assenta. */
-    private static final float CROWN_ON_ADULT = 6f;
-    private static final float CROWN_ON_CHILD = 4f;
-    private static final float CROWN_ON_CARGO = 9f;
+    private Figure.Gesture gesture;
+    private int gestureFrame;
 
     private void draw(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
-        boolean child = !c.isAdult(config);
-        Pose pose = poseOf(c, now);
+        Figure figure = lastFigure[slot];
         float x = c.x * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
-        boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
+        boolean left = facesLeft[slot];
+        Color cloth = c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY;
         batch.setColor(Color.WHITE);
-        sprites.shadow().draw(batch, x, y, scale);
+        figure.shadow().draw(batch, x, y, scale);
+        if (c.id == poked) {
+            y += hop(pokedAt) * scale;
+        }
         if (c.state == CreatureState.SLEEPING) {
-            float lying = y + 2f * scale;
-            sprites.body(c.species, child, Pose.STAND).drawLying(batch, x, lying, scale);
-            batch.setColor(c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
-            sprites.clothes(c.species, child, Pose.STAND).drawLying(batch, x, lying, scale);
-            batch.setColor(Color.WHITE);
+            figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, Color.WHITE, cloth);
             return;
         }
-        batch.setColor(hurt ? HURT : Color.WHITE);
-        place(batch, sprites.body(c.species, child, pose, c.hasIron()), x, y, scale, facesLeft[slot]);
-        batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
-        place(batch, sprites.clothes(c.species, child, pose), x, y, scale, facesLeft[slot]);
-        batch.setColor(Color.WHITE);
-        if (labour.isAtWork(c)) {
-            place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B, c.hasIron()), x, y, scale, facesLeft[slot]);
-        } else if (c.cargo != Works.Good.NONE) {
-            place(batch, sprites.cargo(c.cargo), x, y, scale, facesLeft[slot]);
+        choose(c, now);
+        boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
+        figure.draw(batch, gesture, gestureFrame, x, y, scale, left, hurt ? HURT : Color.WHITE, hurt ? HURT : cloth);
+        float side = left ? -scale : scale;
+        if (gesture == Figure.Gesture.WORK) {
+            int down = gestureFrame & 1;
+            Sheet.Piece tool = sprites.tool(labour.jobOf(c), down == 1, c.hasIron());
+            if (tool != null && c.isAdult(config)) {
+                Figure.place(batch, tool, x + CreatureSprites.HAND_X[down] * side,
+                        y + CreatureSprites.HAND_Y[down] * scale, scale, left);
+            }
+        }
+        float head = y + (figure.tall - 1) * scale;
+        if (c.cargo != Works.Good.NONE && !labour.isAtWork(c)) {
+            Sheet.Piece load = sprites.cargo(c.cargo);
+            Figure.place(batch, load, x, head - scale, scale, left);
+            head += (load.height() - 3) * scale;
         }
         if (crowns.isKing(c)) {
-            // Por cima da carga, que também vai na cabeça.
-            float head = child ? CROWN_ON_CHILD : c.cargo != Works.Good.NONE ? CROWN_ON_CARGO : CROWN_ON_ADULT;
-            place(batch, sprites.crown(), x, y + head * scale, scale, facesLeft[slot]);
+            Figure.place(batch, sprites.crown(), x, head - 2f * scale, scale, left); // por cima da carga
         }
     }
 
-    private static void place(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean left) {
-        if (left) {
-            piece.drawMirrored(batch, x, y, scale);
-        } else {
-            piece.draw(batch, x, y, scale);
-        }
-    }
-
-    private Pose poseOf(Creature c, float now) {
+    /** O que a pessoa está fazendo, e em que quadro. */
+    private void choose(Creature c, float now) {
         int slot = c.slot();
         if (now - foughtAt[slot] < HURT_SECONDS) {
-            return alternate(now + slot * 0.07f, FIGHT_SECONDS) ? Pose.FIGHT_B : Pose.FIGHT_A;
-        }
-        if (c.reload > Arrows.LOOK_SECONDS) {
+            show(Figure.Gesture.ACT, (now + slot * 0.07f) / FIGHT_SECONDS);
+        } else if (c.reload > Arrows.LOOK_SECONDS) {
             // A corda puxada é o que vem antes do tiro; logo depois dele, o arco descansa.
-            return c.reload < BOW_DRAWN_SECONDS ? Pose.SHOOT_B : Pose.SHOOT_A;
+            show(Figure.Gesture.SHOOT, c.reload < BOW_DRAWN_SECONDS ? 1 : 0);
+        } else if (labour.isAtWork(c) && labour.jobOf(c) != Labour.Job.LEARN) {
+            show(Figure.Gesture.WORK, (now + slot * 0.11f) / WORK_SECONDS);
+        } else if (now - movedAt[slot] < STILL_SECONDS) {
+            show(Figure.Gesture.WALK, walked[slot] / STRIDE_TILES);
+        } else if (c.state == CreatureState.EATING) {
+            show(Figure.Gesture.EAT, (now + slot * 0.13f) / EAT_SECONDS);
+        } else {
+            show(Figure.Gesture.STAND, (now + slot * 0.17f) / IDLE_SECONDS);
         }
-        if (labour.isAtWork(c) && labour.jobOf(c) != Labour.Job.LEARN) {
-            return alternate(now + slot * 0.11f, WORK_SECONDS) ? Pose.WORK_B : Pose.WORK_A;
-        }
-        if (now - movedAt[slot] < STILL_SECONDS) {
-            return alternate(walked[slot], STRIDE_TILES) ? Pose.STEP_B : Pose.STEP_A;
-        }
-        if (c.state == CreatureState.EATING) {
-            return alternate(now + slot * 0.13f, EAT_SECONDS) ? Pose.EAT_B : Pose.EAT_A;
-        }
-        return Pose.STAND;
+    }
+
+    private void show(Figure.Gesture next, float frame) {
+        gesture = next;
+        gestureFrame = (int) frame;
     }
 
     private static boolean alternate(float value, float period) {
@@ -420,7 +526,7 @@ public final class CreatureRenderer {
         float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
         sprites.balloon(thought[slot]).draw(batch, c.x * TileMapping.TILE_SIZE,
-                worldPixelHeight - c.y * TileMapping.TILE_SIZE + CreatureSprites.HEIGHT * scale + bob, scale);
+                worldPixelHeight - c.y * TileMapping.TILE_SIZE + lastFigure[slot].tall * scale + bob, scale);
     }
 
     /** Numa roda de gente basta um balão: empilhados, ninguém lê nenhum e eles tapam a cena. */
