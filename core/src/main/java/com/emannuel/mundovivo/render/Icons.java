@@ -25,7 +25,7 @@ public final class Icons implements Disposable {
     static final int SIZE = 16;
 
     /** Os desenhos soltos, na ordem de {@link #DRAWINGS}. */
-    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
+    enum Icon { PAUSE, PLAY, FAST, FASTER, FLAG, NO_FLAG, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
         SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
         METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN,
         SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE,
@@ -84,6 +84,24 @@ public final class Icons implements Disposable {
             ".wwg....wwg.....",
             ".wg.....wg......",
             ".g......g.......",
+            "................",
+        },
+        { // FASTER
+            "................",
+            "w....w....w.....",
+            "ww...ww...ww....",
+            "www..www..www...",
+            "wwww.wwww.wwww..",
+            "wwwwwwwwwwwwwww.",
+            "wwwwwwwwwwwwwwww",
+            "wwwwwwwwwwwwwwww",
+            "wwwwwgwwwwgwwwwg",
+            "wwwwgwwwwgwwwwg.",
+            "wwwg.wwwg.wwwg..",
+            "wwg..wwg..wwg...",
+            "wg...wg...wg....",
+            "g....g....g.....",
+            "................",
             "................",
         },
         { // FLAG
@@ -737,7 +755,9 @@ public final class Icons implements Disposable {
         batch.setColor(Color.WHITE);
         switch (button) {
             case PAUSE:     draw(batch, on ? Icon.PLAY : Icon.PAUSE, left, bottom, size); break;
-            case SPEED:     draw(batch, Icon.FAST, left, bottom, size); break;
+            case SPEED_1:   draw(batch, Icon.PLAY, left, bottom, size); break;
+            case SPEED_3:   draw(batch, Icon.FAST, left, bottom, size); break;
+            case SPEED_10:  draw(batch, Icon.FASTER, left, bottom, size); break;
             case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
             case SOUND:     draw(batch, on ? Icon.SOUND : Icon.NO_SOUND, left, bottom, size); break;
             case MENU:      draw(batch, Icon.WORLD, left, bottom, size); break;
