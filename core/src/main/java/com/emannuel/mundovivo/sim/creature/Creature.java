@@ -157,6 +157,10 @@ public final class Creature {
     public static final String CAUSE_BEAST = "bicho";
     public static final String CAUSE_MONSTER = "monstro";
 
+    /** Uma maldição do jogador. */
+    public static final String CAUSE_PLAGUE = "peste";
+    public static final String CAUSE_HAIL = "granizo";
+
     /** Um incêndio. */
     public static final String CAUSE_FIRE = "fogo";
 

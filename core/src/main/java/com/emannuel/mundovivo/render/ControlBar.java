@@ -2,6 +2,8 @@ package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.Monsters;
+import com.emannuel.mundovivo.sim.Spells;
+import com.emannuel.mundovivo.sim.Summons;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.creature.Species;
 
@@ -33,6 +35,9 @@ public final class ControlBar {
         PEOPLE(Row.GROUPS, null, "Gente"),
         NATURE(Row.GROUPS, null, "Natureza"),
         MONSTERS(Row.GROUPS, null, "Monstros"),
+        BLESSINGS(Row.GROUPS, null, "Bênçãos"),
+        CURSES(Row.GROUPS, null, "Maldições"),
+        SUMMONS(Row.GROUPS, null, "Invocações"),
         TERRAIN(Row.GROUPS, null, "Terreno"),
         DANGER(Row.GROUPS, null, "Perigo"),
         ERASE(Row.GROUPS, null, "Apagar"),
@@ -72,6 +77,27 @@ public final class ControlBar {
         CINZARRA(MONSTERS, "Cinzarra", Monsters.Kind.CINZARRA),
         MAREGAO(MONSTERS, "Maregão", Monsters.Kind.MAREGAO),
         GALHAFLOR(MONSTERS, "Galhaflor", Monsters.Kind.GALHAFLOR),
+
+        FARTURA(BLESSINGS, "Fartura", Spells.Kind.FARTURA),
+        BERCO(BLESSINGS, "Berço", Spells.Kind.BERCO),
+        ESCUDO(BLESSINGS, "Escudo", Spells.Kind.ESCUDO),
+        PRIMAVERA(BLESSINGS, "Primavera", Spells.Kind.PRIMAVERA),
+        VIGOR(BLESSINGS, "Vigor", Spells.Kind.VIGOR),
+        MUTIRAO(BLESSINGS, "Mutirão", Spells.Kind.MUTIRAO),
+
+        PESTE(CURSES, "Peste", Spells.Kind.PESTE),
+        SECA(CURSES, "Seca", Spells.Kind.SECA),
+        GAFANHOTOS(CURSES, "Gafanhotos", Spells.Kind.GAFANHOTOS),
+        SONO(CURSES, "Sono", Spells.Kind.SONO),
+        NEVASCA(CURSES, "Nevasca", Spells.Kind.NEVASCA),
+        GRANIZO(CURSES, "Granizo", Spells.Kind.GRANIZO),
+
+        SENTINELA(SUMMONS, "Sentinela", Summons.Kind.SENTINELA),
+        AGUACEIRA(SUMMONS, "Aguaceira", Summons.Kind.AGUACEIRA),
+        VAGALUMES(SUMMONS, "Vagalumes", Summons.Kind.VAGALUMES),
+        BALEIAO(SUMMONS, "Baleião", Summons.Kind.BALEIAO),
+        OBREIRO(SUMMONS, "Obreiro", Summons.Kind.OBREIRO),
+        ABELHAO(SUMMONS, "Abelhão", Summons.Kind.ABELHAO),
         // Na ordem de PlayerPowers.Brush.
         SEA(Row.POWERS, TERRAIN, "Mar"),
         SAND(Row.POWERS, TERRAIN, "Areia"),
@@ -108,21 +134,38 @@ public final class ControlBar {
         /** O monstro ou a lendária que este poder chama, ou nulo. */
         public final Monsters.Kind monster;
 
+        /** A bênção ou a maldição que este poder solta, ou nulo. */
+        public final Spells.Kind spell;
+
+        /** Quem este poder chama para trabalhar, ou nulo. */
+        public final Summons.Kind summon;
+
         Button(Row row, Button group, String widest) {
-            this(row, group, widest, null, null);
+            this(row, group, widest, null, null, null, null);
         }
 
         Button(Button group, String widest, Species species) {
-            this(Row.POWERS, group, widest, species, null);
+            this(Row.POWERS, group, widest, species, null, null, null);
         }
 
         Button(Button group, String widest, Monsters.Kind monster) {
-            this(Row.POWERS, group, widest, null, monster);
+            this(Row.POWERS, group, widest, null, monster, null, null);
         }
 
-        Button(Row row, Button group, String widest, Species species, Monsters.Kind monster) {
+        Button(Button group, String widest, Spells.Kind spell) {
+            this(Row.POWERS, group, widest, null, null, spell, null);
+        }
+
+        Button(Button group, String widest, Summons.Kind summon) {
+            this(Row.POWERS, group, widest, null, null, null, summon);
+        }
+
+        Button(Row row, Button group, String widest, Species species, Monsters.Kind monster, Spells.Kind spell,
+               Summons.Kind summon) {
             this.species = species;
             this.monster = monster;
+            this.spell = spell;
+            this.summon = summon;
             this.row = row;
             this.group = group;
             this.widest = widest;
@@ -159,6 +202,9 @@ public final class ControlBar {
                 case PEOPLE:  return EARED;
                 case NATURE:  return PLANT;
                 case MONSTERS: return TROLHO;
+                case BLESSINGS: return FARTURA;
+                case CURSES:  return PESTE;
+                case SUMMONS: return SENTINELA;
                 case TERRAIN: return SEA;
                 case DANGER:  return LIGHTNING;
                 case ERASE:   return ERASE_LIFE;

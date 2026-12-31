@@ -337,6 +337,24 @@ public final class Works {
         }
     }
 
+    /** A lavoura já plantada fica madura de uma vez. */
+    public void ripen(int tile) {
+        if (place[tile] == Place.FIELD.ordinal() && grown[tile] > 0) {
+            grown[tile] = (byte) RIPE;
+        }
+    }
+
+    /** A lavoura murcha: volta a ser broto. */
+    public void wither(int tile) {
+        if (place[tile] == Place.FIELD.ordinal() && grown[tile] > 1) {
+            grown[tile] = 1;
+        }
+    }
+
+    public boolean isRipe(int tile) {
+        return place[tile] == Place.FIELD.ordinal() && grown[tile] >= RIPE;
+    }
+
     /** @return se havia o que colher */
     public boolean reap(int tile) {
         if (place[tile] != Place.FIELD.ordinal() || grown[tile] < RIPE) {

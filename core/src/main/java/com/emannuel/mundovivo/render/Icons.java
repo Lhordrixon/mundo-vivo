@@ -684,6 +684,7 @@ public final class Icons implements Disposable {
     private final CreatureSprites sprites = new CreatureSprites(sheet);
     private final AnimalSprites animals = new AnimalSprites(sheet);
     private final MonsterSprites monsters = new MonsterSprites(sheet);
+    private final SpellSprites spells = new SpellSprites(sheet);
     private final Sheet.Piece tree = sheet.add(FloraArt.all()[FloraArt.adult(FloraArt.Kind.BROADLEAF, 0)]);
 
     CreatureSprites people() {
@@ -696,6 +697,10 @@ public final class Icons implements Disposable {
 
     MonsterSprites monsters() {
         return monsters;
+    }
+
+    SpellSprites spells() {
+        return spells;
     }
 
     Sheet.Piece tree() {
@@ -791,6 +796,18 @@ public final class Icons implements Disposable {
         if (button.monster != null || button == ControlBar.Button.MONSTERS) {
             drawFitting(batch, monsters.figure(button.monster != null ? button.monster : Monsters.Kind.TROLHO)
                     .body(Figure.Gesture.STAND, 0).region(), left, bottom, size);
+            return;
+        }
+        if (button.spell != null) {
+            drawFitting(batch, spells.icon(button.spell).region(), left, bottom, size);
+            return;
+        }
+        if (button.summon != null) {
+            drawFitting(batch, spells.figure(button.summon).body(Figure.Gesture.STAND, 0).region(), left, bottom, size);
+            return;
+        }
+        if (button == ControlBar.Button.BLESSINGS || button == ControlBar.Button.CURSES || button == ControlBar.Button.SUMMONS) {
+            drawFitting(batch, spells.tab(button.ordinal() - ControlBar.Button.BLESSINGS.ordinal()).region(), left, bottom, size);
             return;
         }
         if (button.species != null) {

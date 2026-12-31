@@ -36,6 +36,10 @@ import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.Monsters;
+import com.emannuel.mundovivo.render.SpellRenderer;
+import com.emannuel.mundovivo.render.GroundMarks;
+import com.emannuel.mundovivo.sim.Summons;
+import com.emannuel.mundovivo.sim.Spells;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -93,6 +97,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private NewsScreen news;
     private ForceRenderer forces;
     private MonsterRenderer monsterRenderer;
+    private final GroundMarks marks = new GroundMarks();
+    private SpellRenderer spellRenderer;
+    private int seenMixes;
+    private int seenImpacts;
     private int seenGroundChanges;
     private Icons icons;
     private Simulation simulation;
@@ -399,6 +407,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         forces = new ForceRenderer(simulation);
         monsterRenderer = new MonsterRenderer(simulation, icons, effects, worldRenderer.worldPixelHeight());
         seenGroundChanges = simulation.monsters().changes();
+        marks.clear();
+        spellRenderer = new SpellRenderer(simulation, icons, effects, marks, worldRenderer.worldPixelHeight());
+        seenMixes = simulation.spells().mixes();
+        seenImpacts = simulation.forces().impacts();
         reply = new TouchReply(simulation, worldRenderer, villageRenderer, creatureRenderer, effects);
         shownLife = newestLife();
     }
@@ -732,6 +744,13 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (power.monster != null) {
             return power.monster.isLegend() ? HINT_LEGEND : HINT_MONSTER;
         }
+        if (power.spell != null) {
+            return ChronicleText.spellHint(power.spell);
+        }
+        if (power.summon != null) {
+            return "Toque " + (power.summon == Summons.Kind.BALEIAO ? "no mar" : "no mapa") + " para chamar. "
+                    + ChronicleText.summonWay(power.summon);
+        }
         switch (power) {
             case HEAL:      return HINT_HEAL;
             case PLANT:     return HINT_PLANT;
@@ -815,6 +834,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
             sounds.play(Voice.CALL, 1f, 0f, 0.32f);
             return;
         }
+        int summoned = simulation.summons().nearest(touchPoint.x, touchPoint.y - 1f, 2.4f);
+        if (summoned >= 0) {
+            spellRenderer.poke(summoned);
+            sounds.play(Voice.SUMMON, 0.6f, 0f, 1.5f);
+            if (power == null) {
+                Summons.Kind kind = simulation.summons().kindOf(summoned);
+                say(ChronicleText.summonName(kind) + ". " + ChronicleText.summonWay(kind));
+            }
+            return;
+        }
         TouchReply.What what = reply.touch(touchPoint.x, touchPoint.y, near);
         // Cada um tem o seu tom de voz, e a criança fala mais fino.
         float pitch = near == null ? 1f
@@ -847,9 +876,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
             return;
         }
         boolean harms = power.group() == ControlBar.Button.DANGER || power.group() == ControlBar.Button.ERASE
-                || power == ControlBar.Button.WAR;
+                || power.group() == ControlBar.Button.CURSES || power == ControlBar.Button.WAR;
         if (power != ControlBar.Button.DAM && power != ControlBar.Button.ERASE_LIFE) {
-            effects.start(EffectRenderer.Effect.MARK, x, y, power.isDragged() ? size.reach : 0, harms ? HARM : GOOD);
+            effects.start(EffectRenderer.Effect.MARK, x, y,
+                    power.spell != null ? power.spell.reach : power.isDragged() ? size.reach : 0, harms ? HARM : GOOD);
         }
         long before = simulation.deaths();
         use(x, y);
@@ -908,7 +938,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 effects.start(EffectRenderer.Effect.PUFF, c.tileX(), c.tileY());
             }
         }
-        return powers.removeLifeAt(x, y, size);
+        int gone = powers.removeLifeAt(x, y, size);
+        if (gone > 0) {
+            impact(GroundMarks.Mark.BRUSH, x, y, size.reach + 1, 30f, 0.5f, Color.rgba8888(HARM));
+        }
+        return gone;
     }
 
     private void use(int x, int y) {
@@ -918,8 +952,17 @@ public final class MundoVivoGame extends ApplicationAdapter {
                         : "Aqui ele não tem lugar, ou já há monstros demais");
             } else {
                 effects.start(EffectRenderer.Effect.CREATION, x, y);
+                impact(GroundMarks.Mark.CRACK, x, y, power.monster.isLegend() ? 4 : 2, 120f, power.monster.isLegend() ? 3f : 2f);
                 say(ChronicleText.monsterName(power.monster) + ": " + ChronicleText.monsterWay(power.monster));
             }
+            return;
+        }
+        if (power.spell != null) {
+            cast(power.spell, x, y);
+            return;
+        }
+        if (power.summon != null) {
+            call(power.summon, x, y);
             return;
         }
         if (power.species != null) {
@@ -937,6 +980,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 effects.start(EffectRenderer.Effect.HEALING, x, y);
                 if (healed > 0) {
                     sounds.play(Voice.HEAL);
+                    impact(GroundMarks.Mark.BLESSING, x, y, 1, 40f, 0.3f);
                 }
                 break;
             case PLANT:
@@ -947,6 +991,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case FIRE:
                 if (powers.igniteAt(x, y)) {
                     effects.start(EffectRenderer.Effect.CREATION, x, y);
+                    spellRenderer.sparks(0xF08A2CFF, 0xFDF08AFF, x, y, 4f, 40, 50f, 0.9f);
+                    sounds.play(Voice.SHOWER, 0.5f, 0f, 0.6f);
+                    impact(GroundMarks.Mark.SCORCH, x, y, 1, 90f, 0.5f);
                 } else {
                     say("Aqui não há o que queimar");
                 }
@@ -955,28 +1002,49 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 powers.lightningAt(x, y);
                 worldRenderer.terrainChanged(x, y, PlayerPowers.LIGHTNING_REACH);
                 effects.start(EffectRenderer.Effect.LIGHTNING, x, y);
+                spellRenderer.sparks(0xFDF08AFF, 0xEEF1F2FF, x, y, 4f, 60, 90f, 0.7f);
                 sounds.play(Voice.THUNDER);
+                impact(GroundMarks.Mark.SCORCH, x, y, PlayerPowers.LIGHTNING_REACH, 110f, 1.6f);
                 break;
             case RAIN:
                 powers.rainAt(x, y);
                 worldRenderer.terrainChanged(x, y, PlayerPowers.RAIN_REACH);
                 effects.start(EffectRenderer.Effect.RAIN, x, y);
                 sounds.play(Voice.SHOWER);
+                impact(GroundMarks.Mark.PUDDLE, x, y, PlayerPowers.RAIN_REACH - 1, 60f, 0.4f);
                 break;
             case HEALING_RAIN:
-                unleash(Forces.Kind.HEALING_RAIN, x, y, 0);
+                if (unleash(Forces.Kind.HEALING_RAIN, x, y, 0)) {
+                    sounds.play(Voice.BLESS, 0.8f, 0f, 1.2f);
+                    impact(GroundMarks.Mark.BLESSING, x, y, 5, 80f, 0.5f);
+                }
                 break;
             case METEOR:
-                unleash(Forces.Kind.METEOR, x, y, 0);
+                if (unleash(Forces.Kind.METEOR, x, y, 0)) {
+                    sounds.play(Voice.FALL, 1f, 0f, 0.4f);
+                    impact(GroundMarks.Mark.CURSE, x, y, 3, 30f, 0.4f); // a mira; a cratera vem quando ele cai
+                }
                 break;
             case TORNADO:
-                unleash(Forces.Kind.TORNADO, x, y, 0);
+                if (unleash(Forces.Kind.TORNADO, x, y, 0)) {
+                    effects.start(EffectRenderer.Effect.DUST, x, y, 3, EARTH);
+                    sounds.play(Voice.SHOWER, 0.9f, 0f, 0.5f);
+                    impact(GroundMarks.Mark.CRACK, x, y, 2, 100f, 1.2f);
+                }
                 break;
             case QUAKE:
-                unleash(Forces.Kind.QUAKE, x, y, Forces.CRACK_TILES + 1);
+                if (unleash(Forces.Kind.QUAKE, x, y, Forces.CRACK_TILES + 1)) {
+                    effects.start(EffectRenderer.Effect.DUST, x, y, 4, EARTH);
+                    sounds.play(Voice.BOOM, 0.9f, 0f, 0.6f);
+                    impact(GroundMarks.Mark.CRACK, x, y, Forces.CRACK_TILES + 1, 160f, 2.6f);
+                }
                 break;
             case VOLCANO:
-                unleash(Forces.Kind.VOLCANO, x, y, Forces.CONE_TILES + 1);
+                if (unleash(Forces.Kind.VOLCANO, x, y, Forces.CONE_TILES + 1)) {
+                    spellRenderer.sparks(0xEC5F45FF, 0xF9C233FF, x, y, 12f, 160, 120f, 1.4f);
+                    sounds.play(Voice.BOOM, 1f, 0f, 0.5f);
+                    impact(GroundMarks.Mark.SCORCH, x, y, Forces.CONE_TILES + 2, 180f, 3f);
+                }
                 break;
             case DAM:
                 break; // quem ergue é o soltar do dedo, em DamHand
@@ -1028,6 +1096,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
             worldRenderer.terrainChanged(x, y, size.reach + 1);
             effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, EARTH);
             sounds.play(Voice.BRUSH);
+            sounds.play(Voice.KNOCK, 0.9f, 0f, 0.6f);
+            impact(GroundMarks.Mark.CRACK, x, y, size.reach + 1, 80f, 0.8f);
         }
         return gone;
     }
@@ -1051,8 +1121,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
             return;
         }
         String second = simulation.factions().nameOf(kingdom);
-        say(power == ControlBar.Button.WAR ? declareWar(firstKingdom, kingdom, first, second)
+        boolean war = power == ControlBar.Button.WAR;
+        say(war ? declareWar(firstKingdom, kingdom, first, second)
                 : makePeace(firstKingdom, kingdom, first, second));
+        spellRenderer.sparks(war ? 0xB8323AFF : 0xF9C233FF, 0xEEF1F2FF, x, y, 8f, 70, 80f, 1.1f);
+        sounds.play(war ? Voice.HORN : Voice.BLESS, 0.9f, 0f, war ? 0.8f : 1.1f);
+        impact(war ? GroundMarks.Mark.CURSE : GroundMarks.Mark.BLESSING, x, y, 3, 80f, war ? 1.4f : 0.5f);
         Gdx.app.log("MundoVivo", power + " entre " + firstKingdom + " e " + kingdom + ": " + message);
         firstKingdom = Territory.UNCLAIMED;
     }
@@ -1079,6 +1153,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         Monsters monsters = simulation.monsters();
         int width = simulation.world().width();
         int changes = monsters.changes();
+        if (changes - seenGroundChanges > Monsters.REMEMBERED) {
+            // Mudou mais chão do que a lista guarda (uma onda, um mar que gela): redesenha tudo.
+            worldRenderer.terrainChanged(width / 2, simulation.world().height() / 2, width);
+        }
         for (int i = Math.max(seenGroundChanges, changes - Monsters.REMEMBERED); i < changes; i++) {
             worldRenderer.terrainChanged(monsters.changedTile(i) % width, monsters.changedTile(i) / width, 1);
         }
@@ -1109,11 +1187,100 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     /** @param reach até onde o chão muda já no toque */
-    private void unleash(Forces.Kind force, int x, int y, int reach) {
+    private boolean unleash(Forces.Kind force, int x, int y, int reach) {
         if (!powers.unleash(force, x, y)) {
             say("Já há forças demais soltas: espere uma acabar");
-        } else if (reach > 0) {
+            return false;
+        }
+        if (reach > 0) {
             worldRenderer.terrainChanged(x, y, reach);
+        }
+        return true;
+    }
+
+    /** O que todo poder deixa: a marca no chão, que some com o tempo do mundo, e o tranco na tela. */
+    private void impact(GroundMarks.Mark mark, int x, int y, int reach, float seconds, float force) {
+        impact(mark, x, y, reach, seconds, force, 0xFFFFFFFF);
+    }
+
+    private void impact(GroundMarks.Mark mark, int x, int y, int reach, float seconds, float force, int tint) {
+        // Na água não fica queimado nem rachadura: fica a ondulação.
+        if ((mark == GroundMarks.Mark.SCORCH || mark == GroundMarks.Mark.CRACK) && simulation.world().inBounds(x, y)
+                && simulation.world().tileAt(x, y).isWater()) {
+            mark = GroundMarks.Mark.PUDDLE;
+        }
+        marks.add(mark, x + 0.5f, y + 0.5f, reach, simulation.elapsedSeconds(), seconds, tint);
+        spellRenderer.shake(force);
+    }
+
+    /** Solta uma bênção ou uma maldição, e diz o que houve. */
+    private void cast(Spells.Kind kind, int x, int y) {
+        int changed = powers.cast(kind, x, y);
+        if (changed <= 0) {
+            switch (kind) {
+                case BERCO:   say("Não há gente aqui: toque onde mora alguém"); break;
+                case MUTIRAO: say("Não há casa aqui para melhorar: toque numa vila"); break;
+                case PESTE:   say("Aqui a peste não pega: a chuva de cura deixou o lugar imune"); break;
+                case FARTURA: say("Aqui não cresce comida: toque em terra"); break;
+                case PRIMAVERA: case SECA: say("Aqui não há chão para mudar: toque em terra"); break;
+                default:      say("Já há poderes demais soltos: espere um acabar"); break;
+            }
+            return;
+        }
+        worldRenderer.terrainChanged(x, y, kind.reach + 1);
+        spellRenderer.cast(kind, x, y);
+        sounds.play(kind.isBlessing() ? Voice.BLESS : Voice.CURSE, 1f, 0f, 0.85f + 0.06f * (kind.ordinal() % 6));
+        say(ChronicleText.spellName(kind) + ": " + ChronicleText.spellDone(kind, changed));
+        Gdx.app.log("MundoVivo", "poder " + kind + " em " + x + "," + y + ": " + changed);
+    }
+
+    /** Chama um ajudante, que trabalha um tempo e vai embora. */
+    private void call(Summons.Kind kind, int x, int y) {
+        if (!powers.call(kind, x, y)) {
+            say(simulation.summons().count() >= Summons.CAPACITY ? "Já há ajudantes demais: espere um ir embora"
+                    : kind == Summons.Kind.BALEIAO ? "O Baleião só vive no mar: toque na água funda"
+                    : "Aqui ele não fica de pé: toque em terra firme");
+            return;
+        }
+        spellRenderer.call(kind, x, y);
+        sounds.play(Voice.SUMMON, 1f, 0f, 0.8f + 0.08f * kind.ordinal());
+        say(ChronicleText.summonName(kind) + ": " + ChronicleText.summonWay(kind));
+        Gdx.app.log("MundoVivo", "invocado " + kind + " em " + x + "," + y);
+    }
+
+    /** O que os poderes fizeram sozinhos desde o último quadro: a mistura, o meteoro que caiu, o ajudante que agiu. */
+    private void followSpells() {
+        Spells spells = simulation.spells();
+        int width = simulation.world().width();
+        if (spells.mixes() != seenMixes) {
+            seenMixes = spells.mixes();
+            Spells.Mix mix = spells.lastMix();
+            int tile = spells.lastMixTile();
+            worldRenderer.terrainChanged(tile % width, tile / width, 12);
+            spellRenderer.mix(mix, tile);
+            sounds.play(Voice.MIX);
+            say("Mistura! " + ChronicleText.mixName(mix) + ": " + ChronicleText.mixTold(mix));
+            Gdx.app.log("MundoVivo", "mistura " + mix + " em " + tile % width + "," + tile / width);
+        }
+        Forces all = simulation.forces();
+        if (all.impacts() != seenImpacts) {
+            seenImpacts = all.impacts();
+            impact(GroundMarks.Mark.SCORCH, all.lastImpact() % width, all.lastImpact() / width, 5, 200f, 3f);
+        }
+        for (int slot = 0; slot < Forces.CAPACITY; slot++) {
+            if (all.isActive(slot) && all.kindOf(slot) == Forces.Kind.TORNADO) {
+                marks.add(GroundMarks.Mark.CRACK, all.xOf(slot), all.yOf(slot), 2, simulation.elapsedSeconds(), 90f, 0xFFFFFFFF);
+            }
+        }
+        Summons.Kind acted = spellRenderer.takeAct();
+        if (acted != null) {
+            switch (acted) {
+                case SENTINELA: sounds.play(Voice.CLASH, 0.8f, 0f, 0.7f); break;
+                case OBREIRO:   sounds.play(Voice.HAMMER, 0.8f, 0f, 0.8f); break;
+                case BALEIAO:   sounds.play(Voice.SPLASH, 0.8f, 0f, 0.5f); break;
+                case VAGALUMES: sounds.play(Voice.HEAL, 0.5f, 0f, 1.4f); break;
+                default: break;
+            }
         }
     }
 
@@ -1269,7 +1436,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 int middle = simulation.waters().plan(river).tile;
                 worldRenderer.terrainChanged(middle % width, middle / width, 2);
                 effects.start(EffectRenderer.Effect.CREATION, middle % width, middle / width);
+                effects.start(EffectRenderer.Effect.DUST, middle % width, middle / width, 2, EARTH);
                 sounds.play(Voice.BRUSH);
+                sounds.play(Voice.KNOCK, 1f, 0f, 0.5f);
+                impact(GroundMarks.Mark.PUDDLE, middle % width, middle / width, 2, 90f, 1f);
                 say("Barragem erguida. Solte o poder e toque nela para abrir a comporta");
                 Gdx.app.log("MundoVivo", "barragem em " + middle % width + "," + middle / width);
             } else {
@@ -1334,6 +1504,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             effects.start(EffectRenderer.Effect.BIRTH, x, y);
             card.follow(born, NEWBORN_SECONDS);
             sounds.play(Voice.CREATE);
+            impact(GroundMarks.Mark.LIFE, x, y, 1, 40f, 0.3f);
         } else if (simulation.creatures().isFull()) {
             say("O mundo está cheio: não cabe mais ninguém");
         } else {
@@ -1347,6 +1518,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             effects.start(EffectRenderer.Effect.BIRTH, x, y);
             card.follow(born, NEWBORN_SECONDS);
             sounds.play(Voice.CREATE);
+            impact(GroundMarks.Mark.LIFE, x, y, 1, 40f, 0.3f);
         } else if (simulation.wildlife().lives(species, simulation.world().tileAt(x, y))) {
             say("Já há bichos demais no mundo");
         } else {
@@ -1361,6 +1533,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             worldRenderer.terrainChanged(x, y, size.reach);
             effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, LEAF);
             sounds.play(Voice.BRUSH);
+            impact(GroundMarks.Mark.LIFE, x, y, size.reach, 40f, 0.25f);
         }
         return planted;
     }
@@ -1384,6 +1557,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, EARTH);
                 worldRenderer.terrainChanged(x, y, size.reach + 1);
                 sounds.play(Voice.BRUSH);
+                impact(GroundMarks.Mark.BRUSH, x, y, size.reach + 1, 25f, 0.25f, Color.rgba8888(EARTH));
                 break;
             default:
                 int brush = power.ordinal() - ControlBar.Button.SEA.ordinal();
@@ -1391,6 +1565,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, SPLASHES[brush]);
                 worldRenderer.terrainChanged(x, y, size.reach);
                 sounds.play(Voice.BRUSH);
+                impact(GroundMarks.Mark.BRUSH, x, y, size.reach + 1, 25f, brush == 0 || brush == 4 ? 0.5f : 0.25f,
+                        Color.rgba8888(SPLASHES[brush]));
                 break;
         }
     }
@@ -1521,7 +1697,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         ear.listen(delta, speed.paused(), sounds);
         sounds.update(delta, ear);
         followMonsters();
-        float tremor = forces.tremor(view) + monsterRenderer.tremor(view);
+        followSpells();
+        float tremor = forces.tremor(view) + monsterRenderer.tremor(view) + spellRenderer.tremor(delta);
         if (tremor != 0f) {
             camera.position.x += tremor;
             camera.update();
@@ -1535,6 +1712,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             territoryRenderer.render(batch, view, camera.zoom * creaturePixelSize());
         }
         forces.renderGround(batch, view);
+        spellRenderer.renderGround(batch, view);
         creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());
         villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
         monsterRenderer.render(batch, view, camera.zoom * creaturePixelSize(), delta);
@@ -1545,6 +1723,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         villageRenderer.renderArrows(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         forces.render(batch, view, camera.zoom * creaturePixelSize(), delta);
+        spellRenderer.render(batch, view, camera.zoom * creaturePixelSize(), delta);
         showDeaths();
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         effects.renderParticles(batch, view, delta);

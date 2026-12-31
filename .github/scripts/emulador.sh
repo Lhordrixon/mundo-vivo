@@ -61,7 +61,7 @@ fi
 echo "::notice title=Emulador::tela de ${largura}x$altura com $cores cores; a mais comum cobre $dominante%"
 
 # Um toque de verdade no meio do mapa faz alguém nascer; outro, na placa
-# do ano, abre a crônica; outro, no meio da fileira de baixo, abre o grupo do terreno; e o seguinte, na
+# do ano, abre a crônica; outro, na fileira de baixo, abre o grupo do terreno; e o seguinte, na
 # fileira que apareceu, põe um pincel na mão.
 dp=$(adb shell wm density | tail -n 1 | tr -dc '0-9')
 # O texto procurado não tem acento: o logcat pode trocá-los.
@@ -79,7 +79,24 @@ toca() { # x, y, o que o jogo precisa responder, nome da captura
 toca $((largura / 2)) $((altura - 30 * dp / 160)) "novidades fechadas" tela-novidades.png
 toca $((largura / 2)) $((altura / 2)) "nasceu pessoa" tela-nasce.png
 toca $((60 * dp / 160)) $((20 * dp / 160)) "nica aberta" tela-cronica.png
-toca $((largura / 2)) $((altura - 30 * dp / 160)) "aberto: TERRAIN" tela-poder.png
+# A fileira de baixo tem nove grupos e o do terreno não fica mais no meio: procura da
+# esquerda para a direita. Tocar num grupo abre; tocar de novo no mesmo fecha, e tudo isso é na barra.
+achou=""
+for parte in $(seq 1 31); do
+  x=$((largura * parte / 32))
+  adb shell input tap "$x" $((altura - 30 * dp / 160))
+  sleep 2
+  if adb logcat -d | grep -a "MundoVivo" | grep -aq "aberto: TERRAIN"; then
+    achou=$x
+    break
+  fi
+done
+adb exec-out screencap -p > tela-poder.png
+if [ -z "$achou" ]; then
+  echo "::error title=Emulador::nenhum toque na fileira de baixo abriu o grupo do terreno"
+  exit 1
+fi
+echo "::notice title=Emulador::toque em $achou,$((altura - 30 * dp / 160)) respondeu: aberto: TERRAIN"
 toca $((largura / 2)) $((altura - 90 * dp / 160)) "o: FOREST" tela-pincel.png
 if [ -z "$(adb shell pidof "$PACOTE" | tr -d '\r')" ]; then
   echo "::error title=Emulador::o jogo caiu depois dos toques"

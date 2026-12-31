@@ -109,7 +109,9 @@ public final class Chronicle {
         /** Morre um monstro, de {@code amount}; a causa diz de quê. */
         MONSTER_FELL,
         /** A lendária de {@code amount} vai embora viva. */
-        MONSTER_LEFT;
+        MONSTER_LEFT,
+        /** Dois poderes se encontraram e deu no que nenhum dá sozinho: qual mistura, em {@code amount}. */
+        MIX;
 
         static final Kind[] VALUES = values();
 
@@ -201,7 +203,9 @@ public final class Chronicle {
         /** Um bicho que não é lobo: urso, javali, tubarão. */
         BEAST,
         /** Um monstro ou uma lendária. */
-        MONSTER;
+        MONSTER,
+        /** Uma maldição do jogador: peste ou granizo. */
+        CURSE;
 
         public static final Cause[] VALUES = values();
     }

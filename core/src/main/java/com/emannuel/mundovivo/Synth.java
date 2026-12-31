@@ -19,7 +19,7 @@ final class Synth {
     static final int RATE = 22050;
 
     /** Mudou uma receita, sobe: o aparelho refaz os arquivos que guardou. */
-    static final int VERSION = 2;
+    static final int VERSION = 3;
 
     enum Voice {
         // Os que não param: o fim emenda no começo.
@@ -31,7 +31,9 @@ final class Synth {
         THUNDER(false), BOOM(false), SHOWER(false),
         CREATE(false), HEAL(false), BRUSH(false), CLICK(false), FALL(false),
         // O que responde ao dedo.
-        HELLO(false), CALL(false), LEAVES(false), KNOCK(false), CHIP(false), SPLASH(false), TUFT(false);
+        HELLO(false), CALL(false), LEAVES(false), KNOCK(false), CHIP(false), SPLASH(false), TUFT(false),
+        // Os poderes: bênção, maldição, invocação e mistura.
+        BLESS(false), CURSE(false), SUMMON(false), MIX(false);
 
         static final Voice[] VALUES = values();
 
@@ -234,6 +236,36 @@ final class Synth {
                 sweep(0f, 0.10f, 600f, 780f, 0.4f);
                 sweep(0.13f, 0.17f, 430f, 620f, 1f);
                 sweep(0.13f, 0.17f, 860f, 1240f, 0.35f);
+                peak(0.42f);
+                break;
+            case BLESS: // quatro sinos que sobem
+                start(1.4f);
+                bell(0f, 523f, 0.30f, 0.9f);
+                bell(0.12f, 659f, 0.30f, 0.9f);
+                bell(0.24f, 784f, 0.34f, 0.9f);
+                bell(0.36f, 1047f, 0.55f, 1f);
+                peak(0.36f);
+                break;
+            case CURSE: // um ronco que desce, com outro meio tom acima
+                start(1.4f);
+                sweep(0f, 1.1f, 220f, 70f, 1f);
+                sweep(0.05f, 1.0f, 233f, 74f, 0.7f);
+                sweep(0.3f, 0.6f, 1400f, 300f, 0.15f);
+                peak(0.50f);
+                break;
+            case SUMMON: // duas notas de buzina e um brilho
+                start(1.3f);
+                horn(0f, 0.45f, 196f);
+                horn(0.32f, 0.6f, 294f);
+                bell(0.62f, 1175f, 0.45f, 0.6f);
+                peak(0.45f);
+                break;
+            case MIX: // uma subida e dois sinos juntos
+                start(1.3f);
+                sweep(0f, 0.25f, 300f, 1200f, 0.6f);
+                bell(0.22f, 880f, 0.5f, 1f);
+                bell(0.22f, 1320f, 0.5f, 0.8f);
+                bell(0.42f, 1760f, 0.5f, 0.6f);
                 peak(0.42f);
                 break;
             case CALL: // um balido

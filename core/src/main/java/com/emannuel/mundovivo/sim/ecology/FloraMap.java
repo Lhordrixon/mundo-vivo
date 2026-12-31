@@ -187,6 +187,20 @@ public final class FloraMap {
         return true;
     }
 
+    /** A planta fica adulta, e o arbusto, com fruta, de uma vez. */
+    public void ripen(int tile) {
+        if (isPlant(tile)) {
+            growth[tile] = (byte) FULL;
+        }
+    }
+
+    /** Pedra solta onde não há nada, fora de quintal. */
+    public void leaveRock(int tile) {
+        if (!yard[tile] && kind[tile] == 0) {
+            put(tile, Kind.ROCK, FULL);
+        }
+    }
+
     public void water(int tile) {
         if (isPlant(tile)) {
             growth[tile] = (byte) Math.min(FULL, growth[tile] + RAIN_GROWTH);
