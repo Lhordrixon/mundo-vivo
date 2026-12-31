@@ -74,6 +74,12 @@ Nenhum em aberto que a gente conheça.
   gente segue o que fazia.
 - **O jogador não pinta rio.** Só o gerador abre, e a barragem desvia. Onde
   um pincel ou desastre tapa a foz inteira, a água para ali e a terra bebe.
+- **Só comida viaja, e só entre amigos.** Pedra, madeira e minério não saem da
+  vila, e reino neutro não troca nada.
+- **Quem viaja não foge nem é assaltado de propósito.** Lobo e soldado o
+  ferem como a qualquer um, mas ninguém desvia de uma guerra no caminho.
+- **A estrada não some.** Nem quando as duas vilas acabam; só a borracha, uma
+  obra ou um desastre a tira.
 - **A nascente dá o mesmo o ano todo.** Chuva, seca e neve não mudam a vazão.
 - **Um mundo aguenta 24 barragens.** Passou disso, é preciso derrubar uma.
 - **A estação é a mesma no mapa inteiro**, sem o sul trocado com o norte, e

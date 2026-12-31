@@ -33,6 +33,7 @@ import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Waters;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.render.ChronicleText;
@@ -790,6 +791,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
             Gdx.app.log("MundoVivo", "crônica aberta: água " + water);
             return;
         }
+        int village = villageAt(x, y);
+        if (village != Villages.NONE) {
+            chronicle.openVillage(village);
+            Gdx.app.log("MundoVivo", "crônica aberta: vila " + village);
+            return;
+        }
         int owner = simulation.world().inBounds(x, y)
                 ? simulation.territory().ownerAt(x, y) : Territory.UNCLAIMED;
         if (owner != Territory.UNCLAIMED) {
@@ -799,6 +806,25 @@ public final class MundoVivoGame extends ApplicationAdapter {
             chronicle.openWorld();
             Gdx.app.log("MundoVivo", "crônica aberta: mundo");
         }
+    }
+
+    /** De que vila é a casa, o depósito, a fogueira ou a forja tocada, ou {@link Villages#NONE}. */
+    private int villageAt(int x, int y) {
+        World world = simulation.world();
+        for (int foot = y; foot <= y + 1; foot++) {
+            if (!world.inBounds(x, foot)) {
+                continue;
+            }
+            int tile = world.index(x, foot);
+            Works.Place place = simulation.works().placeAt(tile);
+            if (simulation.villages().villageAt(tile) != Villages.NONE) {
+                return simulation.villages().villageAt(tile);
+            }
+            if (place != Works.Place.NONE && place != Works.Place.FIELD) {
+                return simulation.works().villageAt(tile);
+            }
+        }
+        return Villages.NONE;
     }
 
     /** O moinho, a barragem ou o rio tocado, ou {@link Waters#NONE}. O moinho é mais alto que o tile dele. */

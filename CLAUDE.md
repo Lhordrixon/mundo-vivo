@@ -15,6 +15,9 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
 | `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; a chuva de cura; e quando a natureza age sozinha |
 | `sim/Waters` | a água dos rios: para onde desce, quanto passa, quem bebe, a barragem, o lago e o leito novo. Nenhuma gota some: o que nasce é igual ao que chega, se bebe e se guarda |
+| `sim/Paths` | o caminho a pé de um tile a outro: estrada custa menos, rio só com ponte |
+| `sim/Journeys` | quem viaja de uma vila a outra: levar comida, moer fora, mudar-se; a ponte, o desvio, a volta, e por que uma vila poupa |
+| `sim/Tales` | o que a água deixa: a marca da cheia nas casas, por que a roda parou, e o que cada vila viu, ouviu ou achou |
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/Arrows` | as flechas no ar: voam até onde o alvo estava, e só na guerra |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |

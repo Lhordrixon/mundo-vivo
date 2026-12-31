@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.sim.ecology;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.emannuel.mundovivo.sim.world.World;
@@ -37,5 +38,26 @@ class TrailMapTest {
             trails.tread(3);
         }
         assertTrue(trails.wearAt(3) == TrailMap.MOST);
+    }
+
+    @Test
+    @DisplayName("com carga bastante o chão firma: não se refaz sozinho, e só some se alguém o derrubar")
+    void loadsMakeARoadThatStays() {
+        TrailMap trails = new TrailMap(new World(4, 4, 1L));
+        for (int i = 1; i < TrailMap.LOADS_FOR_ROAD; i++) {
+            assertFalse(trails.carry(5));
+        }
+        assertFalse(trails.isRoad(5));
+        assertTrue(trails.carry(5), "não avisou que virou estrada");
+        assertFalse(trails.carry(5), "avisou duas vezes");
+        for (int second = 0; second < 900; second++) {
+            trails.update();
+        }
+        assertTrue(trails.isRoad(5));
+        assertEquals(2, trails.levelAt(5));
+        assertEquals(1, trails.roads());
+        trails.clear(5);
+        assertFalse(trails.isRoad(5));
+        assertEquals(0, trails.roads());
     }
 }

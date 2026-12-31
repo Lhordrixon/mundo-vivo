@@ -42,8 +42,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   força, cerca uma vila e a toma ou recua. Reinos também se revoltam, se
   dividem e se aliam. Falta aliado marchar junto.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa e veja de quem
-  ela nasceu e o que viveu; toque num reino e leia a história dele. Tudo diz
-  quem, onde e por quê.
+  ela nasceu e o que viveu; toque numa casa e veja o que a vila guarda, com
+  quem troca e o que conta; toque na terra e leia a história do reino. Tudo
+  diz quem, onde e por quê.
 - ✋ **Jogador** — 🟡 parcial. Cinco grupos de poderes: criar gente e
   bichos, curar, plantar, fazer chover, pintar o terreno com o dedo, erguer
   barragem e soltar raio, fogo, meteoro, tornado, terremoto e vulcão. Dá para mandar um reino
@@ -106,6 +107,10 @@ terra boa. A vila reergue as casas por cima das ruínas.</sub>
 ![O mesmo rio antes, com o aviso do que a barragem faria, represado com um leito novo, e de volta depois de derrubada](docs/img/agua.png)
 <sub>A água tem dono. Encoste a barragem no rio e veja antes para onde ele vai.
 Sem água que chegue, a roda do moinho para.</sub>
+
+![Antes e depois do mesmo lugar, agora com estradas calçadas entre as vilas; uma pessoa que leva comida a outra vila; e a página de uma vila com a marca da cheia e o que ali se conta](docs/img/consequencia.png)
+<sub>O que acontece fica. Muita viagem vira estrada, a cheia marca a parede, e
+cada vila conta do rio o que viu ou ouviu.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

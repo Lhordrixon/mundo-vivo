@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 107 | 49,3% |
+| 🟢 implementado e testado | 109 | 50,2% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 23 | 10,6% |
+| 🟡 parcial | 21 | 9,7% |
 | ⚪ planejado | 87 | 40,1% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~54,6%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(107 + 0 + 11,5) ÷ 217.
+**Progresso: ~55,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(109 + 0 + 10,5) ÷ 217.
 
 ---
 
@@ -85,7 +85,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **15. Recursos de terreno** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* A gente quebra a pedra e a usa nas casas; ela não volta. O minério vira ferro na forja, e o ferro vira ferramenta e elmo. Evidência: `Labour`, `Works.isForging()`; `PeoplesTest.ironGoesFromTheRockToSomeone`.
 
-**16. Estradas** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Caminhos nascem onde passa muita gente, somem sem uso e aceleram 20% quem anda neles. Falta a estrada feita de propósito, de uma vila a outra. Evidência: `TrailMap`, `TerrainPainter.lookOf()`; `TrailMapTest`.
+**16. Estradas** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* Caminhos nascem onde passa muita gente e somem sem uso. O que muita viagem com carga usa, de uma vila a outra, vira estrada calçada e fica; no rio, quem leva a carga ergue uma ponte. Evidência: `TrailMap.carry()`, `Journeys.raiseBridge()`, `TerrainPainter.isOnRoad()`; `JourneysTest`, `TrailMapTest`, `TerrainPainterTest.aRoadIsOneUnbrokenBand`.
 
 **17. Terreno cultivado** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* As vilas marcam lavouras, e a gente semeia e colhe. Falta o pincel do jogador. Evidência: `Works.plotOf()`, `Labour`; `LabourTest.villagesBuildThemselves`.
 
@@ -499,7 +499,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **190. Inspeção de criatura** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar numa pessoa mostra povo, reino, idade, o que faz, fome, saúde, pais, filhos e o que houve com ela. Faltam os traços herdados. Evidência: `ChronicleText.personPage()`, `ChroniclePanel`; `ChronicleTextTest.everyLivingPersonHasAPage`.
 
-**191. Janela de vila e reino** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Tocar na terra de um reino mostra gente, vilas, terra, guerras, nascimentos, mortes por causa e a história. Falta a página de cada vila. Evidência: `ChronicleText.kingdomPage()`; `ChronicleTextTest.kingdomAndWorldPages`.
+**191. Janela de vila e reino** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* Tocar na terra de um reino mostra gente, vilas, guerras e a história dele. Tocar numa casa ou no depósito abre a vila: o que há guardado, quem está na estrada, com quem troca, a marca da cheia e o que ali se conta. Evidência: `ChronicleText.kingdomPage()`, `ChronicleText.villagePage()`; `ChronicleTextTest.villagesAndTravellersReadWell`.
 
 **192. Estatísticas de mundo em jogo** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* A placa mostra ano, era e população. A página "Números" traz nascimentos, mortes por causa, reinos, construções, árvores e bichos. Evidência: `WorldNumbers`, `ChronicleText.numbersPage()`; `ChronicleTextTest.numbersAddUp`, `ChronicleTextTest.eraFollowsTheHouses`.
 
@@ -570,12 +570,12 @@ entram, mesmo quando são boas decisões. Elas estão em
 1. **Interação do jogador** (itens 137 a 180): há criar, pintar, apagar,
    destruir, curar, guerra, paz e leis. Faltam bênção, maldição e possessão.
 2. **Interface** (188): há botões, menu, nomes no mapa e páginas de pessoa,
-   reino e mundo; faltam gráficos e a página de cada vila.
+   reino, vila e mundo; faltam gráficos.
 3. **Espécies** (73 a 80): há dois povos com jeito próprio, cervos e lobos.
    Faltam monstros, dietas diferentes e espécies criadas pelo jogador.
-4. **Assentamentos** (89 a 101): parcial. As vilas guardam e produzem, mas
-   não trocam nada entre si nem têm ofícios. Isso segura economia, lealdade
-   e colonização.
+4. **Assentamentos** (89 a 101): parcial. As vilas guardam, produzem e levam
+   comida umas às outras, mas não têm ofícios nem preço. Isso segura
+   economia e colonização.
 
 **Pronto e sem uso na tela:**
 
@@ -690,6 +690,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | Base de comparação | 🟢 sem mudança | — | `Replay`, `partida.txt` e `fotografia.txt`: a mesma partida em duas versões. Achou e corrigiu a lenha perdida ao salvar no primeiro segundo. Passo com 3.000 pessoas de 0,95 para cerca de 0,65 ms |
 | 31/12/2026 | 11, 12 e 96 — A água tem dono | 🟢 e 🟡 sem mudança; 12: ⚪ planejado → 🟡 parcial | — | Rio em rede com vazão que se conserva, barragem com prévia e comporta, moinho de roda ([decisão 0028](decisoes/0028-a-agua-tem-dono.md)). Save na versão 16; as antigas abrem |
 | 31/12/2026 | Vilas — a ruína volta com o nome | 🟢 sem mudança | — | 78 de 90 mundos, contra 64: recomeça-se onde a ruína cabe, e quem nasce ao lado dela herda o nome. Corrigido também o save que seguia outro rumo quando um povo reformava a casa de outro |
+| 31/12/2026 | 16 e 191 — A consequência que fica | 🟡 parcial → 🟢 implementado e testado | — | Viagens entre vilas, ponte, estrada, família que se muda ou vila que poupa, marca da cheia e o que cada vila conta ([decisão 0029](decisoes/0029-a-consequencia-que-fica.md)). Save na versão 17; as antigas abrem |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

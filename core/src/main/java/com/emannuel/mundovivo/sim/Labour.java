@@ -85,13 +85,18 @@ public final class Labour {
 
     /** O que a pessoa está fazendo agora, a caminho ou já com a mão na massa. */
     public Job jobOf(Creature c) {
-        return c.state == CreatureState.CARRYING ? Job.CARRY
+        return c.state == CreatureState.CARRYING ? Job.CARRY : isRaisingBridge(c) ? Job.BUILD
                 : c.state == CreatureState.WORKING && c.targetTile >= 0 ? jobAt(c.targetTile) : Job.NONE;
     }
 
     /** Já chegou e está trabalhando, e não a caminho. */
     public boolean isAtWork(Creature c) {
-        return c.state == CreatureState.WORKING && c.work > 0f;
+        return (c.state == CreatureState.WORKING || c.state == CreatureState.TRAVELLING) && c.work > 0f;
+    }
+
+    /** Quem viaja só para no caminho com as mãos ocupadas para isto. */
+    private static boolean isRaisingBridge(Creature c) {
+        return c.state == CreatureState.TRAVELLING && c.work > 0f;
     }
 
     private Job jobAt(int tile) {
@@ -145,16 +150,16 @@ public final class Labour {
     }
 
     private int jobIn(int v, Creature c) {
-        if (!c.iron && works.stockOf(v, Works.Good.IRON) > 0
+        if (!isSparing(v) && !c.iron && works.stockOf(v, Works.Good.IRON) > 0
                 && isClear(c.tileX(), c.tileY(), works.depotOf(v))) {
             return works.depotOf(v);
         }
-        int site = works.siteOf(v);
+        int site = isSparing(v) ? Villages.NONE : works.siteOf(v);
         if (site != Villages.NONE && isClear(c.tileX(), c.tileY(), site) && workersAt(site, c) < MOST_BUILDERS) {
             return site;
         }
         int field = fieldFor(v, c);
-        if (field >= 0) {
+        if (field >= 0 || isSparing(v)) {
             return field;
         }
         int ore = works.wantsOre(v) ? nearest(v, c, FloraMap.Kind.ORE) : -1;
@@ -169,6 +174,11 @@ public final class Labour {
             return nearest(v, c, wood <= stone ? FloraMap.Kind.ROCK : FloraMap.Kind.TREE);
         }
         return first;
+    }
+
+    /** Com fome e sem para onde ir, a vila larga a obra e a mata e só cuida da lavoura. */
+    private boolean isSparing(int v) {
+        return simulation.journeys().hardshipOf(v) != Journeys.Hardship.NONE;
     }
 
     /** O pedaço de lavoura mais perto que pede mão e não tem ninguém. */

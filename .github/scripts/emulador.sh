@@ -77,7 +77,7 @@ toca() { # x, y, o que o jogo precisa responder, nome da captura
 }
 toca $((largura / 2)) $((altura / 2)) "nica aberta" tela-cronica.png
 toca $((largura / 2)) $((altura - 30 * dp / 160)) "aberto: TERRAIN" tela-poder.png
-toca $((largura / 2 + 36 * dp / 160)) $((altura - 90 * dp / 160)) "o: FOREST" tela-pincel.png
+toca $((largura / 2)) $((altura - 90 * dp / 160)) "o: FOREST" tela-pincel.png
 if [ -z "$(adb shell pidof "$PACOTE" | tr -d '\r')" ]; then
   echo "::error title=Emulador::o jogo caiu depois dos toques"
   exit 1

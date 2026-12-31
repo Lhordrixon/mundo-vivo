@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.HdpiUtils;
+import com.emannuel.mundovivo.sim.Journeys;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
@@ -26,7 +27,7 @@ public final class ChroniclePanel {
 
     /** Os botões do alto, da esquerda para a direita. */
     public enum Tab {
-        PERSON("Pessoa"), KINGDOM("Reino"), WATER("Água"), WORLD("História"), NUMBERS("Números"),
+        PERSON("Pessoa"), VILLAGE("Vila"), KINGDOM("Reino"), WATER("Água"), WORLD("História"), NUMBERS("Números"),
         WORLDS("Mundos"), LAWS("Leis"), CLOSE("Fechar");
 
         private final String label;
@@ -78,6 +79,9 @@ public final class ChroniclePanel {
     private int seenVersion;
     private long personId = Chronicle.NONE;
     private int kingdomId = Chronicle.NONE;
+    /** A vila tocada, e o nome dela em número: o lugar dela pode ser de outra depois. */
+    private int villageId = Chronicle.NONE;
+    private int villageName;
     /** O tile de rio, barragem ou moinho tocado. */
     private int waterTile = Chronicle.NONE;
 
@@ -114,11 +118,13 @@ public final class ChroniclePanel {
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         waterTile = Chronicle.NONE;
+        villageId = Chronicle.NONE;
         close();
     }
 
     public void openPerson(Creature person) {
         waterTile = Chronicle.NONE;
+        villageId = Chronicle.NONE;
         trail.clear();
         personId = person.id;
         kingdomId = person.factionId;
@@ -144,8 +150,23 @@ public final class ChroniclePanel {
         turnTo(Tab.PERSON);
     }
 
+    public void openVillage(int village) {
+        waterTile = Chronicle.NONE;
+        personId = Chronicle.NONE;
+        villageId = village;
+        villageName = simulation.villages().nameSeedOf(village);
+        kingdomId = simulation.villages().factionOf(village);
+        turnTo(Tab.VILLAGE);
+    }
+
+    private boolean isVillageStanding() {
+        return villageId != Chronicle.NONE && simulation.villages().exists(villageId)
+                && simulation.villages().nameSeedOf(villageId) == villageName;
+    }
+
     public void openKingdom(int kingdom) {
         waterTile = Chronicle.NONE;
+        villageId = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = kingdom;
         turnTo(Tab.KINGDOM);
@@ -156,11 +177,13 @@ public final class ChroniclePanel {
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         waterTile = tile;
+        villageId = Chronicle.NONE;
         turnTo(Tab.WATER);
     }
 
     public void openWorld() {
         waterTile = Chronicle.NONE;
+        villageId = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.WORLD);
@@ -168,6 +191,7 @@ public final class ChroniclePanel {
 
     public void openNumbers() {
         waterTile = Chronicle.NONE;
+        villageId = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.NUMBERS);
@@ -180,6 +204,7 @@ public final class ChroniclePanel {
 
     public void openMenu() {
         waterTile = Chronicle.NONE;
+        villageId = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.WORLDS);
@@ -243,6 +268,9 @@ public final class ChroniclePanel {
     public boolean isUsable(Tab which) {
         if (which != Tab.CLOSE && which.isMenu() != isMenuOpen()) {
             return false;
+        }
+        if (which == Tab.VILLAGE) {
+            return isVillageStanding();
         }
         if (which == Tab.WATER) {
             return waterTile != Chronicle.NONE;
@@ -363,6 +391,7 @@ public final class ChroniclePanel {
             return;
         }
         float scale = Math.max(1f, minScale);
+        renderRoute(batch, labels, person, scale);
         float x = person.x * TileMapping.TILE_SIZE;
         float y = (simulation.world().height() - person.y) * TileMapping.TILE_SIZE + 19f * scale;
         for (int row = 0; row < 5; row++) {
@@ -372,6 +401,18 @@ public final class ChroniclePanel {
         for (int row = 0; row < 4; row++) {
             labels.fill(batch, HEADING, x - (row + 1f) * scale, y + row * scale,
                     (2f * row + 2f) * scale, scale);
+        }
+    }
+
+    /** Por onde a pessoa vai passar, se está de viagem: um ponto a cada passo. */
+    private void renderRoute(SpriteBatch batch, LabelRenderer labels, Creature person, float scale) {
+        int journey = simulation.journeys().of(person);
+        for (int i = 0; journey != Journeys.NONE && i < simulation.journeys().stepsLeftOf(journey); i++) {
+            int tile = simulation.journeys().tileAhead(journey, i);
+            float x = (tile % simulation.world().width() + 0.5f) * TileMapping.TILE_SIZE;
+            float y = (simulation.world().height() - tile / simulation.world().width() - 0.5f) * TileMapping.TILE_SIZE;
+            labels.fill(batch, Color.BLACK, x - 1.5f * scale, y - 1.5f * scale, 3f * scale, 3f * scale);
+            labels.fill(batch, HEADING, x - scale, y - scale, 2f * scale, 2f * scale);
         }
     }
 
@@ -561,8 +602,12 @@ public final class ChroniclePanel {
             return;
         }
         builtAt = now;
+        if (tab == Tab.VILLAGE && !isVillageStanding()) {
+            openKingdom(kingdomId); // acabou enquanto se lia
+        }
         page = tab == Tab.PERSON ? text.personPage(personId)
                 : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId)
+                : tab == Tab.VILLAGE ? text.villagePage(villageId)
                 : tab == Tab.WATER ? text.waterPage(waterTile)
                 : tab == Tab.NUMBERS ? text.numbersPage(deviceNote)
                 : tab == Tab.LAWS ? text.lawsPage()

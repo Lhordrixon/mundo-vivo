@@ -88,6 +88,7 @@ public final class Simulation {
     /** Carga pesa, e caminho batido ajuda. */
     private static final float LOADED_SPEED = 0.8f;
     private static final float TRAIL_SPEED = 1.2f;
+    private static final float ROAD_SPEED = 1.35f;
 
     /** A vau e na neve funda se anda devagar; com caminho batido no rio, há uma ponte. */
     static final float RIVER_SPEED = 0.45f;
@@ -129,6 +130,8 @@ public final class Simulation {
     private final Fire fire;
     private final Climate climate;
     private final Waters waters;
+    private final Tales tales;
+    private final Journeys journeys;
     private final Forces forces;
     private final Arrows arrows;
     private final Laws laws = new Laws();
@@ -229,6 +232,8 @@ public final class Simulation {
         this.forces = new Forces(this);
         this.waters = new Waters(this);
         waters.begin();
+        this.tales = new Tales(this);
+        this.journeys = new Journeys(this);
         climate.follow(waters);
         works.follow(waters);
         this.arrows = new Arrows(this);
@@ -306,6 +311,16 @@ public final class Simulation {
     /** Dia e noite, estações, chuva e neve. */
     public Waters waters() {
         return waters;
+    }
+
+    /** O que as vilas sabem do rio, e a marca da cheia nas casas. */
+    public Tales tales() {
+        return tales;
+    }
+
+    /** Quem vai de uma vila a outra. */
+    public Journeys journeys() {
+        return journeys;
     }
 
     public Climate climate() {
@@ -457,9 +472,11 @@ public final class Simulation {
             territory.update(villages);
             waters.update();
             works.update(climate, rng);
+            tales.update();
             crowns.update(pool, config);
             wars.update(pool, config);
             politics.update(pool, rng);
+            journeys.update();
             chronicle.closeWars(factions);
             clearYards();
             villages.ruins().update(flora, villages);
@@ -633,6 +650,7 @@ public final class Simulation {
             case MARCHING:     stepMarching(c, dt); break;
             case WORKING:      labour.stepWorking(c, dt); break;
             case CARRYING:     labour.stepCarrying(c, dt); break;
+            case TRAVELLING:   journeys.step(c, dt); break;
             case SLEEPING:     stepSleeping(c, blows > 0f); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
@@ -717,6 +735,11 @@ public final class Simulation {
             c.state = CreatureState.MARCHING;
             c.targetTile = -1;
             Labour.drop(c);
+            return;
+        }
+        if (journeys.of(c) != Journeys.NONE) {
+            c.state = CreatureState.TRAVELLING;
+            c.targetTile = -1;
             return;
         }
         if (c.cargo != Works.Good.NONE) {
@@ -1500,7 +1523,7 @@ public final class Simulation {
     private float paceAt(int tile) {
         boolean river = world.tileAtUnsafe(tile % world.width(), tile / world.width()) == TileType.RIVER;
         if (trails.levelAt(tile) == 2) {
-            return river ? 1f : TRAIL_SPEED;
+            return river ? 1f : trails.isRoad(tile) ? ROAD_SPEED : TRAIL_SPEED;
         }
         return river ? waters.isWet(tile) ? RIVER_SPEED : 1f : climate.isDeepSnow(tile) ? SNOW_SPEED : 1f;
     }
@@ -1874,6 +1897,10 @@ public final class Simulation {
         relations.peoples().writeTo(out, factions.factionCount());
         arrows.writeTo(out);
         waters.writeTo(out);
+        waters.writeLines(out);
+        trails.writeLoads(out);
+        tales.writeTo(out);
+        journeys.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -2005,6 +2032,14 @@ public final class Simulation {
             waters.readFrom(in);
         } else {
             waters.begin();
+        }
+        this.tales = new Tales(this);
+        this.journeys = new Journeys(this);
+        if (version >= 17) {
+            waters.readLines(in);
+            trails.readLoads(in);
+            tales.readFrom(in);
+            journeys.readFrom(in);
         }
         climate.follow(waters);
         works.follow(waters);

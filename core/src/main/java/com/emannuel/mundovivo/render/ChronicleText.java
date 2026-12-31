@@ -3,7 +3,9 @@ package com.emannuel.mundovivo.render;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Laws;
 import com.emannuel.mundovivo.sim.PlayerPowers;
+import com.emannuel.mundovivo.sim.Journeys;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Tales;
 import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
@@ -460,6 +462,143 @@ public final class ChronicleText {
         }
     }
 
+    // ------------------------------------------------------------------- vila
+
+    /** @param v uma vila que existe */
+    public Page villagePage(int v) {
+        Villages villages = simulation.villages();
+        Works works = simulation.works();
+        Page page = new Page(villages.nameOf(v));
+        page.say("Vila de " + kingdom(villages.factionOf(v)) + ", com " + count(villages.residentsOf(v), "morador", "moradores")
+                + " e " + count(villages.housesOf(v), "casa", "casas") + ", desde o ano "
+                + WorldNumbers.year(villages.foundedAt(v)) + ".");
+        if (simulation.journeys().hardshipOf(v) != Journeys.Hardship.NONE) {
+            page.heading("Falta comida");
+            page.say(hardship(simulation.journeys().hardshipOf(v))
+                    + " Por isso ninguém corta lenha nem constrói: só se cuida da lavoura.");
+        }
+        page.heading("No depósito");
+        page.part("Refeições", works.stockOf(v, Works.Good.MEAL), Works.roomFor(Works.Good.MEAL), Chronicle.NONE);
+        page.part("Grão", works.stockOf(v, Works.Good.GRAIN), Works.roomFor(Works.Good.GRAIN), Chronicle.NONE);
+        page.part("Madeira", works.stockOf(v, Works.Good.WOOD), Works.roomFor(Works.Good.WOOD), Chronicle.NONE);
+        page.part("Pedra", works.stockOf(v, Works.Good.STONE), Works.roomFor(Works.Good.STONE), Chronicle.NONE);
+        if (works.millOf(v) != Villages.NONE) {
+            page.say("Moinho. " + millSentence(works.millStateOf(v)));
+        }
+        addTravellers(page, villages.nameSeedOf(v));
+        addTrades(page, villages.nameSeedOf(v));
+        addMarks(page, v);
+        addTales(page, v);
+        return page;
+    }
+
+    private static String hardship(Journeys.Hardship why) {
+        return why == Journeys.Hardship.NO_PATH ? "Há mais em outra vila amiga, mas nenhum caminho a pé até lá."
+                : why == Journeys.Hardship.NOT_WORTH ? "Há mais em outra vila amiga, mas o caminho custa mais do que ela oferece."
+                : "Nenhuma vila amiga tem mais.";
+    }
+
+    private void addTravellers(Page page, int name) {
+        CreaturePool pool = simulation.creatures();
+        boolean any = false;
+        for (int i = 0; i < pool.activeCount(); i++) {
+            Creature c = pool.activeAt(i);
+            int journey = simulation.journeys().of(c);
+            if (journey == Journeys.NONE || simulation.journeys().homeNameOf(journey) != name
+                    && simulation.journeys().goalNameOf(journey) != name) {
+                continue;
+            }
+            if (!any) {
+                page.heading("Na estrada");
+                any = true;
+            }
+            page.link(nameOf(c.id) + " " + travelling(c, journey), c.id);
+        }
+    }
+
+    private void addTrades(Page page, int name) {
+        Journeys journeys = simulation.journeys();
+        boolean any = false;
+        for (int p = 0; p < journeys.pairCount(); p++) {
+            int partner = journeys.partnerIn(p, name);
+            if (partner == 0) {
+                continue;
+            }
+            if (!any) {
+                page.heading("Viagens com outras vilas");
+                any = true;
+            }
+            page.say(FactionRegistry.villageName(partner) + ": " + count(journeys.tripsOf(p), "viagem", "viagens")
+                    + (journeys.tripsOf(p) < Journeys.TRIPS_FOR_TRADE ? ""
+                    : ". Trocam comida desde o ano " + WorldNumbers.year(journeys.tradeSince(p))));
+        }
+    }
+
+    private void addMarks(Page page, int v) {
+        Tales tales = simulation.tales();
+        int houses = 0;
+        int last = Tales.NONE;
+        for (int i = 0; i < tales.markCount(); i++) {
+            if (simulation.villages().villageAt(tales.markedTile(i)) == v) {
+                houses++;
+                last = last == Tales.NONE || tales.markedAt(i) > tales.markedAt(last) ? i : last;
+            }
+        }
+        if (houses > 0) {
+            page.heading("Marca da cheia");
+            page.say(count(houses, "casa tem", "casas têm") + " na parede a marca de até onde a água subiu no ano "
+                    + WorldNumbers.year(tales.markedAt(last)) + ". Ela veio do rio, " + where(tales.markDamTile(last)) + ".");
+        }
+    }
+
+    private String where(int tile) {
+        int near = simulation.villages().nameSeedNear(tile % world.width(), tile / world.width());
+        return near == 0 ? "longe das vilas" : "perto de " + FactionRegistry.villageName(near);
+    }
+
+    /** O que a vila sabe do rio, e como soube. Outra pode contar diferente, e o jogo não diz quem tem razão. */
+    private void addTales(Page page, int v) {
+        page.heading("O que se conta aqui sobre o rio");
+        boolean any = false;
+        for (int i = 0; i < Tales.PER_VILLAGE; i++) {
+            if (simulation.tales().eventOf(v, i) != Tales.NONE) {
+                page.say(tale(v, i));
+                any = true;
+            }
+        }
+        if (!any) {
+            page.say("Nada. Ninguém daqui viu, ouviu nem achou coisa estranha.");
+        }
+    }
+
+    private String tale(int v, int i) {
+        Tales tales = simulation.tales();
+        int then = WorldNumbers.year(tales.happenedAt(v, i));
+        int since = WorldNumbers.year(tales.learnedAt(v, i));
+        String who = nameOf(tales.tellerOf(v, i));
+        String place = where(tales.tileOf(v, i));
+        switch (tales.wayOf(v, i)) {
+            case HEARD:
+                String source = FactionRegistry.villageName(tales.sourceOf(v, i));
+                return "Ano " + since + ": " + who + " chegou de " + source + " e contou que, no ano " + then + ", "
+                        + (tales.viewOf(v, i) == Tales.View.RAISED ? "a terra se ergueu no meio do rio, " + place
+                        : tales.viewOf(v, i) == Tales.View.DRY ? "o rio de lá secou sem ninguém ver por quê"
+                        : tales.viewOf(v, i) == Tales.View.FELL ? "a terra que tapava o rio cedeu, " + place
+                        : "a água subiu até as casas") + ".";
+            case FOUND:
+                return "Ano " + since + ": " + who + (tales.viewOf(v, i) == Tales.View.FLOOD
+                        ? " viu em outra vila a marca da água nas paredes. Ninguém daqui sabe como foi."
+                        : " achou terra erguida no meio do rio, " + place + ". Ninguém daqui sabe desde quando.");
+            default:
+                switch (tales.viewOf(v, i)) {
+                    case RAISED: return "Ano " + then + ": " + who + " viu a terra se erguer no meio do rio, " + place + ".";
+                    case DRY:    return "Ano " + then + ": o rio daqui secou. Ninguém daqui viu por quê.";
+                    case FELL:   return "Ano " + then + ": " + who + " viu a terra do rio ceder, " + place + ".";
+                    default:     return "Ano " + then + ": a água subiu até as casas.";
+                }
+        }
+    }
+
     // ------------------------------------------------------------------- água
 
     private static final String[] GATE_STATES = {"Fechada", "Um fio", "Metade", "Aberta"};
@@ -907,6 +1046,37 @@ public final class ChronicleText {
                 return disaster(e) + " " + place(e) + ": " + toll(e) + ".";
             case TRUCE_IMPOSED:
                 return "Você põe " + sides(e) + " em trégua por " + IMPOSED_YEARS + " anos.";
+            case DAM_RAISED:
+                return "Você ergue uma barragem no rio, " + place(e) + ".";
+            case DAM_FELL:
+                return (e.cause == Cause.PLAYER ? "Você derruba" : "Cai") + " a barragem " + place(e)
+                        + ", e o rio volta ao leito antigo."
+                        + (e.amount == 0 ? "" : " A água guardada, " + e.amount + ", desce de uma vez"
+                        + (e.otherAmount == 0 ? "." : " e deixa marca em " + count(e.otherAmount, "casa", "casas") + "."));
+            case WHEEL_STOPPED:
+                return "Para a roda do moinho de " + village(e) + ": " + waterBlame(e) + ".";
+            case WHEEL_TURNS:
+                return "Volta a girar a roda do moinho de " + village(e) + ": a água chegou de novo.";
+            case BRIDGE_BUILT:
+                return nameOf(e.person) + " ergue uma ponte " + terrain(e.tile) + ", no caminho de " + village(e) + " a "
+                        + FactionRegistry.villageName(e.amount) + ".";
+            case BRIDGE_FELL:
+                return (e.cause == Cause.LIGHTNING ? "Um raio seu derruba" : "Você derruba") + " a ponte " + place(e) + ".";
+            case ROAD_MADE:
+                return "De tanto uso, o caminho de " + village(e) + " a " + FactionRegistry.villageName(e.amount)
+                        + " vira estrada: " + e.otherAmount + " passos.";
+            case TRADE_BEGAN:
+                return village(e) + " e " + FactionRegistry.villageName(e.amount) + " passam a trocar comida"
+                        + (chronicle.find(e.because) == null ? "." : ": a roda de " + village(e) + " parou, e o grão se mói na outra.");
+            case FAMILY_MOVED:
+                return nameOf(e.person) + (e.otherAmount > 1 ? " e a família, " + e.otherAmount + " pessoas, deixam "
+                        : " deixa ") + FactionRegistry.villageName(e.amount) + " e " + (e.otherAmount > 1 ? "vão" : "vai")
+                        + " morar em " + village(e) + ": faltava comida" + wheelToo(e) + ".";
+            case VILLAGE_SPARES:
+                return "Falta comida em " + village(e) + wheelToo(e) + ". "
+                        + (e.cause == Cause.NO_PATH ? "Há mais em outra vila, mas nenhum caminho a pé"
+                        : e.cause == Cause.NOT_WORTH ? "Há mais em outra vila, mas o caminho custa mais do que ela oferece"
+                        : "Nenhuma vila amiga tem mais") + ". Quem mora ali fica, e só cuida da lavoura.";
             case FIRST_IRON:
                 return kingdom(e.kingdom) + " forja o primeiro ferro dele, em " + village(e)
                         + ". Quem o leva trabalha mais depressa e luta melhor.";
@@ -1057,6 +1227,10 @@ public final class ChronicleText {
                     break;
                 case CAPITAL_MOVED:
                     return kingdom(e.kingdom) + " perde a capital. Agora é " + village(e);
+                case WHEEL_STOPPED:
+                    return "Com pouca água, para a roda do moinho de " + village(e);
+                case ROAD_MADE:
+                    return "Uma estrada nova liga " + village(e) + " a " + FactionRegistry.villageName(e.amount);
                 case FIRST_IRON:
                     return "Primeiro ferro de " + kingdom(e.kingdom) + ", em " + village(e);
                 case ALLIANCE_MADE:
@@ -1071,6 +1245,28 @@ public final class ChronicleText {
     /** O número da linha mais nova da história, ou -1. */
     public int newestLine() {
         return chronicle.historyCount() == 0 ? Chronicle.NONE : chronicle.history(0).id;
+    }
+
+    /** Por que faltou água numa roda: só o que ficou provado. */
+    private String waterBlame(Entry e) {
+        Entry why = chronicle.find(e.because);
+        if (why != null && why.kind == Chronicle.Kind.DAM_RAISED) {
+            return "a barragem que você ergueu no ano " + WorldNumbers.year(why.time) + " segura a água";
+        }
+        if (why != null) {
+            return "o leito que a trazia secou quando a barragem caiu";
+        }
+        if (e.cause == Cause.THIRST) {
+            return e.amount == e.village ? "a própria vila bebe do rio acima dela, e o que sobra é pouco"
+                    : "a gente de " + FactionRegistry.villageName(e.amount) + " bebe do rio antes, e o que sobra é pouco";
+        }
+        return e.cause == Cause.WATER ? "algo tapou o rio, e a água não chega" : "a água não chega, e não se sabe por quê";
+    }
+
+    /** A roda parada entra na conta só quando havia grão à espera dela. */
+    private String wheelToo(Entry e) {
+        Entry stop = chronicle.find(e.because);
+        return stop == null ? "" : ", com a roda do moinho parada desde o ano " + WorldNumbers.year(stop.time);
     }
 
     /** Por que o reino decidiu atacar, com o que ele mediu. */
@@ -1325,6 +1521,10 @@ public final class ChronicleText {
         if (simulation.fire().threatens(c)) {
             return "foge do fogo";
         }
+        int journey = simulation.journeys().of(c);
+        if (journey != Journeys.NONE) {
+            return travelling(c, journey);
+        }
         switch (c.state) {
             case SEEKING_FOOD: return "procura comida";
             case SLEEPING:     return "dorme";
@@ -1332,6 +1532,31 @@ public final class ChronicleText {
             case SEEKING_MATE: return "procura par";
             case MARCHING:     return "marcha para a guerra";
             default:           return "passeia";
+        }
+    }
+
+    private String travelling(Creature c, int journey) {
+        Journeys journeys = simulation.journeys();
+        String goal = FactionRegistry.villageName(journeys.goalNameOf(journey));
+        String home = FactionRegistry.villageName(journeys.homeNameOf(journey));
+        String load = c.cargo == Works.Good.NONE ? "" : " com " + c.cargoAmount + " de " + goods(c.cargo);
+        if (c.state != CreatureState.TRAVELLING) {
+            return "parou no meio da viagem a " + goal + " para comer";
+        }
+        switch (journeys.legOf(journey)) {
+            case FETCHING:    return "busca no depósito o que vai levar a " + goal;
+            case RETURNING:   return "volta de " + goal + " para " + home + load;
+            case TURNED_BACK: return "volta para " + home + load + ": o caminho até " + goal + " fechou";
+            case STRANDED:    return "espera em terra firme" + load + ": não há caminho até " + goal + " nem até " + home;
+            default:          break;
+        }
+        if (load.isEmpty() && journeys.errandOf(journey) != Journeys.Errand.MOVE) {
+            return "vai a " + goal + " de mãos vazias: comeu no caminho o que levava";
+        }
+        switch (journeys.errandOf(journey)) {
+            case MOVE: return "vai morar em " + goal + ": falta comida em " + home;
+            case MILL: return "leva " + c.cargoAmount + " de grão para moer em " + goal;
+            default:   return "leva " + c.cargoAmount + " de " + goods(c.cargo) + " para " + goal + ", que tem pouco";
         }
     }
 
