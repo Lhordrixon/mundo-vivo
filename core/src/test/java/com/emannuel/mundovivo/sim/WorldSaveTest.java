@@ -192,6 +192,26 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de haver clima abre com céu, e o mapa dele não ganha rio")
+    void eleventhVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-11.save.gz");
+        assertEquals(97, world.population());
+        assertEquals(59, world.wildlife().count(Species.DEER));
+        assertEquals(6, world.fire().count());
+        int clouds = 0;
+        for (int i = 0; i < Climate.MOST_CLOUDS; i++) {
+            clouds += world.climate().hasCloud(i) ? 1 : 0;
+        }
+        assertTrue(clouds >= 3, "céu vazio");
+        for (byte tile : world.world().rawTiles()) {
+            assertTrue(tile != com.emannuel.mundovivo.sim.world.TileType.RIVER.ordinal());
+        }
+        run(world, 120f);
+        assertTrue(world.population() > 40, "só " + world.population() + " vivos dois minutos depois");
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de haver reis abre, os pais voltam da crônica e a coroa logo tem dono")
     void tenthVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-10.save.gz");

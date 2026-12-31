@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.Species;
@@ -31,6 +32,11 @@ final class WorldNumbers {
     int mills;
     int fields;
     int trees;
+
+    /** Tiles de terra, e quantos deles estão com neve ou debaixo de chuva. */
+    int land;
+    int snowy;
+    int rainy;
 
     WorldNumbers(Simulation simulation) {
         this.simulation = simulation;
@@ -76,6 +82,11 @@ final class WorldNumbers {
         mills = 0;
         fields = 0;
         trees = 0;
+        land = 0;
+        snowy = 0;
+        rainy = 0;
+        Climate climate = simulation.climate();
+        int width = simulation.world().width();
         for (int tile = 0, n = simulation.world().tileCount(); tile < n; tile++) {
             if (places.villageAt(tile) != Villages.NONE) {
                 switch (places.levelOf(tile)) {
@@ -87,6 +98,12 @@ final class WorldNumbers {
             Works.Place place = simulation.works().placeAt(tile);
             mills += place == Works.Place.MILL && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
             fields += place == Works.Place.FIELD ? 1 : 0;
+            if (simulation.world().tileAtUnsafe(tile % width, tile / width).isLand()) {
+                land++;
+                snowy += climate.snowAt(tile) >= 25 ? 1 : 0;
+                rainy += climate.isUnderCloud(tile % width, tile / width)
+                        && !climate.snowsAt(tile % width, tile / width) ? 1 : 0;
+            }
             trees += simulation.flora().kindAt(tile) == FloraMap.Kind.TREE ? 1 : 0;
         }
     }

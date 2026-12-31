@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
+import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.util.Rng;
@@ -23,7 +24,8 @@ public final class Icons implements Disposable {
     static final int SIZE = 16;
 
     /** Os desenhos soltos, na ordem de {@link #DRAWINGS}. */
-    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD }
+    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
+        SPRING, SUMMER, AUTUMN, WINTER, NIGHT }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -260,7 +262,100 @@ public final class Icons implements Disposable {
             "...bbbbbbbbb....",
             ".....bbbbb......",
         },
+        { // SPRING
+            "................",
+            "......pp........",
+            ".....pppp.......",
+            "..pp.pppp.pp....",
+            ".pppppPPppppp...",
+            ".ppppPyyPpppp...",
+            "..pppyyyyppp....",
+            "....Pyyyy.P.....",
+            "..pppPyyPppp....",
+            ".ppppppPppppp...",
+            ".ppppp.eppppp...",
+            "..ppp..e.ppp....",
+            ".......e..LL....",
+            "...LL..e.LLL....",
+            "....LLLeLL......",
+            ".......e........",
+        },
+        { // SUMMER
+            ".......y........",
+            "..y....y....y...",
+            "...y.......y....",
+            "......yyyy......",
+            ".....yyyyyy.....",
+            "....yyyyyyyy....",
+            "....yyyyyyyy....",
+            "yyy.yyyyyyyy.yyy",
+            "....yyyyyyyf....",
+            "....yyyyyyff....",
+            ".....yyyyff.....",
+            "......yfff......",
+            "...y.......y....",
+            "..y....y....y...",
+            ".......y........",
+            "................",
+        },
+        { // AUTUMN
+            "................",
+            "..........f.....",
+            ".....f...ff.....",
+            "....fff.fff.f...",
+            "..f.fffffffff...",
+            "..ffffffRffff...",
+            "...fffffRfffff..",
+            ".fffRffRffff....",
+            "..fffRfRfRfff...",
+            "...fffRRRfffff..",
+            "....fffRfff.....",
+            "..ffffRRffff....",
+            "....f.R..f......",
+            ".....RR.........",
+            "....RR..........",
+            "................",
+        },
+        { // WINTER
+            ".......w........",
+            ".....w.w.w......",
+            "..w...www...w...",
+            "..ww...w...ww...",
+            "....ww.w.ww.....",
+            ".....wwwww......",
+            ".w.w..www..w.w..",
+            "wwwwwwwcwwwwwww.",
+            ".w.w..www..w.w..",
+            ".....wwwww......",
+            "....ww.w.ww.....",
+            "..ww...w...ww...",
+            "..w...www...w...",
+            ".....w.w.w......",
+            ".......w........",
+            "................",
+        },
+        { // NIGHT
+            "................",
+            "......yyyy......",
+            "....yyyy........",
+            "...yyyy.....w...",
+            "...yyy..........",
+            "..yyyy..........",
+            "..yyyy...w......",
+            "..yyyy..........",
+            "..yyyyy.........",
+            "..yyyyyy......w.",
+            "...yyyyyyy.yyy..",
+            "...yyyyyyyyyy...",
+            "....yyyyyyyy....",
+            "......yyyy......",
+            "................",
+            "................",
+        },
     };
+
+    /** Na ordem de {@link Climate.Season}. */
+    private static final Icon[] SEASONS = {Icon.SPRING, Icon.SUMMER, Icon.AUTUMN, Icon.WINTER};
 
     private static final TileType[] TERRAINS = {
         TileType.SHALLOW_WATER, TileType.DESERT, TileType.GRASSLAND,
@@ -337,6 +432,8 @@ public final class Icons implements Disposable {
             case 'y': return 0xFFD84AFF; // raio
             case 'f': return 0xEE6C2BFF; // chama
             case 'c': return 0x6FC3F0FF; // gota
+            case 'p': return 0xF2A3C0FF; // pétala
+            case 'P': return 0xD4708FFF; // pétala na sombra
             default: throw new IllegalArgumentException("ícone sem cor: " + letter);
         }
     }
@@ -372,9 +469,10 @@ public final class Icons implements Disposable {
         batch.draw(drawings[icon.ordinal()], left, bottom, size, size);
     }
 
-    void drawWorld(SpriteBatch batch, float left, float bottom, float size) {
+    /** A estação durante o dia; de noite, a lua. */
+    void drawTime(SpriteBatch batch, Climate climate, float left, float bottom, float size) {
         batch.setColor(Color.WHITE);
-        draw(batch, Icon.WORLD, left, bottom, size);
+        draw(batch, climate.daylight() < 0.5f ? Icon.NIGHT : SEASONS[climate.season().ordinal()], left, bottom, size);
     }
 
     /** Um de cada povo, um pouco sobrepostos. */

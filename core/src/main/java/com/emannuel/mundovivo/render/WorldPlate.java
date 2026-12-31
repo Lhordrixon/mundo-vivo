@@ -61,7 +61,7 @@ public final class WorldPlate {
     public void render(SpriteBatch batch, LabelRenderer labels, Icons icons) {
         write();
         labels.drawPlate(batch, left, bottom, width, height, false);
-        icons.drawWorld(batch, left + 1.5f * gap, (float) Math.floor(bottom + (height - iconSize) / 2f), iconSize);
+        icons.drawTime(batch, simulation.climate(), left + 1.5f * gap, (float) Math.floor(bottom + (height - iconSize) / 2f), iconSize);
         float textLeft = left + iconSize + 3f * gap;
         float lines = labels.capHeight(YEAR_SIZE) + 1.6f * gap + labels.capHeight(DETAIL_SIZE);
         float top = bottom + (height + lines) / 2f;
@@ -82,7 +82,7 @@ public final class WorldPlate {
         }
         writtenYear = numbers.year();
         writtenPeople = numbers.people();
-        year = "Ano " + writtenYear;
+        year = "Ano " + writtenYear + ", " + ChronicleText.season(simulation.climate().season());
         detail = numbers.era() + (writtenPeople == 0 ? ""
                 : ", " + writtenPeople + (writtenPeople == 1 ? " pessoa" : " pessoas"));
     }

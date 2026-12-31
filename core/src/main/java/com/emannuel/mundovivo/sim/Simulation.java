@@ -86,6 +86,17 @@ public final class Simulation {
     private static final float LOADED_SPEED = 0.8f;
     private static final float TRAIL_SPEED = 1.2f;
 
+    /** A vau e na neve funda se anda devagar; com caminho batido no rio, há uma ponte. */
+    static final float RIVER_SPEED = 0.45f;
+    static final float SNOW_SPEED = 0.8f;
+
+    /** Dormindo, a fome demora mais e a ferida sara mais. */
+    private static final float SLEEPING_HUNGER = 0.3f;
+    private static final float SLEEPING_HEALING = 1.5f;
+
+    /** De noite, quem está mais longe da vila que isto ainda volta antes de dormir. */
+    private static final int BED_TILES = 9;
+
     /** O desvio que se aceita para pegar um caminho: 40 graus, e só longe do destino. */
     private static final float TURN_COS = 0.766f;
     private static final float TURN_SIN = 0.643f;
@@ -113,6 +124,7 @@ public final class Simulation {
     private final Works works;
     private final Labour labour;
     private final Fire fire;
+    private final Climate climate;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final Rng rng;
@@ -191,6 +203,8 @@ public final class Simulation {
         this.wildlife = new Wildlife(this, new CreaturePool(Math.max(1, config.maxAnimals)));
         this.labour = new Labour(this);
         this.fire = new Fire(this);
+        this.climate = new Climate(world, foodMap);
+        climate.begin(elapsedSeconds);
         bringNature();
     }
 
@@ -259,6 +273,11 @@ public final class Simulation {
     /** O que está pegando fogo, e a cinza do que já queimou. */
     public Fire fire() {
         return fire;
+    }
+
+    /** Dia e noite, estações, chuva e neve. */
+    public Climate climate() {
+        return climate;
     }
 
     /** Os caminhos que surgem de tanto passarem. */
@@ -364,6 +383,7 @@ public final class Simulation {
         crowns.setTime(elapsedSeconds);
         wars.setTime(elapsedSeconds);
         politics.setTime(elapsedSeconds);
+        climate.setTime(elapsedSeconds);
 
         foodMap.regrow(dt);
 
@@ -379,17 +399,18 @@ public final class Simulation {
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
+            climate.update(fire);
             // Antes das vilas: a que perde a última casa no fogo some já nesta volta.
             fire.update();
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
-            works.update();
+            works.update(climate, rng);
             crowns.update(pool, config);
             wars.update(pool, config);
             politics.update(pool, rng);
             chronicle.closeWars(factions);
             clearYards();
-            flora.update(rng);
+            flora.update(rng, climate);
             trails.update();
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
@@ -436,14 +457,16 @@ public final class Simulation {
         // dela. Cai para config.hungerPerSecond quando o fenótipo ainda não
         // foi calculado, que é o caso de quem nasce por spawn direto nos
         // testes.
-        c.hunger += (c.metabolicRate > 0f ? c.metabolicRate : config.hungerPerSecond) * dt;
+        boolean asleep = c.state == CreatureState.SLEEPING;
+        c.hunger += (c.metabolicRate > 0f ? c.metabolicRate : config.hungerPerSecond)
+                * (asleep ? SLEEPING_HUNGER : 1f) * dt;
 
         if (c.hunger >= 1f) {
             c.hunger = 1f;
             c.applyDamage(config.starvationDamagePerSecond * dt, Creature.CAUSE_STARVATION);
         } else if (c.hunger <= config.hungerFullThreshold && c.health < 1f && c.health > 0f) {
             c.health = Math.min(1f, c.health + config.healthRegenPerSecond
-                    * (isByTheFire(c) ? FIRE_HEALING : 1f) * dt);
+                    * (isByTheFire(c) ? FIRE_HEALING : asleep ? SLEEPING_HEALING : 1f) * dt);
         }
 
         // Dano do terreno. Depois da fome de propósito: quem está afundando
@@ -500,6 +523,7 @@ public final class Simulation {
             case MARCHING:     stepMarching(c, dt); break;
             case WORKING:      labour.stepWorking(c, dt); break;
             case CARRYING:     labour.stepCarrying(c, dt); break;
+            case SLEEPING:     stepSleeping(c, hostiles); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
     }
@@ -658,7 +682,11 @@ public final class Simulation {
 
     private void wander(Creature c, float dt) {
         if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
-            if (c.state == CreatureState.WANDERING && labour.takeJob(c)) {
+            boolean bedtime = c.state == CreatureState.WANDERING && climate.isBedtime(c.id);
+            if (bedtime && lieDown(c)) {
+                return;
+            }
+            if (c.state == CreatureState.WANDERING && !bedtime && labour.takeJob(c)) {
                 return;
             }
             int home = tileTowardsHome(c);
@@ -666,6 +694,32 @@ public final class Simulation {
                 home = tileInTheVillage(c);
             }
             c.targetTile = home >= 0 ? home : randomWalkableNear(c.tileX(), c.tileY(), 5);
+        }
+    }
+
+    /** Em casa, deita; perto dela, toma o rumo de casa. @return se a pessoa já decidiu */
+    private boolean lieDown(Creature c) {
+        int home = c.factionId < 0 ? Villages.NONE : villages.nearestOf(c.factionId, c.x, c.y);
+        if (home == Villages.NONE || isUnderAttack(home)) {
+            return false;
+        }
+        float distance = (float) Math.sqrt(villages.squaredDistance(home, c.x, c.y));
+        if (distance > HOME_TILES) {
+            return false;
+        }
+        if (distance > BED_TILES) {
+            c.targetTile = tileTowards(c, home, distance);
+            return c.targetTile >= 0;
+        }
+        c.state = CreatureState.SLEEPING;
+        c.targetTile = -1;
+        return true;
+    }
+
+    private void stepSleeping(Creature c, int hostiles) {
+        if (!climate.isBedtime(c.id) || c.hunger >= config.hungerSeekThreshold || c.soldier || hostiles > 0
+                || c.canReproduce(config) || wildlife.bitersOf(c) > 0 || !tileUnder(c).isFirm()) {
+            c.state = CreatureState.WANDERING;
         }
     }
 
@@ -1111,7 +1165,7 @@ public final class Simulation {
                 (c.speedTilesPerSecond > 0f ? c.speedTilesPerSecond
                         : config.speedTilesPerSecond) * dt
                         * (c.cargo == Works.Good.NONE ? 1f : LOADED_SPEED)
-                        * (trails.levelAt(currentTile(c)) == 2 ? TRAIL_SPEED : 1f);
+                        * paceAt(currentTile(c));
         if (stride >= distance) {
             moveTo(c, targetX, targetY);
             return true;
@@ -1132,6 +1186,15 @@ public final class Simulation {
         }
         moveTo(c, c.x + dx * stride, c.y + dy * stride);
         return false;
+    }
+
+    /** O chão ajuda ou atrapalha: caminho e ponte, rio a vau, neve funda. */
+    private float paceAt(int tile) {
+        boolean river = world.tileAtUnsafe(tile % world.width(), tile / world.width()) == TileType.RIVER;
+        if (trails.levelAt(tile) == 2) {
+            return river ? 1f : TRAIL_SPEED;
+        }
+        return river ? RIVER_SPEED : climate.isDeepSnow(tile) ? SNOW_SPEED : 1f;
     }
 
     /** O quanto está gasto o chão um tile adiante; -1 onde não se anda. */
@@ -1308,7 +1371,7 @@ public final class Simulation {
         for (int attempt = 0; attempt < 12; attempt++) {
             int x = centerX + rng.range(-radius, radius);
             int y = centerY + rng.range(-radius, radius);
-            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()) {
+            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm()) {
                 return world.index(x, y);
             }
         }
@@ -1339,7 +1402,7 @@ public final class Simulation {
             int x = rng.nextInt(world.width());
             int y = rng.nextInt(world.height());
 
-            if (!world.tileAtUnsafe(x, y).walkable()) {
+            if (!world.tileAtUnsafe(x, y).isFirm()) {
                 continue;
             }
             // Idades e fomes iniciais espalhadas de propósito: uma população
@@ -1393,7 +1456,7 @@ public final class Simulation {
                 for (int attempt = 0; attempt < CENTRE_PLACEMENT_ATTEMPTS; attempt++) {
                     int tryX = rng.nextInt(world.width());
                     int tryY = rng.nextInt(world.height());
-                    if (world.tileAtUnsafe(tryX, tryY).walkable()) {
+                    if (world.tileAtUnsafe(tryX, tryY).isFirm()) {
                         x = tryX;
                         y = tryY;
                         break;
@@ -1496,6 +1559,7 @@ public final class Simulation {
         trails.writeTo(out);
         out.writeLong(deathsByFire);
         fire.writeTo(out);
+        climate.writeTo(out);
     }
 
     /**
@@ -1564,6 +1628,12 @@ public final class Simulation {
         if (version >= 10) {
             this.deathsByFire = in.readLong();
             fire.readFrom(in);
+        }
+        this.climate = new Climate(world, foodMap);
+        if (version >= 12) {
+            climate.readFrom(in, elapsedSeconds);
+        } else {
+            climate.begin(elapsedSeconds);
         }
     }
 

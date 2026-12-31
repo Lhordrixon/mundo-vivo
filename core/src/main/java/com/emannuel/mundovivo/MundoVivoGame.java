@@ -17,6 +17,7 @@ import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.EffectRenderer;
 import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
+import com.emannuel.mundovivo.render.SkyRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
@@ -57,6 +58,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private OrthographicCamera camera;
     private CameraController controller;
     private WorldRenderer worldRenderer;
+    private SkyRenderer sky;
     private WaterRenderer waterRenderer;
     private TerritoryRenderer territoryRenderer;
     private VillageRenderer villageRenderer;
@@ -226,6 +228,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         // vivem na GPU e o coletor de lixo do Java não as alcança.
         disposeRenderers();
         worldRenderer = new WorldRenderer(simulation);
+        sky = new SkyRenderer(simulation);
         waterRenderer = new WaterRenderer(simulation.world());
         territoryRenderer = new TerritoryRenderer(simulation);
         villageRenderer = new VillageRenderer(simulation);
@@ -242,6 +245,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (worldRenderer != null) {
             worldRenderer.dispose();
             waterRenderer.dispose();
+            sky.dispose();
         }
         if (territoryRenderer != null) {
             territoryRenderer.dispose();
@@ -608,16 +612,21 @@ public final class MundoVivoGame extends ApplicationAdapter {
         view.look(camera);
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        worldRenderer.render(batch, view);
+        sky.begin(batch, delta);
+        worldRenderer.render(batch, view, sky);
         waterRenderer.render(batch, camera, delta);
         if (showKingdoms) {
             territoryRenderer.render(batch, view, camera.zoom * creaturePixelSize());
         }
-        creatureRenderer.render(batch, view, camera.zoom * creaturePixelSize());
+        creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());
         villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
+        sky.renderWeather(batch, view, camera.zoom);
+        sky.renderClouds(batch, view, camera.zoom);
+        sky.end(batch);
         villageRenderer.renderArmies(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
+        sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.

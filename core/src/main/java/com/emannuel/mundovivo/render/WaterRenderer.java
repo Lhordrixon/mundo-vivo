@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Disposable;
+import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
 /**
@@ -96,7 +97,8 @@ public final class WaterRenderer implements Disposable {
     }
 
     private boolean isWater(int x, int y) {
-        return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isWater();
+        return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isWater()
+                && world.tileAtUnsafe(x, y) != TileType.RIVER;
     }
 
     @Override

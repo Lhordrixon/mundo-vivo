@@ -39,7 +39,11 @@ public enum TileType {
     SNOW          (0xE8EEF2FF,    true,       0.05f,       false),
     ROCK          (0x7A756EFF,    true,       0.05f,       false),
     MOUNTAIN      (0x5C5852FF,    false,      0.00f,       false),
-    SNOW_PEAK     (0xF4F8FBFF,    false,      0.00f,       false);
+    SNOW_PEAK     (0xF4F8FBFF,    false,      0.00f,       false),
+
+    // Do rio para a frente, só no fim: o save guarda a posição.
+    /** Água rasa que corre: dá para atravessar a pé, devagar. */
+    RIVER         (0x3E86B4FF,    true,       0.00f,       false);
 
     /** Cache imutável de {@code values()} — ver nota na documentação da classe. */
     public static final TileType[] VALUES = values();
@@ -93,11 +97,16 @@ public enum TileType {
 
     /** Água de qualquer profundidade. */
     public boolean isWater() {
-        return this == DEEP_OCEAN || this == OCEAN || this == SHALLOW_WATER;
+        return this == DEEP_OCEAN || this == OCEAN || this == SHALLOW_WATER || this == RIVER;
     }
 
     public boolean isLand() {
         return !isWater();
+    }
+
+    /** Chão em que se para e se constrói: caminhável e seco. */
+    public boolean isFirm() {
+        return walkable && this != RIVER;
     }
 
     /** Converte o id salvo em disco de volta para o enum. */

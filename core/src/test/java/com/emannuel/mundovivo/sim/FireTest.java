@@ -70,6 +70,7 @@ class FireTest {
         Simulation sim = empty(TileType.FOREST, seed);
         int tile = ignite(sim);
         for (int i = 0; i < 600 && sim.fire().count() > 0; i++) {
+            sim.climate().clearSky(); // a chuva apagaria antes da hora
             run(sim, 1f);
         }
         assertEquals(0, sim.fire().count(), "continua queimando depois de dez minutos");
@@ -80,6 +81,37 @@ class FireTest {
         assertEquals(1, sim.chronicle().historyCount());
         run(sim, 200f);
         assertEquals(0, sim.fire().ashAt(tile), "a cinza não some");
+    }
+
+    @Test
+    @DisplayName("a chuva de uma nuvem apaga o incêndio antes de ele levar a mata")
+    void rainPutsTheFireOut() {
+        int dry = 0;
+        int rainy = 0;
+        for (long seed = 1L; seed <= 6L; seed++) {
+            for (boolean rain : new boolean[] {false, true}) {
+                Simulation sim = empty(TileType.FOREST, seed);
+                run(sim, 1f);
+                int before = sim.flora().count(FloraMap.Kind.TREE);
+                sim.climate().clearSky();
+                if (rain) {
+                    sim.climate().coverWithCloud(20, 20);
+                }
+                for (int x = 10; x < 30; x++) {
+                    new PlayerPowers(sim).igniteAt(x, 20);
+                }
+                for (int i = 0; i < 60; i++) {
+                    if (!rain) {
+                        sim.climate().clearSky();
+                    }
+                    run(sim, 1f);
+                }
+                int lost = before - sim.flora().count(FloraMap.Kind.TREE);
+                dry += rain ? 0 : lost;
+                rainy += rain ? lost : 0;
+            }
+        }
+        assertTrue(rainy * 2 < dry, rainy + " árvores perdidas na chuva, " + dry + " no tempo firme");
     }
 
     @Test

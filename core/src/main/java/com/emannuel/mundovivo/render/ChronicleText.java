@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
@@ -466,6 +467,23 @@ public final class ChronicleText {
         }
     }
 
+    /** O que cada estação faz, na ordem de {@link Climate.Season}. */
+    private static final String[] SEASON_MEANS = {
+        "A neve derrete, e a comida cresce depressa.",
+        "É quando a terra fria mais dá comida.",
+        "As folhas mudam de cor, e a comida cresce no ritmo de sempre.",
+        "Neva na terra fria e na amena, e a comida cresce devagar.",
+    };
+
+    static String season(Climate.Season season) {
+        switch (season) {
+            case SPRING: return "primavera";
+            case SUMMER: return "verão";
+            case AUTUMN: return "outono";
+            default:     return "inverno";
+        }
+    }
+
     /**
      * O mundo em números, com causas de morte e reinos em barras.
      *
@@ -475,6 +493,16 @@ public final class ChronicleText {
         numbers.count();
         Page page = new Page("Ano " + numbers.year() + ": " + numbers.era());
         page.number("Tempo de jogo", playedTime(simulation.elapsedSeconds()));
+
+        page.heading("O tempo agora");
+        Climate climate = simulation.climate();
+        Climate.Season season = climate.season();
+        page.say((climate.daylight() < 0.5f ? "É noite de " : "É dia de ") + season(season) + ". "
+                + SEASON_MEANS[season.ordinal()]);
+        page.number("Anos até mudar de estação", 1 + (int) ((1f - climate.seasonProgress())
+                * Climate.SEASON_SECONDS / WorldNumbers.YEAR_SECONDS));
+        page.part("Terra com neve, em %", 100L * numbers.snowy / Math.max(1, numbers.land), 100, Chronicle.NONE);
+        page.part("Terra debaixo de chuva, em %", 100L * numbers.rainy / Math.max(1, numbers.land), 100, Chronicle.NONE);
 
         int people = simulation.population();
         page.heading("Gente");
@@ -933,6 +961,7 @@ public final class ChronicleText {
         }
         switch (c.state) {
             case SEEKING_FOOD: return "procura comida";
+            case SLEEPING:     return "dorme";
             case EATING:       return "come";
             case SEEKING_MATE: return "procura par";
             case MARCHING:     return "marcha para a guerra";

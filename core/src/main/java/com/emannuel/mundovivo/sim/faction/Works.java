@@ -1,5 +1,7 @@
 package com.emannuel.mundovivo.sim.faction;
 
+import com.emannuel.mundovivo.sim.Climate;
+import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
@@ -282,7 +284,7 @@ public final class Works {
     /** O tipo do chão mudou. */
     public void retile(int tile) {
         TileType type = world.tileAtUnsafe(tile % world.width(), tile / world.width());
-        if (!type.walkable() || place[tile] == Place.FIELD.ordinal() && type.fertility() < FERTILE) {
+        if (!type.isFirm() || place[tile] == Place.FIELD.ordinal() && type.fertility() < FERTILE) {
             strike(tile);
         }
     }
@@ -296,7 +298,7 @@ public final class Works {
     // ------------------------------------------------------------- um segundo
 
     /** Chamar depois de as vilas e a terra se atualizarem. */
-    public void update() {
+    public void update(Climate climate, Rng rng) {
         seconds++;
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (known[v] && (!villages.exists(v) || villages.nameSeedOf(v) != name[v])) {
@@ -306,13 +308,13 @@ public final class Works {
                 known[v] = true;
                 name[v] = villages.nameSeedOf(v);
                 if (villages.residentsOf(v) > 0) {
-                    live(v);
+                    live(v, climate, rng);
                 }
             }
         }
     }
 
-    private void live(int v) {
+    private void live(int v, Climate climate, Rng rng) {
         if (fire[v] == Villages.NONE) {
             fire[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.FIRE);
         }
@@ -326,20 +328,20 @@ public final class Works {
             spend(v, Good.GRAIN, 1);
             store(v, Good.MEAL, MEALS_PER_FLOUR);
         }
-        growCrops(v);
+        growCrops(v, climate, rng);
         if ((seconds + v) % PLAN_SECONDS == 0) {
             planPlot(v);
         }
         planSite(v);
     }
 
-    private void growCrops(int v) {
+    private void growCrops(int v, Climate climate, Rng rng) {
         for (int i = 0; i < MAX_PLOTS; i++) {
             int corner = plots[v * MAX_PLOTS + i];
             for (int t = 0; corner != Villages.NONE && t < PLOT_TILES; t++) {
                 int tile = plotTile(corner, t);
                 if (isFieldOf(v, tile) && grown[tile] > 0) {
-                    grown[tile] = (byte) Math.min(RIPE, grown[tile] + CROP_GROWTH);
+                    grown[tile] = (byte) Math.min(RIPE, grown[tile] + climate.growthOf(tile, CROP_GROWTH, rng));
                 }
             }
         }
@@ -468,7 +470,7 @@ public final class Works {
 
     /** Terra firme do reino, sem casa encostada e sem outra obra por perto. */
     private boolean fits(int v, int x, int y, boolean apart) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
                 || territory.ownerAt(x, y) != villages.factionOf(v)) {
             return false;
         }

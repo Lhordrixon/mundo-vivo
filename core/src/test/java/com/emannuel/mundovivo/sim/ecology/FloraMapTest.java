@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -28,8 +29,11 @@ class FloraMapTest {
 
     private static void run(FloraMap flora, int minutes) {
         Rng rng = new Rng(8L);
+        // Um céu parado: chão um pouco seco, sempre no começo da primavera.
+        World world = new World(64, 64, 21L);
+        Climate climate = new Climate(world, new FoodMap(world));
         for (int i = 0; i < minutes * 60; i++) {
-            flora.update(rng);
+            flora.update(rng, climate);
         }
     }
 

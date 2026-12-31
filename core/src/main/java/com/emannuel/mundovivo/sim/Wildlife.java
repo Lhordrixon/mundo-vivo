@@ -164,7 +164,7 @@ public final class Wildlife {
             for (int i = 0; i < 4 * size && size > 0; i++) {
                 int atX = x + rng.range(-2, 2);
                 int atY = y + rng.range(-2, 2);
-                if (world.inBounds(atX, atY) && world.tileAtUnsafe(atX, atY).walkable()) {
+                if (world.inBounds(atX, atY) && world.tileAtUnsafe(atX, atY).isFirm()) {
                     Inheritance.random(draft, rng);
                     Creature c = add(species, atX + 0.5f, atY + 0.5f);
                     if (c == null) {
@@ -517,7 +517,7 @@ public final class Wildlife {
         int radius = wolf ? 7 : 4;
         int tileX = (int) x + rng.range(-radius, radius);
         int tileY = (int) y + rng.range(-radius, radius);
-        if (world.inBounds(tileX, tileY) && world.tileAtUnsafe(tileX, tileY).walkable()
+        if (world.inBounds(tileX, tileY) && world.tileAtUnsafe(tileX, tileY).isFirm()
                 && !(wolf && nearVillage(tileX, tileY))) {
             c.targetTile = world.index(tileX, tileY);
         }

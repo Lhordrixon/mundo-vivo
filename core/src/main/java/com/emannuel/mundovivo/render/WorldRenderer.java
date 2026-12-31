@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
@@ -252,7 +253,8 @@ public final class WorldRenderer implements Disposable {
         dirtyBottom = -world.height();
     }
 
-    public void render(SpriteBatch batch, View view) {
+    /** @param sky dá a cor que faz o mapa sentir a estação */
+    public void render(SpriteBatch batch, View view, SkyRenderer sky) {
         if (dirtyLeft <= dirtyRight) {
             batch.flush();
             repaint(dirtyLeft, dirtyTop, dirtyRight, dirtyBottom);
@@ -261,6 +263,7 @@ public final class WorldRenderer implements Disposable {
         }
         batch.flush();
         followNature();
+        batch.setColor(sky.nature(1f));
         for (Rim rim : rims) {
             if (rim.isSeen(view)) {
                 rim.render(batch);
@@ -270,6 +273,7 @@ public final class WorldRenderer implements Disposable {
         // e a linha 0 é o topo do mundo. Com o flip o terreno sai de cabeça
         // para baixo: aconteceu, e quem segura agora é o ScreenTest.
         batch.draw(map, 0f, 0f, worldPixelWidth(), worldPixelHeight());
+        batch.setColor(Color.WHITE);
     }
 
     /**

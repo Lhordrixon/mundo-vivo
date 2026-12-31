@@ -274,10 +274,11 @@ final class WorkArt {
     static final String[] HAMMER = {"qqqqq", "qqqqq", "..w..", "..w..", "..w.."};
     static final String[] LOAD = {".www.", "wwwww", "wBwBw", "wwwww", "wwwww"};
     static final String[] HEART = {"r.r", "rrr", ".r."};
+    static final String[] SLEEP = {"zzzz", "..z.", ".z..", "zzzz"};
     static final String[] BOWL = {"nnnnn", "n...n", ".nnn."};
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
 
-    static final String[][] THOUGHTS = {AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR};
+    static final String[][] THOUGHTS = {AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR, SLEEP};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {

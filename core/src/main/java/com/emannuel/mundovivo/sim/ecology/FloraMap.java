@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.sim.ecology;
 
+import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.noise.FractalNoise;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -203,25 +204,25 @@ public final class FloraMap {
     }
 
     /** Um segundo de natureza: a fatia da vez cresce, morre e brota. */
-    public void update(Rng rng) {
+    public void update(Rng rng, Climate climate) {
         int slice = (kind.length + ROUND_SECONDS - 1) / ROUND_SECONDS;
         for (int i = 0; i < slice; i++) {
-            visit(cursor, rng);
+            visit(cursor, rng, climate);
             cursor = cursor + 1 == kind.length ? 0 : cursor + 1;
         }
     }
 
-    private void visit(int tile, Rng rng) {
+    private void visit(int tile, Rng rng, Climate climate) {
         if (kind[tile] == Kind.TREE.ordinal()) {
             if (growth[tile] < FULL) {
-                growth[tile] = (byte) Math.min(FULL, growth[tile] + TREE_GROWTH);
+                growth[tile] = (byte) Math.min(FULL, growth[tile] + climate.growthOf(tile, TREE_GROWTH, rng));
             } else if (rng.chance(TREE_DEATH)) {
                 clear(tile);
             }
-        } else if (kind[tile] == Kind.BUSH.ordinal()) {
-            growth[tile] = (byte) Math.min(FULL, growth[tile] + BUSH_GROWTH);
+        } else if (kind[tile] == Kind.BUSH.ordinal() && growth[tile] < FULL) {
+            growth[tile] = (byte) Math.min(FULL, growth[tile] + climate.growthOf(tile, BUSH_GROWTH, rng));
         } else if (kind[tile] == 0 && vocation[tile] != 0 && !yard[tile]
-                && rng.chance(hasNeighbour(tile) ? SPROUT : SPROUT_FAR)) {
+                && rng.chance(hasNeighbour(tile) ? SPROUT : SPROUT_FAR) && climate.growthAt(tile) > 0.5f) {
             put(tile, Kind.VALUES[vocation[tile]], 1);
         }
     }

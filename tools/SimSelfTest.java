@@ -1005,13 +1005,13 @@ public final class SimSelfTest {
         outer:
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                if (world.tileAtUnsafe(x, y).isWater() && territory.ownerAt(x, y) != Territory.UNCLAIMED) {
+                if (!world.tileAtUnsafe(x, y).walkable() && territory.ownerAt(x, y) != Territory.UNCLAIMED) {
                     problem = "água reivindicada em (" + x + "," + y + ")";
                     break outer;
                 }
             }
         }
-        check("território nunca reivindica água", problem == null, problem);
+        check("território nunca reivindica mar nem montanha", problem == null, problem);
     }
 
     private static void territoryRecomputeIsFastEnough() {

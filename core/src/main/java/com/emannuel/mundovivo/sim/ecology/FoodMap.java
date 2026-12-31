@@ -27,6 +27,9 @@ public final class FoodMap {
     private final float[] amount;
     private final float[] capacity;
 
+    /** O ritmo do tile: 1 é o normal. Quem decide é o clima. */
+    private final float[] pace;
+
     private float regrowthPerSecond = DEFAULT_REGROWTH_PER_SECOND;
 
     /**
@@ -38,6 +41,8 @@ public final class FoodMap {
         int size = world.tileCount();
         this.amount = new float[size];
         this.capacity = new float[size];
+        this.pace = new float[size];
+        java.util.Arrays.fill(pace, 1f);
 
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
@@ -58,6 +63,14 @@ public final class FoodMap {
             throw new IllegalArgumentException("rebrota não pode ser negativa: " + value);
         }
         this.regrowthPerSecond = value;
+    }
+
+    public float paceAt(int index) {
+        return pace[index];
+    }
+
+    public void setPace(int index, float value) {
+        pace[index] = value;
     }
 
     public float amountAt(int index) {
@@ -114,7 +127,7 @@ public final class FoodMap {
         for (int i = 0; i < amount.length; i++) {
             // Sem desvio: onde não nasce nada a conta dá zero, e o processador
             // consegue fazer vários tiles de uma vez.
-            amount[i] = Math.min(capacity[i], amount[i] + capacity[i] * rate);
+            amount[i] = Math.min(capacity[i], amount[i] + capacity[i] * pace[i] * rate);
         }
     }
 

@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 75 | 34,6% |
+| 🟢 implementado e testado | 79 | 36,4% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
 | 🟡 parcial | 24 | 11,1% |
-| ⚪ planejado | 118 | 54,4% |
+| ⚪ planejado | 114 | 52,5% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~40,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(75 + 0 + 12) ÷ 217.
+**Progresso: ~41,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(79 + 0 + 12) ÷ 217.
 
 ---
 
@@ -75,7 +75,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **10. Tipos/presets de mundo** — ⚪ planejado. Formatos de mundo escolhíveis (continente, arquipélago, anel, xadrez). Hoje há um único algoritmo.
 
-**11. Rios** — ⚪ planejado. Busca por "river/rio" em todo o repositório: nenhuma ocorrência.
+**11. Rios** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* A água de cada tile desce pelo relevo até o mar, e onde passa muita há um rio. A gente o atravessa devagar, e o caminho batido vira ponte. Evidência: `Rivers.carve()`, `Simulation.paceAt()`, `TerrainPainter.river()`; `RiversTest`, `ClimateTest.riversSlowPeopleUntilThereIsABridge`.
 
 **12. Lagos como entidade** — ⚪ planejado. Água interior existe por acidente do ruído, sem modelagem própria.
 
@@ -107,11 +107,11 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## ⚙️ 2. Clima, eras e tempo
 
-**25. Estações do ano** — ⚪ planejado. Busca por "season/estação": nada.
+**25. Estações do ano** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Quatro estações de 90 segundos mudam o ritmo da comida, da lavoura e da mata, a cor das folhas e a neve no chão. Evidência: `Climate.season()`, `Climate.growthAt()`, `SkyRenderer`; `ClimateTest.winterSnowsAndSlowsFood`, `ScreenTest.seasonsAndNightAreDrawn`.
 
-**26. Clima dinâmico** — ⚪ planejado. Chuva, neve caindo. Busca por "weather/clima": nada.
+**26. Clima dinâmico** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Nuvens andam pelo mapa e, conforme o lugar e a estação, molham ou nevam. Terra molhada dá mais, e a chuva apaga incêndio. Evidência: `Climate.update()`, `SkyRenderer.renderWeather()`; `ClimateTest.cloudsAndRiversWetTheLand`, `FireTest.rainPutsTheFireOut`.
 
-**27. Ciclo dia/noite** — ⚪ planejado.
+**27. Ciclo dia/noite** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Um dia dura um minuto. De noite o mapa escurece, janelas e fogueiras acendem, e quem está em casa dorme. Evidência: `Climate.daylight()`, `Simulation.stepSleeping()`, `SkyRenderer.renderNight()`; `ClimateTest.peopleSleepAtNight`.
 
 **28. Eras do Mundo** — ⚪ planejado. Eras que mudam biomas e criaturas por um período. Hoje há só `Simulation.elapsedSeconds:140` como relógio cru.
 
@@ -683,6 +683,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | 67, 91, 102, 105, 107, 108 e 110 — Gente com nome e história | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado | — | `Crowns` e `Flags`: reis com notas herdadas, sucessão, casas, capital fixa e bandeira ([decisão 0021](decisoes/0021-gente-com-historia.md)). Save na versão 11, que ainda abre as antigas |
 | 31/12/2026 | 112 — Lealdade de assentamento | ⚪ planejado → 🟡 parcial | — | a conta que decidia as revoltas virou uma nota por vila, à vista; falta a cultura |
 | 31/12/2026 | Salvar — um conserto | 🟢 sem mudança | — | o reino criado pelo jogador no instante de salvar entrava um passo adiantado (`Politics.writeTo()`); `WorldSaveTest.aKingdomBornBetweenSecondsIsSaved` |
+| 31/12/2026 | 11, 25, 26 e 27 — Rios, estações, clima, dia e noite | ⚪ planejado → 🟢 implementado e testado | — | `Climate`, `Rivers` e `SkyRenderer` ([decisão 0022](decisoes/0022-mundo-que-muda.md)). Save na versão 12, que ainda abre as antigas; população média de 438 para 447 em 16 sementes |
+| 31/12/2026 | Desempenho — abertura | 🟢 sem mudança | — | medido no emulador depois da entrega anterior: 60 quadros por segundo, e o mais lento em 23 ms, contra 1.249 |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

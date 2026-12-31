@@ -21,6 +21,22 @@ public final class View {
         return this;
     }
 
+    float left() {
+        return left;
+    }
+
+    float right() {
+        return right;
+    }
+
+    float bottom() {
+        return bottom;
+    }
+
+    float top() {
+        return top;
+    }
+
     /** A primeira e a última coluna de tiles à vista; podem cair fora do mapa. */
     int firstColumn() {
         return TileMapping.tileX(left) - 1;

@@ -208,7 +208,7 @@ public final class Fire {
                 }
                 int fuel = fuelAt(next);
                 boolean touching = Math.abs(row - y) <= 1 && Math.abs(column - x) <= 1;
-                float chance = touching ? CATCHES[fuel] : fuel == BUILDING ? SPARK_CHANCE : 0f;
+                float chance = touching ? CATCHES[fuel] * simulation.climate().dryness(next) : fuel == BUILDING ? SPARK_CHANCE : 0f;
                 if (chance > 0f && simulation.rng().chance(chance)) {
                     ignite(next);
                 }

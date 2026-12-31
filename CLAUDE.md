@@ -12,9 +12,10 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
 | `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio e fogo |
 | `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
+| `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/Labour` | o trabalho: cortar, quebrar pedra, plantar, colher, construir e carregar |
-| `sim/world` | tipos de tile, configuração, grade e gerador |
+| `sim/world` | tipos de tile, configuração, grade, gerador e rios (`Rivers`) |
 | `sim/noise` | ruído fractal determinístico |
 | `sim/Wildlife` | cervos e lobos: pastar, fugir, caçar, nascer |
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`); o chão gasto pelos pés (`TrailMap`) |

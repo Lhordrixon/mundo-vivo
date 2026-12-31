@@ -253,8 +253,8 @@ public final class VillageRenderer implements Disposable {
     }
 
     /** As lavouras, rentes ao chão: antes de tudo que fica de pé. */
-    void renderFields(SpriteBatch batch, View view) {
-        batch.setColor(Color.WHITE);
+    void renderFields(SpriteBatch batch, View view, SkyRenderer sky) {
+        batch.setColor(sky.nature(1f));
         for (int v = 0; v < Villages.CAPACITY; v++) {
             for (int i = 0; i < Works.MAX_PLOTS && villages.exists(v); i++) {
                 int corner = works.plotOf(v, i);
@@ -270,6 +270,7 @@ public final class VillageRenderer implements Disposable {
                 }
             }
         }
+        batch.setColor(Color.WHITE);
     }
 
     private static int cropStage(int growth) {
@@ -277,7 +278,7 @@ public final class VillageRenderer implements Disposable {
     }
 
     /** Fogueira, depósito ou moinho. */
-    private void drawPlace(SpriteBatch batch, int tile, float scale, float minScale) {
+    private void drawPlace(SpriteBatch batch, SkyRenderer sky, int tile, float scale, float minScale) {
         int v = works.villageAt(tile);
         float x = centerX(tile);
         float y = centerY(tile) - 3f;
@@ -294,7 +295,9 @@ public final class VillageRenderer implements Disposable {
                 }
                 break;
             case DEPOT:
+                batch.setColor(sky.nature(1f));
                 store.draw(batch, x, y, scale);
+                batch.setColor(Color.WHITE);
                 for (int i = 0; i < PILED.length; i++) {
                     int size = heapSize(v, PILED[i]);
                     if (size > 0) {
@@ -303,7 +306,9 @@ public final class VillageRenderer implements Disposable {
                 }
                 break;
             default:
+                batch.setColor(sky.nature(1f));
                 mill.draw(batch, x, y, scale);
+                batch.setColor(Color.WHITE);
                 if (works.villageOfSite(tile) != Villages.NONE) {
                     scaffold.draw(batch, x, y, scale);
                 } else {
@@ -322,7 +327,7 @@ public final class VillageRenderer implements Disposable {
     }
 
     /** As construções de uma linha do mapa. */
-    void renderRow(SpriteBatch batch, View view, int row, float minScale) {
+    void renderRow(SpriteBatch batch, View view, SkyRenderer sky, int row, float minScale) {
         float scale = Math.max(1f, minScale * FAR);
         for (int i = firstOfRow[row]; i < firstOfRow[row + 1]; i++) {
             int tile = buildingTiles[i];
@@ -330,7 +335,7 @@ public final class VillageRenderer implements Disposable {
                 continue;
             }
             if (works.placeAt(tile) != Works.Place.NONE) {
-                drawPlace(batch, tile, scale, minScale);
+                drawPlace(batch, sky, tile, scale, minScale);
                 continue;
             }
             int v = villages.villageAt(tile);
@@ -341,7 +346,7 @@ public final class VillageRenderer implements Disposable {
             // Um pouco fora do prumo, para a rua não parecer tabuleiro.
             float x = centerX(tile) + (hall ? 0 : (look >>> 4) % 5 - 2);
             float y = centerY(tile) - 3f + (hall ? 0 : (look >>> 8) % 4);
-            batch.setColor(Color.WHITE);
+            batch.setColor(sky.nature(1f));
             walls[drawing].draw(batch, x, y, scale);
             batch.setColor(kingdomColor[villages.factionOf(v)]);
             cloth[drawing].draw(batch, x, y, scale);

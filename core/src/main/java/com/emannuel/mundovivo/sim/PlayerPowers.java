@@ -236,7 +236,7 @@ public final class PlayerPowers {
     /** A beira de uma pincelada não aterra o mar nem corta a montanha ao lado. */
     private static boolean alreadyDeeper(TileType type, Brush brush) {
         switch (brush) {
-            case SEA:      return type.isWater();
+            case SEA:      return type.isWater() && type != TileType.RIVER;
             case MOUNTAIN: return type == TileType.MOUNTAIN || type == TileType.SNOW_PEAK;
             default:       return false;
         }
@@ -246,6 +246,7 @@ public final class PlayerPowers {
         world.setTile(x, y, type);
         foodMap.retile(x, y, type);
         flora.retile(world.index(x, y), simulation.rng());
+        simulation.climate().retile(world.index(x, y));
         simulation.works().retile(world.index(x, y));
         simulation.trails().clear(world.index(x, y));
         simulation.fire().retile(world.index(x, y));
@@ -325,6 +326,7 @@ public final class PlayerPowers {
                 int tile = world.index(x, y);
                 foodMap.deposit(tile, foodMap.capacityAt(tile));
                 flora.water(tile);
+                simulation.climate().soak(tile);
                 simulation.works().water(tile);
                 simulation.fire().water(tile);
             }
