@@ -23,6 +23,12 @@ public final class EffectRenderer implements Disposable {
         RAIN(2.6f),
         CREATION(0.6f),
         BIRTH(1.4f),
+        /** O contorno de onde o dedo agiu. */
+        MARK(0.6f),
+        /** Terra, água ou folha que salta do que a pincelada mudou. */
+        DUST(0.7f),
+        /** A fumaça de quem morre. */
+        PUFF(1.3f),
         HEALING(1.1f);
 
         private final float seconds;
@@ -33,7 +39,7 @@ public final class EffectRenderer implements Disposable {
     }
 
     /** Quantos cabem ao mesmo tempo; o mais velho dá lugar ao novo. */
-    private static final int MAX = 24;
+    private static final int MAX = 64;
 
     private static final int DROPS = 26;
     private static final Color DROP = new Color(0.55f, 0.80f, 1f, 0.9f);
@@ -77,6 +83,8 @@ public final class EffectRenderer implements Disposable {
     private final float[] xs = new float[MAX];
     private final float[] ys = new float[MAX];
     private final float[] ages = new float[MAX];
+    private final int[] reaches = new int[MAX];
+    private final Color[] colors = new Color[MAX];
     private int next;
 
     public EffectRenderer(Icons icons, float worldPixelHeight) {
@@ -103,7 +111,14 @@ public final class EffectRenderer implements Disposable {
 
     /** Começa um efeito no meio de um tile. */
     public void start(Effect effect, int tileX, int tileY) {
+        start(effect, tileX, tileY, 0, SPARK);
+    }
+
+    /** @param reach quantos tiles do meio à beira de onde o poder pegou */
+    public void start(Effect effect, int tileX, int tileY, int reach, Color color) {
         effects[next] = effect;
+        reaches[next] = reach;
+        colors[next] = color;
         xs[next] = (tileX + 0.5f) * TileMapping.TILE_SIZE;
         ys[next] = worldPixelHeight - (tileY + 0.5f) * TileMapping.TILE_SIZE;
         ages[next] = 0f;
@@ -130,6 +145,9 @@ public final class EffectRenderer implements Disposable {
                 case LIGHTNING: drawLightning(batch, xs[i], ys[i], scale, progress); break;
                 case RAIN:      drawRain(batch, xs[i], ys[i], progress); break;
                 case HEALING:   drawCure(batch, xs[i], ys[i], scale, progress); break;
+                case MARK:      drawMark(batch, xs[i], ys[i], scale, progress, reaches[i], colors[i]); break;
+                case DUST:      drawDust(batch, xs[i], ys[i], scale, progress, reaches[i], colors[i]); break;
+                case PUFF:      drawPuff(batch, xs[i], ys[i], scale, progress); break;
                 case BIRTH:     drawBirth(batch, xs[i], ys[i], scale, progress); break;
                 default:        drawSparks(batch, xs[i], ys[i], scale, progress, SPARK); break;
             }
@@ -154,6 +172,51 @@ public final class EffectRenderer implements Disposable {
             float dx = Math.round(Math.cos(angle) * reach);
             float dy = Math.round(Math.sin(angle) * reach * 0.6f + progress * 6f * scale);
             batch.draw(pixel, x + dx - scale, y + dy - scale, 2f * scale, 2f * scale);
+        }
+    }
+
+    /** Um anel que se abre até a beira de onde o poder pegou. */
+    private void drawMark(SpriteBatch batch, float x, float y, float scale, float progress, int reach, Color color) {
+        float radius = Math.max((reach + 0.5f) * TileMapping.TILE_SIZE, 6f * scale) * (0.7f + 0.3f * Math.min(1f, 2f * progress));
+        int dots = Math.max(16, (int) (radius * 3f / scale));
+        for (int pass = 0; pass < 2; pass++) {
+            float dot = (pass == 0 ? 3f : 1.5f) * scale; // borda escura: o anel aparece na neve e no mar
+            batch.setColor(pass == 0 ? 0f : color.r, pass == 0 ? 0f : color.g, pass == 0 ? 0f : color.b,
+                    (pass == 0 ? 0.35f : 1f) * (1f - progress));
+            for (int i = 0; i < dots; i++) {
+                double angle = 2d * Math.PI * i / dots;
+                batch.draw(pixel, x + (float) Math.cos(angle) * radius - dot / 2f,
+                        y + (float) Math.sin(angle) * radius - dot / 2f, dot, dot);
+            }
+        }
+    }
+
+    /** Torrões que saltam da beira da pincelada e caem. */
+    private void drawDust(SpriteBatch batch, float x, float y, float scale, float progress, int reach, Color color) {
+        batch.setColor(color.r, color.g, color.b, Math.min(1f, 2f * (1f - progress)));
+        float radius = (reach + 0.5f) * TileMapping.TILE_SIZE;
+        int bits = 8 + 3 * reach;
+        for (int i = 0; i < bits; i++) {
+            double angle = 2d * Math.PI * i / bits;
+            float out = radius * (0.6f + 0.5f * ((i * 0.618034f) % 1f)) + 6f * scale * progress;
+            float jump = (10f + 8f * ((i * 0.414f) % 1f)) * scale * 4f * progress * (1f - progress);
+            float bit = (1.5f + i % 2) * scale;
+            batch.draw(pixel, x + (float) Math.cos(angle) * out - bit / 2f, y + (float) Math.sin(angle) * out + jump, bit, bit);
+        }
+    }
+
+    /** Fumaça clara que sobe do lugar onde alguém morreu, sobre uma mancha escura no chão. */
+    private void drawPuff(SpriteBatch batch, float x, float y, float scale, float progress) {
+        float fade = Math.min(1f, 1.6f * (1f - progress));
+        batch.setColor(0.10f, 0.05f, 0.08f, 0.55f * fade);
+        batch.draw(pixel, x - 5f * scale, y - 1.5f * scale, 10f * scale, 3f * scale);
+        for (int i = 0; i < 7; i++) {
+            float side = ((i * 0.618034f) % 1f - 0.5f) * (8f + 8f * progress) * scale;
+            float up = (3f + (i * 0.414f) % 1f * 7f + 20f * progress) * scale;
+            float puff = (5f - 3f * progress) * scale;
+            float shade = i % 2 == 0 ? 0.95f : 0.78f;
+            batch.setColor(shade, shade, shade, 0.9f * fade);
+            batch.draw(pixel, x + side - puff / 2f, y + up, puff, puff);
         }
     }
 
