@@ -118,6 +118,10 @@ cada vila conta do rio o que viu ou ouviu.</sub>
 <sub>O ofício: antes a forja trabalhava sozinha. Agora um mestre faz a
 ferramenta, um aprendiz acompanha, e o que se sabe morre com quem sabia.</sub>
 
+![O mesmo mundo no mesmo ano, antes e depois: antes o aliado não aparecia; agora marcha com as duas bandeiras, e a página do reino diz quem vem e quem não vem](docs/img/aliado.png)
+<sub>À esquerda, antes: o aliado não aparecia. À direita, ele marcha com a bandeira
+dele e a de quem o chamou. Quando não vai, diz por quê.</sub>
+
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos
 deixam mais filhos.</sub>
