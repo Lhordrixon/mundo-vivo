@@ -9,11 +9,13 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Crafts;
 import com.emannuel.mundovivo.sim.Fire;
+import com.emannuel.mundovivo.sim.Journeys;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.Tales;
 import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.faction.Ruins;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
@@ -596,8 +598,9 @@ public final class VillageRenderer implements Disposable {
 
     /**
      * Os exércitos: uma arma em cada soldado e o estandarte do reino em quem
-     * vai na frente. De longe só o estandarte aparece. Chamar depois das
-     * criaturas.
+     * vai na frente. De longe só o estandarte aparece. Quem leva a outro
+     * reino o que um tratado manda devolver vai de bandeira branca. Chamar
+     * depois das criaturas.
      */
     public void renderArmies(SpriteBatch batch, View view, float minScale) {
         Wars wars = simulation.wars();
@@ -605,6 +608,13 @@ public final class VillageRenderer implements Disposable {
         Arrays.fill(leader, null);
         for (int i = 0, n = simulation.creatures().activeCount(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
+            if (c.state == CreatureState.TRAVELLING && minScale <= 1f
+                    && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
+                int journey = simulation.journeys().of(c);
+                if (journey != Journeys.NONE && simulation.journeys().errandOf(journey) == Journeys.Errand.PAY) {
+                    flags.drawWhiteOnPole(batch, screenX(c) + 5f * scale, screenY(c), scale);
+                }
+            }
             int march = c.soldier ? wars.marchOf(c.factionId) : Wars.NONE;
             if (march == Wars.NONE) {
                 continue;

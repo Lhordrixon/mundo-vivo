@@ -1920,6 +1920,7 @@ public final class Simulation {
         tales.writeTo(out);
         journeys.writeTo(out);
         crafts.writeTo(out);
+        wars.treaties().writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -2063,6 +2064,9 @@ public final class Simulation {
         }
         if (version >= 18) {
             crafts.readFrom(in);
+        }
+        if (version >= 20) {
+            wars.treaties().readFrom(in, elapsedSeconds);
         }
         climate.follow(waters);
         works.follow(waters);

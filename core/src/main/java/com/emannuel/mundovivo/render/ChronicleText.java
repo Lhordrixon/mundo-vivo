@@ -21,6 +21,7 @@ import com.emannuel.mundovivo.sim.genetics.Phenotype;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
+import com.emannuel.mundovivo.sim.faction.Treaties;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -421,7 +422,8 @@ public final class ChronicleText {
             if (chronicle.atWar(id, other)) {
                 page.say("Em guerra com " + kingdom(other));
             } else if (simulation.relations().atTruce(id, other) && !factions.isExtinct(other)
-                    && !simulation.relations().allied(id, other)) {
+                    && !simulation.relations().allied(id, other)
+                    && simulation.wars().treaties().between(id, other) == Treaties.NONE) { // o tratado diz isso embaixo
                 page.say("Em trégua com " + kingdom(other));
             }
         }
@@ -438,6 +440,7 @@ public final class ChronicleText {
             }
         }
         page.say("Nasceram " + chronicle.birthsOf(id) + ". " + deathsOf(id));
+        addTreaties(page, id);
         addKings(page, id);
         addLoyalty(page, id);
 
@@ -887,6 +890,41 @@ public final class ChronicleText {
         }
     }
 
+    /** O que o reino prometeu, a quem, até quando, quem garante, e quem ainda cumpre. */
+    private void addTreaties(Page page, int id) {
+        Treaties treaties = simulation.wars().treaties();
+        int shown = 0;
+        for (int t = 0; t < Treaties.CAPACITY; t++) {
+            if (!treaties.exists(t) || treaties.debtorOf(t) != id && treaties.creditorOf(t) != id) {
+                continue;
+            }
+            if (shown++ == 0) {
+                page.heading("Tratados");
+            }
+            boolean owes = treaties.debtorOf(t) == id;
+            int other = owes ? treaties.creditorOf(t) : treaties.debtorOf(t);
+            String text = "Paz com " + kingdom(other) + " até o ano "
+                    + WorldNumbers.year(treaties.signedAt(t) + Treaties.TERM_SECONDS) + ". "
+                    + guarantee(treaties.guarantorOf(t)) + ".";
+            if (treaties.paidIn(t) < treaties.owedIn(t)) {
+                text += (owes ? " Entregou " : " Recebeu ") + treaties.paidIn(t) + " dos " + treaties.owedIn(t)
+                        + " de comida; o resto, até o ano " + WorldNumbers.year(treaties.signedAt(t) + Treaties.PAY_SECONDS) + ".";
+            } else if (treaties.owedIn(t) > 0) {
+                text += owes ? " A comida que devia já foi entregue." : " A comida que esperava já chegou.";
+            }
+            long signer = treaties.signerOf(t, id);
+            long king = simulation.crowns().kingOf(id);
+            if (signer != Chronicle.NONE && king != Chronicle.NONE && signer != king) {
+                text += " Quem assinou foi " + nameOf(signer) + "; hoje quem cumpre é " + nameOf(king) + ".";
+            }
+            page.say(text);
+        }
+    }
+
+    private String guarantee(int guarantor) {
+        return guarantor == Treaties.NONE ? "Ninguém garante" : kingdom(guarantor) + " garante";
+    }
+
     /** Por que o aliado não vem; nulo se vem, ou se ainda não respondeu. */
     private static String whyNot(Aid.Answer answer) {
         switch (answer) {
@@ -1160,6 +1198,31 @@ public final class ChronicleText {
             case ALLY_REFUSED:
                 return kingdom(e.kingdom) + " não vai ajudar " + favour(e.other, e.amount, e) + ": "
                         + refusal(e.cause) + ".";
+            case TREATY_SIGNED:
+                return sides(e) + " assinam um tratado de " + TREATY_YEARS + " anos"
+                        + (e.cause == Cause.PLAYER ? ", por sua vontade" : "") + ". "
+                        + (e.amount == 0 ? "" : kingdom(e.kingdom) + " matou mais, e devolve " + e.amount
+                        + " de comida. ") + guarantee(e.otherAmount) + ".";
+            case TREATY_ENDED:
+                return "Acaba o prazo do tratado entre " + sides(e) + ". Foi cumprido até o fim.";
+            case DEBT_PAID:
+                return kingdom(e.kingdom) + " acaba de entregar a " + kingdom(e.other) + " os " + e.amount
+                        + " de comida do tratado.";
+            case TREATY_BROKEN:
+                if (e.cause == Cause.UNPAID) {
+                    return "Cai o tratado entre " + sides(e) + ": " + kingdom(e.kingdom) + " devia " + e.amount
+                            + " de comida e entregou " + e.otherAmount + " no prazo.";
+                }
+                return kingdom(e.kingdom) + " rompe o tratado com " + kingdom(e.other) + ": " + urge(e.cause) + ". "
+                        + (e.amount == Chronicle.NONE ? "Ninguém o garantia." : kingdom(e.amount)
+                        + ", que o garantia, é chamado.");
+            case GUARANTOR_CHANGED:
+                String now = e.otherAmount == Chronicle.NONE ? "ninguém garante" : kingdom(e.otherAmount) + " garante";
+                if (e.amount == Chronicle.NONE) {
+                    return "Agora " + now + " o tratado entre " + sides(e) + ".";
+                }
+                return kingdom(e.amount) + (e.cause == Cause.FALL ? " deixou de existir" : " entrou em guerra")
+                        + " e já não garante o tratado entre " + sides(e) + ". Agora " + now + ".";
             case MARCH_ENDED:
                 Entry left = chronicle.find(e.because);
                 if (left != null && left.kind == Chronicle.Kind.MARCH_BEGAN && left.cause == Cause.ALLY) {
@@ -1268,6 +1331,7 @@ public final class ChronicleText {
     }
 
     private static final int IMPOSED_YEARS = WorldNumbers.year(Wars.IMPOSED_TRUCE_SECONDS);
+    private static final int TREATY_YEARS = WorldNumbers.year(Treaties.TERM_SECONDS);
 
     private static String lawChange(Entry e) {
         Laws.Law law = Laws.Law.VALUES[e.amount];
@@ -1386,6 +1450,10 @@ public final class ChronicleText {
                         return kingdom(e.kingdom) + " vai ajudar " + favour(e.otherAmount, e.other, e);
                     }
                     break;
+                case TREATY_BROKEN:
+                    return e.cause == Cause.UNPAID
+                            ? kingdom(e.kingdom) + " não paga " + kingdom(e.other) + ", e o tratado cai"
+                            : kingdom(e.kingdom) + " rompe o tratado com " + kingdom(e.other);
                 case ALLIANCE_MADE:
                     return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
                 default:
@@ -1728,6 +1796,8 @@ public final class ChronicleText {
         switch (journeys.errandOf(journey)) {
             case MOVE: return "vai morar em " + goal + ": falta comida em " + home;
             case MILL: return "leva " + c.cargoAmount + " de grão para moer em " + goal;
+            case PAY:  return "leva " + c.cargoAmount + " de " + goods(c.cargo) + " a " + goal
+                    + ", de outro reino: é o que o tratado manda devolver";
             default:   return "leva " + c.cargoAmount + " de " + goods(c.cargo) + " para " + goal + ", que tem pouco";
         }
     }

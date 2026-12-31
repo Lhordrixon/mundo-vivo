@@ -76,6 +76,11 @@ Nenhum em aberto que a gente conheça.
   no computador da medição. A conta passa por cada pessoa e só tem dois
   caminhos: pela lógica do código, não teria como errar. Repeti o teste 24
   vezes, e a conta 16 mil, e não voltou. Causa desconhecida.
+- **Um teste preso a uma semente rara.** `TalesTest.thirstUpstreamStopsTheWheelAndIsToldOnce`
+  precisa de uma roda parada por sede, e só uma semente em 40 chega a isso.
+  Toda entrega que muda o mundo pode pedir outra. O certo é montar o caso à mão.
+- **O fiador não perde nada.** Quem garante um tratado e não aparece segue
+  garantindo os outros, sem ninguém desconfiar.
 - **Só há um ofício.** Quem faz ferramenta aprende e ensina; lavrador,
   pedreiro e lenhador continuam sem mestre.
 - **Ninguém caça cervo.** Só o lobo.
