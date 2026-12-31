@@ -664,7 +664,7 @@ class SimulationTest {
     }
 
     @Test
-    @DisplayName("território nunca reivindica água")
+    @DisplayName("só a água do rio, que se atravessa a pé, entra no território")
     void territoryNeverClaimsWater() {
         Simulation sim = simulation(909L);
         run(sim, 5f * 60f);
@@ -674,7 +674,7 @@ class SimulationTest {
 
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                if (world.tileAtUnsafe(x, y).isWater()) {
+                if (!world.tileAtUnsafe(x, y).walkable()) {
                     assertEquals(Territory.UNCLAIMED, territory.ownerAt(x, y),
                             "água reivindicada em (" + x + "," + y + ")");
                 }

@@ -131,7 +131,7 @@ public final class CreatureRenderer {
      *                 desenho. Com o mapa afastado, o boneco para de encolher
      *                 aqui: de longe ainda se vê onde tem gente
      */
-    public void render(SpriteBatch batch, View view, float minScale) {
+    public void render(SpriteBatch batch, View view, SkyRenderer sky, float minScale) {
         float now = simulation.elapsedSeconds();
         float scale = Math.max(1f, minScale * VillageRenderer.FAR);
         boolean near = minScale <= NEAR;
@@ -145,7 +145,7 @@ public final class CreatureRenderer {
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
         houses.prepare();
-        houses.renderFields(batch, view);
+        houses.renderFields(batch, view, sky);
         animals.prepare();
         int next = 0;
         int nextAnimal = 0;
@@ -170,9 +170,9 @@ public final class CreatureRenderer {
                 }
             }
             if (row < world.height()) {
-                houses.renderRow(batch, view, row, minScale);
+                houses.renderRow(batch, view, sky, row, minScale);
                 if (near) {
-                    drawCrowns(batch, view, row);
+                    drawCrowns(batch, view, sky, row);
                 }
             }
         }
@@ -200,10 +200,10 @@ public final class CreatureRenderer {
      * só as que estão na frente de alguém, meio transparentes: a pessoa entra
      * na mata sem sumir.
      */
-    private void drawCrowns(SpriteBatch batch, View view, int row) {
+    private void drawCrowns(SpriteBatch batch, View view, SkyRenderer sky, int row) {
         int from = Math.max(0, view.firstColumn());
         int to = Math.min(world.width() - 1, view.lastColumn());
-        batch.setColor(1f, 1f, 1f, SEE_THROUGH);
+        batch.setColor(sky.nature(SEE_THROUGH));
         for (int x = from; x <= to; x++) {
             if (hidesSomeone[world.index(x, row)] == frame) {
                 int thing = painter.thingIndexAt(x, row);
@@ -333,6 +333,14 @@ public final class CreatureRenderer {
         boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
         batch.setColor(Color.WHITE);
         sprites.shadow().draw(batch, x, y, scale);
+        if (c.state == CreatureState.SLEEPING) {
+            float lying = y + 2f * scale;
+            sprites.body(c.species, child, Pose.STAND).drawLying(batch, x, lying, scale);
+            batch.setColor(c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
+            sprites.clothes(c.species, child, Pose.STAND).drawLying(batch, x, lying, scale);
+            batch.setColor(Color.WHITE);
+            return;
+        }
         batch.setColor(hurt ? HURT : Color.WHITE);
         place(batch, sprites.body(c.species, child, pose), x, y, scale, facesLeft[slot]);
         batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
@@ -399,6 +407,7 @@ public final class CreatureRenderer {
         switch (c.state) {
             case SEEKING_MATE: return WorkArt.HEART;
             case MARCHING:     return WorkArt.SPEAR;
+            case SLEEPING:     return WorkArt.SLEEP;
             default:           break;
         }
         switch (labour.jobOf(c)) {

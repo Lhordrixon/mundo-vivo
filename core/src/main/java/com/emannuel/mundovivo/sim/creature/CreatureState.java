@@ -28,7 +28,10 @@ public enum CreatureState {
     WORKING,
 
     /** Leva o que colheu para o depósito da vila. */
-    CARRYING;
+    CARRYING,
+
+    /** De noite, em casa. Acorda com o sol, com fome ou com perigo. */
+    SLEEPING;
 
     /** Cache de {@code values()} — o enum é consultado dentro do laço de simulação. */
     public static final CreatureState[] VALUES = values();

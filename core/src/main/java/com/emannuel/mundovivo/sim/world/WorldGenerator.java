@@ -130,6 +130,7 @@ public final class WorldGenerator {
                 world.setTile(x, y, classify(e, temperature, moisture, config.seaLevel));
             }
         }
+        Rivers.carve(world, config.riverBasin);
         return world;
     }
 

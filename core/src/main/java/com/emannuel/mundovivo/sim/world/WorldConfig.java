@@ -60,6 +60,12 @@ public final class WorldConfig {
      */
     public float coastMargin = 0.10f;
 
+    /**
+     * Quantos tiles de terra precisam escoar por um lugar para haver rio.
+     * Menos, mais rios; 0 desliga.
+     */
+    public float riverBasin = 150f;
+
     /** Quanto o ruído bagunça a faixa de temperatura por latitude, em [0,1]. */
     public float temperatureJitter = 0.14f;
 
@@ -101,6 +107,7 @@ public final class WorldConfig {
         c.mountainRidges = mountainRidges;
         c.islandFalloff = islandFalloff;
         c.coastMargin = coastMargin;
+        c.riverBasin = riverBasin;
         c.temperatureJitter = temperatureJitter;
         c.altitudeCooling = altitudeCooling;
         return c;
@@ -119,6 +126,7 @@ public final class WorldConfig {
         require(mountainRidges >= 0f && mountainRidges <= 1f, "mountainRidges deve estar em [0,1]");
         require(islandFalloff >= 0f && islandFalloff <= 1f, "islandFalloff deve estar em [0,1]");
         require(coastMargin >= 0f && coastMargin < 0.5f, "coastMargin deve estar em [0,0.5)");
+        require(riverBasin >= 0f, "riverBasin deve ser >= 0");
         require(temperatureJitter >= 0f && temperatureJitter <= 1f, "temperatureJitter deve estar em [0,1]");
         require(altitudeCooling >= 0f, "altitudeCooling deve ser >= 0");
     }

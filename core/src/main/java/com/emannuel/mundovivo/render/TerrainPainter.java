@@ -222,6 +222,7 @@ final class TerrainPainter {
             case SNOW:          return 0xE3EAEEFF;
             case ROCK:          return 0x968F84FF;
             case MOUNTAIN:      return 0x837C74FF;
+            case RIVER:         return 0x4F9CC0FF;
             default:            return 0xEDF2F6FF;
         }
     }
@@ -357,6 +358,9 @@ final class TerrainPainter {
     }
 
     private int water(int[] tiles, byte[] steps, int at, int stride, int px, int py) {
+        if (typeOf(tiles[at]) == TileType.RIVER) {
+            return river(steps, at, stride, px, py);
+        }
         if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
             return FOAM;
         }
@@ -367,6 +371,20 @@ final class TerrainPainter {
         // Riscos deitados, quase da mesma cor.
         int dash = hash(px >> 2, py, 3) & 31;
         return dash == 0 ? shade(color, 8) : dash == 1 ? shade(color, -6) : color;
+    }
+
+    /** Rio não tem onda: a margem é só mais clara. Onde muita gente passa, uma ponte de tábuas. */
+    private int river(byte[] steps, int at, int stride, int px, int py) {
+        if (smoothLevel(trail, px, py) > 0.60f) {
+            int plank = Math.floorMod(px + py, 4);
+            return plank == 0 ? 0x6C4D33FF : (hash(px >> 2, py >> 2, 19) & 3) == 0 ? 0x9A7346FF : 0xB58A57FF;
+        }
+        int color = baseColor(TileType.RIVER);
+        if (steps[at - 1] >= 0 || steps[at + 1] >= 0 || steps[at - stride] >= 0 || steps[at + stride] >= 0) {
+            return shade(color, 22);
+        }
+        int dash = hash(px >> 1, py >> 1, 3) & 15;
+        return dash == 0 ? shade(color, 18) : dash == 1 ? shade(color, -8) : color;
     }
 
     private int land(int[] tiles, byte[] steps, int at, int stride, int px, int py) {

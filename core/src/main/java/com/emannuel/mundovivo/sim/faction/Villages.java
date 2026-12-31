@@ -386,7 +386,7 @@ public final class Villages {
     private void dropLostHouses() {
         int width = world.width();
         for (int tile = 0; tile < houseOwner.length; tile++) {
-            if (houseOwner[tile] != NONE && !world.tileAtUnsafe(tile % width, tile / width).walkable()) {
+            if (houseOwner[tile] != NONE && !world.tileAtUnsafe(tile % width, tile / width).isFirm()) {
                 destroyHouse(tile, Chronicle.Cause.TERRAIN);
             }
         }
@@ -527,7 +527,7 @@ public final class Villages {
             if (c.factionId < 0 || !c.isAdult(config) || !roomAround(c)) {
                 continue;
             }
-            if (!world.tileAtUnsafe(c.tileX(), c.tileY()).walkable()) {
+            if (!world.tileAtUnsafe(c.tileX(), c.tileY()).isFirm()) {
                 continue;
             }
             int tile = world.index(c.tileX(), c.tileY());
@@ -577,7 +577,7 @@ public final class Villages {
             int most = 0;
             for (int i = 0, n = pool.activeCount(); i < n; i++) {
                 Creature c = pool.activeAt(i);
-                if (c.factionId == f && world.tileAt(c.tileX(), c.tileY()).walkable()) {
+                if (c.factionId == f && world.tileAt(c.tileX(), c.tileY()).isFirm()) {
                     int people = gatheredAround(pool, c);
                     if (people > most) {
                         most = people;
@@ -794,7 +794,7 @@ public final class Villages {
     }
 
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
                 || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)) {
             return false;
         }

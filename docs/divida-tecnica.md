@@ -69,6 +69,10 @@ Nenhum em aberto que a gente conheça.
 - **Ninguém caça cervo.** Só o lobo.
 - **O fogo só começa pelo dedo do jogador.** O raio não acende a mata, e a
   fogueira da vila não solta fagulha.
+- **O jogador não pinta rio.** Só o gerador abre. Pintar terra por cima
+  apaga o rio dali, e a água não acha outro caminho.
+- **A estação é a mesma no mapa inteiro**, sem o sul trocado com o norte, e
+  o rio não congela.
 - **Ninguém combate o fogo.** A gente foge e depois reconstrói.
 - **Tocar num bicho não abre página dele.** O toque acha só gente e reino.
 - **Duas vilas do mesmo reino podem ter o mesmo nome.** Os nomes saem de um

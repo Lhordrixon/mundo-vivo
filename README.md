@@ -18,8 +18,11 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 🟢 implementado e testado · 🔵 implementado, sem consumidor na tela ·
 🟡 parcial · ⚪ planejado · 🔴 problema conhecido
 
-- 🌍 **Mundo** — 🟢 implementado e testado. Continentes, montanhas e 16
-  tipos de terreno. A mesma semente gera sempre o mesmo mundo.
+- 🌍 **Mundo** — 🟢 implementado e testado. Continentes, montanhas e rios
+  que descem até o mar. A mesma semente gera sempre o mesmo mundo.
+- 🌦️ **Clima** — 🟢 implementado e testado. Quatro estações, nuvens que molham
+  ou nevam, dia e noite. O inverno segura a comida, a chuva apaga incêndio, e
+  de noite a gente dorme.
 - 🌱 **Ecologia** — 🟢 implementado e testado. A comida cresce de volta
   conforme a fertilidade de cada terreno. Árvores e arbustos brotam, crescem
   e dão fruta. Cervos pastam em bando, e lobos os caçam.
@@ -55,6 +58,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 ![Uma vila de perto: casas em volta de um castelo com bandeira, e gente pequena entre as árvores da mata](docs/img/criaturas.png)
 <sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e as
 bandeiras têm a cor do reino, e o gesto mostra o que cada um faz.</sub>
+
+![A mesma vila à beira do rio na primavera, no outono, no inverno com neve e à noite com as janelas acesas](docs/img/estacoes.png)
+<sub>A mesma vila na primavera, no outono, no inverno e à noite.</sub>
 
 ![Um exército em fila sai da vila, com lanças e o estandarte do reino na frente, rumo à divisa](docs/img/guerra.png)
 <sub>Um exército parte. As lanças mostram quem é soldado, e o estandarte vai

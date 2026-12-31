@@ -17,6 +17,7 @@ import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.LabelRenderer;
+import com.emannuel.mundovivo.render.SkyRenderer;
 import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.TileMapping;
 import com.emannuel.mundovivo.render.View;
@@ -59,6 +60,9 @@ class ScreenTest {
     private static int[] behindPeople;
     private static int[] people;
 
+    /** Um céu que não pinta nada: para conferir o mapa e a gente na cor de sempre. */
+    private static SkyRenderer plainSky;
+
     /** Por tela testada: descrição do primeiro botão fora do lugar, ou vazio. */
     private static final StringBuilder buttonProblems = new StringBuilder();
 
@@ -78,6 +82,8 @@ class ScreenTest {
             @Override
             public void create() {
                 WorldRenderer terrain = new WorldRenderer(simulation);
+                plainSky = new SkyRenderer(simulation);
+                plainSky.forgetSeasons();
                 VillageRenderer villages = new VillageRenderer(simulation);
                 CreatureRenderer creatures = new CreatureRenderer(terrain, villages, simulation);
                 TerritoryRenderer territory = new TerritoryRenderer(simulation);
@@ -86,6 +92,7 @@ class ScreenTest {
                 behindPeople = atPeople;
                 draw(terrain, null, creatures);
                 people = atPeople;
+                drawTheSky();
                 territory.dispose();
                 checkButtons(1280, 720, 1f);
                 checkButtons(2400, 1080, 2.6f);
@@ -96,6 +103,43 @@ class ScreenTest {
                 Gdx.app.exit();
             }
         }, config);
+    }
+
+    /** O mesmo mundo no verão, no inverno e na noite de inverno: a luz média de cada um. */
+    private static float summerLight;
+    private static float winterLight;
+    private static float nightLight;
+    private static boolean paintsSeasons;
+
+    private static void drawTheSky() {
+        Simulation year = new Simulation(WorldGenerator.generate(WorldConfig.small(7L)), new CreatureConfig());
+        WorldRenderer terrain = new WorldRenderer(year);
+        SkyRenderer sky = new SkyRenderer(year);
+        paintsSeasons = sky.paintsSeasons();
+        summerLight = lightAt(year, terrain, sky, 100f);
+        winterLight = lightAt(year, terrain, sky, 335f);
+        nightLight = lightAt(year, terrain, sky, 350f);
+        sky.dispose();
+        terrain.dispose();
+    }
+
+    private static float lightAt(Simulation year, WorldRenderer terrain, SkyRenderer sky, float seconds) {
+        while (year.elapsedSeconds() < seconds) {
+            year.step(0.05f);
+        }
+        SpriteBatch batch = new SpriteBatch();
+        for (int i = 0; i < 20; i++) {
+            batch.begin();
+            sky.begin(batch, 0f); // o clima vai para a placa em pedaços
+            sky.end(batch);
+            batch.end();
+        }
+        float light = 0f;
+        for (int color : draw(terrain, null, null, sky)) {
+            light += (color >>> 24) + (color >>> 16 & 0xFF) + (color >>> 8 & 0xFF);
+        }
+        batch.dispose();
+        return light;
     }
 
     private static void checkButtons(int width, int height, float density) {
@@ -163,6 +207,13 @@ class ScreenTest {
 
     private static int[] draw(WorldRenderer terrain, TerritoryRenderer territory,
                               CreatureRenderer creatures) {
+        return draw(terrain, territory, creatures, null);
+    }
+
+    /** @param weather o céu do mundo desenhado, com a noite; nulo desenha o mapa na cor de sempre */
+    private static int[] draw(WorldRenderer terrain, TerritoryRenderer territory,
+                              CreatureRenderer creatures, SkyRenderer weather) {
+        SkyRenderer sky = weather == null ? plainSky : weather;
         int width = world.width() * TILE;
         int height = world.height() * TILE;
         OrthographicCamera camera = new OrthographicCamera();
@@ -175,12 +226,19 @@ class ScreenTest {
         ScreenUtils.clear(0f, 0f, 0f, 1f);
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
-        terrain.render(batch, view);
+        if (weather != null) {
+            sky.begin(batch, 0f);
+        }
+        terrain.render(batch, view, sky);
         if (territory != null) {
             territory.render(batch, view, 1f);
         }
         if (creatures != null) {
-            creatures.render(batch, view, 1f);
+            creatures.render(batch, view, sky, 1f);
+        }
+        if (weather != null) {
+            sky.end(batch);
+            sky.renderNight(batch, view, 1f);
         }
         batch.end();
         // A linha 0 lida da GPU é a base da tela: o mesmo sentido do Y de
@@ -205,6 +263,14 @@ class ScreenTest {
         buffer.dispose();
         batch.dispose();
         return colors;
+    }
+
+    @Test
+    @DisplayName("a neve clareia o mapa, e a noite o escurece")
+    void seasonsAndNightAreDrawn() {
+        assertTrue(paintsSeasons, "o programa das estações não compilou");
+        assertTrue(winterLight > 1.05f * summerLight, "inverno " + winterLight + ", verão " + summerLight);
+        assertTrue(nightLight < 0.75f * winterLight, "noite " + nightLight + ", dia " + winterLight);
     }
 
     @Test

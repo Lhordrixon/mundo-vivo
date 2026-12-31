@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -165,8 +167,9 @@ class TerrainPainterTest {
         TerrainPainter painter = new TerrainPainter(world, flora, null, null);
         java.util.Map<FloraMap.Kind, java.util.Set<Integer>> looks = new java.util.EnumMap<>(FloraMap.Kind.class);
         Rng rng = new Rng(1L);
+        Climate climate = new Climate(world, new FoodMap(world));
         for (int second = 0; second < 6000; second++) {
-            flora.update(rng);
+            flora.update(rng, climate);
             for (int tile = 0; tile < world.tileCount(); tile++) {
                 looks.computeIfAbsent(flora.kindAt(tile), k -> new java.util.TreeSet<>())
                         .add(painter.thingIndexAt(tile % 8, tile / 8));

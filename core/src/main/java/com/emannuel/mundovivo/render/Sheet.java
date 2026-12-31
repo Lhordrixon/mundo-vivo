@@ -45,6 +45,13 @@ final class Sheet implements Disposable {
                     y - (drawing.height - drawing.footY - 0.5f) * scale,
                     -drawing.width * scale, drawing.height * scale);
         }
+
+        /** Deitado, com as costas em (x, y). */
+        void drawLying(SpriteBatch batch, float x, float y, float scale) {
+            float width = drawing.width * scale;
+            float height = drawing.height * scale;
+            batch.draw(region, x - width / 2f, y - height / 2f, width / 2f, height / 2f, width, height, 1f, 1f, 90f);
+        }
     }
 
     private final List<Piece> pieces = new ArrayList<>();
