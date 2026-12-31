@@ -251,8 +251,15 @@ public final class Works {
             good = Good.MEAL;
             amount *= MEALS_PER_GRAIN;
         }
+        meet(village);
         int slot = village * Good.VALUES.length + good.ordinal();
         stock[slot] = Math.min(ROOM[good.ordinal()], stock[slot] + amount);
+    }
+
+    /** Só o que é de vila conhecida vai no save: quem ganha a primeira lenha já conta. */
+    private void meet(int v) {
+        known[v] = true;
+        name[v] = villages.nameSeedOf(v);
     }
 
     private boolean spend(int village, Good good, int amount) {
@@ -358,8 +365,7 @@ public final class Works {
                 abandon(v);
             }
             if (villages.exists(v)) {
-                known[v] = true;
-                name[v] = villages.nameSeedOf(v);
+                meet(v);
                 if (villages.residentsOf(v) > 0) {
                     live(v, climate, rng);
                 }

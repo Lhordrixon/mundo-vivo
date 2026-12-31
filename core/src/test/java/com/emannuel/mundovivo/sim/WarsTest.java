@@ -3,6 +3,7 @@ package com.emannuel.mundovivo.sim;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
@@ -136,8 +137,6 @@ class WarsTest {
     @DisplayName("na trégua os dois reinos se misturam e ninguém se fere")
     void truceStopsTheFighting() {
         Simulation sim = field(TileType.GRASSLAND, 0, 60, 16);
-        // Longe da vila há mais gente: sem ela o reino pode acabar antes da paz.
-        people(sim, WEAK, 6, 74, 2);
         waitForMarch(sim, STRONG, 260);
         for (int s = 0; s < 200 && !sim.relations().atTruce(STRONG, WEAK); s++) {
             run(sim, 1f);
@@ -150,6 +149,24 @@ class WarsTest {
         }
         run(sim, 10f);
         assertEquals(dead, sim.deathsByCombat());
+    }
+
+    @Test
+    @DisplayName("quem vê a própria vila cair foge, e o reino chega vivo à paz, ainda que o outro povo seja mais forte")
+    void theBeatenRunAndLive() {
+        for (long seed = 1; seed <= 12; seed++) {
+            Simulation sim = field(TileType.GRASSLAND, 0, 60, 16, seed);
+            for (int i = 0; i < sim.population(); i++) {
+                Creature c = sim.creatures().activeAt(i);
+                c.species = c.factionId == STRONG ? Species.HORNED : Species.EARED;
+            }
+            assertNotEquals(Wars.NONE, waitForMarch(sim, STRONG, 260), "semente " + seed);
+            for (int s = 0; s < 200 && !sim.relations().atTruce(STRONG, WEAK); s++) {
+                run(sim, 1f);
+            }
+            assertTrue(sim.relations().atTruce(STRONG, WEAK), "sem paz na semente " + seed);
+            assertFalse(sim.factions().isExtinct(WEAK), "reino extinto na semente " + seed);
+        }
     }
 
     @Test

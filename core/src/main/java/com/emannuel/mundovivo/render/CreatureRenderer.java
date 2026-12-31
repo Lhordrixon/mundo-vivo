@@ -92,6 +92,9 @@ public final class CreatureRenderer {
     private final String[][] thought;
     private final float[] thoughtAt;
     private final float[] battleAt;
+    /** O último quadro em que o lugar teve balão em cima. */
+    private final int[] balloonIn;
+    private int balloonFrame;
 
     /** Criaturas ordenadas de cima para baixo no mapa. */
     private final int[] order;
@@ -128,6 +131,7 @@ public final class CreatureRenderer {
         thought = new String[capacity][];
         thoughtAt = new float[capacity];
         battleAt = new float[capacity];
+        balloonIn = new int[simulation.world().tileCount()];
         order = new int[capacity];
         rowStart = new int[simulation.world().height() + 2];
     }
@@ -183,6 +187,7 @@ public final class CreatureRenderer {
             }
         }
         if (minScale * ICON_ZOOM <= 1f) {
+            balloonFrame++;
             for (int i = 0; i < count; i++) {
                 if (isSeen(view, pool.activeAt(i), scale)) {
                     drawIcon(batch, pool.activeAt(i), now, scale);
@@ -409,10 +414,28 @@ public final class CreatureRenderer {
         if (thought[slot] == null || thought[slot] != WorkArt.BOWL && now - thoughtAt[slot] > BALLOON_SECONDS) {
             return;
         }
+        if (!isRoomForBalloon(c.tileX(), c.tileY())) {
+            return;
+        }
         float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
         sprites.balloon(thought[slot]).draw(batch, c.x * TileMapping.TILE_SIZE,
                 worldPixelHeight - c.y * TileMapping.TILE_SIZE + CreatureSprites.HEIGHT * scale + bob, scale);
+    }
+
+    /** Numa roda de gente basta um balão: empilhados, ninguém lê nenhum e eles tapam a cena. */
+    private boolean isRoomForBalloon(int x, int y) {
+        if (balloonIn[world.index(x, y)] == balloonFrame) {
+            return false;
+        }
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (world.inBounds(x + dx, y + dy)) {
+                    balloonIn[world.index(x + dx, y + dy)] = balloonFrame;
+                }
+            }
+        }
+        return true;
     }
 
     /** O que a pessoa tem na cabeça, como desenho; nulo quando passeia. */

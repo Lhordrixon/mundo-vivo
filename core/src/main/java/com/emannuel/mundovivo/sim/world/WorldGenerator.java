@@ -103,7 +103,7 @@ public final class WorldGenerator {
                 float nx = (float) x / width;
 
                 float e = (elevation[row + x] - min) / span;
-                e = (float) Math.pow(e, config.elevationContrast);
+                e = (float) StrictMath.pow(e, config.elevationContrast);
 
                 if (config.mountainRidges > 0f) {
                     float ridge = 1f - Math.abs(ridgeNoise.fbm(

@@ -245,7 +245,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **85. Equipamento e materiais** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* De madeira e pedra lascada ao ferro: quem o leva trabalha mais depressa, bate mais e aguenta mais, e usa elmo. Quem mata toma o ferro do morto. Faltam outros materiais e peças separadas. Evidência: `Creature.iron`, `Works.takeIron()`; `PeoplesTest.ironIsTakenFromTheFallen`.
 
-**86. Moral e lealdade em batalha** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Com mais de 60% dos soldados mortos, o exército recua. Falta a moral de cada um. Evidência: `Wars.advance()`; `WarsTest.heavyLossesTurnTheMarchBack`.
+**86. Moral e lealdade em batalha** — 🟡 parcial. Com mais de 60% dos soldados mortos, o exército recua. Com o cerco apertando há 4 segundos, quem mora na vila foge em vez de morrer ali. Falta a moral de cada um. Evidência: `Wars.advance()`, `Simulation.isLosingHome()`; `WarsTest.heavyLossesTurnTheMarchBack`, `WarsTest.theBeatenRunAndLive`.
 
 **87. Cerco a assentamentos** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* O exército marcha, cerca a vila e a toma em 12 segundos com mais gente que os defensores, que são chamados ao ver o inimigo. Evidência: `Villages.pressSiege()`, `Wars.isThreatened()`; `VillagesTest.undefendedVillageIsTaken`, `WarsTest.theStrongMarchAndTakeTheVillage`.
 
@@ -686,6 +686,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | Desempenho — abertura | 🟡 a conferir → 🟢 conferido | — | a medida seguinte do emulador voltou a 53 quadros por segundo e 0,8 ms de simulação, com o mais lento em 52 ms. A queda para 44 não se repetiu; a causa dela não foi encontrada |
 | 31/12/2026 | 15, 69 a 71, 82 e 85 — Povos diferentes | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado; 85: ⚪ → 🟡 parcial | — | `Species`, `Peoples`, `Arrows`, `Works` ([decisão 0025](decisoes/0025-povos-diferentes.md)). Save na versão 15, que ainda abre as antigas. População média de 436 para 586 em 16 sementes, por cada reino ter um povo só |
 | 31/12/2026 | 214 — Som | ⚪ planejado → 🟡 parcial | — | `Synth`, `Ear`, `SoundPlayer` ([decisão 0026](decisoes/0026-som.md)). Efeitos e ambiente prontos; falta música. Gravado do jogo rodando no PC e conferido por medida, não de ouvido |
+| 31/12/2026 | 86 — Quem perde a vila foge | 🟡 sem mudança | — | Reino fraco extinto antes da paz: de 33 em 40 sementes para nenhuma ([decisão 0027](decisoes/0027-quem-perde-foge.md)). A vila em ruínas volta com o nome em 64 de 90 mundos, contra 51 |
+| 31/12/2026 | Base de comparação | 🟢 sem mudança | — | `Replay`, `partida.txt` e `fotografia.txt`: a mesma partida em duas versões. Achou e corrigiu a lenha perdida ao salvar no primeiro segundo. Passo com 3.000 pessoas de 0,95 para cerca de 0,65 ms |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

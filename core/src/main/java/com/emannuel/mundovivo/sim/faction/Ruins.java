@@ -90,8 +90,8 @@ public final class Ruins {
         }
     }
 
-    /** A ruína mais perto do tile, até {@link #REFOUND_TILES}, ou {@link Villages#NONE}. */
-    int nearest(int from) {
+    /** A ruína mais perto do tile em que dá para recomeçar, até {@link #REFOUND_TILES}, ou {@link Villages#NONE}. */
+    int nearest(int from, Villages villages) {
         int best = Villages.NONE;
         int bestDistance = REFOUND_TILES * REFOUND_TILES + 1;
         for (int dy = -REFOUND_TILES; dy <= REFOUND_TILES; dy++) {
@@ -100,7 +100,8 @@ public final class Ruins {
                 int y = from / width + dy;
                 int distance = dx * dx + dy * dy;
                 if (x >= 0 && x < width && y >= 0 && y < level.length / width
-                        && level[y * width + x] != 0 && distance < bestDistance) {
+                        && level[y * width + x] != 0 && distance < bestDistance
+                        && villages.canRaise(y * width + x)) {
                     best = y * width + x;
                     bestDistance = distance;
                 }

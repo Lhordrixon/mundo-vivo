@@ -1,0 +1,42 @@
+   0 s | terreno 1ab08a09
+   0 s | vida: 240 vivos, 0 nascidos, 0 de fome, 0 em luta, 0 mortos
+   0 s | reinos: 4 vivos, 4 vilas, 4 casas
+   0 s | leis 1111111121
+   0 s | crônica: 8 fatos; VILLAGE_FOUNDED/WORLD_BEGAN VILLAGE_FOUNDED/WORLD_BEGAN VILLAGE_FOUNDED/WORLD_BEGAN VILLAGE_FOUNDED/WORLD_BEGAN
+   0 s | save: 354564 bytes, soma a5436bae
+ 200 s | terreno 1ab08a09
+ 200 s | vida: 416 vivos, 614 nascidos, 82 de fome, 92 em luta, 438 mortos
+ 200 s | reinos: 4 vivos, 14 vilas, 172 casas
+ 200 s | leis 1111111121
+ 200 s | crônica: 37 fatos; MARCH_ENDED/LOSSES KING_CROWNED/CHILD MARCH_BEGAN/REVENGE MARCH_BEGAN/LAND
+ 200 s | save: 430803 bytes, soma afe6d2a5
+ 200 s | terreno 79756df1
+ 200 s | vida: 416 vivos, 614 nascidos, 82 de fome, 92 em luta, 438 mortos
+ 200 s | reinos: 4 vivos, 14 vilas, 172 casas
+ 200 s | leis 1111111121
+ 200 s | crônica: 37 fatos; MARCH_ENDED/LOSSES KING_CROWNED/CHILD MARCH_BEGAN/REVENGE MARCH_BEGAN/LAND
+ 200 s | save: 431766 bytes, soma 7fbc5a85
+ 260 s | terreno 79756df1
+ 260 s | vida: 362 vivos, 730 nascidos, 158 de fome, 95 em luta, 608 mortos
+ 260 s | reinos: 4 vivos, 14 vilas, 176 casas
+ 260 s | leis 1111111121
+ 260 s | crônica: 47 fatos; KING_CROWNED/CHILD KING_CROWNED/CHOSEN KING_CROWNED/CHOSEN WAR_ENDED/LOSSES
+ 260 s | save: 440479 bytes, soma e614462e
+ 350 s | terreno 0d5011f5
+ 350 s | vida: 387 vivos, 937 nascidos, 174 de fome, 101 em luta, 790 mortos
+ 350 s | reinos: 3 vivos, 14 vilas, 177 casas
+ 350 s | leis 1111101131
+ 350 s | crônica: 64 fatos; KING_CROWNED/CHOSEN LAND_TAKEN/EMPTINESS CAPITAL_MOVED/SIEGE VILLAGE_TAKEN/SIEGE
+ 350 s | save: 463627 bytes, soma 1d7ebf0b
+ 470 s | terreno 9ec152f1
+ 470 s | vida: 415 vivos, 1226 nascidos, 196 de fome, 104 em luta, 1051 mortos
+ 470 s | reinos: 3 vivos, 14 vilas, 173 casas
+ 470 s | leis 1111101131
+ 470 s | crônica: 75 fatos; KING_CROWNED/CHILD WAR_ENDED/FALL MARCH_BEGAN/HUNGER WAR_BEGAN/HUNGER
+ 470 s | save: 494347 bytes, soma 83f7861a
+ 590 s | terreno 81564184
+ 590 s | vida: 840 vivos, 1904 nascidos, 196 de fome, 104 em luta, 1304 mortos
+ 590 s | reinos: 3 vivos, 13 vilas, 162 casas
+ 590 s | leis 0101101131
+ 590 s | crônica: 91 fatos; KING_CROWNED/CHILD LAND_TAKEN/QUAKE LAND_TAKEN/QUAKE LAND_TAKEN/QUAKE
+ 590 s | save: 587542 bytes, soma 29ca3d18
