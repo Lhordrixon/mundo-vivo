@@ -20,11 +20,21 @@ final class FrameMeter {
     private boolean measured;
 
     /**
+     * O primeiro quadro conta o tempo desde antes de o mundo ser montado:
+     * é a demora de abrir, e não um engasgo.
+     */
+    private boolean first = true;
+
+    /**
      * Conta um quadro.
      *
      * @return {@code true} quando acaba de fechar uma medida nova
      */
     boolean count(float deltaSeconds, long nanosInSimulation) {
+        if (first) {
+            first = false;
+            return false;
+        }
         seconds += deltaSeconds;
         frames++;
         slowest = Math.max(slowest, deltaSeconds);
@@ -36,12 +46,17 @@ final class FrameMeter {
         slowestMillis = Math.round(slowest * 1000f);
         simulationMillis = simulationNanos / 1e6f / frames;
         measured = true;
-        restart();
+        clear();
         return true;
     }
 
     /** Joga fora a medida em curso: carregar ou voltar ao jogo não é engasgo. */
     void restart() {
+        clear();
+        first = true;
+    }
+
+    private void clear() {
         seconds = 0f;
         frames = 0;
         slowest = 0f;
