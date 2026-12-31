@@ -487,6 +487,20 @@ class WorldSaveTest {
         assertTrue(world.wildlife().count(Species.SHEEP) > 0, "nenhum bicho novo chegou");
     }
 
+    @Test
+    @DisplayName("um mundo da versão 21, de antes dos monstros, abre inteiro, segue igual e os monstros chegam")
+    void twentyFirstVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-21.save.gz");
+        assertEquals(416, world.population());
+        assertEquals(44, world.wildlife().count(Species.SHEEP));
+        assertEquals(0, world.monsters().pool().activeCount());
+        Simulation again = reload(world);
+        run(world, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+        assertTrue(world.monsters().arrivals() > 0, "nenhum monstro chegou ao mundo antigo");
+    }
+
     private static Simulation opened(String resource) throws IOException {
         try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
             return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());
@@ -544,10 +558,13 @@ class WorldSaveTest {
 
     @Test
     @DisplayName("soma certa com conteúdo sem sentido dá IOException, nunca outra")
-    void sealedNonsenseIsRefusedCleanly() {
-        byte[] good = WorldSave.toBytes(played(5L, 1f));
-        // Largura, altura, o relógio e a gente do resumo, o primeiro tile, e o meio do que é vivo (antes dos tratados, que vêm no fim).
-        int[] positions = {8, 12, 24, 28, 32, good.length - 8 - 4 * 33 - 4 * 2000};
+    void sealedNonsenseIsRefusedCleanly() throws IOException {
+        Simulation world = played(5L, 1f);
+        byte[] good = WorldSave.toBytes(world);
+        java.io.ByteArrayOutputStream monsters = new java.io.ByteArrayOutputStream();
+        world.monsters().writeTo(new java.io.DataOutputStream(monsters));
+        // Largura, altura, o relógio e a gente do resumo, o primeiro tile, e o meio do que é vivo (antes dos tratados e dos monstros, que vêm no fim).
+        int[] positions = {8, 12, 24, 28, 32, good.length - 8 - monsters.size() - 4 * 33 - 4 * 2000};
         for (int position : positions) {
             byte[] bad = good.clone();
             Arrays.fill(bad, position, position + 4, (byte) 0x7F);

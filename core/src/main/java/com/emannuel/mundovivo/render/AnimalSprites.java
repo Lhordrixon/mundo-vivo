@@ -11,7 +11,7 @@ final class AnimalSprites {
 
     AnimalSprites(Sheet sheet) {
         for (Species species : Species.VALUES) {
-            if (!species.isPerson()) {
+            if (species.isAnimal()) {
                 String name = CreatureSprites.NAMES[species.ordinal()];
                 adults[species.ordinal()] = new Figure(sheet, name);
                 young[species.ordinal()] = new Figure(sheet, name + ".cria");

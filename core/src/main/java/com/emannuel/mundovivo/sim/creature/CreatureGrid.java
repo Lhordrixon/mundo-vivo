@@ -89,6 +89,11 @@ public final class CreatureGrid {
         cellOf[slot] = NONE;
     }
 
+    /** O quadrado existe? */
+    public boolean holds(int column, int row) {
+        return column >= 0 && row >= 0 && column < columns && row < rows;
+    }
+
     /** A coluna de um {@code x}, presa ao mapa. */
     public int columnOf(float x) {
         return Math.max(0, Math.min(columns - 1, (int) x / CELL_TILES));

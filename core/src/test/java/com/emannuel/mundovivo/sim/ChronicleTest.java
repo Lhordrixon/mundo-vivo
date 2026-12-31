@@ -37,8 +37,8 @@ class ChronicleTest {
     private static final float PEACE_SECONDS = 120f;
 
     private static Simulation played(long seed, float seconds) {
-        Simulation sim = new Simulation(
-                WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(
+                WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
         run(sim, seconds);
         return sim;
     }

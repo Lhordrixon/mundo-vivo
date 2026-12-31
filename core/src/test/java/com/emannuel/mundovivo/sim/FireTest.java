@@ -39,7 +39,7 @@ class FireTest {
         CreatureConfig config = new CreatureConfig();
         config.initialPopulation = 0;
         config.maxAnimals = 0;
-        return new Simulation(world, config);
+        return Calm.of(new Simulation(world, config));
     }
 
     /** Acende a primeira árvore que achar. */
@@ -188,7 +188,7 @@ class FireTest {
     @Test
     @DisplayName("casa de madeira queima e a vila anota; casa de pedra, não")
     void stoneHousesStand() {
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig()));
         run(sim, 500f);
         PlayerPowers powers = new PlayerPowers(sim);
         int stone = 0;
@@ -216,7 +216,7 @@ class FireTest {
     @Test
     @DisplayName("salvar no meio do incêndio não muda o fim dele")
     void savingInTheMiddleChangesNothing() throws Exception {
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig()));
         run(sim, 100f);
         ignite(sim);
         run(sim, 5f);

@@ -40,7 +40,7 @@ class CraftsTest {
         config.maxAnimals = 0;
         config.maxAgeSeconds = 100_000f;
         config.reproductionCooldownSeconds = 100_000f;
-        Simulation sim = new Simulation(world, config);
+        Simulation sim = Calm.of(new Simulation(world, config));
         int kingdom = sim.foundKingdom();
         for (int i = 0; i < 12; i++) {
             Creature c = sim.spawnFounder(18 + i % 4, 18 + i / 4, 0f);

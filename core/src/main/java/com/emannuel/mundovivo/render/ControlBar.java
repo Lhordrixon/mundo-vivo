@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.emannuel.mundovivo.sim.Monsters;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.creature.Species;
 
@@ -31,6 +32,7 @@ public final class ControlBar {
 
         PEOPLE(Row.GROUPS, null, "Gente"),
         NATURE(Row.GROUPS, null, "Natureza"),
+        MONSTERS(Row.GROUPS, null, "Monstros"),
         TERRAIN(Row.GROUPS, null, "Terreno"),
         DANGER(Row.GROUPS, null, "Perigo"),
         ERASE(Row.GROUPS, null, "Apagar"),
@@ -61,6 +63,15 @@ public final class ControlBar {
         SHARK(NATURE, "Barbatão", Species.SHARK),
         FISH(NATURE, "Prateado", Species.FISH),
 
+        TROLHO(MONSTERS, "Trolho", Monsters.Kind.TROLHO),
+        MINHOCAO(MONSTERS, "Minhocão", Monsters.Kind.MINHOCAO),
+        BRASIDO(MONSTERS, "Brasido", Monsters.Kind.BRASIDO),
+        GEADAO(MONSTERS, "Geadão", Monsters.Kind.GEADAO),
+        RAIZUDO(MONSTERS, "Raizudo", Monsters.Kind.RAIZUDO),
+        GOSMAO(MONSTERS, "Gosmão", Monsters.Kind.GOSMAO),
+        CINZARRA(MONSTERS, "Cinzarra", Monsters.Kind.CINZARRA),
+        MAREGAO(MONSTERS, "Maregão", Monsters.Kind.MAREGAO),
+        GALHAFLOR(MONSTERS, "Galhaflor", Monsters.Kind.GALHAFLOR),
         // Na ordem de PlayerPowers.Brush.
         SEA(Row.POWERS, TERRAIN, "Mar"),
         SAND(Row.POWERS, TERRAIN, "Areia"),
@@ -94,16 +105,24 @@ public final class ControlBar {
         /** Quem este poder cria, ou nulo. */
         public final Species species;
 
+        /** O monstro ou a lendária que este poder chama, ou nulo. */
+        public final Monsters.Kind monster;
+
         Button(Row row, Button group, String widest) {
-            this(row, group, widest, null);
+            this(row, group, widest, null, null);
         }
 
         Button(Button group, String widest, Species species) {
-            this(Row.POWERS, group, widest, species);
+            this(Row.POWERS, group, widest, species, null);
         }
 
-        Button(Row row, Button group, String widest, Species species) {
+        Button(Button group, String widest, Monsters.Kind monster) {
+            this(Row.POWERS, group, widest, null, monster);
+        }
+
+        Button(Row row, Button group, String widest, Species species, Monsters.Kind monster) {
             this.species = species;
+            this.monster = monster;
             this.row = row;
             this.group = group;
             this.widest = widest;
@@ -139,6 +158,7 @@ public final class ControlBar {
             switch (this) {
                 case PEOPLE:  return EARED;
                 case NATURE:  return PLANT;
+                case MONSTERS: return TROLHO;
                 case TERRAIN: return SEA;
                 case DANGER:  return LIGHTNING;
                 case ERASE:   return ERASE_LIFE;
@@ -154,6 +174,9 @@ public final class ControlBar {
         public float spacing() {
             if (species != null) {
                 return 2f;
+            }
+            if (monster != null) {
+                return 9f;
             }
             switch (this) {
                 case FIRE:

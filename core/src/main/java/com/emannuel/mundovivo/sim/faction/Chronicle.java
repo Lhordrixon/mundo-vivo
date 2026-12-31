@@ -103,7 +103,13 @@ public final class Chronicle {
         /** O fiador, em {@code amount}, já não garante. Quem fica no lugar dele em {@code otherAmount}. */
         GUARANTOR_CHANGED,
         /** Chegou a última parte do que se devia. */
-        DEBT_PAID;
+        DEBT_PAID,
+        /** Chega um monstro ou uma lendária: qual, em {@code amount}. Pela mão do jogador, a causa diz. */
+        MONSTER_CAME,
+        /** Morre um monstro, de {@code amount}; a causa diz de quê. */
+        MONSTER_FELL,
+        /** A lendária de {@code amount} vai embora viva. */
+        MONSTER_LEFT;
 
         static final Kind[] VALUES = values();
 
@@ -193,7 +199,9 @@ public final class Chronicle {
         /** Quem devia não entregou a tempo. */
         UNPAID,
         /** Um bicho que não é lobo: urso, javali, tubarão. */
-        BEAST;
+        BEAST,
+        /** Um monstro ou uma lendária. */
+        MONSTER;
 
         public static final Cause[] VALUES = values();
     }

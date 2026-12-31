@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.HdpiUtils;
+import com.emannuel.mundovivo.sim.Monsters;
 import com.emannuel.mundovivo.sim.creature.Species;
 
 import java.util.ArrayList;
@@ -18,7 +19,7 @@ import java.util.List;
 public final class NewsScreen {
 
     /** Sobe a cada etapa publicada: quem já viu a de antes vê de novo. */
-    public static final int EDITION = 2;
+    public static final int EDITION = 3;
 
     public static final String TITLE = "Era das Lendas";
     private static final String CLOSE = "Jogar";
@@ -77,6 +78,17 @@ public final class NewsScreen {
 
     public NewsScreen(Icons icons) {
         this.icons = icons;
+        section("Três lendárias: raras, enormes, e o mundo muda onde passam");
+        monster(Monsters.Kind.CINZARRA, "Vem do céu e sopra fogo", AIR);
+        monster(Monsters.Kind.MAREGAO, "Sobe do mar e traz a maré", SEA);
+        monster(Monsters.Kind.GALHAFLOR, "Onde pisa, nasce mata", GROUND);
+        section("Seis monstros, cada um com a sua mania");
+        monster(Monsters.Kind.TROLHO, "Pedra de dia, quebra casa de noite", GROUND);
+        monster(Monsters.Kind.MINHOCAO, "Sai do chão e engole", GROUND);
+        monster(Monsters.Kind.BRASIDO, "Queima onde pisa; chuva o apaga", GROUND);
+        monster(Monsters.Kind.GEADAO, "Gela o mar e anda por cima", GROUND);
+        monster(Monsters.Kind.RAIZUDO, "Planta mata, bate em lenhador", GROUND);
+        monster(Monsters.Kind.GOSMAO, "Morto, vira dois menores", GROUND);
         section("Quatro povos novos, cada um com a sua casa e o seu jeito");
         people(Species.GILLED, "Nada, e mora em cima da água", CLOTH);
         people(Species.DELVER, "Passa por dentro da montanha", OTHER_CLOTH);
@@ -149,6 +161,29 @@ public final class NewsScreen {
                             (int) (acts ? (now % 3f - 2.4f) / 0.2f : now / 0.16f), x, y + (up + hop) * pixel, pixel, false,
                             Color.WHITE, Color.WHITE);
                 });
+        card.sea = home == SEA;
+        cards.add(card);
+    }
+
+    /** Um monstro ou uma lendária: anda, age, e de novo. A que voa, voa; a do mar sai da água. */
+    private void monster(Monsters.Kind kind, String line, int home) {
+        Figure figure = icons.monsters().figure(kind);
+        int room = Math.max(figure.tall + (home == AIR ? 14 : 0), Math.round(figure.wide * 0.62f));
+        Card card = new Card(ChronicleText.monsterName(kind), line, room, (batch, x, y, pixel, now, hop) -> {
+            float t = now % 5f;
+            Figure.Gesture gesture = t < 3f ? Figure.Gesture.WALK : t < 3.6f ? Figure.Gesture.STAND : Figure.Gesture.ACT;
+            float pace = kind == Monsters.Kind.CINZARRA ? 0.16f : kind.isLegend() ? 0.26f : 0.2f;
+            int frame = (int) (gesture == Figure.Gesture.ACT ? Math.min(2f, (t - 3.6f) / 0.25f) : t / pace);
+            float up = 0f;
+            batch.setColor(Color.WHITE);
+            if (home != SEA) {
+                figure.shadow().draw(batch, x, y, pixel);
+            }
+            if (home == AIR) {
+                up = 12f + Math.round(2f * (float) Math.sin(now * 1.5f));
+            }
+            figure.draw(batch, gesture, frame, x, y + (up + hop) * pixel, pixel, false, Color.WHITE, Color.WHITE);
+        });
         card.sea = home == SEA;
         cards.add(card);
     }

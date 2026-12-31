@@ -382,6 +382,14 @@ public final class Climate {
         tellTheFood(tile);
     }
 
+    /** Um frio que não é do tempo: neve funda aqui, já. */
+    void freeze(int tile) {
+        if (snow[tile] < FULL) {
+            snow[tile] = (byte) FULL;
+            tellTheFood(tile);
+        }
+    }
+
     void retile(int tile) {
         snow[tile] = (byte) Math.min(snow[tile], frostAt(tile));
         tellTheFood(tile);

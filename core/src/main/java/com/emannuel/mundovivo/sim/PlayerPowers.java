@@ -168,11 +168,16 @@ public final class PlayerPowers {
 
     /** Cria um bicho adulto; {@code null} se ele não vive ali ou não cabe. */
     public Creature createAnimalAt(int x, int y, Species species) {
-        if (species.isPerson() || !world.inBounds(x, y)
+        if (!species.isAnimal() || !world.inBounds(x, y)
                 || !simulation.wildlife().lives(species, world.tileAt(x, y))) {
             return null;
         }
         return simulation.wildlife().create(species, x, y);
+    }
+
+    /** Chama um monstro ou uma lendária; {@code null} se ali não há lugar para ele, ou já há uma lendária no mundo. */
+    public Creature summon(Monsters.Kind kind, int x, int y) {
+        return simulation.monsters().summon(kind, x, y, true);
     }
 
     /**
@@ -336,7 +341,8 @@ public final class PlayerPowers {
 
     /** Tira do mundo gente e bicho embaixo do pincel. @return quantos */
     public int removeLifeAt(int x, int y, Size size) {
-        return removeLife(pool, x, y, size) + removeLife(simulation.wildlife().animals(), x, y, size);
+        return removeLife(pool, x, y, size) + removeLife(simulation.wildlife().animals(), x, y, size)
+                + simulation.monsters().removeAround(x + 0.5f, y + 0.5f, size.reach + 0.5f);
     }
 
     private int removeLife(CreaturePool from, int x, int y, Size size) {
@@ -428,7 +434,8 @@ public final class PlayerPowers {
         burn(x, y - 1);
         burn(x, y + 1);
 
-        int hits = 0;
+        int hits = simulation.monsters().strike(x + 0.5f, y + 0.5f, LIGHTNING_REACH + 1f,
+                simulation.config().playerStrikeDamage * 12f, Creature.CAUSE_LIGHTNING);
         // De trás para frente: quem morre dá o lugar ao último da lista.
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             Creature c = pool.activeAt(i);
@@ -465,6 +472,7 @@ public final class PlayerPowers {
      * da terra seca fica mais verde (areia vira savana, savana vira campo).
      */
     public void rainAt(int centerX, int centerY) {
+        simulation.monsters().douse(centerX + 0.5f, centerY + 0.5f, RAIN_REACH + 0.5f);
         for (int dy = -RAIN_REACH; dy <= RAIN_REACH; dy++) {
             for (int dx = -RAIN_REACH; dx <= RAIN_REACH; dx++) {
                 int x = centerX + dx;

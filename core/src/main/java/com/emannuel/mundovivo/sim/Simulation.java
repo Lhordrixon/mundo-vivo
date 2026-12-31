@@ -125,6 +125,7 @@ public final class Simulation {
     private final FoodMap foodMap;
     private final FloraMap flora;
     private final Wildlife wildlife;
+    private final Monsters monsters;
     private final TrailMap trails;
     private final Works works;
     private final Labour labour;
@@ -233,6 +234,7 @@ public final class Simulation {
         this.climate = new Climate(world, foodMap);
         climate.begin(elapsedSeconds);
         this.forces = new Forces(this);
+        this.monsters = new Monsters(this);
         this.waters = new Waters(this);
         waters.begin();
         this.tales = new Tales(this);
@@ -272,6 +274,15 @@ public final class Simulation {
     }
 
     /** Os bichos. A gente está em {@link #creatures()}. */
+    /** Os monstros e as lendárias. */
+    public Monsters monsters() {
+        return monsters;
+    }
+
+    CreatureGrid grid() {
+        return grid;
+    }
+
     public Wildlife wildlife() {
         return wildlife;
     }
@@ -468,6 +479,7 @@ public final class Simulation {
         }
         arrows.step(dt);
         wildlife.step(dt);
+        monsters.step(dt);
         forces.step(dt);
 
         timeSinceTerritoryRecompute += dt;
@@ -642,6 +654,11 @@ public final class Simulation {
 
         c.applyDamage(wildlife.bitesOn(c) * 0.5f * dt, wildlife.biterCause());
         fire.scorch(c, dt);
+        if (monsters.freezes(c)) {
+            // Gelado no lugar: não foge, não trabalha, não luta.
+            resolveDeathFromDamage(c);
+            return;
+        }
 
         if (resolveDeathFromDamage(c)) {
             return;
@@ -706,6 +723,11 @@ public final class Simulation {
         if (forces.threatens(c)) {
             awayX = forces.awayX();
             awayY = forces.awayY();
+            return true;
+        }
+        if (monsters.threatens(c)) {
+            awayX = monsters.awayX();
+            awayY = monsters.awayY();
             return true;
         }
         return false;
@@ -1242,6 +1264,7 @@ public final class Simulation {
             case Creature.CAUSE_ARROW:             return Chronicle.Cause.ARROW;
             case Creature.CAUSE_WOLF:              return Chronicle.Cause.WOLF;
             case Creature.CAUSE_BEAST:             return Chronicle.Cause.BEAST;
+            case Creature.CAUSE_MONSTER:           return Chronicle.Cause.MONSTER;
             case Creature.CAUSE_FIRE:              return Chronicle.Cause.FIRE;
             case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
             case Creature.CAUSE_HAZARDOUS_TERRAIN: return Chronicle.Cause.DROWNING;
@@ -1261,6 +1284,10 @@ public final class Simulation {
     private void die(Creature c, Chronicle.Cause cause, int because) {
         if (cause == Chronicle.Cause.LAVA) {
             because = forces.blameFor(c);
+        }
+        if (c.species == Species.MONSTER) {
+            monsters.bury(c, cause);
+            return;
         }
         if (!c.species.isPerson()) {
             foodMap.deposit(currentTile(c), config.corpseFoodValue);
@@ -2039,6 +2066,7 @@ public final class Simulation {
         journeys.writeTo(out);
         crafts.writeTo(out);
         wars.treaties().writeTo(out);
+        monsters.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -2185,6 +2213,12 @@ public final class Simulation {
         }
         if (version >= 20) {
             wars.treaties().readFrom(in, elapsedSeconds);
+        }
+        if (version >= 22) {
+            this.monsters = Monsters.readFrom(in, version, this);
+        } else {
+            this.monsters = new Monsters(this);
+            monsters.startFrom(elapsedSeconds);
         }
         climate.follow(waters);
         works.follow(waters);

@@ -155,6 +155,7 @@ public final class Creature {
     /** Um lobo com fome a mordeu. Vale para cervo e para gente. */
     public static final String CAUSE_WOLF = "lobo";
     public static final String CAUSE_BEAST = "bicho";
+    public static final String CAUSE_MONSTER = "monstro";
 
     /** Um incêndio. */
     public static final String CAUSE_FIRE = "fogo";
