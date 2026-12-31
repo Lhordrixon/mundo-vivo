@@ -128,6 +128,7 @@ public final class PlayerPowers {
         }
         int kingdom = kingdomFor(x, y);
         Creature c = simulation.spawnFounder(x, y, CREATED_HUNGER);
+        simulation.countBirth();
         c.age = simulation.config().adultAgeSeconds;
         c.species = species;
         if (kingdom == Territory.UNCLAIMED) {

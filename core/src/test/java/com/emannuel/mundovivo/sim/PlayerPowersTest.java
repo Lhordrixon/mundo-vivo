@@ -112,9 +112,10 @@ class PlayerPowersTest {
         PlayerPowers powers = new PlayerPowers(sim);
         powers.createAt(12, 12, Species.HORNED);
         powers.createAt(13, 12, Species.HORNED);
+        assertEquals(2L, sim.births(), "quem o jogador cria conta como nascido");
         run(sim, 120f);
 
-        assertTrue(sim.births() > 0, "o casal não teve filhos");
+        assertTrue(sim.births() > 2, "o casal não teve filhos");
         assertEquals(1, sim.factions().factionCount());
         assertEquals(sim.population(), sim.factions().memberCountOf(0));
     }

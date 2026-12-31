@@ -3,11 +3,12 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.Simulation;
 
-/** A placa no alto, à esquerda: ano, era e quanta gente. Tocar nela abre os números do mundo. */
+/** A placa no alto, à esquerda: ano, era, quanta gente vive, nasceu e morreu. Tocar nela abre os números do mundo. */
 public final class WorldPlate {
 
     private static final float YEAR_SIZE = 1.05f;
     private static final float DETAIL_SIZE = 0.85f;
+    private static final float LINE_GAP = 1.4f;
 
     /** Reserva a largura: a placa não muda de tamanho quando o texto muda. */
     private static final String WIDEST = "Era dos Andarilhos, 0000 pessoas";
@@ -19,6 +20,9 @@ public final class WorldPlate {
     private int writtenPeople;
     private String year;
     private String detail;
+    private long writtenBirths = -1L;
+    private long writtenDeaths = -1L;
+    private String lives;
 
     private float left;
     private float bottom;
@@ -66,15 +70,22 @@ public final class WorldPlate {
         float textLeft = left + iconSize + 3f * gap;
         float top = bottom + (height + linesHeight(labels)) / 2f;
         labels.drawLeft(batch, year, ChroniclePanel.HEADING, YEAR_SIZE, textLeft, top);
-        labels.drawLeft(batch, detail, ChroniclePanel.INK, DETAIL_SIZE, textLeft,
-                top - labels.capHeight(YEAR_SIZE) - 1.6f * gap);
+        top -= labels.capHeight(YEAR_SIZE) + LINE_GAP * gap;
+        labels.drawLeft(batch, detail, ChroniclePanel.INK, DETAIL_SIZE, textLeft, top);
+        top -= labels.capHeight(DETAIL_SIZE) + LINE_GAP * gap;
+        labels.drawLeft(batch, lives, ChroniclePanel.INK, DETAIL_SIZE, textLeft, top);
     }
 
     private float linesHeight(LabelRenderer labels) {
-        return labels.capHeight(YEAR_SIZE) + 1.6f * gap + labels.capHeight(DETAIL_SIZE);
+        return labels.capHeight(YEAR_SIZE) + 2f * (LINE_GAP * gap + labels.capHeight(DETAIL_SIZE));
     }
 
     private void write() {
+        if (writtenBirths != simulation.births() || writtenDeaths != simulation.deaths()) {
+            writtenBirths = simulation.births();
+            writtenDeaths = simulation.deaths();
+            lives = "Nasceram " + writtenBirths + ", morreram " + writtenDeaths;
+        }
         float now = simulation.elapsedSeconds();
         if (now - countedAt >= 1f) {
             countedAt = now;
