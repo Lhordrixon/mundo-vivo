@@ -37,6 +37,7 @@ isso custa e se ainda vale.
 | [0029](0029-a-consequencia-que-fica.md) | A consequência que fica: viagens, estrada, marca da cheia e o que cada vila conta | em vigor |
 | [0030](0030-oficio-e-ferramenta.md) | O ofício e a ferramenta que gasta: oficina, mestre e aprendiz | em vigor |
 | [0031](0031-o-aliado-que-calcula.md) | O aliado que calcula: quando vai, quando recusa e quando chega tarde | em vigor |
+| [0032](0032-a-paz-que-os-netos-herdam.md) | A paz que os netos herdam: tratado com dívida, prazo e fiador | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

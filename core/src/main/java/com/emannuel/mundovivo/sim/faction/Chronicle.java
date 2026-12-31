@@ -86,7 +86,24 @@ public final class Chronicle {
         /** Quem sabia, em {@code person}, era o último da vila. */
         CRAFT_LOST,
         /** O aliado chamado não vai. Quem chamou em {@code other}, e contra quem em {@code amount}. */
-        ALLY_REFUSED;
+        ALLY_REFUSED,
+        /**
+         * Dois reinos assinam um tratado. Deve {@code kingdom} a {@code other}:
+         * quantas refeições em {@code amount}; e o fiador, ou {@link #NONE}, em
+         * {@code otherAmount}.
+         */
+        TREATY_SIGNED,
+        /** O prazo do tratado passou, e ele foi cumprido. */
+        TREATY_ENDED,
+        /**
+         * Alguém o rompe. Por não pagar: o que devia em {@code amount} e o que
+         * entregou em {@code otherAmount}. Por atacar: o fiador em {@code amount}.
+         */
+        TREATY_BROKEN,
+        /** O fiador, em {@code amount}, já não garante. Quem fica no lugar dele em {@code otherAmount}. */
+        GUARANTOR_CHANGED,
+        /** Chegou a última parte do que se devia. */
+        DEBT_PAID;
 
         static final Kind[] VALUES = values();
 
@@ -172,7 +189,9 @@ public final class Chronicle {
         /** Quem chamou desistiu, ou deixou de ser aliado. */
         RECALLED,
         /** Por que o aliado não vai: há perigo em casa, a gente dele já marcha, ou é pouca. */
-        THREATENED, BUSY, FEW;
+        THREATENED, BUSY, FEW,
+        /** Quem devia não entregou a tempo. */
+        UNPAID;
 
         public static final Cause[] VALUES = values();
     }
@@ -362,6 +381,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_16 = 38;
     private static final int CAUSES_IN_VERSION_17 = 42;
     private static final int CAUSES_IN_VERSION_18 = 44;
+    private static final int CAUSES_IN_VERSION_19 = 51;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -531,8 +551,12 @@ public final class Chronicle {
         }
     }
 
-    /** A marcha acabou, e a guerra com ela. */
-    void endWar(int attacker, int defender, Cause cause, int because) {
+    /**
+     * A marcha acabou, e a guerra com ela.
+     *
+     * @return a linha, ou {@code null} se os dois já não estavam em guerra
+     */
+    Entry endWar(int attacker, int defender, Cause cause, int because) {
         for (War war : wars) {
             if (!war.declared || !(war.a == attacker && war.b == defender
                     || war.a == defender && war.b == attacker)) {
@@ -547,7 +571,9 @@ public final class Chronicle {
             war.a = NONE;
             war.b = NONE;
             war.declared = false;
+            return entry;
         }
+        return null;
     }
 
     void endAllWars(Cause cause) {
@@ -846,7 +872,7 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 19 ? Cause.VALUES.length
+        int causes = version >= 20 ? Cause.VALUES.length : version == 19 ? CAUSES_IN_VERSION_19
                 : version == 18 ? CAUSES_IN_VERSION_18 : version == 17 ? CAUSES_IN_VERSION_17
                 : version >= 15 ? CAUSES_IN_VERSION_16
                 : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12

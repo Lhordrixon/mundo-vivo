@@ -334,6 +334,25 @@ class ChronicleTest {
                     assertEquals(Kind.KINGDOM_FELL, reason.kind);
                 }
                 break;
+            case TREATY_SIGNED:
+                assertEquals(Kind.WAR_ENDED, reason.kind);
+                assertTrue(reason.involvesKingdom(e.kingdom) && reason.involvesKingdom(e.other));
+                break;
+            case TREATY_BROKEN:
+                assertEquals(e.cause == Cause.UNPAID ? Kind.TREATY_SIGNED : Kind.MARCH_BEGAN, reason.kind);
+                assertTrue(reason.involvesKingdom(e.kingdom) && reason.involvesKingdom(e.other));
+                break;
+            case BRIDGE_BUILT:
+                // Para moer fora, com a roda daqui parada; ou para devolver o que um tratado manda.
+                assertTrue(reason.kind == Kind.WHEEL_STOPPED || reason.kind == Kind.TREATY_SIGNED);
+                break;
+            case TREATY_ENDED:
+            case GUARANTOR_CHANGED:
+            case DEBT_PAID:
+                assertEquals(Kind.TREATY_SIGNED, reason.kind);
+                assertEquals(e.kingdom, reason.kingdom);
+                assertEquals(e.other, reason.other);
+                break;
             case ALLY_REFUSED:
                 assertEquals(Kind.MARCH_BEGAN, reason.kind);
                 assertTrue(reason.involvesKingdom(e.other) && reason.involvesKingdom(e.amount));

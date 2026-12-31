@@ -86,6 +86,13 @@ final class Flags {
         draw(batch, faction, x + 0.5f * scale, y + (POLE - HEIGHT - 1) * scale, scale);
     }
 
+    /** Pano branco, sem emblema: quem passa em paz pela terra de outro reino. */
+    void drawWhiteOnPole(SpriteBatch batch, float x, float y, float scale) {
+        batch.setColor(Color.WHITE);
+        pole.draw(batch, x, y, scale);
+        cloth.draw(batch, x + 0.5f * scale, y + (POLE - HEIGHT - 1) * scale, scale);
+    }
+
     /** Uma segunda bandeira no mesmo mastro: a do aliado por quem se luta. */
     void drawUnder(SpriteBatch batch, int faction, float x, float y, float scale) {
         draw(batch, faction, x + 0.5f * scale, y + (POLE - 2 * HEIGHT - 2) * scale, scale);

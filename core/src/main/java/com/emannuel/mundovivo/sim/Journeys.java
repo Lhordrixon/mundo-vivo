@@ -6,6 +6,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.ecology.TrailMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Relations;
+import com.emannuel.mundovivo.sim.faction.Treaties;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.World;
@@ -40,7 +41,9 @@ public final class Journeys {
         /** Leva grão ao moinho de outra vila e traz a farinha. */
         MILL,
         /** Vai morar em outra vila. */
-        MOVE;
+        MOVE,
+        /** Leva a outro reino a comida que o tratado manda devolver. */
+        PAY;
 
         private static final Errand[] VALUES = values();
     }
@@ -75,6 +78,9 @@ public final class Journeys {
     private static final int SURPLUS = 24;
     private static final int SURPLUS_PER_HEAD = 2;
     private static final int SHORTAGE = 10;
+    /** Com esta comida a vila já manda uma parte do que o reino deve. */
+    private static final int PAYS_WITH = 12;
+    private static final float PAY_TILES = 90f;
 
     /** Madeira de um tile de ponte, e o tempo de erguê-lo. */
     static final int BRIDGE_WOOD = 4;
@@ -350,6 +356,9 @@ public final class Journeys {
         if (busy) {
             return;
         }
+        if (foodOf(v) >= PAYS_WITH && payDebt(v)) {
+            return;
+        }
         if (works.millStateOf(v) == Works.MillState.NO_WATER && works.stockOf(v, Works.Good.GRAIN) >= LOAD
                 && send(v, Errand.MILL)) {
             return;
@@ -428,6 +437,50 @@ public final class Journeys {
         leg[j] = Leg.FETCHING;
         because[j] = what == Errand.MILL ? simulation.tales().stoppedLineOf(v) : NONE;
         return true;
+    }
+
+    private int dueBetween(int from, int to) {
+        return simulation.wars().treaties().dueBetween(from, to);
+    }
+
+    /** Manda uma parte do que o reino deve à vila mais perto de quem espera. @return se alguém saiu */
+    private boolean payDebt(int v) {
+        Treaties treaties = simulation.wars().treaties();
+        int f = villages.factionOf(v);
+        for (int t = treaties.nextDebt(f, 0); t != Treaties.NONE; t = treaties.nextDebt(f, t + 1)) {
+            int to = treaties.creditorOf(t);
+            int goal = NONE;
+            float best = PAY_TILES;
+            for (int other = 0; other < Villages.CAPACITY; other++) {
+                if (villages.exists(other) && villages.factionOf(other) == to && works.depotOf(other) != Villages.NONE
+                        && !villages.isUnderSiege(other) && tilesBetween(v, other) < best) {
+                    best = tilesBetween(v, other);
+                    goal = other;
+                }
+            }
+            int j = goal == NONE || dueBetween(f, to) <= payingNow(f, to) ? NONE : freePlace();
+            Creature c = j == NONE ? null : carrierNear(v);
+            if (c != null && paths.find(works.depotOf(v), works.depotOf(goal), true) && canBridge(v)) {
+                begin(j, c, Errand.PAY, v, goal, c.id);
+                leg[j] = Leg.FETCHING;
+                because[j] = treaties.lineOf(t);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Quanto já vai a caminho de quem espera, contando inteira a carga de quem ainda foi buscar. */
+    private int payingNow(int f, int to) {
+        int meals = 0;
+        for (int j = 0; j < CAPACITY; j++) {
+            Creature c = errand[j] == Errand.PAY ? travellerOf(j) : null;
+            if (c != null && c.factionId == f && villages.exists(this.to[j]) && villages.factionOf(this.to[j]) == to
+                    && (leg[j] == Leg.FETCHING || leg[j] == Leg.GOING)) {
+                meals += leg[j] == Leg.FETCHING ? LOAD : c.cargoAmount;
+            }
+        }
+        return meals;
     }
 
     private boolean wants(int village, Errand what) {
@@ -688,7 +741,7 @@ public final class Journeys {
 
     private void fetch(int j, Creature c, float dt) {
         int v = from[j];
-        int depot = isStill(v, fromName[j], c.factionId) ? works.depotOf(v) : Villages.NONE;
+        int depot = isStill(j, v, fromName[j], c.factionId) ? works.depotOf(v) : Villages.NONE;
         if (depot == Villages.NONE) {
             giveUp(j, c);
             return;
@@ -702,7 +755,7 @@ public final class Journeys {
         }
         Works.Good good = errand[j] == Errand.MILL || works.stockOf(v, Works.Good.MEAL) < LOAD
                 ? Works.Good.GRAIN : Works.Good.MEAL;
-        if (!isStill(to[j], toName[j], c.factionId) || !paths.find(depot, works.depotOf(to[j]), true) || !canBridge(v)
+        if (!isStill(j, to[j], toName[j], c.factionId) || !paths.find(depot, works.depotOf(to[j]), true) || !canBridge(v)
                 || !works.takeOut(v, good, LOAD)) {
             giveUp(j, c);
             return;
@@ -718,9 +771,10 @@ public final class Journeys {
         takeRoute(j);
     }
 
-    /** A vila ainda é a mesma, é amiga e tem depósito. */
-    private boolean isStill(int v, int nameThen, int faction) {
-        return villages.exists(v) && villages.nameSeedOf(v) == nameThen && areFriends(faction, villages.factionOf(v))
+    /** A vila ainda é a mesma, tem depósito, e é amiga ou tem a receber. */
+    private boolean isStill(int j, int v, int nameThen, int faction) {
+        return villages.exists(v) && villages.nameSeedOf(v) == nameThen && (areFriends(faction, villages.factionOf(v))
+                || errand[j] == Errand.PAY && dueBetween(faction, villages.factionOf(v)) > 0)
                 && works.depotOf(v) != Villages.NONE;
     }
 
@@ -790,7 +844,7 @@ public final class Journeys {
 
     private boolean findTo(int j, Creature c, boolean home) {
         int v = home ? from[j] : to[j];
-        return isStill(v, home ? fromName[j] : toName[j], c.factionId)
+        return isStill(j, v, home ? fromName[j] : toName[j], c.factionId)
                 && paths.find(tileOf(c), works.depotOf(v), false);
     }
 
@@ -831,7 +885,7 @@ public final class Journeys {
     private void arrive(int j, Creature c) {
         boolean home = leg[j] == Leg.RETURNING || leg[j] == Leg.TURNED_BACK;
         int v = home ? from[j] : to[j];
-        if (!isStill(v, home ? fromName[j] : toName[j], c.factionId)) {
+        if (!isStill(j, v, home ? fromName[j] : toName[j], c.factionId)) {
             if (home || !findTo(j, c, true)) {
                 giveUp(j, c);
             } else {
@@ -861,8 +915,12 @@ public final class Journeys {
             giveUp(j, c);
             return;
         }
-        countTrip(j);
         int brought = c.cargoAmount;
+        if (errand[j] == Errand.PAY) {
+            simulation.wars().treaties().pay(c.factionId, villages.factionOf(v), brought);
+        } else {
+            countTrip(j);
+        }
         if (brought > 0) {
             works.store(v, c.cargo, brought);
         }

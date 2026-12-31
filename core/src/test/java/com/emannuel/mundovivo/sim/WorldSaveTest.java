@@ -15,6 +15,7 @@ import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.faction.Aid;
+import com.emannuel.mundovivo.sim.faction.Treaties;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -456,6 +457,21 @@ class WorldSaveTest {
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
     }
 
+    @Test
+    @DisplayName("um mundo da versão 19 abre no meio de uma ajuda, sem tratado nenhum, e segue igual")
+    void nineteenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-19.save.gz");
+        assertEquals(488, world.population());
+        assertTrue(world.wars().callerOf(1) != Wars.NONE);
+        for (int t = 0; t < Treaties.CAPACITY; t++) {
+            assertFalse(world.wars().treaties().exists(t));
+        }
+        Simulation again = reload(world);
+        run(world, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+    }
+
     private static Simulation opened(String resource) throws IOException {
         try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
             return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());
@@ -515,8 +531,8 @@ class WorldSaveTest {
     @DisplayName("soma certa com conteúdo sem sentido dá IOException, nunca outra")
     void sealedNonsenseIsRefusedCleanly() {
         byte[] good = WorldSave.toBytes(played(5L, 1f));
-        // Largura, altura, o relógio e a gente do resumo, o primeiro tile, e o meio do que é vivo.
-        int[] positions = {8, 12, 24, 28, 32, good.length - 8 - 4 * 2000};
+        // Largura, altura, o relógio e a gente do resumo, o primeiro tile, e o meio do que é vivo (antes dos tratados, que vêm no fim).
+        int[] positions = {8, 12, 24, 28, 32, good.length - 8 - 4 * 33 - 4 * 2000};
         for (int position : positions) {
             byte[] bad = good.clone();
             Arrays.fill(bad, position, position + 4, (byte) 0x7F);

@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 110 | 50,7% |
+| 🟢 implementado e testado | 111 | 51,2% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 20 | 9,2% |
+| 🟡 parcial | 19 | 8,8% |
 | ⚪ planejado | 87 | 40,1% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~55,3%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(110 + 0 + 10) ÷ 217.
+**Progresso: ~55,5%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(111 + 0 + 9,5) ÷ 217.
 
 ---
 
@@ -349,7 +349,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **129. Rebeliões** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Uma vila se revolta pela fome ou pelos soldados que não voltaram, e funda um reino com as vizinhas; e um reino grande se divide pela distância. Em 16 sementes, 5,2 reinos nascem por hora de mundo. Evidência: `Politics.weighLoyalty()`, `Politics.breakAway()`; `PoliticsTest.hungerMakesAVillageRevolt`, `PoliticsTest.largeKingdomsDivide`.
 
-**130. Tréguas e tratados de paz** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Toda marcha acaba em paz com causa e numa trégua de 90 segundos. Faltam tratados com termos. Evidência: `Relations`, `Wars.makePeace()`; `WarsTest.truceStopsTheFighting`.
+**130. Tréguas e tratados de paz** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* Guerra que acaba com os dois reinos vivos vira tratado de 150 anos do mundo. Quem matou mais devolve comida, levada a pé, salvo quando uma vila foi tomada. Um terceiro reino em paz com os dois garante, quando há. Sem pagamento no prazo, ele cai. Passa de um rei ao herdeiro. Evidência: `Treaties`, `Journeys.payDebt()`, `Wars.guarantorOf()`; `TreatiesTest.endingTwiceOwesOnce`, `TreatiesTest.aFallenGuarantorStaysFallen`.
 
 **131. Guerra por aliança** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* O aliado de quem ataca e o de quem defende são chamados. Cada um olha a própria casa, o tempo da viagem, a gente e a comida, e vai ou diz por que não vai. Pode chegar tarde. A paz do jogador desfaz a ajuda na mesma hora. Evidência: `Aid.judge()`, `Wars.callAllies()`, `Wars.dismiss()`; `AlliesTest.oneSoldierOneMarch`, `AlliesTest.peaceUndoesTheHelp`, `AidTest`.
 
@@ -693,6 +693,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | 16 e 191 — A consequência que fica | 🟡 parcial → 🟢 implementado e testado | — | Viagens entre vilas, ponte, estrada, família que se muda ou vila que poupa, marca da cheia e o que cada vila conta ([decisão 0029](decisoes/0029-a-consequencia-que-fica.md)). Save na versão 17; as antigas abrem |
 | 31/12/2026 | 15 e 85 — O ofício e a ferramenta que gasta | sem mudança de estado | — | Oficina com mestre e aprendiz, ferramenta de pedra e de ferro que gasta, e ofício que se perde com quem sabia ([decisão 0030](decisoes/0030-oficio-e-ferramenta.md)). Save na versão 18; as antigas abrem |
 | 31/12/2026 | 131 — O aliado que calcula | 🟡 parcial → 🟢 implementado e testado | — | O aliado chamado vai, recusa ou chega tarde, com a causa na crônica ([decisão 0031](decisoes/0031-o-aliado-que-calcula.md)). Save na versão 19; as antigas abrem |
+| 31/12/2026 | 130 — A paz que os netos herdam | 🟡 parcial → 🟢 implementado e testado | — | Tratado com prazo, dívida em comida e fiador ([decisão 0032](decisoes/0032-a-paz-que-os-netos-herdam.md)). Save na versão 20; as antigas abrem |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

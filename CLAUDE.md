@@ -16,7 +16,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; a chuva de cura; e quando a natureza age sozinha |
 | `sim/Waters` | a água dos rios: para onde desce, quanto passa, quem bebe, a barragem, o lago e o leito novo. Nenhuma gota some: o que nasce é igual ao que chega, se bebe e se guarda |
 | `sim/Paths` | o caminho a pé de um tile a outro: estrada custa menos, rio só com ponte |
-| `sim/Journeys` | quem viaja de uma vila a outra: levar comida, moer fora, mudar-se; a ponte, o desvio, a volta, e por que uma vila poupa |
+| `sim/Journeys` | quem viaja de uma vila a outra: levar comida, moer fora, mudar-se, pagar o que um tratado manda; a ponte, o desvio, a volta, e por que uma vila poupa |
 | `sim/Tales` | o que a água deixa: a marca da cheia nas casas, por que a roda parou, e o que cada vila viu, ouviu ou achou |
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/Arrows` | as flechas no ar: voam até onde o alvo estava, e só na guerra |
@@ -29,7 +29,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`); o chão gasto pelos pés (`TrailMap`) |
 | `sim/creature` | criatura, estados, espécie, pool, grade de vizinhos (`CreatureGrid`) e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
-| `sim/faction` | registro de reinos, vilas (`Villages`), as ruínas (`Ruins`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), a conta do aliado chamado a uma delas (`Aid`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`), de que povo é cada reino (`Peoples`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
+| `sim/faction` | registro de reinos, vilas (`Villages`), as ruínas (`Ruins`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), a conta do aliado chamado a uma delas (`Aid`), os tratados que as acabam (`Treaties`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`), de que povo é cada reino (`Peoples`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, `DamTouch`, o que o dedo quer com a barragem, `ChronicleText`, as frases da crônica, e `WorldNumbers`, o ano, a era e as contas do mundo) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |

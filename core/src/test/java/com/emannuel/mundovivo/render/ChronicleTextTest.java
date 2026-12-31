@@ -295,6 +295,44 @@ class ChronicleTextTest {
                 + ": a pé, chegaria depois do fim.", text.sentence(refused));
     }
 
+    @Test
+    @DisplayName("o tratado diz quem deve o quê, quem garante, e por que caiu")
+    void treatiesReadWell() {
+        String a = sim.factions().nameOf(0);
+        String b = sim.factions().nameOf(1);
+        String c = sim.factions().nameOf(2);
+        Entry signed = new Chronicle().write(Kind.TREATY_SIGNED, Cause.PEACE, 0, sim.villages().centerOf(0));
+        signed.other = 1;
+        signed.amount = 10;
+        signed.otherAmount = 2;
+        assertEquals(a + " e " + b + " assinam um tratado de 150 anos. " + a + " matou mais, e devolve 10 de comida. "
+                + c + " garante.", text.sentence(signed));
+        signed.amount = 0;
+        signed.otherAmount = Chronicle.NONE;
+        assertEquals(a + " e " + b + " assinam um tratado de 150 anos. Ninguém garante.", text.sentence(signed));
+
+        Entry broken = new Chronicle().write(Kind.TREATY_BROKEN, Cause.UNPAID, 0, sim.villages().centerOf(0));
+        broken.other = 1;
+        broken.amount = 10;
+        broken.otherAmount = 3;
+        assertEquals("Cai o tratado entre " + a + " e " + b + ": " + a + " devia 10 de comida e entregou 3 no prazo.",
+                text.sentence(broken));
+        broken.cause = Cause.LAND;
+        broken.amount = 2;
+        assertTrue(text.sentence(broken).endsWith(": falta terra. " + c + ", que o garantia, é chamado."),
+                text.sentence(broken));
+
+        Entry changed = new Chronicle().write(Kind.GUARANTOR_CHANGED, Cause.FALL, 0, sim.villages().centerOf(0));
+        changed.other = 1;
+        changed.amount = 2;
+        changed.otherAmount = Chronicle.NONE;
+        assertEquals(c + " deixou de existir e já não garante o tratado entre " + a + " e " + b
+                + ". Agora ninguém garante.", text.sentence(changed));
+        changed.amount = Chronicle.NONE;
+        changed.otherAmount = 2;
+        assertEquals("Agora " + c + " garante o tratado entre " + a + " e " + b + ".", text.sentence(changed));
+    }
+
     private static String number(ChronicleText.Page page, String name) {
         for (ChronicleText.Line line : page.lines) {
             if (line.value != null && line.text.equals(name)) {

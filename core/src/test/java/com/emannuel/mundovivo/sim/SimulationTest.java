@@ -325,8 +325,10 @@ class SimulationTest {
         // O movimento recusa terreno não caminhável, então ninguém entra
         // andando no oceano profundo. Se este teste ficar vermelho, alguma
         // criatura passou a pisar onde não devia — a regressão que o dano
-        // de terreno tornaria fatal em vez de apenas estranha.
+        // de terreno tornaria fatal em vez de apenas estranha. Sem desastres:
+        // terremoto também é dano externo, e mata em terra firme.
         Simulation sim = simulation(12345L);
+        new PlayerPowers(sim).changeLaw(Laws.Law.DISASTERS);
         run(sim, 10f * 60f);
 
         assertEquals(0L, sim.deathsByExternalDamage(),

@@ -1,3 +1,4 @@
+import com.emannuel.mundovivo.sim.Laws;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -1190,7 +1191,9 @@ public final class SimSelfTest {
         // O movimento recusa terreno não caminhável: em mundo gerado
         // ninguém pisa no oceano profundo, então o dano de terreno não pode
         // mudar em nada o equilíbrio que já existia.
+        // Sem desastres: terremoto também é dano externo, e mata em terra firme.
         Simulation sim = simulation(12345L);
+        new PlayerPowers(sim).changeLaw(Laws.Law.DISASTERS);
         run(sim, 10f * 60f);
         check("mundo gerado normal não produz morte por dano externo",
                 sim.deathsByExternalDamage() == 0L,
