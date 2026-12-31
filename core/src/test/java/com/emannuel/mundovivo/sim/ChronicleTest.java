@@ -107,10 +107,11 @@ class ChronicleTest {
         Simulation sim = played(2026L, 300f);
         Chronicle chronicle = sim.chronicle();
         int last = chronicle.historyCount() - 1;
-        for (int f = 0; f < 4; f++) {
+        int kingdoms = sim.config().initialFactions;
+        for (int f = 0; f < kingdoms; f++) {
             assertEquals(Kind.KINGDOM_FOUNDED, chronicle.history(last - f).kind);
             assertEquals(f, chronicle.history(last - f).kingdom);
-            assertEquals(Kind.VILLAGE_FOUNDED, chronicle.history(last - 4 - f).kind);
+            assertEquals(Kind.VILLAGE_FOUNDED, chronicle.history(last - kingdoms - f).kind);
         }
         for (int i = 1; i <= last; i++) {
             assertTrue(chronicle.history(i).time <= chronicle.history(i - 1).time);

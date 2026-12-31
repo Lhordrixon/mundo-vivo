@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -696,6 +697,11 @@ public final class Icons implements Disposable {
     }
 
     public Icons() {
+        for (Species species : Species.PEOPLE) {
+            SpriteBook.Page home = HouseArt.house(species, Villages.WOOD_HOUSE, 0);
+            houses[species.people * 2] = sheet.add(home.body);
+            houses[species.people * 2 + 1] = home.cloth == null ? null : sheet.add(home.cloth);
+        }
         sheet.build();
         Pixmap sheet = new Pixmap(SIZE * Math.max(DRAWINGS.length, TERRAINS.length),
                 SIZE * 2, Pixmap.Format.RGBA8888);
@@ -776,6 +782,14 @@ public final class Icons implements Disposable {
 
     void draw(SpriteBatch batch, ControlBar.Button button, boolean on, float left, float bottom, float size) {
         batch.setColor(Color.WHITE);
+        if (button.species != null) {
+            if (button.species.isPerson()) {
+                drawPerson(batch, button.species, left, bottom, size);
+            } else {
+                drawAnimal(batch, button.species, left, bottom, size);
+            }
+            return;
+        }
         switch (button) {
             case PAUSE:     draw(batch, on ? Icon.PLAY : Icon.PAUSE, left, bottom, size); break;
             case SPEED_1:   draw(batch, Icon.PLAY, left, bottom, size); break;
@@ -784,15 +798,11 @@ public final class Icons implements Disposable {
             case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
             case SOUND:     draw(batch, on ? Icon.SOUND : Icon.NO_SOUND, left, bottom, size); break;
             case MENU:      draw(batch, Icon.WORLD, left, bottom, size); break;
-            case EARED:     drawPerson(batch, Species.EARED, left, bottom, size); break;
-            case HORNED:    drawPerson(batch, Species.HORNED, left, bottom, size); break;
             case PEOPLE:    drawCouple(batch, left, bottom, size); break;
             case NATURE:    drawFitting(batch, tree.region(), left, bottom, size); break;
             case TERRAIN:   draw(batch, Icon.BRUSH, left, bottom, size); break;
             case DANGER:    draw(batch, Icon.LIGHTNING, left, bottom, size); break;
             case HEAL:      draw(batch, Icon.HEAL, left, bottom, size); break;
-            case DEER:      drawAnimal(batch, Species.DEER, left, bottom, size); break;
-            case WOLF:      drawAnimal(batch, Species.WOLF, left, bottom, size); break;
             case PLANT:     draw(batch, Icon.PLANT, left, bottom, size); break;
             case FIRE:      draw(batch, Icon.FIRE, left, bottom, size); break;
             case LIGHTNING: draw(batch, Icon.LIGHTNING, left, bottom, size); break;
@@ -836,6 +846,19 @@ public final class Icons implements Disposable {
     private void drawCouple(SpriteBatch batch, float left, float bottom, float size) {
         drawPerson(batch, Species.HORNED, left + size * 0.36f, bottom, size);
         drawPerson(batch, Species.EARED, left - size * 0.18f, bottom, size);
+    }
+
+    /** A casa de cada povo: o corpo e, na vaga seguinte, os panos. */
+    private final Sheet.Piece[] houses = new Sheet.Piece[Species.PEOPLE.length * 2];
+
+    void drawHouse(SpriteBatch batch, Species people, float x, float y, float pixel, Color cloth) {
+        batch.setColor(Color.WHITE);
+        houses[people.people * 2].draw(batch, x, y, pixel);
+        if (houses[people.people * 2 + 1] != null) {
+            batch.setColor(cloth);
+            houses[people.people * 2 + 1].draw(batch, x, y, pixel);
+        }
+        batch.setColor(Color.WHITE);
     }
 
     /** O bicho do mapa, ampliado o quanto couber sem quebrar os pixels. */

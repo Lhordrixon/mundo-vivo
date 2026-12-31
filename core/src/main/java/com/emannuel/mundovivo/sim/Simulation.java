@@ -585,6 +585,11 @@ public final class Simulation {
         }
     }
 
+    /** Quanto mais depressa saram os chapeludos, o passo de quem nada, e até onde se olha para dar lugar a um povo. */
+    private static final float CAPPED_HEALING = 3f;
+    private static final float SWIMMING_SPEED = 1.35f;
+    private static final int PLACE_LOOK = 14;
+
     private void stepCreature(Creature c, float dt) {
         if (grows(c)) {
             c.age += dt;
@@ -597,7 +602,7 @@ public final class Simulation {
         boolean asleep = c.state == CreatureState.SLEEPING;
         if (hungerOn) {
             c.hunger += (c.metabolicRate > 0f ? c.metabolicRate : config.hungerPerSecond)
-                    * (asleep ? SLEEPING_HUNGER : 1f) * dt;
+                    * c.species.appetite * (asleep ? SLEEPING_HUNGER : 1f) * dt;
         } else {
             c.hunger = sated(c.hunger, dt);
         }
@@ -607,6 +612,7 @@ public final class Simulation {
             c.applyDamage(config.starvationDamagePerSecond * dt, Creature.CAUSE_STARVATION);
         } else if (c.hunger <= config.hungerFullThreshold && c.health < 1f && c.health > 0f) {
             c.health = Math.min(1f, c.health + config.healthRegenPerSecond
+                    * (c.species == Species.CAPPED ? CAPPED_HEALING : 1f)
                     * (isByTheFire(c) ? FIRE_HEALING : asleep ? SLEEPING_HEALING : 1f) * dt);
         }
 
@@ -616,7 +622,7 @@ public final class Simulation {
         // o movimento recusa terreno não caminhável, então ninguém entra
         // andando no oceano profundo. Dispara quando o chão muda debaixo de
         // alguém, que é para onde os poderes de deus e os desastres vão.
-        if (tileUnder(c).hazardous()) {
+        if (tileUnder(c).hazardous() && !(c.species == Species.FEATHERED && tileUnder(c).isWater())) {
             hurtByGround(c, tileUnder(c), dt);
         }
 
@@ -634,7 +640,7 @@ public final class Simulation {
             c.applyDamage(blows * config.combatDamagePerSecond * frailtyOf(c) * dt, Creature.CAUSE_COMBAT);
         }
 
-        c.applyDamage(wildlife.bitersOf(c) * Wildlife.BITE_PER_SECOND * 0.5f * dt, Creature.CAUSE_WOLF);
+        c.applyDamage(wildlife.bitesOn(c) * 0.5f * dt, wildlife.biterCause());
         fire.scorch(c, dt);
 
         if (resolveDeathFromDamage(c)) {
@@ -646,7 +652,7 @@ public final class Simulation {
             return;
         }
 
-        if (!tileUnder(c).walkable()) {
+        if (!canStand(c.species, tileUnder(c))) {
             escape(c, dt);
             return;
         }
@@ -670,6 +676,17 @@ public final class Simulation {
             case SLEEPING:     stepSleeping(c, blows > 0f); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
+    }
+
+    /**
+     * Onde cada povo põe o pé. Além do chão de todos: o guelrudo nada no
+     * raso, o toupeiro passa por dentro da montanha, e o plumado voa por
+     * cima de tudo menos lava.
+     */
+    static boolean canStand(Species species, TileType type) {
+        return type.walkable() || species == Species.GILLED && type == TileType.SHALLOW_WATER
+                || species == Species.DELVER && (type == TileType.MOUNTAIN || type == TileType.SNOW_PEAK)
+                || species == Species.FEATHERED && type != TileType.LAVA;
     }
 
     /** Água funda afoga; lava queima, e bem mais depressa. */
@@ -780,7 +797,7 @@ public final class Simulation {
         }
         if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile) && !flora.isRipe(c.targetTile)
                 && !works.hasMeal(c.targetTile, c.factionId)) {
-            c.targetTile = findFoodNear(c.tileX(), c.tileY(), visionOf(c));
+            c.targetTile = findFoodNear(c.tileX(), c.tileY(), visionOf(c), c.species == Species.GILLED);
         }
         if (c.targetTile < 0) {
             // Nada comestível por perto: continua andando em vez de parar,
@@ -891,9 +908,37 @@ public final class Simulation {
             if (home < 0 && c.state == CreatureState.WANDERING) {
                 home = tileInTheVillage(c);
             }
-            c.targetTile = home >= 0 ? home : randomWalkableNear(c.tileX(), c.tileY(), 5);
+            c.targetTile = home >= 0 ? home : strollNear(c);
+            if (c.targetTile < 0 && !tileUnder(c).walkable()) {
+                escape(c, dt); // quem voa não fica parado em cima do mar
+            }
         }
     }
+
+    /** Um lugar qualquer por perto. Quem nada ou cava também passeia onde os outros não vão. */
+    private int strollNear(Creature c) {
+        if (c.species == Species.GILLED || c.species == Species.DELVER) {
+            for (int attempt = 0; attempt < 4; attempt++) {
+                int x = c.tileX() + rng.range(-5, 5);
+                int y = c.tileY() + rng.range(-5, 5);
+                if (world.inBounds(x, y) && !world.tileAtUnsafe(x, y).walkable()
+                        && canStand(c.species, world.tileAtUnsafe(x, y))) {
+                    return world.index(x, y);
+                }
+            }
+        }
+        if (c.species == Species.FEATHERED && rng.chance(LONG_FLIGHT)) {
+            int far = randomWalkableNear(c.tileX(), c.tileY(), LONG_FLIGHT_TILES);
+            if (far >= 0) {
+                return far; // em linha reta, por cima do que houver
+            }
+        }
+        return randomWalkableNear(c.tileX(), c.tileY(), 5);
+    }
+
+    /** De quantos em quantos passeios o plumado faz um longo, e até onde vai. */
+    private static final float LONG_FLIGHT = 0.3f;
+    private static final int LONG_FLIGHT_TILES = 15;
 
     /** Em casa, deita; perto dela, toma o rumo de casa. @return se a pessoa já decidiu */
     private boolean lieDown(Creature c) {
@@ -916,7 +961,7 @@ public final class Simulation {
 
     private void stepSleeping(Creature c, boolean attacked) {
         if (!climate.isBedtime(c.id) || c.hunger >= config.hungerSeekThreshold || c.soldier || attacked
-                || c.canReproduce(config) || wildlife.bitersOf(c) > 0 || !tileUnder(c).isFirm()) {
+                || c.canReproduce(config) || wildlife.bitesOn(c) > 0f || !tileUnder(c).isFirm()) {
             c.state = CreatureState.WANDERING;
         }
     }
@@ -956,7 +1001,7 @@ public final class Simulation {
         }
         if (rng.chance(GOES_HOME)) {
             int house = villages.houseFor(home, c.id);
-            return labour.isClear(c.tileX(), c.tileY(), house) ? house : -1;
+            return labour.isClear(c, house) ? house : -1;
         }
         // Sem comida guardada ninguém fica parado: a roda em volta do fogo acaba com o capim dali.
         if (!works.isLit(home) || works.stockOf(home, Works.Good.MEAL) < WELL_FED || !rng.chance(FIRESIDE)) {
@@ -1102,7 +1147,8 @@ public final class Simulation {
     /** O vento leva a criatura, se ali dá para pôr o pé. */
     void carry(Creature c, float x, float y) {
         if (!world.inBounds((int) Math.floor(x), (int) Math.floor(y))
-                || !world.tileAtUnsafe((int) x, (int) y).walkable()) {
+                || !(c.species.isPerson() ? canStand(c.species, world.tileAtUnsafe((int) x, (int) y))
+                : wildlife.lives(c.species, world.tileAtUnsafe((int) x, (int) y)))) {
             return;
         }
         c.x = x;
@@ -1176,6 +1222,7 @@ public final class Simulation {
             case HUNGER: deathsByStarvation++; break;
             case COMBAT:
             case ARROW:  deathsByCombat++; break;
+            case BEAST:
             case WOLF:   deathsByWolf++; break;
             case FIRE:   deathsByFire++; break;
             default:     deathsByExternalDamage++; break;
@@ -1194,6 +1241,7 @@ public final class Simulation {
             case Creature.CAUSE_COMBAT:            return Chronicle.Cause.COMBAT;
             case Creature.CAUSE_ARROW:             return Chronicle.Cause.ARROW;
             case Creature.CAUSE_WOLF:              return Chronicle.Cause.WOLF;
+            case Creature.CAUSE_BEAST:             return Chronicle.Cause.BEAST;
             case Creature.CAUSE_FIRE:              return Chronicle.Cause.FIRE;
             case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
             case Creature.CAUSE_HAZARDOUS_TERRAIN: return Chronicle.Cause.DROWNING;
@@ -1241,6 +1289,9 @@ public final class Simulation {
             politics.mournStarved(c.factionId, c.x, c.y, deathLine);
         }
         foodMap.deposit(currentTile(c), config.corpseFoodValue);
+        if (c.species == Species.CAPPED) {
+            flora.plant(currentTile(c), Labour.SAPLING);
+        }
         if (c.tool != Tool.NONE && c.factionId >= 0) {
             leaveTool(c);
         }
@@ -1519,7 +1570,7 @@ public final class Simulation {
                 (c.speedTilesPerSecond > 0f ? c.speedTilesPerSecond
                         : config.speedTilesPerSecond) * dt
                         * (c.cargo == Works.Good.NONE ? 1f : LOADED_SPEED)
-                        * paceAt(currentTile(c));
+                        * c.species.pace * paceOf(c);
         if (stride >= distance) {
             moveTo(c, targetX, targetY);
             return true;
@@ -1540,6 +1591,14 @@ public final class Simulation {
         }
         moveTo(c, c.x + dx * stride, c.y + dy * stride);
         return false;
+    }
+
+    /** Quem nada não se atrasa na água, e quem voa, em chão nenhum. */
+    private float paceOf(Creature c) {
+        if (c.species == Species.GILLED && tileUnder(c).isWater()) {
+            return SWIMMING_SPEED;
+        }
+        return c.species == Species.FEATHERED ? Math.max(1f, paceAt(currentTile(c))) : paceAt(currentTile(c));
     }
 
     /** O chão ajuda ou atrapalha: caminho e ponte, rio a vau, neve funda. */
@@ -1571,7 +1630,7 @@ public final class Simulation {
         int tileX = (int) x;
         int tileY = (int) y;
 
-        if (!world.inBounds(tileX, tileY) || !world.tileAtUnsafe(tileX, tileY).walkable()) {
+        if (!world.inBounds(tileX, tileY) || !canStand(c.species, world.tileAtUnsafe(tileX, tileY))) {
             c.targetTile = -1;
             c.targetMateSlot = -1;
             return;
@@ -1668,23 +1727,23 @@ public final class Simulation {
         return Math.max(1, Math.round(raio));
     }
 
-    private int findFoodNear(int centerX, int centerY, int radius) {
+    private int findFoodNear(int centerX, int centerY, int radius, boolean swims) {
 
-        if (isEdibleTile(centerX, centerY)) {
+        if (isEdibleTile(centerX, centerY, swims)) {
             return world.index(centerX, centerY);
         }
 
         for (int r = 1; r <= radius; r++) {
             for (int dx = -r; dx <= r; dx++) {
-                int found = firstEdible(centerX + dx, centerY - r);
+                int found = firstEdible(centerX + dx, centerY - r, swims);
                 if (found >= 0) return found;
-                found = firstEdible(centerX + dx, centerY + r);
+                found = firstEdible(centerX + dx, centerY + r, swims);
                 if (found >= 0) return found;
             }
             for (int dy = -r + 1; dy <= r - 1; dy++) {
-                int found = firstEdible(centerX - r, centerY + dy);
+                int found = firstEdible(centerX - r, centerY + dy, swims);
                 if (found >= 0) return found;
-                found = firstEdible(centerX + r, centerY + dy);
+                found = firstEdible(centerX + r, centerY + dy, swims);
                 if (found >= 0) return found;
             }
         }
@@ -1708,12 +1767,13 @@ public final class Simulation {
         return best;
     }
 
-    private int firstEdible(int x, int y) {
-        return isEdibleTile(x, y) ? world.index(x, y) : -1;
+    private int firstEdible(int x, int y, boolean swims) {
+        return isEdibleTile(x, y, swims) ? world.index(x, y) : -1;
     }
 
-    private boolean isEdibleTile(int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()) {
+    private boolean isEdibleTile(int x, int y, boolean swims) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()
+                && !(swims && world.tileAtUnsafe(x, y) == TileType.SHALLOW_WATER)) {
             return false;
         }
         // Lavoura não é capim: quem tem fome espera a colheita.
@@ -1747,9 +1807,11 @@ public final class Simulation {
             return; // mundo sem terra firme: não há onde fundar nada
         }
 
-        // Um povo por reino, um sim e um não: os dois sempre têm onde viver.
-        int firstPeople = rng.nextInt(Species.PEOPLE.length);
+        Species[] peoples = settlePeoples(centreX, centreY, centres);
         int spawned = 0;
+        // A mesma gente em cada reino: um começo pequeno demais se acaba no primeiro minuto.
+        int[] settled = new int[centres];
+        int share = (config.initialPopulation + centres - 1) / centres;
         // Teto de tentativas: um mundo quase todo submerso não deve travar
         // o jogo procurando terra que não existe.
         int maxAttempts = config.initialPopulation * 200;
@@ -1761,6 +1823,13 @@ public final class Simulation {
             if (!world.tileAtUnsafe(x, y).isFirm()) {
                 continue;
             }
+            // A facção é a do centro mais próximo: quem nasce vizinho de
+            // alguém nasce compatriota dele. Ver placeFactionCentres.
+            int centre = nearestCentre(x, y, centreX, centreY, centres);
+            if (settled[centre] >= share) {
+                continue;
+            }
+            settled[centre]++;
             // Idades e fomes iniciais espalhadas de propósito: uma população
             // inteira nascida no mesmo instante morreria de velhice junta e
             // o mundo pulsaria em ondas em vez de se estabilizar.
@@ -1773,15 +1842,59 @@ public final class Simulation {
             }
             c.hunger = rng.range(0f, 0.35f);
             c.age = rng.range(0f, config.adultAgeSeconds * 1.5f);
-            // A facção é a do centro mais próximo: quem nasce vizinho de
-            // alguém nasce compatriota dele. Ver placeFactionCentres.
-            int centre = nearestCentre(x, y, centreX, centreY, centres);
             c.factionId = centreFaction[centre];
             factions.join(c.factionId);
             // Daqui em diante ninguém mais escolhe espécie: todo nascimento herda.
-            c.species = Species.PEOPLE[(firstPeople + centre) % Species.PEOPLE.length];
+            c.species = peoples[centre];
             spawned++;
         }
+    }
+
+    /**
+     * Um povo por reino, até acabarem os povos: o da água fica com o lugar
+     * que tem mais raso em volta, o de baixo da terra com o que tem mais
+     * serra, e os outros com o que sobrar, em ordem sorteada.
+     */
+    private Species[] settlePeoples(int[] centreX, int[] centreY, int centres) {
+        Species[] peoples = new Species[centres];
+        int first = rng.nextInt(Species.PEOPLE.length);
+        if (centres >= 4) {
+            giveBestPlace(Species.GILLED, peoples, centreX, centreY);
+            giveBestPlace(Species.DELVER, peoples, centreX, centreY);
+        }
+        int next = first;
+        for (int i = 0; i < centres; i++) {
+            while (peoples[i] == null) {
+                Species candidate = Species.PEOPLE[next++ % Species.PEOPLE.length];
+                boolean placed = false;
+                for (int j = 0; j < centres && next - first <= Species.PEOPLE.length; j++) {
+                    placed |= peoples[j] == candidate;
+                }
+                peoples[i] = placed ? null : candidate;
+            }
+        }
+        return peoples;
+    }
+
+    private void giveBestPlace(Species species, Species[] peoples, int[] centreX, int[] centreY) {
+        int best = -1;
+        int most = -1;
+        for (int i = 0; i < peoples.length; i++) {
+            int liked = 0;
+            for (int dy = -PLACE_LOOK; dy <= PLACE_LOOK; dy++) {
+                for (int dx = -PLACE_LOOK; dx <= PLACE_LOOK; dx++) {
+                    int x = centreX[i] + dx;
+                    int y = centreY[i] + dy;
+                    TileType type = world.inBounds(x, y) ? world.tileAtUnsafe(x, y) : TileType.GRASSLAND;
+                    liked += !type.walkable() && canStand(species, type) ? 1 : 0;
+                }
+            }
+            if (peoples[i] == null && liked > most) {
+                most = liked;
+                best = i;
+            }
+        }
+        peoples[best] = species;
     }
 
     /**

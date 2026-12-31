@@ -153,10 +153,10 @@ public final class VillageRenderer implements Disposable {
         for (int i = 0; i < walls.length; i++) {
             Species people = Species.PEOPLE[i / DRAWINGS];
             int which = i % DRAWINGS;
-            HouseArt art = which < HOUSES
+            SpriteBook.Page art = which < HOUSES
                     ? HouseArt.house(people, which / HouseArt.VARIANTS, which % HouseArt.VARIANTS)
                     : HouseArt.hall(people, which - HOUSES);
-            walls[i] = sheet.add(Palette.outline(Palette.repaint(art.body)));
+            walls[i] = sheet.add(art.body);
             cloth[i] = sheet.add(art.cloth);
         }
         Drawing[] plants = FloraArt.all();
@@ -420,7 +420,7 @@ public final class VillageRenderer implements Disposable {
             }
             boolean hall = villages.centerOf(v) == tile;
             int look = Villages.scramble(tile, 7) >>> 8;
-            int drawing = villages.builtBy(tile).ordinal() * DRAWINGS + (hall ? HOUSES + hallOf(v)
+            int drawing = villages.builtBy(tile).people * DRAWINGS + (hall ? HOUSES + hallOf(v)
                     : villages.levelOf(tile) * HouseArt.VARIANTS + look % HouseArt.VARIANTS);
             // Um pouco fora do prumo, para a rua não parecer tabuleiro.
             float x = centerX(tile) + (hall ? 0 : (look >>> 4) % 5 - 2);
@@ -440,7 +440,7 @@ public final class VillageRenderer implements Disposable {
                 flags.drawOnPole(batch, villages.factionOf(v), x - 17f * scale, y - 2f * scale, scale);
             }
             if (villages.residentsOf(v) > 0 && villages.levelOf(tile) > Villages.TENT && minScale <= 1f) {
-                drawSmoke(batch, tile, x + (hall ? 7f : 4f), y + (hall ? 20f : 15f));
+                drawSmoke(batch, tile, x + 4f, y + (walls[drawing].height() - 4f) * scale);
             }
         }
     }

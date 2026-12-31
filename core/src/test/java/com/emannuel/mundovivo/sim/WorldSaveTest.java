@@ -472,6 +472,21 @@ class WorldSaveTest {
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
     }
 
+    @Test
+    @DisplayName("um mundo da versão 20, com dois povos e dois bichos, abre inteiro, segue igual e ganha os bichos novos")
+    void twentiethVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-20.save.gz");
+        assertEquals(511, world.population());
+        assertEquals(142, world.wildlife().count(Species.DEER));
+        assertEquals(40, world.wildlife().count(Species.WOLF));
+        assertEquals(0, world.wildlife().count(Species.SHEEP));
+        Simulation again = reload(world);
+        run(world, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+        assertTrue(world.wildlife().count(Species.SHEEP) > 0, "nenhum bicho novo chegou");
+    }
+
     private static Simulation opened(String resource) throws IOException {
         try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
             return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());

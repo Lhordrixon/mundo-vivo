@@ -184,25 +184,27 @@ class PeoplesTest {
     }
 
     @Test
-    @DisplayName("cada reino nasce de um povo só, e os dois povos estão no mundo")
+    @DisplayName("cada reino nasce de um povo só, e os seis povos estão no mundo")
     void kingdomsStartWithOnePeople() {
         for (long seed = 1; seed <= 6; seed++) {
             Simulation sim = world(seed, 0f);
             Species[] of = new Species[sim.factions().factionCount()];
-            boolean[] seen = new boolean[2];
+            boolean[] seen = new boolean[Species.PEOPLE.length];
             for (int i = 0; i < sim.population(); i++) {
                 Creature c = sim.creatures().activeAt(i);
                 assertTrue(of[c.factionId] == null || of[c.factionId] == c.species, "reino misturado");
                 of[c.factionId] = c.species;
-                seen[c.species.ordinal()] = true;
+                seen[c.species.people] = true;
                 assertEquals(c.species, sim.relations().peoples().of(c.factionId));
             }
-            assertTrue(seen[0] && seen[1], "semente " + seed);
+            for (boolean here : seen) {
+                assertTrue(here, "semente " + seed);
+            }
         }
     }
 
     @Test
-    @DisplayName("casa grande de orelhudo é de madeira e queima; de chifrudo, é de pedra e não queima")
+    @DisplayName("casa grande de orelhudo é de madeira e queima; de chifrudo e de toupeiro, é de pedra e não queima")
     void bigHousesFollowTheBuilders() {
         int tall = 0;
         int stone = 0;
@@ -213,7 +215,7 @@ class PeoplesTest {
                 if (villages.villageAt(tile) == Villages.NONE || villages.levelOf(tile) != Villages.BIG_HOUSE) {
                     continue;
                 }
-                boolean horned = villages.builtBy(tile) == Species.HORNED;
+                boolean horned = villages.builtBy(tile) == Species.HORNED || villages.builtBy(tile) == Species.DELVER;
                 assertEquals(horned, villages.isStone(tile));
                 tall += horned ? 0 : 1;
                 stone += horned ? 1 : 0;
@@ -279,5 +281,92 @@ class PeoplesTest {
         assertArrayEquals(WorldSave.toBytes(sim), WorldSave.toBytes(again));
         assertNull(sim.creatures().bySlot(eared.slot()).lastDamageCause);
         assertNotEquals(0, sim.population());
+    }
+
+    /** Um campo cortado de cima a baixo por uma faixa de quatro tiles, e um adulto de cada lado a que não se vai a pé. */
+    private static Simulation cutBy(TileType barrier) {
+        Simulation sim = meadow();
+        for (int y = 0; y < 40; y++) {
+            for (int x = 18; x < 22; x++) {
+                sim.world().setTile(x, y, barrier);
+                sim.foodMap().retile(x, y, barrier);
+            }
+        }
+        return sim;
+    }
+
+    private static boolean crosses(TileType barrier, Species species) {
+        Simulation sim = cutBy(barrier);
+        Creature c = stranger(sim, species, 15.5f, 20.5f);
+        for (int i = 0; i < 40 / STEP; i++) {
+            c.hunger = 0f;
+            c.health = 1f;
+            c.state = CreatureState.WANDERING;
+            c.targetTile = sim.world().index(25, 20);
+            sim.step(STEP);
+            if (c.x > 22f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    @DisplayName("o guelrudo atravessa o raso, o toupeiro a serra e o plumado os dois; os outros ficam na margem")
+    void eachPeopleHasItsOwnWay() {
+        for (Species species : Species.PEOPLE) {
+            assertEquals(species == Species.GILLED || species == Species.FEATHERED,
+                    crosses(TileType.SHALLOW_WATER, species), species + " no raso");
+            assertEquals(species == Species.DELVER || species == Species.FEATHERED,
+                    crosses(TileType.MOUNTAIN, species), species + " na serra");
+            assertEquals(species == Species.FEATHERED, crosses(TileType.OCEAN, species), species + " no mar");
+        }
+    }
+
+    @Test
+    @DisplayName("guelrudo e chapeludo não estranham ninguém; toupeiro e plumado estranham os outros")
+    void someWelcomeEveryone() {
+        Simulation sim = meadow();
+        Creature[] one = new Creature[Species.PEOPLE.length];
+        for (Species species : Species.PEOPLE) {
+            one[species.people] = stranger(sim, species, 5f + 5f * species.people, 10.5f);
+        }
+        for (Species a : Species.PEOPLE) {
+            for (Species b : Species.PEOPLE) {
+                boolean welcome = a == b || a == Species.GILLED || a == Species.CAPPED || b == Species.GILLED
+                        || b == Species.CAPPED;
+                assertEquals(!welcome, sim.relations().wary(one[a.people].factionId, one[b.people].factionId), a + " e " + b);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("onde morre um chapeludo nasce uma árvore")
+    void aTreeGrowsWhereACappedDies() {
+        Simulation sim = meadow();
+        int tile = sim.world().index(20, 20);
+        sim.flora().clear(tile);
+        Creature c = stranger(sim, Species.CAPPED, 20.5f, 20.5f);
+        c.applyDamage(5f, Creature.CAUSE_COMBAT);
+        sim.step(STEP);
+        assertEquals(0, sim.population());
+        assertEquals(com.emannuel.mundovivo.sim.ecology.FloraMap.Kind.TREE, sim.flora().kindAt(tile));
+    }
+
+    @Test
+    @DisplayName("em cinco minutos há palafita dentro da água, e só guelrudo mora nela")
+    void stiltHousesStandInTheWater() {
+        int stilts = 0;
+        for (long seed : new long[] {12345L, 7L, 99L}) {
+            Simulation sim = world(seed, 300f);
+            Villages villages = sim.villages();
+            for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+                if (villages.villageAt(tile) != Villages.NONE && villages.isOnWater(tile)) {
+                    assertEquals(Species.GILLED, villages.builtBy(tile));
+                    stilts++;
+                }
+            }
+        }
+        assertTrue(stilts > 0, "nenhuma palafita em três mundos");
     }
 }

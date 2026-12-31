@@ -123,7 +123,7 @@ public final class PlayerPowers {
      *         já tem o máximo de gente
      */
     public Creature createAt(int x, int y, Species species) {
-        if (!world.inBounds(x, y) || !world.tileAt(x, y).walkable() || pool.isFull()) {
+        if (!world.inBounds(x, y) || !Simulation.canStand(species, world.tileAt(x, y)) || pool.isFull()) {
             return null;
         }
         int kingdom = kingdomFor(x, y);
@@ -166,9 +166,10 @@ public final class PlayerPowers {
         return nearest;
     }
 
-    /** Cria um cervo ou um lobo adulto; {@code null} se ali não se anda ou não cabe. */
+    /** Cria um bicho adulto; {@code null} se ele não vive ali ou não cabe. */
     public Creature createAnimalAt(int x, int y, Species species) {
-        if (species.isPerson() || !world.inBounds(x, y) || !world.tileAt(x, y).walkable()) {
+        if (species.isPerson() || !world.inBounds(x, y)
+                || !simulation.wildlife().lives(species, world.tileAt(x, y))) {
             return null;
         }
         return simulation.wildlife().create(species, x, y);

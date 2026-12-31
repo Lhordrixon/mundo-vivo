@@ -18,7 +18,7 @@ import java.util.List;
 public final class NewsScreen {
 
     /** Sobe a cada etapa publicada: quem já viu a de antes vê de novo. */
-    public static final int EDITION = 1;
+    public static final int EDITION = 2;
 
     public static final String TITLE = "Era das Lendas";
     private static final String CLOSE = "Jogar";
@@ -28,6 +28,8 @@ public final class NewsScreen {
     private static final Color PALE = new Color(Palette.SAND_2);
     private static final Color CLOTH = new Color(Palette.RED_3);
     private static final Color OTHER_CLOTH = new Color(Palette.SEA_3);
+    private static final Color WATER = new Color(Palette.SEA_3);
+    private static final Color DEEP = new Color(Palette.SEA_2);
     private static final Color GRASS = new Color(Palette.LEAF_3);
     private static final Color GRASS_EDGE = new Color(Palette.LEAF_2);
 
@@ -42,6 +44,8 @@ public final class NewsScreen {
         final String line;
         final int tall;
         final Act act;
+        /** Pisa na água, e não no capim. */
+        boolean sea;
         long touchedAt;
         float left;
         float top;
@@ -73,13 +77,29 @@ public final class NewsScreen {
 
     public NewsScreen(Icons icons) {
         this.icons = icons;
+        section("Quatro povos novos, cada um com a sua casa e o seu jeito");
+        people(Species.GILLED, "Nada, e mora em cima da água", CLOTH);
+        people(Species.DELVER, "Passa por dentro da montanha", OTHER_CLOTH);
+        people(Species.FEATHERED, "Voa por cima do mar", CLOTH);
+        people(Species.CAPPED, "Planta, e acolhe todo mundo", OTHER_CLOTH);
+        section("Dez bichos novos");
+        animal(Species.SHEEP, "Rebanho manso", GROUND);
+        animal(Species.BISON, "Manada que revida", GROUND);
+        animal(Species.RABBIT, "Anda aos pulos", GROUND);
+        animal(Species.BOAR, "Não foge: investe", GROUND);
+        animal(Species.BEAR, "Caça sozinho", GROUND);
+        animal(Species.TURTLE, "Fecha-se no casco", GROUND);
+        animal(Species.SHARK, "Ronda e salta no bote", SEA);
+        animal(Species.FISH, "Cardume que pula", SEA);
+        animal(Species.GULL, "Bando na beira do mar", AIR);
+        animal(Species.FALCON, "Plana alto e mergulha", AIR);
         section("Tudo redesenhado, ponto a ponto");
         being("Orelhudo", "Novo corpo, novo andar", icons.people().figure(Species.EARED, false, false), CLOTH);
         being("Chifrudo", "Chifres que se veem de longe", icons.people().figure(Species.HORNED, false, true), OTHER_CLOTH);
         being("Cervo", "O macho tem galhada", icons.animals().figure(Species.DEER, false, true), CLOTH);
         being("Lobo", "Corre, arma o bote e morde", icons.animals().figure(Species.WOLF, false, false), CLOTH);
         section("O mundo sente o seu dedo");
-        cards.add(new Card("Toque em alguém", "Dá um pulo e responde", 26, (batch, x, y, pixel, now, hop) -> {
+        cards.add(new Card("Toque em alguém", "Dá um pulo e responde", 22, (batch, x, y, pixel, now, hop) -> {
             float jump = Math.max(hop, CreatureRenderer.hopAt(now % 1.6f));
             stand(batch, icons.people().figure(Species.EARED, true, false), x, y, pixel, now, jump, CLOTH);
         }));
@@ -95,6 +115,42 @@ public final class NewsScreen {
             fallen.draw(batch, t < 1.2f ? Figure.Gesture.STAND : Figure.Gesture.DIE,
                     t < 1.2f ? (int) (t / 0.4f) : t < 1.5f ? 0 : 1, x, y + hop * pixel, pixel, false, Color.WHITE, OTHER_CLOTH);
         }));
+    }
+
+    private static final int GROUND = 0;
+    private static final int SEA = 1;
+    private static final int AIR = 2;
+
+    /** Alguém de um povo, andando na frente da casa dele. */
+    private void people(Species species, String line, Color cloth) {
+        Figure figure = icons.people().figure(species, false, false);
+        cards.add(new Card(ChronicleText.speciesOf(species), line, 32, (batch, x, y, pixel, now, hop) -> {
+            icons.drawHouse(batch, species, (float) Math.floor(x - 14f * pixel), y, pixel, cloth);
+            stand(batch, figure, (float) Math.floor(x + 16f * pixel), y, pixel, now, hop, cloth);
+        }));
+    }
+
+    private void animal(Species species, String line, int home) {
+        Figure figure = icons.animals().figure(species, false, false);
+        Card card = new Card(ChronicleText.speciesOf(species), line, home == AIR ? 26 : Math.max(20, figure.tall),
+                (batch, x, y, pixel, now, hop) -> {
+                    if (home == GROUND) {
+                        stand(batch, figure, x, y, pixel, now, hop, Color.WHITE);
+                        return;
+                    }
+                    batch.setColor(Color.WHITE);
+                    float up = 0f;
+                    if (home == AIR) {
+                        figure.shadow().draw(batch, x, y, pixel);
+                        up = 9f + Math.round(2f * (float) Math.sin(now * 2f));
+                    }
+                    boolean acts = now % 3f > 2.4f;
+                    figure.draw(batch, acts ? Figure.Gesture.ACT : Figure.Gesture.WALK,
+                            (int) (acts ? (now % 3f - 2.4f) / 0.2f : now / 0.16f), x, y + (up + hop) * pixel, pixel, false,
+                            Color.WHITE, Color.WHITE);
+                });
+        card.sea = home == SEA;
+        cards.add(card);
     }
 
     private void section(String name) {
@@ -247,8 +303,8 @@ public final class NewsScreen {
         labels.drawPlate(batch, card.left, bottom, cardWidth, cardHeight, card.touchedAt != 0L);
         // Um pedaço de chão para pisar.
         float groundTop = bottom + textRoom + gap * 1.6f;
-        labels.fill(batch, GRASS_EDGE, card.left + gap, bottom + textRoom, cardWidth - 2f * gap, gap * 1.6f);
-        labels.fill(batch, GRASS, card.left + gap, bottom + textRoom + gap * 0.6f, cardWidth - 2f * gap, gap);
+        labels.fill(batch, card.sea ? DEEP : GRASS_EDGE, card.left + gap, bottom + textRoom, cardWidth - 2f * gap, gap * 1.6f);
+        labels.fill(batch, card.sea ? WATER : GRASS, card.left + gap, bottom + textRoom + gap * 0.6f, cardWidth - 2f * gap, gap);
         float room = top - groundTop - gap;
         float pixel = Math.max(1f, Math.min((int) (room / (card.tall + 4f)), 10f));
         float hop = CreatureRenderer.hop(card.touchedAt);

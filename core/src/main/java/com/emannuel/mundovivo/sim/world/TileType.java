@@ -23,7 +23,8 @@ public enum TileType {
     //            cor RGBA8888    caminhável  fertilidade  perigoso
     DEEP_OCEAN    (0x123A5EFF,    false,      0.00f,       true),
     OCEAN         (0x1C5080FF,    false,      0.00f,       false),
-    SHALLOW_WATER (0x2F79A8FF,    false,      0.00f,       false),
+    /** Peixe miúdo e alga: come disso quem nada, e mais ninguém. */
+    SHALLOW_WATER (0x2F79A8FF,    false,      0.35f,       false),
     BEACH         (0xD9C89BFF,    true,       0.05f,       false),
     DESERT        (0xE0C878FF,    true,       0.02f,       false),
     SAVANNA       (0xBFB14FFF,    true,       0.35f,       false),

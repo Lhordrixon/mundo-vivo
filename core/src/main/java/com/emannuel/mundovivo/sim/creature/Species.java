@@ -28,7 +28,42 @@ public enum Species {
     DEER(1f, 1f, 1f, 1f, 1f, 1f),
 
     /** Lobos: caçam cervos em alcateia. */
-    WOLF(1f, 1f, 1f, 1f, 1f, 1f);
+    WOLF(1f, 1f, 1f, 1f, 1f, 1f),
+
+    // Daqui para a frente, só no fim: a posição vai no save.
+
+    /** Guelrudos: gente da água. Nadam no raso, comem do que há nele e moram em palafita. Bons vizinhos. */
+    GILLED(2, 0.8f, 0.9f, 0.9f, 1.1f, 0.9f, 1f, 1f, 1.5f, 0.9f),
+
+    /** Toupeiros: gente de baixo da terra. Atravessam montanha, quebram pedra como ninguém; não fazem aliança nem começam guerra. */
+    DELVER(3, 0.7f, 0.8f, 2.2f, 1.2f, 1f, 1.25f, 0.85f, 1f, 0.8f),
+
+    /** Plumados: gente das penas. Voam por cima de água e de serra, atiram de longe e brigam por pouco. */
+    FEATHERED(4, 1f, 0.8f, 0.7f, 0.9f, 0.9f, 0.85f, 1.3f, 0.55f, 1.1f),
+
+    /** Chapeludos: gente do cogumelo. Plantam mais que todos, saram depressa, não desconfiam de ninguém; onde um morre, nasce uma árvore. */
+    CAPPED(5, 0.8f, 1.9f, 0.7f, 0.9f, 0.7f, 0.85f, 0.85f, 2f, 0.95f),
+
+    /** Lanudos: rebanho manso que anda junto e não teme gente. */
+    SHEEP,
+    /** Bisonhos: rebanho pesado que se vira e investe contra quem caça. */
+    BISON,
+    /** Ursões: caçam sozinhos, pescam na beira e ficam de pé para bater. */
+    BEAR,
+    /** Gaivões: voam em bando sobre a praia e pescam no raso. */
+    GULL,
+    /** Rasantes: planam em roda e mergulham em bicho miúdo. */
+    FALCON,
+    /** Sálticos: miúdos, aos pulos, e muitos. */
+    RABBIT,
+    /** Javardos: fuçam a mata e investem contra quem chega perto. */
+    BOAR,
+    /** Cascudos: vivem entre a areia e a água; com medo, fecham-se no casco. */
+    TURTLE,
+    /** Barbatões: rondam a costa e saltam em cima do cardume, ou de quem nada. */
+    SHARK,
+    /** Prateados: o cardume, que salta fora da água. */
+    FISH;
 
     /** Quantas vezes mais depressa corta árvore, cuida da lavoura, quebra pedra e constrói. */
     public final float chopping;
@@ -40,7 +75,31 @@ public enum Species {
     public final float striking;
     public final float toughness;
 
+    /** O passo, sobre o comum; e quanta mágoa junta antes de ir à guerra, sobre a comum. */
+    public final float pace;
+    public final float patience;
+
+    /** A fome, sobre a comum. */
+    public final float appetite;
+
+    /** A posição em {@link #PEOPLE}, ou -1 para os bichos. */
+    public final int people;
+
+    Species() {
+        this(-1, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f);
+    }
+
+    /** As quatro primeiras: a posição é a mesma nas duas listas. */
     Species(float chopping, float farming, float mining, float building, float striking, float toughness) {
+        this(-2, chopping, farming, mining, building, striking, toughness, 1f, 1f, 1f);
+    }
+
+    Species(int people, float chopping, float farming, float mining, float building, float striking, float toughness,
+            float pace, float patience, float appetite) {
+        this.appetite = appetite;
+        this.people = people == -2 ? ordinal() < 2 ? ordinal() : -1 : people;
+        this.pace = pace;
+        this.patience = patience;
         this.chopping = chopping;
         this.farming = farming;
         this.mining = mining;
@@ -53,14 +112,24 @@ public enum Species {
     public static final Species[] VALUES = values();
 
     /** As que formam reinos. Os bichos ficam de fora: ver {@code Wildlife}. */
-    public static final Species[] PEOPLE = {EARED, HORNED};
+    public static final Species[] PEOPLE = {EARED, HORNED, GILLED, DELVER, FEATHERED, CAPPED};
 
     /** Atira de longe, em vez de só bater de perto. */
     public boolean isArcher() {
-        return this == EARED;
+        return this == EARED || this == FEATHERED;
     }
 
     public boolean isPerson() {
-        return this == EARED || this == HORNED;
+        return people >= 0;
+    }
+
+    /** Não estranha povo nenhum, e nenhum o estranha. */
+    public boolean isWelcoming() {
+        return this == GILLED || this == CAPPED;
+    }
+
+    /** Vive fechado: não se alia nem começa guerra. */
+    public boolean isClosed() {
+        return this == DELVER;
     }
 }

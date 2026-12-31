@@ -425,7 +425,9 @@ public final class SimSelfTest {
         outer:
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                if (world.tileAtUnsafe(x, y).isWater() && food.amountAt(x, y) > 0f) {
+                // O raso dá o que comer a quem nada; o mar fundo e o rio, não.
+                if (world.tileAtUnsafe(x, y).isWater() && world.tileAtUnsafe(x, y) != TileType.SHALLOW_WATER
+                        && food.amountAt(x, y) > 0f) {
                     problem = "água com comida em (" + x + "," + y + ")";
                     break outer;
                 }
@@ -776,7 +778,11 @@ public final class SimSelfTest {
                     problem = "fora do mundo em (" + c.x + "," + c.y + ")";
                     break;
                 }
-                if (!world.tileAtUnsafe(c.tileX(), c.tileY()).walkable()) {
+                TileType under = world.tileAtUnsafe(c.tileX(), c.tileY());
+                // O guelrudo nada, o toupeiro passa por dentro da serra e o plumado voa.
+                if (!under.walkable() && c.species != Species.FEATHERED
+                        && !(c.species == Species.GILLED && under == TileType.SHALLOW_WATER)
+                        && !(c.species == Species.DELVER && !under.isWater())) {
                     problem = "sobre " + world.tileAtUnsafe(c.tileX(), c.tileY());
                     break;
                 }

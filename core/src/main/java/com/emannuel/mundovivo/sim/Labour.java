@@ -170,7 +170,7 @@ public final class Labour {
             return urgent;
         }
         int site = isSparing(v) ? Villages.NONE : works.siteOf(v);
-        if (site != Villages.NONE && isClear(c.tileX(), c.tileY(), site) && workersAt(site, c) < MOST_BUILDERS) {
+        if (site != Villages.NONE && isClear(c, site) && workersAt(site, c) < MOST_BUILDERS) {
             return site;
         }
         int field = fieldFor(v, c);
@@ -292,19 +292,28 @@ public final class Labour {
         return isClear(fromX, fromY, to, false);
     }
 
+    /** Como {@link #isClear(int, int, int)}, para quem também anda onde os outros não andam. */
+    boolean isClear(Creature c, int to) {
+        return isClear(c.tileX(), c.tileY(), to, false, c.species);
+    }
+
     /** Dá para chegar ao lado: o que se quebra na beira da montanha não se pisa. */
     private boolean isClearBeside(int fromX, int fromY, int to) {
         return isClear(fromX, fromY, to, true);
     }
 
     private boolean isClear(int fromX, int fromY, int to, boolean beside) {
+        return isClear(fromX, fromY, to, beside, Species.EARED);
+    }
+
+    private boolean isClear(int fromX, int fromY, int to, boolean beside, Species species) {
         int dx = to % world.width() - fromX;
         int dy = to / world.width() - fromY;
         int steps = Math.max(Math.abs(dx), Math.abs(dy)) * 2;
         for (int i = 1; i <= steps; i++) {
             int x = (int) (fromX + 0.5f + dx * i / (float) steps);
             int y = (int) (fromY + 0.5f + dy * i / (float) steps);
-            if (!world.tileAtUnsafe(x, y).walkable()) {
+            if (!Simulation.canStand(species, world.tileAtUnsafe(x, y))) {
                 return beside && world.index(x, y) == to;
             }
         }
@@ -367,7 +376,7 @@ public final class Labour {
             case CHOP:
                 if (c.work >= CHOP_SECONDS) {
                     flora.harvest(tile, FloraMap.FULL);
-                    if (c.species == Species.EARED) {
+                    if (c.species == Species.EARED || c.species == Species.CAPPED) {
                         flora.plant(tile, SAPLING);
                     }
                     pickUp(c, Works.Good.WOOD, LOG);

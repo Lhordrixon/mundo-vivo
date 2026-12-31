@@ -369,7 +369,8 @@ public final class Politics {
 
     /** O vizinho é bem mais forte e já feriu este reino, que ainda não tem aliado. */
     private boolean fears(int f, int enemy) {
-        return f != enemy && !factions.isExtinct(f) && villages.countOf(f) > 0
+        return f != enemy && !relations.peoples().of(f).isClosed()
+                && !factions.isExtinct(f) && villages.countOf(f) > 0
                 && relations.allyOf(f) == NONE && relations.allyOf(enemy) != f
                 && factions.memberCountOf(enemy) >= THREAT * factions.memberCountOf(f)
                 // Rei que sabe negociar acha aliado com menos mágoa.

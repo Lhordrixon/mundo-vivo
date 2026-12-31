@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.PlayerPowers;
+import com.emannuel.mundovivo.sim.creature.Species;
 
 /**
  * Os botões: no alto, à direita, os do jogo; embaixo, os grupos de poder. Um
@@ -34,17 +35,31 @@ public final class ControlBar {
         DANGER(Row.GROUPS, null, "Perigo"),
         ERASE(Row.GROUPS, null, "Apagar"),
 
-        EARED(Row.POWERS, PEOPLE, "Orelhudo"),
-        HORNED(Row.POWERS, PEOPLE, "Chifrudo"),
+        EARED(PEOPLE, "Orelhudo", Species.EARED),
+        HORNED(PEOPLE, "Chifrudo", Species.HORNED),
+        GILLED(PEOPLE, "Guelrudo", Species.GILLED),
+        DELVER(PEOPLE, "Toupeiro", Species.DELVER),
+        FEATHERED(PEOPLE, "Plumado", Species.FEATHERED),
+        CAPPED(PEOPLE, "Chapeludo", Species.CAPPED),
         HEAL(Row.POWERS, PEOPLE, "Curar"),
         HEALING_RAIN(Row.POWERS, PEOPLE, "Chuva de cura"),
         WAR(Row.POWERS, PEOPLE, "Guerra"),
         PEACE(Row.POWERS, PEOPLE, "Paz"),
 
-        DEER(Row.POWERS, NATURE, "Cervo"),
-        WOLF(Row.POWERS, NATURE, "Lobo"),
         PLANT(Row.POWERS, NATURE, "Plantar"),
         RAIN(Row.POWERS, NATURE, "Chuva"),
+        DEER(NATURE, "Cervo", Species.DEER),
+        WOLF(NATURE, "Lobo", Species.WOLF),
+        SHEEP(NATURE, "Lanudo", Species.SHEEP),
+        BISON(NATURE, "Bisonho", Species.BISON),
+        BEAR(NATURE, "Ursão", Species.BEAR),
+        GULL(NATURE, "Gaivão", Species.GULL),
+        FALCON(NATURE, "Rasante", Species.FALCON),
+        RABBIT(NATURE, "Sáltico", Species.RABBIT),
+        BOAR(NATURE, "Javardo", Species.BOAR),
+        TURTLE(NATURE, "Cascudo", Species.TURTLE),
+        SHARK(NATURE, "Barbatão", Species.SHARK),
+        FISH(NATURE, "Prateado", Species.FISH),
 
         // Na ordem de PlayerPowers.Brush.
         SEA(Row.POWERS, TERRAIN, "Mar"),
@@ -76,7 +91,19 @@ public final class ControlBar {
         /** Também reserva a largura: o botão não anda quando o texto muda. */
         private final String widest;
 
+        /** Quem este poder cria, ou nulo. */
+        public final Species species;
+
         Button(Row row, Button group, String widest) {
+            this(row, group, widest, null);
+        }
+
+        Button(Button group, String widest, Species species) {
+            this(Row.POWERS, group, widest, species);
+        }
+
+        Button(Row row, Button group, String widest, Species species) {
+            this.species = species;
             this.row = row;
             this.group = group;
             this.widest = widest;
@@ -111,7 +138,7 @@ public final class ControlBar {
         public Button first() {
             switch (this) {
                 case PEOPLE:  return EARED;
-                case NATURE:  return DEER;
+                case NATURE:  return PLANT;
                 case TERRAIN: return SEA;
                 case DANGER:  return LIGHTNING;
                 case ERASE:   return ERASE_LIFE;
@@ -125,8 +152,11 @@ public final class ControlBar {
          * toque: escolher reinos e erguer barragem.
          */
         public float spacing() {
+            if (species != null) {
+                return 2f;
+            }
             switch (this) {
-                case EARED: case HORNED: case DEER: case WOLF: case FIRE:
+                case FIRE:
                     return 2f;
                 case HEAL:
                     return 3f;
@@ -181,7 +211,51 @@ public final class ControlBar {
 
     /** @param group o grupo cujos poderes aparecem; nulo fecha a fileira */
     public void open(Button group) {
+        if (group != open) {
+            offset = 0f;
+        }
         open = group;
+    }
+
+    /** Quanto a fileira de poderes já correu para a esquerda. */
+    private float offset;
+
+    /** Quanto ela pode correr: o que sobra dela para fora da tela. */
+    private float hidden() {
+        float right = 0f;
+        for (int i = 0; i < BUTTONS.length; i++) {
+            if (open != null && BUTTONS[i].group == open) {
+                right = Math.max(right, lefts[i] + widths[i]);
+            }
+        }
+        return Math.max(0f, right + gap - screenWidth);
+    }
+
+    /** O dedo está na fileira de poderes, e ela não cabe na tela? */
+    public boolean canScroll(float x, float y) {
+        return open != null && hidden() > 0f && y > height + 1.5f * gap && y < 2f * (height + gap) + 0.5f * gap;
+    }
+
+    /** @param pixels quanto o dedo andou para a esquerda */
+    public void scroll(float pixels) {
+        offset = Math.max(0f, Math.min(hidden(), offset + pixels));
+    }
+
+    /** O toque numa das setas das pontas corre a fileira. @return se foi numa delas */
+    public boolean page(float x, float y) {
+        if (!canScroll(x, y)) {
+            return false;
+        }
+        boolean back = offset > 1f && x < 4f * gap;
+        if (back || offset < hidden() - 1f && x > screenWidth - 4f * gap) {
+            scroll((back ? -0.7f : 0.7f) * screenWidth);
+            return true;
+        }
+        return false;
+    }
+
+    private float leftOf(int i) {
+        return BUTTONS[i].row == Row.POWERS ? lefts[i] - offset : lefts[i];
     }
 
     /** @param size o tamanho do pincel na mão; nulo esconde o botão dele */
@@ -227,7 +301,7 @@ public final class ControlBar {
                 total += widths[i] + gap;
             }
         }
-        float left = row == Row.CLOCK || row == Row.GAME || row == Row.TOOL ? screenWidth - total - gap : (screenWidth - total) / 2f;
+        float left = row == Row.CLOCK || row == Row.GAME || row == Row.TOOL ? screenWidth - total - gap : Math.max(gap, (screenWidth - total) / 2f);
         for (int i = 0; i < BUTTONS.length; i++) {
             if (BUTTONS[i].row == row && BUTTONS[i].group == group) {
                 lefts[i] = left;
@@ -244,7 +318,7 @@ public final class ControlBar {
     public Button at(float x, float y) {
         for (int i = 0; i < BUTTONS.length; i++) {
             if (isVisible(BUTTONS[i])
-                    && x >= lefts[i] && x <= lefts[i] + widths[i]
+                    && x >= leftOf(i) && x <= leftOf(i) + widths[i]
                     && y >= bottoms[i] && y <= bottoms[i] + height) {
                 return BUTTONS[i];
             }
@@ -272,7 +346,7 @@ public final class ControlBar {
     }
 
     public float centerX(Button button) {
-        return lefts[button.ordinal()] + widths[button.ordinal()] / 2f;
+        return leftOf(button.ordinal()) + widths[button.ordinal()] / 2f;
     }
 
     public float centerY(Button button) {
@@ -285,8 +359,8 @@ public final class ControlBar {
         float right = 0f;
         for (int i = 0; i < BUTTONS.length; i++) {
             if (isVisible(BUTTONS[i]) && (BUTTONS[i].row == Row.GROUPS || BUTTONS[i].row == Row.POWERS)) {
-                left = Math.min(left, lefts[i]);
-                right = Math.max(right, lefts[i] + widths[i]);
+                left = Math.min(left, leftOf(i));
+                right = Math.max(right, leftOf(i) + widths[i]);
             }
         }
         labels.drawPlate(batch, left - 2f * gap, -2f * gap, right - left + 4f * gap, top() + 3f * gap, false);
@@ -322,14 +396,14 @@ public final class ControlBar {
     public void render(SpriteBatch batch, LabelRenderer labels, Icons icons) {
         drawDock(batch, labels);
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (!isVisible(BUTTONS[i])) {
+            if (!isVisible(BUTTONS[i]) || leftOf(i) > screenWidth || leftOf(i) + widths[i] < 0f) {
                 continue;
             }
             float lift = Math.round(height * bounceOf(BUTTONS[i]));
-            labels.drawPlate(batch, lefts[i], bottoms[i] + lift, widths[i], height, on[i] || lift < 0f);
+            labels.drawPlate(batch, leftOf(i), bottoms[i] + lift, widths[i], height, on[i] || lift < 0f);
             float content = iconSize + gap + labelHeight;
             float base = bottoms[i] + lift + (height - content) / 2f;
-            float iconLeft = (float) Math.floor(lefts[i] + (widths[i] - iconSize) / 2f);
+            float iconLeft = (float) Math.floor(leftOf(i) + (widths[i] - iconSize) / 2f);
             float iconBottom = (float) Math.floor(base + labelHeight + gap);
             if (BUTTONS[i] == Button.SIZE) {
                 icons.drawSize(batch, size, iconLeft, iconBottom, iconSize);
@@ -337,7 +411,23 @@ public final class ControlBar {
                 icons.draw(batch, BUTTONS[i], on[i], iconLeft, iconBottom, iconSize);
             }
             labels.drawPlain(batch, texts[i], LABEL_SCALE,
-                    lefts[i] + widths[i] / 2f, base + labelHeight);
+                    leftOf(i) + widths[i] / 2f, base + labelHeight);
+        }
+        drawArrows(batch, labels);
+    }
+
+    /** Uma seta em cada ponta em que ainda há poder escondido. */
+    private void drawArrows(SpriteBatch batch, LabelRenderer labels) {
+        float bottom = height + 2f * gap;
+        float wide = 5f * gap;
+        if (offset > 1f) {
+            labels.drawPlate(batch, -gap, bottom, wide, height, true);
+            labels.drawPlain(batch, "<", 1.6f, wide / 2f - gap / 2f, bottom + height / 2f + labels.capHeight(1.6f) / 2f);
+        }
+        if (open != null && offset < hidden() - 1f) {
+            labels.drawPlate(batch, screenWidth - wide + gap, bottom, wide, height, true);
+            labels.drawPlain(batch, ">", 1.6f, screenWidth - wide / 2f + gap / 2f,
+                    bottom + height / 2f + labels.capHeight(1.6f) / 2f);
         }
     }
 }

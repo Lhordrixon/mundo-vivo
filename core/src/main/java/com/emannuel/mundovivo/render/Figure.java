@@ -102,6 +102,20 @@ final class Figure {
         batch.setColor(Color.WHITE);
     }
 
+    /** Como {@link #draw}, com {@code sunk} pixels do pé escondidos: quem nada, ou anda dentro da terra. */
+    void drawSunk(SpriteBatch batch, Gesture gesture, int frame, float x, float y, float scale, boolean left,
+                  Color cloth, int sunk) {
+        int g = known(gesture);
+        int i = frame % bodies[g].length;
+        batch.setColor(Color.WHITE);
+        bodies[g][i].drawSunk(batch, x, y, scale, left, sunk);
+        if (clothes[g][i] != null) {
+            batch.setColor(cloth);
+            clothes[g][i].drawSunk(batch, x, y, scale, left, sunk);
+        }
+        batch.setColor(Color.WHITE);
+    }
+
     static void place(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean left) {
         if (left) {
             piece.drawMirrored(batch, x, y, scale);

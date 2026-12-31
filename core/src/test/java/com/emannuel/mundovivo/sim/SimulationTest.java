@@ -74,7 +74,7 @@ class SimulationTest {
     }
 
     @Test
-    @DisplayName("criaturas nunca saem do mundo nem pisam na água")
+    @DisplayName("ninguém sai do mundo nem pisa onde o povo dele não fica")
     void creaturesStayOnWalkableGround() {
         Simulation sim = simulation(31337L);
         World world = sim.world();
@@ -92,8 +92,9 @@ class SimulationTest {
 
                 assertTrue(world.inBounds(tx, ty),
                         "criatura fora do mundo em (" + c.x + "," + c.y + ")");
-                assertTrue(world.tileAtUnsafe(tx, ty).walkable(),
-                        "criatura sobre terreno não caminhável: " + world.tileAtUnsafe(tx, ty));
+                // O guelrudo nada no raso, o toupeiro passa por dentro da serra e o plumado voa.
+                assertTrue(Simulation.canStand(c.species, world.tileAtUnsafe(tx, ty)),
+                        c.species + " sobre terreno em que não fica: " + world.tileAtUnsafe(tx, ty));
             }
         }
     }

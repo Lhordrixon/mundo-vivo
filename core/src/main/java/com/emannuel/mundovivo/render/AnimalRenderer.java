@@ -3,9 +3,12 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Wildlife;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.world.TileType;
 
 import java.util.Arrays;
 
@@ -137,15 +140,47 @@ final class AnimalRenderer {
     private long poked = -1L;
     private long pokedAt;
 
+    /** A que altura do chão voam, em pixels do desenho. */
+    private static final int GULL_HEIGHT = 15;
+    private static final int FALCON_HEIGHT = 26;
+    private static final int DIVE_HEIGHT = 5;
+    private static final float WING_SECONDS = 0.13f;
+
+    /** Quanto sobe quem está no ar agora; zero para quem está no chão. */
+    static float liftOf(Creature c, float now) {
+        if (!Wildlife.isAloft(c)) {
+            return 0f;
+        }
+        int height = c.species == Species.GULL ? GULL_HEIGHT : c.state == CreatureState.HUNTING ? DIVE_HEIGHT : FALCON_HEIGHT;
+        return height + Math.round(2f * (float) Math.sin(now * 1.7f + c.slot()));
+    }
+
     void draw(SpriteBatch batch, Creature c, float scale) {
         int slot = c.slot();
         float now = simulation.elapsedSeconds();
         Figure figure = lastFigure[slot];
         Figure.Gesture gesture = Figure.Gesture.STAND;
         float frame = (now + slot * 0.17f) / IDLE_SECONDS;
-        if (now - movedAt[slot] < STILL_SECONDS) {
+        boolean moving = now - movedAt[slot] < STILL_SECONDS;
+        // Quem investe ou caça dá o bote de tempo em tempo; o cardume salta; o cascudo se fecha.
+        float beat = (now + slot * 0.37f) % (c.species == Species.FISH ? 3.2f : 1.3f);
+        boolean strikes = c.state == CreatureState.HUNTING && beat < 3 * STRIKE_SECONDS
+                || c.species == Species.FISH && beat < 3 * STRIKE_SECONDS;
+        if (strikes) {
+            gesture = Figure.Gesture.ACT;
+            frame = beat / STRIKE_SECONDS;
+        } else if (c.species == Species.TURTLE && c.state == CreatureState.FLEEING) {
+            gesture = Figure.Gesture.ACT;
+            frame = (now + slot) / 0.9f;
+        } else if (Wildlife.isAloft(c)) {
             gesture = Figure.Gesture.WALK;
-            frame = walked[slot] / STRIDE_TILES;
+            // A ave de rapina plana entre uma batida e outra.
+            boolean glides = c.species == Species.FALCON && (now + slot) % 3f > 1.1f;
+            frame = glides ? 1f : (now + slot * 0.17f) / WING_SECONDS;
+        } else if (moving) {
+            gesture = Figure.Gesture.WALK;
+            frame = c.species == Species.FISH || c.species == Species.SHARK
+                    ? (now + slot * 0.17f) / 0.22f : walked[slot] / STRIDE_TILES;
         } else if (c.state == CreatureState.EATING) {
             gesture = Figure.Gesture.ACT;
             frame = (now + slot * 0.13f) / ACT_SECONDS;
@@ -153,10 +188,21 @@ final class AnimalRenderer {
         float x = c.x * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         batch.setColor(Color.WHITE);
-        figure.shadow().draw(batch, x, y, scale);
+        TileType ground = simulation.world().tileAtUnsafe(c.tileX(), c.tileY());
+        boolean swims = ground.isWater() && ground != TileType.RIVER && !Wildlife.isAloft(c);
+        if (!swims) {
+            figure.shadow().draw(batch, x, y, scale);
+        }
+        y += liftOf(c, now) * scale;
         if (c.id == poked) {
             y += CreatureRenderer.hop(pokedAt) * scale;
         }
+        if (swims && c.species == Species.TURTLE) {
+            figure.drawSunk(batch, Figure.Gesture.WALK, (int) frame, x, y, scale, facesLeft[slot], Color.WHITE, 3);
+            return;
+        }
         figure.draw(batch, gesture, (int) frame, x, y, scale, facesLeft[slot], Color.WHITE, Color.WHITE);
     }
+
+    private static final float STRIKE_SECONDS = 0.15f;
 }

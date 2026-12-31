@@ -155,11 +155,19 @@ class ScreenTest {
                 buttonProblems.append(screen).append(button).append(" aparece com o grupo fechado. ");
             }
             bar.open(button.group());
+            // A fileira que não cabe corre com o dedo: o botão vem para o meio da tela antes de ser procurado.
+            boolean runs = bar.canScroll(width / 2f, bar.centerY(button));
+            if (runs) {
+                bar.scroll(bar.centerX(button) - width / 2f);
+                if (bar.centerX(button) < 0f || bar.centerX(button) > width) {
+                    buttonProblems.append(screen).append(button).append(" não vem para a tela. ");
+                }
+            }
             // Um botão por cima de outro também cai aqui.
             if (bar.at(bar.centerX(button), bar.centerY(button)) != button) {
                 buttonProblems.append(screen).append(button).append(" não se acha no centro. ");
             }
-            if (bar.at(0f, bar.centerY(button)) != null || bar.at(width, bar.centerY(button)) != null) {
+            if (!runs && (bar.at(0f, bar.centerY(button)) != null || bar.at(width, bar.centerY(button)) != null)) {
                 buttonProblems.append(screen).append(button).append(": a fileira encosta na borda. ");
             }
         }

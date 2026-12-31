@@ -4,6 +4,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.io.DataInput;
@@ -128,7 +129,7 @@ public final class Villages {
     /** O povo de quem ergueu a casa do tile, e o de cada vila. */
     private final byte[] builtBy;
     private final byte[] people = new byte[CAPACITY];
-    private final int[] earedLead = new int[CAPACITY];
+    private final int[] heads = new int[CAPACITY * Species.PEOPLE.length];
     private Works works;
     private final Ruins ruins;
 
@@ -296,9 +297,10 @@ public final class Villages {
         return Species.PEOPLE[builtBy[tile]];
     }
 
-    /** A casa do tile é de pedra: não pega fogo. */
+    /** A casa do tile é de pedra ou de terra: não pega fogo. */
     public boolean isStone(int tile) {
-        return houseLevel[tile] == BIG_HOUSE && builtBy(tile) == Species.HORNED;
+        return houseLevel[tile] == BIG_HOUSE && builtBy(tile) == Species.HORNED
+                || houseOwner[tile] != NONE && builtBy(tile) == Species.DELVER;
     }
 
     /** O povo da maior parte de quem mora na vila. */
@@ -329,7 +331,9 @@ public final class Villages {
     void raiseHouse(int tile) {
         if (houseOwner[tile] != NONE && houseLevel[tile] < BIG_HOUSE) {
             houseLevel[tile]++;
-            builtBy[tile] = people[houseOwner[tile]];
+            if (!isOnWater(tile)) {
+                builtBy[tile] = people[houseOwner[tile]]; // sobre a água só fica a palafita que já havia
+            }
             version++; // outro povo pode ter reformado a casa, e o quintal dela muda
             if (!standsOnRuins(tile)) {
                 ruins.clear(tile);
@@ -480,15 +484,21 @@ public final class Villages {
     private void dropLostHouses() {
         int width = world.width();
         for (int tile = 0; tile < houseOwner.length; tile++) {
-            if (houseOwner[tile] != NONE && !world.tileAtUnsafe(tile % width, tile / width).isFirm()) {
+            if (houseOwner[tile] != NONE && !world.tileAtUnsafe(tile % width, tile / width).isFirm()
+                    && !(isOnWater(tile) && builtBy(tile) == Species.GILLED)) {
                 destroyHouse(tile, Chronicle.Cause.TERRAIN);
             }
         }
     }
 
+    /** A casa está em cima do raso: uma palafita dos guelrudos. */
+    public boolean isOnWater(int tile) {
+        return world.tileAtUnsafe(tile % world.width(), tile / world.width()) == TileType.SHALLOW_WATER;
+    }
+
     private void countPeople(CreaturePool pool) {
         Arrays.fill(residents, 0);
-        Arrays.fill(earedLead, 0);
+        Arrays.fill(heads, 0);
         Arrays.fill(guards, 0);
         Arrays.fill(foes, 0);
         Arrays.fill(foeVotes, 0);
@@ -499,7 +509,7 @@ public final class Villages {
             }
             int home = homeOf(c.factionId, c.x, c.y);
             if (home != NONE) {
-                earedLead[home] += c.species == Species.EARED ? 1 : -1;
+                heads[home * Species.PEOPLE.length + c.species.people]++;
                 if (residents[home]++ == 0) {
                     lastResident[home] = c.id;
                     emptied[home] = false;
@@ -518,9 +528,7 @@ public final class Villages {
             }
         }
         for (int v = 0; v < CAPACITY; v++) {
-            if (earedLead[v] != 0) {
-                people[v] = (byte) (earedLead[v] > 0 ? Species.EARED : Species.HORNED).ordinal();
-            }
+            people[v] = Peoples.most(heads, v, people[v]);
         }
     }
 
@@ -806,7 +814,7 @@ public final class Villages {
                 continue;
             }
             seat[v] = capitalOf(factionId) == NONE;
-            people[v] = (byte) relations.peoples().of(factionId).ordinal();
+            people[v] = (byte) relations.peoples().of(factionId).people;
             faction[v] = factionId;
             center[v] = tile;
             foundedAt[v] = now;
@@ -916,6 +924,7 @@ public final class Villages {
         if (ruin != NONE) {
             return ruin;
         }
+        boolean gilled = Species.PEOPLE[people[v]] == Species.GILLED;
         for (int r = 2; r <= HOUSE_REACH; r++) {
             int best = NONE;
             int bestRoll = 0;
@@ -924,10 +933,14 @@ public final class Villages {
                 for (int dx = -r; dx <= r; dx += stride) {
                     int x = centerX + dx;
                     int y = centerY + dy;
-                    if (!hasRoomForHouse(x, y, faction[v], territory)) {
+                    if (!hasRoomForHouse(x, y, faction[v], territory) && !(gilled && hasRoomForStilts(x, y, territory))) {
                         continue;
                     }
                     int roll = scramble(nameSeed[v], world.index(x, y));
+                    if (gilled && isOnWater(world.index(x, y))) {
+                        roll |= 0x40000000; // a água primeiro
+                        roll &= Integer.MAX_VALUE;
+                    }
                     if (best == NONE || roll > bestRoll) {
                         best = world.index(x, y);
                         bestRoll = roll;
@@ -957,6 +970,26 @@ public final class Villages {
             }
         }
         return best;
+    }
+
+    /** A palafita: no raso, com terra do reino encostada, e com vão entre uma e outra. */
+    private boolean hasRoomForStilts(int x, int y, Territory territory) {
+        if (!world.inBounds(x, y) || !isOnWater(world.index(x, y))) {
+            return false;
+        }
+        boolean shore = false;
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                if (!world.inBounds(x + dx, y + dy)) {
+                    continue;
+                }
+                if (Math.abs(dx) <= 1 && Math.abs(dy) <= 1 && houseOwner[world.index(x + dx, y + dy)] != NONE) {
+                    return false;
+                }
+                shore |= territory.ownerAt(x + dx, y + dy) >= 0;
+            }
+        }
+        return shore;
     }
 
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory) {
