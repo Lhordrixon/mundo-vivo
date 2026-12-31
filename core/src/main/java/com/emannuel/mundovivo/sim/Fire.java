@@ -65,6 +65,7 @@ public final class Fire {
 
     /** O incêndio de agora, para a crônica: onde começou e o que levou. */
     private int origin;
+    private Chronicle.Cause startedBy = Chronicle.Cause.PLAYER;
     private int trees;
     private int houses;
 
@@ -131,8 +132,15 @@ public final class Fire {
 
     // ---------------------------------------------------------------- mudanças
 
-    /** @return se havia o que queimar */
     boolean ignite(int tile) {
+        return ignite(tile, Chronicle.Cause.PLAYER);
+    }
+
+    /**
+     * @param cause quem acende: conta se não há outro fogo no mundo
+     * @return se havia o que queimar
+     */
+    boolean ignite(int tile, Chronicle.Cause cause) {
         if (left[tile] > 0) {
             return true;
         }
@@ -142,6 +150,7 @@ public final class Fire {
         }
         if (count == 0) {
             origin = tile;
+            startedBy = cause;
             trees = 0;
             houses = 0;
         }
@@ -163,6 +172,12 @@ public final class Fire {
                 tellTheEnd();
             }
         }
+    }
+
+    /** Um calor que não chega a acender: só deixa o chão preto. */
+    void scorchGround(int tile) {
+        water(tile);
+        ash[tile] = FRESH_ASH;
     }
 
     /** O chão do tile mudou. */
@@ -239,7 +254,7 @@ public final class Fire {
     private void tellTheEnd() {
         if (trees + houses > 0) {
             Chronicle.Entry entry = simulation.chronicle().write(
-                    Chronicle.Kind.WILDFIRE, Chronicle.Cause.PLAYER, Chronicle.NONE, origin);
+                    Chronicle.Kind.WILDFIRE, startedBy, Chronicle.NONE, origin);
             entry.village = simulation.villages().nameSeedNear(
                     origin % world.width() + 0.5f, origin / world.width() + 0.5f);
             entry.amount = trees;
@@ -317,13 +332,14 @@ public final class Fire {
             out.writeByte(left[burning[i]]);
         }
         out.writeInt(origin);
+        out.writeByte(startedBy.ordinal());
         out.writeInt(trees);
         out.writeInt(houses);
         out.writeInt(cursor);
         out.write(ash);
     }
 
-    void readFrom(DataInput in) throws IOException {
+    void readFrom(DataInput in, int version) throws IOException {
         int saved = in.readInt();
         require(saved >= 0 && saved <= burning.length);
         for (int i = 0; i < saved; i++) {
@@ -334,6 +350,11 @@ public final class Fire {
             burning[count++] = tile;
         }
         origin = in.readInt();
+        if (version >= 13) {
+            int cause = in.readByte();
+            require(cause >= 0 && cause < Chronicle.Cause.VALUES.length);
+            startedBy = Chronicle.Cause.VALUES[cause];
+        }
         trees = in.readInt();
         houses = in.readInt();
         cursor = in.readInt();

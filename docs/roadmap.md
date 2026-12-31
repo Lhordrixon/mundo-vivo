@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 79 | 36,4% |
+| 🟢 implementado e testado | 85 | 39,2% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
 | 🟡 parcial | 24 | 11,1% |
-| ⚪ planejado | 114 | 52,5% |
+| ⚪ planejado | 108 | 49,8% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~41,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(79 + 0 + 12) ÷ 217.
+**Progresso: ~44,7%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(85 + 0 + 12) ÷ 217.
 
 ---
 
@@ -277,7 +277,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **99. Destruição de construções** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Raio, água e montanha derrubam a casa atingida. Falta gente que destrua. Evidência: `Villages.destroyHouse()`, `PlayerPowers.lightningAt()`; `VillagesTest`, `PlayerPowersTest`.
 
-**100. Ruínas e reconstrução** — ⚪ planejado.
+**100. Ruínas e reconstrução** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Casa de madeira ou pedra que cai deixa paredes quebradas, que o mato toma em dez minutos. A vila reergue por cima com metade do material, e quem se junta entre as ruínas de uma vila morta a refunda com o nome antigo. Evidência: `Ruins`, `Villages.foundAgain()`, `VillageRenderer.drawRuin()`; `ForcesTest.aQuakeLeavesRuinsThatAreRaisedAgain`, `ForcesTest.aDeadVillageIsFoundedAgain`.
 
 **101. Estoque de recursos por assentamento** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Cada vila guarda madeira, pedra, grão e comida, que alguém trouxe no ombro. O depósito mostra o que tem, e quem tem fome come dele. Evidência: `Works.stockOf()`; `LabourTest.woodComesFromATree`, `LabourTest.theHungryEatFromTheStore`.
 
@@ -417,13 +417,13 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **157. Raio** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Mata quem está no tile, fere quem está encostado e queima a mata e a comida em cruz. Evidência: `PlayerPowers.lightningAt()`, `EffectRenderer`; `PlayerPowersTest.lightningKillsAndBurns`.
 
-**158. Meteoro** — ⚪ planejado.
+**158. Meteoro** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Cai em 1,8 segundo, com a sombra mostrando onde. Quem vê corre. Abre cratera, acende em volta e às vezes deixa minério. Evidência: `Forces.strike()`, `ForceRenderer.drawMeteor()`; `ForcesTest.aMeteorLeavesACrater`, `ForcesTest.peopleRunFromAMeteor`.
 
-**159. Tornado** — ⚪ planejado.
+**159. Tornado** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Anda sozinho por 22 segundos, arranca árvore, leva gente e derruba casa, mais tenda que pedra. Evidência: `Forces.blow()`, `Forces.wreck()`; `ForcesTest.aTornadoWandersAndEnds`.
 
-**160. Terremoto** — ⚪ planejado.
+**160. Terremoto** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Racha o chão e derruba casa, mais pedra que tenda. A casa que cai fere quem está encostado. Evidência: `Forces.crack()`, `Forces.shake()`; `ForcesTest.aQuakeLeavesRuinsThatAreRaisedAgain`.
 
-**161. Vulcão e lava** — ⚪ planejado.
+**161. Vulcão e lava** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* O vulcão sobe onde se toca e solta lava, que desce o relevo, queima, esfria em pedra e depois vira terra boa. Ele dorme e volta a acordar. Evidência: `Forces.pour()`, `Forces.cool()`, `TerrainPainter`; `ForcesTest.lavaFlowsAndCools`, `ForcesTest.lavaBurnsAndWaterStopsIt`, `ForcesTest.volcanoesSleepAndWake`.
 
 **162. Chuva ácida** — ⚪ planejado.
 
@@ -437,7 +437,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## ✋ 14. Poderes — efeitos e condições
 
-**166. Chuva de cura** — ⚪ planejado.
+**166. Chuva de cura** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Uma nuvem sara aos poucos gente e bicho que ficam embaixo. Evidência: `Forces.heal()`, `ForceRenderer.drawHealing()`; `ForcesTest.healingRainHeals`.
 
 **167. Chuva de loucura** — ⚪ planejado.
 
@@ -685,6 +685,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | Salvar — um conserto | 🟢 sem mudança | — | o reino criado pelo jogador no instante de salvar entrava um passo adiantado (`Politics.writeTo()`); `WorldSaveTest.aKingdomBornBetweenSecondsIsSaved` |
 | 31/12/2026 | 11, 25, 26 e 27 — Rios, estações, clima, dia e noite | ⚪ planejado → 🟢 implementado e testado | — | `Climate`, `Rivers` e `SkyRenderer` ([decisão 0022](decisoes/0022-mundo-que-muda.md)). Save na versão 12, que ainda abre as antigas; população média de 438 para 447 em 16 sementes |
 | 31/12/2026 | Desempenho — abertura | 🟢 sem mudança | — | medido no emulador depois da entrega anterior: 60 quadros por segundo, e o mais lento em 23 ms, contra 1.249 |
+| 31/12/2026 | 100, 158 a 161 e 166 — Força da natureza e ruínas | ⚪ planejado → 🟢 implementado e testado | — | `Forces`, `Ruins` e `ForceRenderer` ([decisão 0023](decisoes/0023-forca-da-natureza.md)). Save na versão 13, que ainda abre as antigas; população média de 447 para 440 em 16 sementes |
+| 31/12/2026 | Desempenho — abertura | 🟡 a conferir | — | emulador depois da entrega do clima: 44 quadros por segundo, o mais lento em 51 ms e a simulação em 0,97 ms por quadro, contra 60, 23 e 0,46. No PC a simulação custou só 10% a mais, então parte pode ser a máquina do emulador; a próxima medida diz |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

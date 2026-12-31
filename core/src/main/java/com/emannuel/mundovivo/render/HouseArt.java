@@ -85,6 +85,46 @@ final class HouseArt {
         return h.withShadow(left + wide - 1, base, wall + 3);
     }
 
+    /** O que sobra de uma casa: desenhos por material, aparência e tempo. */
+    static final int RUINS = 2 * 2 * 2;
+
+    /**
+     * Paredes quebradas e entulho, sem telhado.
+     *
+     * @param which de 0 a {@link #RUINS} menos um: material, aparência e, no
+     *              fim, se o mato já tomou conta
+     */
+    static Drawing ruin(int which) {
+        boolean stone = which / 4 == 1;
+        int look = which / 2 % 2;
+        boolean old = which % 2 == 1;
+        int[] ramp = stone ? STONE : WOOD;
+        int wide = stone ? 17 : 15;
+        HouseArt h = new HouseArt(wide + 3, 14);
+        int base = h.body.height - 2;
+        for (int x = 0; x < wide; x++) {
+            int side = look == 0 ? x : wide - 1 - x;
+            int tall = side < 3 ? 9 : side < 6 ? 6 - side / 2 : side > wide - 3 ? 6 : 1 + (side * 7 + look) % 3;
+            tall = old ? (tall + 1) / 2 : tall;
+            for (int y = 0; y < tall; y++) {
+                int tone = x == 0 ? 3 : y == tall - 1 ? 4 : 2 - (x + y / 2 * 2) % 4 / 3;
+                h.body.set(1 + x, base - y, ramp[Math.max(0, stone ? tone : tone - 1)]);
+            }
+        }
+        for (int i = 0; i < 16; i++) { // o entulho, e a viga caída
+            int x = 1 + (i * 5 + look * 3) % wide;
+            h.body.set(x, base + 1 - i % 3, ramp[1 + i % 3]);
+            if (i < 8) {
+                h.body.set(4 + i + look, base - 2 - i / 2, WOOD[old ? 1 : 0]);
+            }
+        }
+        for (int i = 0; old && i < 14; i++) { // o mato
+            int x = 1 + (i * 7 + look) % wide;
+            h.body.set(x, base + 1 - i % 4, i % 2 == 0 ? 0x5D8B45FF : 0x7FA54FFF);
+        }
+        return h.withShadow(wide, base, old ? 2 : 4).body;
+    }
+
     /** Os prédios principais: um por fase, e o castelo, que é só da capital. */
     static final int HALLS = STAGES + 1;
     static final int CASTLE = STAGES;

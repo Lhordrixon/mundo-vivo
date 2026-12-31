@@ -1,0 +1,333 @@
+package com.emannuel.mundovivo.sim;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+import com.emannuel.mundovivo.sim.world.WorldConfig;
+import com.emannuel.mundovivo.sim.world.WorldGenerator;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+
+import java.io.IOException;
+
+class ForcesTest {
+
+    private static final float STEP = 0.05f;
+    private static final int SIZE = 48;
+    private static final int MIDDLE = 24;
+
+    private static void run(Simulation sim, float seconds) {
+        for (int i = 0; i < seconds / STEP; i++) {
+            sim.step(STEP);
+        }
+    }
+
+    private static Simulation land(TileType type) {
+        World world = new World(SIZE, SIZE, 5L);
+        for (int i = 0; i < world.tileCount(); i++) {
+            world.setTile(i % SIZE, i / SIZE, type);
+        }
+        CreatureConfig config = new CreatureConfig();
+        config.initialPopulation = 0;
+        config.maxAnimals = 0;
+        return new Simulation(world, config);
+    }
+
+    private static Simulation played(long seed, float seconds) {
+        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig());
+        run(sim, seconds);
+        return sim;
+    }
+
+    private static int biggestVillage(Simulation sim) {
+        int best = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            best = sim.villages().housesOf(v) > sim.villages().housesOf(best) ? v : best;
+        }
+        return sim.villages().centerOf(best);
+    }
+
+    private static void unleash(Simulation sim, Forces.Kind force, int tile) {
+        assertTrue(new PlayerPowers(sim).unleash(force, tile % sim.world().width(), tile / sim.world().width()));
+    }
+
+    private static Chronicle.Entry disaster(Simulation sim, Chronicle.Cause cause) {
+        for (int i = 0; i < sim.chronicle().historyCount(); i++) {
+            Chronicle.Entry entry = sim.chronicle().history(i);
+            if (entry.kind == Chronicle.Kind.DISASTER && entry.cause == cause) {
+                return entry;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    @DisplayName("o meteoro leva um tempo para cair, e depois abre uma cratera de pedra")
+    void aMeteorLeavesACrater() {
+        Simulation sim = land(TileType.GRASSLAND);
+        unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
+        run(sim, 1f);
+        assertEquals(0, sim.forces().impacts());
+        assertEquals(TileType.GRASSLAND, sim.world().tileAt(MIDDLE, MIDDLE));
+        run(sim, 1.5f);
+        assertEquals(1, sim.forces().impacts());
+        assertEquals(TileType.LAVA, sim.world().tileAt(MIDDLE, MIDDLE));
+        assertEquals(TileType.ROCK, sim.world().tileAt(MIDDLE + 1, MIDDLE));
+        run(sim, 20f);
+        assertEquals(TileType.ROCK, sim.world().tileAt(MIDDLE, MIDDLE));
+        assertEquals(0, sim.forces().lavaCount());
+        run(sim, 200f);
+        assertEquals(TileType.GRASSLAND, sim.world().tileAt(MIDDLE + 1, MIDDLE), "a cratera não virou terra");
+    }
+
+    @Test
+    @DisplayName("quem vê o meteoro chegar corre, e quem fica embaixo morre dele")
+    void peopleRunFromAMeteor() {
+        Simulation sim = land(TileType.GRASSLAND);
+        PlayerPowers powers = new PlayerPowers(sim);
+        Creature under = powers.createAt(MIDDLE, MIDDLE, Species.EARED);
+        Creature edge = powers.createAt(MIDDLE + 4, MIDDLE, Species.EARED);
+        under.speedTilesPerSecond = 0.01f;
+        long victim = under.id;
+        float before = edge.x;
+        unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
+        run(sim, 1f);
+        assertTrue(edge.x > before + 0.3f, "não correu: " + before + " para " + edge.x);
+        run(sim, 1.5f);
+        Chronicle.Entry line = disaster(sim, Chronicle.Cause.METEOR);
+        assertNotNull(line);
+        assertTrue(line.amount >= 1);
+        boolean told = false;
+        for (int i = 0; i < sim.chronicle().lifeCount(); i++) {
+            Chronicle.Entry entry = sim.chronicle().life(i);
+            if (entry.kind == Chronicle.Kind.DEATH && entry.person == victim) {
+                assertEquals(Chronicle.Cause.METEOR, entry.cause);
+                assertEquals(line.id, entry.because, "a morte não aponta para o meteoro");
+                told = true;
+            }
+        }
+        assertTrue(told);
+    }
+
+    @Test
+    @DisplayName("o tornado anda, arranca árvores e acaba sozinho")
+    void aTornadoWandersAndEnds() {
+        Simulation sim = land(TileType.FOREST);
+        run(sim, 1f);
+        int trees = sim.flora().count(FloraMap.Kind.TREE);
+        unleash(sim, Forces.Kind.TORNADO, MIDDLE * SIZE + MIDDLE);
+        run(sim, 5f);
+        float away = (float) Math.hypot(sim.forces().xOf(0) - MIDDLE, sim.forces().yOf(0) - MIDDLE);
+        assertTrue(away > 1.5f, "andou só " + away);
+        run(sim, Forces.TORNADO_SECONDS);
+        assertFalse(sim.forces().isActive(0));
+        assertTrue(sim.flora().count(FloraMap.Kind.TREE) < trees - 20,
+                trees + " árvores antes, " + sim.flora().count(FloraMap.Kind.TREE) + " depois");
+    }
+
+    @Test
+    @DisplayName("o terremoto derruba casa, deixa ruína, e a vila as reergue")
+    void aQuakeLeavesRuinsThatAreRaisedAgain() {
+        int fallen = 0;
+        int raised = 0;
+        for (long seed : new long[] {3L, 8L, 21L}) {
+            Simulation sim = played(seed, 500f);
+            int center = biggestVillage(sim);
+            unleash(sim, Forces.Kind.QUAKE, center);
+            run(sim, Forces.QUAKE_SECONDS + 1f);
+            fallen += disaster(sim, Chronicle.Cause.QUAKE).otherAmount;
+            boolean[] ruined = new boolean[sim.world().tileCount()];
+            for (int tile = 0; tile < ruined.length; tile++) {
+                ruined[tile] = sim.villages().ruins().levelAt(tile) > 0
+                        && sim.villages().villageAt(tile) == Villages.NONE;
+            }
+            for (int i = 0; i < 200; i++) {
+                run(sim, 1f);
+                for (int tile = 0; tile < ruined.length; tile++) {
+                    if (ruined[tile] && sim.villages().villageAt(tile) != Villages.NONE) {
+                        ruined[tile] = false;
+                        raised++;
+                    }
+                }
+            }
+        }
+        assertTrue(fallen >= 5, "só " + fallen + " casas caíram em três terremotos");
+        assertTrue(raised >= 3, "só " + raised + " ruínas reerguidas");
+    }
+
+    @Test
+    @DisplayName("a lava desce do vulcão, esfria em pedra, e a pedra vira terra boa")
+    void lavaFlowsAndCools() {
+        Simulation sim = land(TileType.SAVANNA);
+        unleash(sim, Forces.Kind.VOLCANO, MIDDLE * SIZE + MIDDLE);
+        run(sim, 15f);
+        int lava = sim.forces().lavaCount();
+        assertTrue(lava > 15, "só " + lava + " de lava");
+        int counted = 0;
+        for (byte tile : sim.world().rawTiles()) {
+            counted += tile == TileType.LAVA.ordinal() ? 1 : 0;
+        }
+        assertEquals(counted, lava);
+        run(sim, 70f);
+        assertEquals(0, sim.forces().lavaCount());
+        int rock = 0;
+        for (byte tile : sim.world().rawTiles()) {
+            rock += tile == TileType.ROCK.ordinal() ? 1 : 0;
+        }
+        assertTrue(rock > 10, "só " + rock + " de pedra nova");
+        run(sim, 130f);
+        for (byte tile : sim.world().rawTiles()) {
+            assertTrue(tile != TileType.ROCK.ordinal(), "a pedra nova não virou terra");
+        }
+        assertEquals(TileType.MOUNTAIN, sim.world().tileAt(MIDDLE, MIDDLE));
+    }
+
+    @Test
+    @DisplayName("lava queima depressa, a chuva a esfria, e na água ela vira terra")
+    void lavaBurnsAndWaterStopsIt() {
+        Simulation sim = land(TileType.GRASSLAND);
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = MIDDLE + 4; x < SIZE; x++) {
+                sim.world().setTile(x, y, TileType.SHALLOW_WATER);
+                sim.world().rawElevation()[y * SIZE + x] = 0f;
+            }
+        }
+        for (int i = 0; i < sim.world().tileCount(); i++) {
+            sim.world().rawElevation()[i] = i % SIZE >= MIDDLE + 4 ? 0f : 0.6f - 0.02f * (i % SIZE - MIDDLE);
+        }
+        unleash(sim, Forces.Kind.VOLCANO, MIDDLE * SIZE + MIDDLE);
+        run(sim, 24f);
+        int gained = 0;
+        for (int i = 0; i < sim.world().tileCount(); i++) {
+            gained += i % SIZE >= MIDDLE + 4 && sim.world().tileAt(i % SIZE, i / SIZE).isLand() ? 1 : 0;
+        }
+        assertTrue(gained > 0, "a lava não avançou no mar");
+        int before = sim.forces().lavaCount();
+        assertTrue(before > 0);
+        new PlayerPowers(sim).rainAt(MIDDLE, MIDDLE);
+        assertTrue(sim.forces().lavaCount() < before);
+
+        Creature c = new PlayerPowers(sim).createAt(5, 5, Species.HORNED);
+        long id = c.id;
+        sim.changeGround(5 * SIZE + 5, TileType.LAVA);
+        for (int y = 4; y <= 6; y++) {
+            for (int x = 4; x <= 6; x++) {
+                sim.changeGround(y * SIZE + x, TileType.LAVA);
+            }
+        }
+        run(sim, 1f);
+        Chronicle.Entry death = sim.chronicle().life(0);
+        assertEquals(id, death.person);
+        assertEquals(Chronicle.Cause.LAVA, death.cause);
+        assertEquals(disaster(sim, Chronicle.Cause.LAVA).id, death.because);
+    }
+
+    @Test
+    @DisplayName("o vulcão dorme e volta a acordar, e tocar nele o acorda na hora")
+    void volcanoesSleepAndWake() {
+        Simulation sim = land(TileType.GRASSLAND);
+        unleash(sim, Forces.Kind.VOLCANO, MIDDLE * SIZE + MIDDLE);
+        run(sim, Forces.ERUPTION_SECONDS + 5f);
+        assertFalse(sim.forces().isActive(0));
+        unleash(sim, Forces.Kind.VOLCANO, MIDDLE * SIZE + MIDDLE + 1);
+        assertTrue(sim.forces().isActive(0));
+        assertEquals(Forces.Kind.NONE, sim.forces().kindOf(1), "nasceu outro ao lado");
+        run(sim, Forces.ERUPTION_SECONDS + 5f);
+        boolean woke = false;
+        for (int i = 0; i < 1000 && !woke; i++) {
+            run(sim, 1f);
+            woke = sim.forces().isActive(0);
+        }
+        assertTrue(woke, "o vulcão nunca acordou sozinho");
+        new PlayerPowers(sim).paintAt(MIDDLE, MIDDLE, PlayerPowers.Brush.FIELD);
+        run(sim, 2f);
+        assertEquals(Forces.Kind.NONE, sim.forces().kindOf(0), "a montanha se foi, e o vulcão ficou");
+    }
+
+    @Test
+    @DisplayName("a chuva de cura sara quem está embaixo dela, aos poucos")
+    void healingRainHeals() {
+        Simulation sim = land(TileType.GRASSLAND);
+        PlayerPowers powers = new PlayerPowers(sim);
+        Creature hurt = powers.createAt(MIDDLE, MIDDLE, Species.EARED);
+        Creature far = powers.createAt(4, 4, Species.EARED);
+        hurt.applyDamage(0.8f, Creature.CAUSE_COMBAT);
+        far.applyDamage(0.8f, Creature.CAUSE_COMBAT);
+        hurt.hunger = 0.7f;
+        far.hunger = 0.7f;
+        unleash(sim, Forces.Kind.HEALING_RAIN, MIDDLE * SIZE + MIDDLE);
+        run(sim, 2f);
+        assertTrue(hurt.health > 0.35f && hurt.health < 0.9f, "vida " + hurt.health);
+        assertEquals(0.2f, far.health, 0.06f);
+    }
+
+    @Test
+    @DisplayName("quem se junta entre as ruínas de uma vila a reergue, com o mesmo nome")
+    void aDeadVillageIsFoundedAgain() {
+        int again = 0;
+        for (long seed : new long[] {2L, 5L, 9L}) {
+            Simulation sim = played(seed, 500f);
+            int center = biggestVillage(sim);
+            int width = sim.world().width();
+            int name = sim.villages().nameSeedOf(sim.villages().villageAt(center));
+            int village = sim.villages().villageAt(center);
+            for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+                if (sim.villages().villageAt(tile) == village) {
+                    sim.villages().destroyHouse(tile, Chronicle.Cause.LIGHTNING);
+                }
+            }
+            run(sim, 30f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                again += sim.villages().exists(v) && sim.villages().nameSeedOf(v) == name ? 1 : 0;
+            }
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                for (int w = 0; w < v; w++) {
+                    assertFalse(sim.villages().exists(v) && sim.villages().exists(w)
+                            && sim.villages().nameSeedOf(v) == sim.villages().nameSeedOf(w), "duas com o mesmo nome");
+                }
+            }
+        }
+        assertTrue(again >= 2, "só " + again + " vilas voltaram em três mundos");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Forces.Kind.class, mode = EnumSource.Mode.EXCLUDE, names = "NONE")
+    @DisplayName("salvar no meio de qualquer força e abrir dá o mesmo mundo")
+    void savedInTheMiddle(Forces.Kind force) throws IOException {
+        Simulation sim = played(77L, 200f);
+        unleash(sim, force, biggestVillage(sim));
+        run(sim, 1.2f);
+        Simulation again = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+        run(sim, 40f);
+        run(again, 40f);
+        assertArrayEquals(WorldSave.toBytes(sim), WorldSave.toBytes(again));
+    }
+
+    @Test
+    @DisplayName("o mundo tem lugar contado para forças, e fora do mapa não acontece nada")
+    void thereIsALimit() {
+        Simulation sim = land(TileType.GRASSLAND);
+        PlayerPowers powers = new PlayerPowers(sim);
+        assertFalse(powers.unleash(Forces.Kind.METEOR, -1, 5));
+        for (int i = 0; i < Forces.CAPACITY; i++) {
+            assertTrue(powers.unleash(Forces.Kind.METEOR, i, i));
+        }
+        assertFalse(powers.unleash(Forces.Kind.METEOR, 5, 5));
+        run(sim, 3f);
+        assertTrue(powers.unleash(Forces.Kind.METEOR, 5, 5));
+        assertEquals(Forces.CAPACITY, sim.forces().impacts());
+    }
+}

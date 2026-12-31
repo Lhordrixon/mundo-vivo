@@ -246,7 +246,7 @@ public final class Climate {
 
     // --------------------------------------------------------------- um segundo
 
-    void update(Fire fire) {
+    void update(Fire fire, Forces forces) {
         for (int i = 0; i < MOST_CLOUDS; i++) {
             if (cloudLife[i] > 0f) {
                 cloudX[i] += cloudSpeed[i];
@@ -267,17 +267,25 @@ public final class Climate {
         }
         int slice = (wet.length + ROUND_SECONDS - 1) / ROUND_SECONDS;
         for (int i = 0; i < slice; i++) {
-            visit(cursor);
+            visit(cursor, forces);
             cursor = cursor + 1 == wet.length ? 0 : cursor + 1;
         }
     }
 
-    private void visit(int tile) {
+    private void visit(int tile, Forces forces) {
         int x = tile % world.width();
         int y = tile / world.width();
         TileType type = world.tileAtUnsafe(x, y);
         if (type.isWater()) {
             snow[tile] = 0;
+            return;
+        }
+        if (type == TileType.LAVA) {
+            snow[tile] = 0;
+            wet[tile] = 0;
+            if (isUnderCloud(x, y)) {
+                forces.water(tile);
+            }
             return;
         }
         boolean cloudy = isUnderCloud(x, y);

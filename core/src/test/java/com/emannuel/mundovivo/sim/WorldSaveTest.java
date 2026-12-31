@@ -192,6 +192,22 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de haver lava abre, e aguenta um vulcão")
+    void twelfthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-12.save.gz");
+        assertEquals(143, world.population());
+        assertEquals(92, world.wildlife().count(Species.DEER));
+        assertEquals(5, world.fire().count());
+        assertEquals(0, world.forces().lavaCount());
+        int center = world.villages().centerOf(0);
+        assertTrue(new PlayerPowers(world).unleash(
+                Forces.Kind.VOLCANO, center % world.world().width(), center / world.world().width()));
+        run(world, 60f);
+        assertTrue(world.population() > 60, "só " + world.population() + " vivos um minuto depois");
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de haver clima abre com céu, e o mapa dele não ganha rio")
     void eleventhVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-11.save.gz");

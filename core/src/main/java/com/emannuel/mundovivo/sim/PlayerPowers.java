@@ -243,13 +243,7 @@ public final class PlayerPowers {
     }
 
     private void change(int x, int y, TileType type) {
-        world.setTile(x, y, type);
-        foodMap.retile(x, y, type);
-        flora.retile(world.index(x, y), simulation.rng());
-        simulation.climate().retile(world.index(x, y));
-        simulation.works().retile(world.index(x, y));
-        simulation.trails().clear(world.index(x, y));
-        simulation.fire().retile(world.index(x, y));
+        simulation.changeGround(world.index(x, y), type);
     }
 
     // ------------------------------------------------------------------- raio
@@ -329,7 +323,28 @@ public final class PlayerPowers {
                 simulation.climate().soak(tile);
                 simulation.works().water(tile);
                 simulation.fire().water(tile);
+                simulation.forces().water(tile);
             }
         }
+    }
+
+    // ------------------------------------------------------- força da natureza
+
+    /**
+     * Solta um meteoro, um tornado, um terremoto ou uma chuva de cura. Um
+     * vulcão que já está ali acorda, em vez de nascer outro.
+     *
+     * @return se coube: o mundo aguenta {@link Forces#CAPACITY} de uma vez
+     */
+    public boolean unleash(Forces.Kind force, int x, int y) {
+        if (!world.inBounds(x, y)) {
+            return false;
+        }
+        int volcano = force == Forces.Kind.VOLCANO ? simulation.forces().volcanoNear(x, y) : -1;
+        if (volcano >= 0) {
+            simulation.forces().erupt(volcano);
+            return true;
+        }
+        return simulation.forces().start(force, x + 0.5f, y + 0.5f) >= 0;
     }
 }

@@ -31,6 +31,7 @@ public final class ControlBar {
         EARED(Row.POWERS, PEOPLE, "Orelhudo"),
         HORNED(Row.POWERS, PEOPLE, "Chifrudo"),
         HEAL(Row.POWERS, PEOPLE, "Curar"),
+        HEALING_RAIN(Row.POWERS, PEOPLE, "Chuva de cura"),
 
         DEER(Row.POWERS, NATURE, "Cervo"),
         WOLF(Row.POWERS, NATURE, "Lobo"),
@@ -46,7 +47,11 @@ public final class ControlBar {
         SNOW(Row.POWERS, TERRAIN, "Neve"),
 
         LIGHTNING(Row.POWERS, DANGER, "Raio"),
-        FIRE(Row.POWERS, DANGER, "Fogo");
+        FIRE(Row.POWERS, DANGER, "Fogo"),
+        METEOR(Row.POWERS, DANGER, "Meteoro"),
+        TORNADO(Row.POWERS, DANGER, "Tornado"),
+        QUAKE(Row.POWERS, DANGER, "Terremoto"),
+        VOLCANO(Row.POWERS, DANGER, "Vulcão");
 
         private final Row row;
 

@@ -120,6 +120,7 @@ public final class Villages {
     private final byte[] houseOwner;
     private final byte[] houseLevel;
     private Works works;
+    private final Ruins ruins;
 
     /** Contagens do segundo atual. */
     private final int[] residents = new int[CAPACITY];
@@ -135,6 +136,7 @@ public final class Villages {
         this.world = world;
         this.chronicle = chronicle;
         this.relations = relations;
+        this.ruins = new Ruins(world.width(), world.tileCount());
         this.houseOwner = new byte[world.tileCount()];
         this.houseLevel = new byte[world.tileCount()];
         Arrays.fill(houseOwner, (byte) NONE);
@@ -242,10 +244,23 @@ public final class Villages {
         return from;
     }
 
+    /** O que sobrou das casas que caíram. */
+    public Ruins ruins() {
+        return ruins;
+    }
+
+    /** A casa do tile já foi mais do que é: a ruína embaixo dela poupa material. */
+    boolean standsOnRuins(int tile) {
+        return ruins.levelAt(tile) > houseLevel[tile];
+    }
+
     /** A tenda vira casa, e a casa, casa de pedra. */
     void raiseHouse(int tile) {
         if (houseOwner[tile] != NONE && houseLevel[tile] < STONE_HOUSE) {
             houseLevel[tile]++;
+            if (!standsOnRuins(tile)) {
+                ruins.clear(tile);
+            }
         }
     }
 
@@ -524,7 +539,7 @@ public final class Villages {
     private void foundWherePeopleGather(CreaturePool pool, CreatureConfig config, float now) {
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
-            if (c.factionId < 0 || !c.isAdult(config) || !roomAround(c)) {
+            if (c.factionId < 0 || !c.isAdult(config) || !roomAround(c.x, c.y)) {
                 continue;
             }
             if (!world.tileAtUnsafe(c.tileX(), c.tileY()).isFirm()) {
@@ -536,17 +551,41 @@ public final class Villages {
             if (people < needed) {
                 continue;
             }
-            int v = found(c.factionId, tile, now);
+            int ruin = ruinToRaise(tile);
+            int v = ruin == NONE ? found(c.factionId, tile, now)
+                    : foundAgain(c.factionId, ruin, now);
             if (v == NONE) {
                 return; // não cabe mais vila nenhuma no mundo
             }
-            tellFounding(v, Chronicle.Cause.GATHERING, c, people);
+            tellFounding(v, ruin == NONE ? Chronicle.Cause.GATHERING : Chronicle.Cause.RUINS, c, people);
         }
     }
 
-    private boolean roomAround(Creature c) {
+    /** A ruína por perto em que dá para recomeçar, ou {@link #NONE}. */
+    private int ruinToRaise(int tile) {
+        int ruin = ruins.nearest(tile);
+        return ruin != NONE && world.tileAtUnsafe(ruin % world.width(), ruin / world.width()).isFirm()
+                && roomAround(ruin % world.width() + 0.5f, ruin / world.width() + 0.5f) ? ruin : NONE;
+    }
+
+    /** Funda sobre a ruína, com o nome da vila antiga, se nenhuma outra o usa. */
+    private int foundAgain(int factionId, int ruin, float now) {
+        int name = ruins.nameAt(ruin);
         for (int v = 0; v < CAPACITY; v++) {
-            if (exists(v) && squaredDistance(v, c.x, c.y) < SPACING_TILES * SPACING_TILES) {
+            if (exists(v) && nameSeed[v] == name) {
+                return found(factionId, ruin, now);
+            }
+        }
+        int v = found(factionId, ruin, now);
+        if (v != NONE) {
+            nameSeed[v] = name;
+        }
+        return v;
+    }
+
+    private boolean roomAround(float x, float y) {
+        for (int v = 0; v < CAPACITY; v++) {
+            if (exists(v) && squaredDistance(v, x, y) < SPACING_TILES * SPACING_TILES) {
                 return false;
             }
         }
@@ -706,6 +745,11 @@ public final class Villages {
      * @return {@code true} se havia casa
      */
     public boolean destroyHouse(int tile, Chronicle.Cause cause) {
+        return destroyHouse(tile, cause, NONE);
+    }
+
+    /** @param because a linha da crônica do que a derrubou, ou {@link #NONE} */
+    public boolean destroyHouse(int tile, Chronicle.Cause cause, int because) {
         int v = houseOwner[tile];
         if (v == NONE) {
             return false;
@@ -713,10 +757,14 @@ public final class Villages {
         houseOwner[tile] = (byte) NONE;
         houses[v]--;
         version++;
-        noteLoss(v, cause, cause == Chronicle.Cause.EMPTINESS ? deserted[v] : NONE);
+        if (cause != Chronicle.Cause.TERRAIN) {
+            ruins.leave(tile, Math.max(houseLevel[tile], ruins.levelAt(tile)), nameSeed[v]);
+        }
+        noteLoss(v, cause, cause == Chronicle.Cause.EMPTINESS ? deserted[v] : because);
         if (houses[v] == 0) {
             Chronicle.Entry entry = chronicle.write(Chronicle.Kind.VILLAGE_ENDED, cause, faction[v], tile);
             entry.village = nameSeed[v];
+            entry.because = because;
             if (cause == Chronicle.Cause.EMPTINESS) {
                 entry.person = lastResident[v];
                 entry.because = deserted[v] != NONE ? deserted[v] : emptiedBecause[v];
@@ -762,12 +810,17 @@ public final class Villages {
     }
 
     /**
-     * O lugar da próxima casa: o anel livre mais perto do centro e, nele, um
-     * canto qualquer, para a vila não crescer em fila.
+     * O lugar da próxima casa: uma ruína, se há; senão, o anel livre mais
+     * perto do centro e, nele, um canto qualquer, para a vila não crescer em
+     * fila.
      */
     private int nextSpot(int v, Territory territory) {
         int centerX = center[v] % world.width();
         int centerY = center[v] / world.width();
+        int ruin = ruinFor(v, territory);
+        if (ruin != NONE) {
+            return ruin;
+        }
         for (int r = 2; r <= HOUSE_REACH; r++) {
             int best = NONE;
             int bestRoll = 0;
@@ -791,6 +844,24 @@ public final class Villages {
             }
         }
         return NONE;
+    }
+
+    private int ruinFor(int v, Territory territory) {
+        int best = NONE;
+        int bestDistance = Integer.MAX_VALUE;
+        for (int dy = -HOUSE_REACH; dy <= HOUSE_REACH; dy++) {
+            for (int dx = -HOUSE_REACH; dx <= HOUSE_REACH; dx++) {
+                int x = center[v] % world.width() + dx;
+                int y = center[v] / world.width() + dy;
+                if (dx * dx + dy * dy < bestDistance && world.inBounds(x, y)
+                        && ruins.levelAt(world.index(x, y)) != 0
+                        && hasRoomForHouse(x, y, faction[v], territory)) {
+                    best = world.index(x, y);
+                    bestDistance = dx * dx + dy * dy;
+                }
+            }
+        }
+        return best;
     }
 
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory) {
@@ -855,6 +926,7 @@ public final class Villages {
                 out.writeInt(lossBecause[v]);
             }
         }
+        ruins.writeTo(out);
     }
 
     /** @param version a do save: antes da 5, não se guardava quem saiu nem o que se perdeu */
@@ -912,6 +984,9 @@ public final class Villages {
                 lossCause[v] = Chronicle.Cause.VALUES[in.readByte()];
                 lossBecause[v] = in.readInt();
             }
+        }
+        if (version >= 13) {
+            ruins.readFrom(in);
         }
     }
 

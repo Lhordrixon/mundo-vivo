@@ -144,6 +144,12 @@ public final class Creature {
     /** Um incêndio. */
     public static final String CAUSE_FIRE = "fogo";
 
+    /** As forças da natureza: ver {@code sim/Forces}. */
+    public static final String CAUSE_METEOR = "meteoro";
+    public static final String CAUSE_TORNADO = "tornado";
+    public static final String CAUSE_QUAKE = "terremoto";
+    public static final String CAUSE_LAVA = "lava";
+
     Creature(int slot) {
         this.slot = slot;
     }

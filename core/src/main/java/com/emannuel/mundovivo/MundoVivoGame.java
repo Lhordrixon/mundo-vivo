@@ -15,6 +15,7 @@ import com.emannuel.mundovivo.render.ChroniclePanel;
 import com.emannuel.mundovivo.render.ControlBar;
 import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.EffectRenderer;
+import com.emannuel.mundovivo.render.ForceRenderer;
 import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.SkyRenderer;
@@ -24,6 +25,7 @@ import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
 import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
+import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -64,6 +66,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private VillageRenderer villageRenderer;
     private CreatureRenderer creatureRenderer;
     private EffectRenderer effects;
+    private ForceRenderer forces;
     private Icons icons;
     private Simulation simulation;
     private PlayerPowers powers;
@@ -110,6 +113,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final String HINT_FIRE = "Toque em mata, capim ou casa. A chuva apaga";
     private static final String HINT_LIGHTNING = "Toque no mapa para soltar um raio";
     private static final String HINT_RAIN = "Toque no mapa para fazer chover";
+    private static final String HINT_HEALING_RAIN = "Toque no mapa: sara aos poucos quem ficar embaixo";
+    private static final String HINT_METEOR = "Toque onde ele vai cair. Quem vê corre";
+    private static final String HINT_TORNADO = "Toque para soltar. Depois ele anda sozinho";
+    private static final String HINT_QUAKE = "Toque no centro. Casa de pedra cai mais";
+    private static final String HINT_VOLCANO = "Toque para erguer um, ou para acordar o que dorme";
 
     /** Os pincéis, na ordem dos botões de terreno. */
     private static final PlayerPowers.Brush[] BRUSHES = PlayerPowers.Brush.values();
@@ -234,6 +242,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         villageRenderer = new VillageRenderer(simulation);
         creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
+        forces = new ForceRenderer(simulation);
     }
 
     /** Pixels de tela por pixel de boneco, no mínimo: 1 no PC, 2 num celular. */
@@ -253,6 +262,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (creatureRenderer != null) {
             villageRenderer.dispose();
             effects.dispose();
+            forces.dispose();
         }
     }
 
@@ -370,6 +380,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case RAIN:      return HINT_RAIN;
             case LIGHTNING: return HINT_LIGHTNING;
             case FIRE:      return HINT_FIRE;
+            case HEALING_RAIN: return HINT_HEALING_RAIN;
+            case METEOR:    return HINT_METEOR;
+            case TORNADO:   return HINT_TORNADO;
+            case QUAKE:     return HINT_QUAKE;
+            case VOLCANO:   return HINT_VOLCANO;
             default:        return HINT_PAINT;
         }
     }
@@ -444,9 +459,33 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 worldRenderer.terrainChanged(x, y, PlayerPowers.RAIN_REACH);
                 effects.start(EffectRenderer.Effect.RAIN, x, y);
                 break;
+            case HEALING_RAIN:
+                unleash(Forces.Kind.HEALING_RAIN, x, y, 0);
+                break;
+            case METEOR:
+                unleash(Forces.Kind.METEOR, x, y, 0);
+                break;
+            case TORNADO:
+                unleash(Forces.Kind.TORNADO, x, y, 0);
+                break;
+            case QUAKE:
+                unleash(Forces.Kind.QUAKE, x, y, Forces.CRACK_TILES + 1);
+                break;
+            case VOLCANO:
+                unleash(Forces.Kind.VOLCANO, x, y, Forces.CONE_TILES + 1);
+                break;
             default:
                 paint(x, y);
                 break;
+        }
+    }
+
+    /** @param reach até onde o chão muda já no toque */
+    private void unleash(Forces.Kind force, int x, int y, int reach) {
+        if (!powers.unleash(force, x, y)) {
+            say("Já há forças demais soltas: espere uma acabar");
+        } else if (reach > 0) {
+            worldRenderer.terrainChanged(x, y, reach);
         }
     }
 
@@ -609,7 +648,17 @@ public final class MundoVivoGame extends ApplicationAdapter {
         ScreenUtils.clear(SEA);
 
         controller.update();
+        int impact = forces.newImpact();
+        if (impact >= 0) {
+            worldRenderer.terrainChanged(impact % simulation.world().width(),
+                    impact / simulation.world().width(), 5);
+        }
         view.look(camera);
+        float tremor = forces.tremor(view);
+        if (tremor != 0f) {
+            camera.position.x += tremor;
+            camera.update();
+        }
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         sky.begin(batch, delta);
@@ -618,6 +667,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (showKingdoms) {
             territoryRenderer.render(batch, view, camera.zoom * creaturePixelSize());
         }
+        forces.renderGround(batch, view);
         creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());
         villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
         sky.renderWeather(batch, view, camera.zoom);
@@ -625,9 +675,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
         sky.end(batch);
         villageRenderer.renderArmies(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
+        forces.render(batch, view, camera.zoom * creaturePixelSize(), delta);
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
+
+        if (tremor != 0f) {
+            camera.position.x -= tremor; // o nome dos reinos não treme
+            camera.update();
+        }
 
         // Daqui em diante em pixels de tela: a letra não cresce com o zoom.
         batch.setProjectionMatrix(screen.setToOrtho2D(

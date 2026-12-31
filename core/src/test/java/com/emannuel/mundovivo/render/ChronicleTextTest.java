@@ -221,6 +221,28 @@ class ChronicleTextTest {
         assertEquals(Integer.toString(sim.wildlife().count(Species.DEER)), number(text.numbersPage(null), "Cervos"));
     }
 
+    @Test
+    @DisplayName("cada força da natureza tem frase, com o que levou, e a vila que volta das ruínas também")
+    void disastersReadWell() {
+        Entry quake = new Chronicle().write(Kind.DISASTER, Cause.QUAKE, Chronicle.NONE, sim.villages().centerOf(0));
+        assertTrue(text.sentence(quake).startsWith("A terra treme "), text.sentence(quake));
+        assertTrue(text.sentence(quake).endsWith(": ninguém morre, e nenhuma casa cai."), text.sentence(quake));
+        quake.amount = 1;
+        quake.otherAmount = 3;
+        assertTrue(text.sentence(quake).endsWith(": 1 pessoa morre, e 3 casas caem."), text.sentence(quake));
+
+        Entry death = new Chronicle().write(Kind.DEATH, Cause.LAVA, 0, sim.villages().centerOf(0));
+        assertTrue(text.sentence(death).contains(" na lava"), text.sentence(death));
+        Entry fire = new Chronicle().write(Kind.WILDFIRE, Cause.LAVA, Chronicle.NONE, 0);
+        fire.amount = 2;
+        assertTrue(text.sentence(fire).startsWith("Um incêndio que a lava acendeu queima 2 "), text.sentence(fire));
+
+        Entry again = new Chronicle().write(Kind.VILLAGE_FOUNDED, Cause.RUINS, 0, sim.villages().centerOf(0));
+        again.village = 12;
+        assertTrue(text.sentence(again).contains(" reergue "), text.sentence(again));
+        assertTrue(text.sentence(again).contains(" das ruínas: "), text.sentence(again));
+    }
+
     private static String number(ChronicleText.Page page, String name) {
         for (ChronicleText.Line line : page.lines) {
             if (line.value != null && line.text.equals(name)) {
@@ -236,7 +258,7 @@ class ChronicleTextTest {
         ChronicleText.Page page = text.numbersPage(null);
         long causes = 0;
         for (String cause : new String[] {"de velhice", "de fome", "em luta", "por lobos", "no fogo",
-                "por raio ou água"}) {
+                "por desastre, raio ou água"}) {
             causes += Long.parseLong(number(page, cause));
         }
         assertTrue(causes > 0);

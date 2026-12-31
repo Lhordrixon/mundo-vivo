@@ -157,6 +157,13 @@ public final class FloraMap {
         return taken;
     }
 
+    /** O que veio do céu fica: minério, onde não há nada. */
+    public void leaveOre(int tile) {
+        if (!yard[tile]) {
+            put(tile, Kind.ORE, FULL);
+        }
+    }
+
     public void clear(int tile) {
         put(tile, Kind.NONE, 0);
     }

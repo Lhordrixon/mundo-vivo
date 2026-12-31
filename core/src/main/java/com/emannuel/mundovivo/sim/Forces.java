@@ -1,0 +1,794 @@
+package com.emannuel.mundovivo.sim;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Works;
+import com.emannuel.mundovivo.sim.util.Rng;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+import java.util.Arrays;
+
+/**
+ * As forças da natureza que duram: meteoro que cai, tornado que anda,
+ * terremoto, vulcão, lava e a chuva que cura.
+ *
+ * <p>Cada uma ocupa uma vaga, com lugar e tempo contados, e escreve uma linha
+ * na crônica que soma o que ela levou. Quem morre e a vila que acaba apontam
+ * para essa linha. Nada aqui fere ou derruba por conta própria: o dano passa
+ * por {@link Creature#applyDamage}, e a casa cai em
+ * {@link Villages#destroyHouse}. Os números e o porquê:
+ * docs/decisoes/0023-forca-da-natureza.md.
+ */
+public final class Forces {
+
+    /** Novas só no fim: o número vai no save. */
+    public enum Kind {
+        NONE, METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN;
+
+        static final Kind[] VALUES = values();
+    }
+
+    /** Quantas cabem ao mesmo tempo, contando vulcões que dormem. */
+    public static final int CAPACITY = 24;
+
+    /** Quanto o meteoro leva para chegar, e até onde ele fere, derruba e acende. */
+    public static final float FALL_SECONDS = 1.8f;
+    public static final int CRATER_TILES = 2;
+    private static final float BLAST_TILES = 4.5f;
+    private static final float DEADLY_TILES = 1.6f;
+    private static final float SPARKS = 0.35f;
+    private static final int CRATER_HEAT = 9;
+    /** O fundo de uma cratera ou de uma fenda. */
+    public static final float PIT_HEIGHT = 0.30f;
+
+    static final float TORNADO_SECONDS = 22f;
+    private static final float TORNADO_SPEED = 2.2f;
+    private static final float TORNADO_TURN = 0.9f;
+    private static final float FUNNEL_TILES = 1.7f;
+    private static final float FUNNEL_DAMAGE = 0.35f;
+    private static final float FUNNEL_PULL = 5f;
+    /** Por segundo no funil: tenda, casa de madeira, casa de pedra. */
+    private static final float[] BLOWN = {0.9f, 0.5f, 0.12f};
+    private static final float UPROOTED = 0.6f;
+
+    static final float QUAKE_SECONDS = 6f;
+    static final int QUAKE_TILES = 9;
+    public static final int CRACK_TILES = 6;
+    /** Por segundo no centro: couro cede e volta; pedra empilhada cai. */
+    private static final float[] SHAKEN = {0.05f, 0.15f, 0.24f};
+    private static final float RUBBLE_TILES = 1.5f;
+    private static final float RUBBLE_DAMAGE = 0.55f;
+
+    static final float ERUPTION_SECONDS = 26f;
+    /** Um vulcão dorme isto, em segundos, antes de acordar sozinho. */
+    private static final int SHORTEST_SLEEP = 420;
+    private static final int LONGEST_SLEEP = 900;
+    /** O cone: até onde a terra sobe, e a que altura. */
+    public static final int CONE_TILES = 2;
+    private static final int CONE_DISC = 5;
+    private static final float CRATER_HEIGHT = 0.89f;
+    private static final float CONE_HEIGHT = 0.83f;
+    private static final int LAVA_PER_SECOND = 3;
+    private static final int LONGEST_FLOW = 40;
+
+    /** Lava fica quente isto, e a pedra que ela deixa vira terra boa depois. */
+    private static final int HOTTEST = 34;
+    private static final int COOLEST = 22;
+    private static final int SOIL_AFTER = 110;
+    static final float LAVA_DAMAGE = 1.2f;
+    private static final float LAVA_LIGHTS = 0.30f;
+
+    static final float HEALING_SECONDS = 14f;
+    public static final int HEALING_TILES = 6;
+    private static final float HEALING_PER_SECOND = 0.12f;
+    private static final float RESTING = 0.02f;
+
+    /** De quão longe se foge. */
+    private static final float FEAR_OF_METEOR = 5.5f;
+    private static final float FEAR_OF_TORNADO = 5f;
+    private static final int FEAR_OF_LAVA = 2;
+
+    private final Simulation simulation;
+    private final World world;
+
+    private final Kind[] kind = new Kind[CAPACITY];
+    private final float[] x = new float[CAPACITY];
+    private final float[] y = new float[CAPACITY];
+    /** Quanto falta; para o vulcão que dorme, quanto falta para acordar, em negativo. */
+    private final float[] left = new float[CAPACITY];
+    private final float[] heading = new float[CAPACITY];
+    private final int[] line = new int[CAPACITY];
+
+    /** Lava: segundos até esfriar. Pedra nova: segundos até virar terra, em negativo. */
+    private final byte[] heat;
+    private int lavaCount;
+
+    private float awayX;
+    private float awayY;
+    private int impacts;
+    private int impactTile;
+
+    Forces(Simulation simulation) {
+        this.simulation = simulation;
+        this.world = simulation.world();
+        this.heat = new byte[world.tileCount()];
+        Arrays.fill(kind, Kind.NONE);
+        Arrays.fill(line, Chronicle.NONE);
+    }
+
+    // --------------------------------------------------------------- consultas
+
+    public Kind kindOf(int slot) {
+        return kind[slot];
+    }
+
+    /** Onde está, em tiles; para o meteoro, onde vai cair. */
+    public float xOf(int slot) {
+        return x[slot];
+    }
+
+    public float yOf(int slot) {
+        return y[slot];
+    }
+
+    /** Quantos segundos faltam para acabar, ou para o meteoro chegar. */
+    public float secondsLeft(int slot) {
+        return left[slot];
+    }
+
+    /** Acontece agora. Só o vulcão pode ocupar uma vaga sem estar ativo. */
+    public boolean isActive(int slot) {
+        return kind[slot] != Kind.NONE && left[slot] > 0f;
+    }
+
+    /** O rumo do tornado ou da fenda, em radianos. */
+    public float headingOf(int slot) {
+        return heading[slot];
+    }
+
+    /** De 0 a 1, o quanto a lava do tile ainda está quente. */
+    public float glowAt(int tile) {
+        return heat[tile] <= 0 ? 0f : Math.min(1f, heat[tile] / (float) COOLEST);
+    }
+
+    public int lavaCount() {
+        return lavaCount;
+    }
+
+    /** Quantos meteoros já bateram, e onde bateu o último: para quem desenha saber a hora. */
+    public int impacts() {
+        return impacts;
+    }
+
+    public int lastImpact() {
+        return impactTile;
+    }
+
+    // --------------------------------------------------------------- começar
+
+    /** @return a vaga, ou -1 se não cabe mais nada */
+    int start(Kind what, float atX, float atY) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (kind[slot] == Kind.NONE) {
+                kind[slot] = what;
+                x[slot] = atX;
+                y[slot] = atY;
+                heading[slot] = simulation.rng().nextFloat() * 6.2832f;
+                line[slot] = Chronicle.NONE;
+                begin(slot);
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private void begin(int slot) {
+        switch (kind[slot]) {
+            case METEOR:
+                left[slot] = FALL_SECONDS;
+                break;
+            case TORNADO:
+                left[slot] = TORNADO_SECONDS;
+                tell(slot, Chronicle.Cause.TORNADO);
+                break;
+            case QUAKE:
+                left[slot] = QUAKE_SECONDS;
+                tell(slot, Chronicle.Cause.QUAKE);
+                crack(slot);
+                break;
+            case VOLCANO:
+                raiseCone(slot);
+                erupt(slot);
+                break;
+            default:
+                left[slot] = HEALING_SECONDS;
+                break;
+        }
+    }
+
+    /** O vulcão a até um cone de distância, ou -1. */
+    int volcanoNear(int tileX, int tileY) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (kind[slot] == Kind.VOLCANO && Math.abs(x[slot] - 0.5f - tileX) <= CONE_TILES + 1
+                    && Math.abs(y[slot] - 0.5f - tileY) <= CONE_TILES + 1) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    void erupt(int slot) {
+        if (left[slot] <= 0f) {
+            tell(slot, Chronicle.Cause.LAVA);
+        }
+        left[slot] = ERUPTION_SECONDS;
+    }
+
+    private void tell(int slot, Chronicle.Cause cause) {
+        Chronicle.Entry entry = simulation.chronicle().write(
+                Chronicle.Kind.DISASTER, cause, Chronicle.NONE, tileOf(slot));
+        entry.village = simulation.villages().nameSeedNear(x[slot], y[slot]);
+        line[slot] = entry.id;
+    }
+
+    private int tileOf(int slot) {
+        return world.index((int) Math.max(0, Math.min(world.width() - 1, x[slot])),
+                (int) Math.max(0, Math.min(world.height() - 1, y[slot])));
+    }
+
+    // ---------------------------------------------------------------- o passo
+
+    void step(float dt) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (!isActive(slot)) {
+                continue;
+            }
+            left[slot] -= dt;
+            switch (kind[slot]) {
+                case METEOR:
+                    if (left[slot] <= 0f) {
+                        strike(slot);
+                    }
+                    break;
+                case TORNADO:
+                    blow(slot, dt);
+                    break;
+                case HEALING_RAIN:
+                    heal(slot, simulation.creatures(), dt);
+                    heal(slot, simulation.wildlife().animals(), dt);
+                    break;
+                default:
+                    break;
+            }
+            if (left[slot] <= 0f) {
+                end(slot);
+            }
+        }
+    }
+
+    private void end(int slot) {
+        if (kind[slot] == Kind.VOLCANO) {
+            left[slot] = -simulation.rng().range(SHORTEST_SLEEP, LONGEST_SLEEP);
+        } else {
+            kind[slot] = Kind.NONE;
+            left[slot] = 0f;
+        }
+    }
+
+    /** Um segundo: o que cai, o que escorre e o que esfria. */
+    void update() {
+        cool();
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            switch (kind[slot]) {
+                case TORNADO: wreck(slot); break;
+                case QUAKE:   shake(slot); break;
+                case VOLCANO: tend(slot); break;
+                default:      break;
+            }
+        }
+    }
+
+    // --------------------------------------------------------------- meteoro
+
+    private void strike(int slot) {
+        int middleX = (int) x[slot];
+        int middleY = (int) y[slot];
+        Rng rng = simulation.rng();
+        tell(slot, Chronicle.Cause.METEOR);
+        impacts++;
+        impactTile = tileOf(slot);
+        // Antes do chão: quem está ali morre do meteoro, e não da lava que ele deixa.
+        hurtAround(slot, simulation.creatures(), true);
+        hurtAround(slot, simulation.wildlife().animals(), false);
+        for (int row = middleY - 4; row <= middleY + 4; row++) {
+            for (int column = middleX - 4; column <= middleX + 4; column++) {
+                if (!world.inBounds(column, row)) {
+                    continue;
+                }
+                int tile = world.index(column, row);
+                int distance = (column - middleX) * (column - middleX) + (row - middleY) * (row - middleY);
+                if (distance <= 5) {
+                    wreckAt(slot, tile, Chronicle.Cause.METEOR);
+                    simulation.foodMap().consume(tile, Float.MAX_VALUE);
+                    if (world.tileAtUnsafe(column, row).isLand()) {
+                        if (distance == 0) {
+                            world.rawElevation()[tile] = PIT_HEIGHT;
+                            melt(tile, CRATER_HEAT);
+                        } else if (distance <= 2) {
+                            breakGround(tile);
+                            if (rng.chance(0.4f)) {
+                                simulation.flora().leaveOre(tile);
+                            }
+                        } else {
+                            simulation.flora().clear(tile);
+                            simulation.fire().scorchGround(tile);
+                        }
+                    }
+                } else if (rng.chance(SPARKS)) {
+                    simulation.fire().ignite(tile, Chronicle.Cause.METEOR);
+                }
+            }
+        }
+    }
+
+    /** O chão afunda e vira pedra solta, até o mato voltar. */
+    private void breakGround(int tile) {
+        world.rawElevation()[tile] = PIT_HEIGHT;
+        simulation.changeGround(tile, TileType.ROCK);
+        simulation.flora().clear(tile);
+        heat[tile] = -SOIL_AFTER;
+    }
+
+    private void hurtAround(int slot, CreaturePool pool, boolean people) {
+        // De trás para frente: quem morre dá o lugar ao último da lista.
+        for (int i = pool.activeCount() - 1; i >= 0; i--) {
+            Creature c = pool.activeAt(i);
+            float distance = (float) Math.hypot(c.x - x[slot], c.y - y[slot]);
+            if (distance <= BLAST_TILES) {
+                float damage = distance <= DEADLY_TILES ? 1f
+                        : 0.9f * (BLAST_TILES - distance) / (BLAST_TILES - DEADLY_TILES);
+                hurt(slot, c, damage, Creature.CAUSE_METEOR, people);
+            }
+        }
+    }
+
+    /** Fere, e soma à linha da crônica se era gente e morreu. */
+    private void hurt(int slot, Creature c, float damage, String cause, boolean person) {
+        c.applyDamage(damage, cause);
+        if (c.health > 0f) {
+            return;
+        }
+        simulation.dieOf(c, line[slot]);
+        if (person) {
+            simulation.chronicle().addLoss(line[slot], 1, 0);
+        }
+    }
+
+    private void wreckAt(int slot, int tile, Chronicle.Cause cause) {
+        if (simulation.villages().destroyHouse(tile, cause, line[slot])) {
+            simulation.chronicle().addLoss(line[slot], 0, 1);
+        }
+        simulation.works().strike(tile);
+    }
+
+    // --------------------------------------------------------------- tornado
+
+    private void blow(int slot, float dt) {
+        x[slot] += Math.cos(heading[slot]) * TORNADO_SPEED * dt;
+        y[slot] += Math.sin(heading[slot]) * TORNADO_SPEED * dt;
+        if (x[slot] < 0f || y[slot] < 0f || x[slot] >= world.width() || y[slot] >= world.height()) {
+            left[slot] = 0f;
+            return;
+        }
+        swirl(slot, simulation.creatures(), dt, true);
+        swirl(slot, simulation.wildlife().animals(), dt, false);
+    }
+
+    /** Quem está no funil roda com ele e se fere. */
+    private void swirl(int slot, CreaturePool pool, float dt, boolean people) {
+        for (int i = pool.activeCount() - 1; i >= 0; i--) {
+            Creature c = pool.activeAt(i);
+            float dx = c.x - x[slot];
+            float dy = c.y - y[slot];
+            float distance = (float) Math.sqrt(dx * dx + dy * dy);
+            if (distance > FUNNEL_TILES) {
+                continue;
+            }
+            float pull = FUNNEL_PULL * dt / Math.max(0.3f, distance);
+            simulation.carry(c, c.x - dy * pull, c.y + dx * pull);
+            hurt(slot, c, FUNNEL_DAMAGE * dt, Creature.CAUSE_TORNADO, people);
+        }
+    }
+
+    /** Um segundo por cima das casas e das árvores. */
+    private void wreck(int slot) {
+        Rng rng = simulation.rng();
+        heading[slot] += (rng.nextFloat() - 0.5f) * 2f * TORNADO_TURN;
+        for (int row = (int) (y[slot] - 1.5f); row <= (int) (y[slot] + 1.5f); row++) {
+            for (int column = (int) (x[slot] - 1.5f); column <= (int) (x[slot] + 1.5f); column++) {
+                if (!world.inBounds(column, row)) {
+                    continue;
+                }
+                int tile = world.index(column, row);
+                if (isPlant(tile) && rng.chance(UPROOTED)) {
+                    simulation.flora().clear(tile);
+                }
+                shakeHouse(slot, tile, BLOWN, 1f, Chronicle.Cause.TORNADO);
+            }
+        }
+    }
+
+    private boolean isPlant(int tile) {
+        FloraMap.Kind what = simulation.flora().kindAt(tile);
+        return what == FloraMap.Kind.TREE || what == FloraMap.Kind.BUSH;
+    }
+
+    /** @return se a casa do tile caiu; fogueira, depósito e moinho valem como casa de madeira */
+    private boolean shakeHouse(int slot, int tile, float[] chances, float strength, Chronicle.Cause cause) {
+        Villages villages = simulation.villages();
+        boolean house = villages.villageAt(tile) != Villages.NONE;
+        if (!house && simulation.works().placeAt(tile) == Works.Place.NONE) {
+            return false;
+        }
+        int level = house ? villages.levelOf(tile) : Villages.WOOD_HOUSE;
+        if (!simulation.rng().chance(chances[level] * strength)) {
+            return false;
+        }
+        wreckAt(slot, tile, cause);
+        return house;
+    }
+
+    // ------------------------------------------------------------- terremoto
+
+    /** O chão se abre numa linha torta: vira pedra, e o que estava em cima cai. */
+    private void crack(int slot) {
+        for (int side = -1; side <= 1; side += 2) {
+            float atX = x[slot];
+            float atY = y[slot];
+            float angle = heading[slot];
+            for (int i = 0; i < CRACK_TILES; i++) {
+                if (world.inBounds((int) atX, (int) atY)) {
+                    int tile = world.index((int) atX, (int) atY);
+                    TileType type = world.tileAtUnsafe((int) atX, (int) atY);
+                    if (type.isFirm() && type != TileType.ROCK) {
+                        wreckAt(slot, tile, Chronicle.Cause.QUAKE);
+                        breakGround(tile);
+                    }
+                }
+                angle += (simulation.rng().nextFloat() - 0.5f) * 1.2f;
+                atX += side * Math.cos(angle);
+                atY += side * Math.sin(angle);
+            }
+        }
+    }
+
+    private void shake(int slot) {
+        for (int row = (int) y[slot] - QUAKE_TILES; row <= (int) y[slot] + QUAKE_TILES; row++) {
+            for (int column = (int) x[slot] - QUAKE_TILES; column <= (int) x[slot] + QUAKE_TILES; column++) {
+                float distance = (float) Math.hypot(column + 0.5f - x[slot], row + 0.5f - y[slot]);
+                if (distance > QUAKE_TILES || !world.inBounds(column, row)) {
+                    continue;
+                }
+                if (shakeHouse(slot, world.index(column, row), SHAKEN, 1f - 0.7f * distance / QUAKE_TILES,
+                        Chronicle.Cause.QUAKE)) {
+                    crush(slot, column + 0.5f, row + 0.5f);
+                }
+            }
+        }
+    }
+
+    /** A casa que cai fere quem está encostado nela. */
+    private void crush(int slot, float atX, float atY) {
+        CreaturePool pool = simulation.creatures();
+        for (int i = pool.activeCount() - 1; i >= 0; i--) {
+            Creature c = pool.activeAt(i);
+            float dx = c.x - atX;
+            float dy = c.y - atY;
+            if (dx * dx + dy * dy <= RUBBLE_TILES * RUBBLE_TILES) {
+                hurt(slot, c, RUBBLE_DAMAGE, Creature.CAUSE_QUAKE, true);
+            }
+        }
+    }
+
+    // --------------------------------------------------------- vulcão e lava
+
+    private void raiseCone(int slot) {
+        int middleX = (int) x[slot];
+        int middleY = (int) y[slot];
+        for (int dy = -CONE_TILES; dy <= CONE_TILES; dy++) {
+            for (int dx = -CONE_TILES; dx <= CONE_TILES; dx++) {
+                int distance = dx * dx + dy * dy;
+                if (distance > CONE_DISC || !world.inBounds(middleX + dx, middleY + dy)) {
+                    continue;
+                }
+                int tile = world.index(middleX + dx, middleY + dy);
+                world.rawElevation()[tile] = Math.max(world.rawElevation()[tile],
+                        distance <= 1 ? CRATER_HEIGHT - 0.02f * distance : CONE_HEIGHT - 0.005f * distance);
+                simulation.changeGround(tile, TileType.MOUNTAIN);
+                simulation.flora().clear(tile);
+                heat[tile] = 0;
+            }
+        }
+    }
+
+    /** Um segundo de vulcão: dorme, ou cospe lava. */
+    private void tend(int slot) {
+        int crater = tileOf(slot);
+        TileType ground = typeAt(crater);
+        if (ground != TileType.MOUNTAIN && ground != TileType.SNOW_PEAK && ground != TileType.LAVA) {
+            kind[slot] = Kind.NONE; // o jogador desmanchou a montanha
+            left[slot] = 0f;
+            return;
+        }
+        if (left[slot] <= 0f) {
+            left[slot] = Math.min(0f, left[slot] + 1f);
+            if (left[slot] == 0f) {
+                erupt(slot);
+            }
+            return;
+        }
+        melt(crater, 3);
+        for (int i = 0; i < LAVA_PER_SECOND; i++) {
+            pour(slot, crater);
+        }
+    }
+
+    /** Um punhado de lava desce da cratera pelo ponto mais baixo em volta, até achar chão frio. */
+    private void pour(int slot, int from) {
+        int tile = from;
+        int before = -1;
+        for (int i = 0; i < LONGEST_FLOW; i++) {
+            int next = lowestAround(tile, before);
+            if (next < 0) {
+                return;
+            }
+            TileType type = typeAt(next);
+            if (type != TileType.LAVA) {
+                if (type.isWater()) {
+                    // Na água a lava vira pedra na hora, e a terra avança.
+                    simulation.changeGround(next, TileType.ROCK);
+                    heat[next] = -SOIL_AFTER;
+                } else {
+                    wreckAt(slot, next, Chronicle.Cause.LAVA);
+                    melt(next, simulation.rng().range(COOLEST, HOTTEST));
+                }
+                return;
+            }
+            before = tile;
+            tile = next;
+        }
+    }
+
+    private int lowestAround(int tile, int except) {
+        int column = tile % world.width();
+        int row = tile / world.width();
+        int best = -1;
+        float lowest = Float.MAX_VALUE;
+        for (int side = 0; side < 4; side++) {
+            int nextX = column + (side == 0 ? 1 : side == 1 ? -1 : 0);
+            int nextY = row + (side == 2 ? 1 : side == 3 ? -1 : 0);
+            if (!world.inBounds(nextX, nextY)) {
+                continue;
+            }
+            int next = world.index(nextX, nextY);
+            // Um pouco de acaso abre a corrente; lava por cima de lava sobe um pouco.
+            float height = world.rawElevation()[next] + 0.05f * simulation.rng().nextFloat()
+                    + (typeAt(next) == TileType.LAVA ? 0.03f : 0f);
+            if (next != except && height < lowest) {
+                lowest = height;
+                best = next;
+            }
+        }
+        return best;
+    }
+
+    private void melt(int tile, int seconds) {
+        if (typeAt(tile) != TileType.LAVA) {
+            simulation.changeGround(tile, TileType.LAVA);
+            lavaCount++;
+        }
+        heat[tile] = (byte) seconds;
+    }
+
+    /** O chão do tile mudou por outra mão: a conta da lava segue junto. */
+    void retile(int tile, TileType before) {
+        if (before == TileType.LAVA && typeAt(tile) != TileType.LAVA) {
+            lavaCount--;
+        }
+        heat[tile] = 0;
+    }
+
+    /** A chuva esfria a lava. */
+    void water(int tile) {
+        if (heat[tile] > 0) {
+            harden(tile);
+        }
+    }
+
+    private void harden(int tile) {
+        simulation.changeGround(tile, world.rawElevation()[tile] > 0.80f ? TileType.MOUNTAIN : TileType.ROCK);
+        simulation.flora().clear(tile);
+        heat[tile] = (byte) (typeAt(tile) == TileType.ROCK ? -SOIL_AFTER : 0);
+    }
+
+    /** Lava esfria e acende o que está encostado; pedra nova vira terra, e boa. */
+    private void cool() {
+        for (int tile = 0; tile < heat.length; tile++) {
+            if (heat[tile] == 0) {
+                continue;
+            }
+            if (heat[tile] < 0) {
+                if (++heat[tile] == 0 && typeAt(tile) == TileType.ROCK) {
+                    simulation.changeGround(tile, soilAround(tile));
+                }
+                continue;
+            }
+            lightAround(tile);
+            if (--heat[tile] == 0) {
+                harden(tile);
+            }
+        }
+    }
+
+    private void lightAround(int tile) {
+        if (simulation.rng().chance(LAVA_LIGHTS)) {
+            int side = simulation.rng().nextInt(4);
+            int nextX = tile % world.width() + (side == 0 ? 1 : side == 1 ? -1 : 0);
+            int nextY = tile / world.width() + (side == 2 ? 1 : side == 3 ? -1 : 0);
+            if (world.inBounds(nextX, nextY)) {
+                simulation.fire().ignite(world.index(nextX, nextY), Chronicle.Cause.LAVA);
+            }
+        }
+    }
+
+    /** A cinza do vulcão aduba: a pedra vira o melhor chão que há em volta. */
+    private TileType soilAround(int tile) {
+        TileType best = TileType.TUNDRA;
+        for (int row = tile / world.width() - 4; row <= tile / world.width() + 4; row++) {
+            for (int column = tile % world.width() - 4; column <= tile % world.width() + 4; column++) {
+                if (world.inBounds(column, row)) {
+                    TileType type = world.tileAtUnsafe(column, row);
+                    best = type.isFirm() && type.fertility() > best.fertility() ? type : best;
+                }
+            }
+        }
+        return best;
+    }
+
+    private TileType typeAt(int tile) {
+        return world.tileAtUnsafe(tile % world.width(), tile / world.width());
+    }
+
+    // ------------------------------------------------------------ chuva de cura
+
+    private void heal(int slot, CreaturePool pool, float dt) {
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            float dx = c.x - x[slot];
+            float dy = c.y - y[slot];
+            if (dx * dx + dy * dy <= HEALING_TILES * HEALING_TILES && c.health > 0f) {
+                c.health = Math.min(1f, c.health + HEALING_PER_SECOND * dt);
+                c.hunger = Math.max(0f, c.hunger - RESTING * dt);
+            }
+        }
+    }
+
+    // --------------------------------------------------------- quem está perto
+
+    /** Para onde fugir, em {@link #awayX()} e {@link #awayY()}. @return se há perigo perto */
+    boolean threatens(Creature c) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            float fear = kind[slot] == Kind.METEOR ? FEAR_OF_METEOR
+                    : kind[slot] == Kind.TORNADO ? FEAR_OF_TORNADO : 0f;
+            float dx = c.x - x[slot];
+            float dy = c.y - y[slot];
+            if (fear > 0f && dx * dx + dy * dy < fear * fear) {
+                return flee(c, dx, dy);
+            }
+        }
+        if (lavaCount == 0) {
+            return false;
+        }
+        float sumX = 0f;
+        float sumY = 0f;
+        boolean near = false;
+        for (int row = Math.max(0, c.tileY() - FEAR_OF_LAVA);
+                row <= Math.min(world.height() - 1, c.tileY() + FEAR_OF_LAVA); row++) {
+            for (int column = Math.max(0, c.tileX() - FEAR_OF_LAVA);
+                    column <= Math.min(world.width() - 1, c.tileX() + FEAR_OF_LAVA); column++) {
+                if (heat[world.index(column, row)] > 0) {
+                    sumX += c.x - column - 0.5f;
+                    sumY += c.y - row - 0.5f;
+                    near = true;
+                }
+            }
+        }
+        return near && flee(c, sumX, sumY);
+    }
+
+    private boolean flee(Creature c, float dx, float dy) {
+        float length = (float) Math.sqrt(dx * dx + dy * dy);
+        if (length < 0.01f) {
+            dx = (c.id & 1L) == 0L ? 1f : -1f;
+            length = 1f;
+        }
+        awayX = dx / length;
+        awayY = dy / length;
+        return true;
+    }
+
+    /** A linha do vulcão mais perto de quem a lava matou, já com essa morte somada. */
+    int blameFor(Creature c) {
+        int best = -1;
+        float nearest = Float.MAX_VALUE;
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            float distance = (float) Math.hypot(c.x - x[slot], c.y - y[slot]);
+            if (kind[slot] == Kind.VOLCANO && distance < nearest) {
+                nearest = distance;
+                best = slot;
+            }
+        }
+        if (best < 0) {
+            return Chronicle.NONE;
+        }
+        if (c.species.isPerson()) {
+            simulation.chronicle().addLoss(line[best], 1, 0);
+        }
+        return simulation.chronicle().find(line[best]) == null ? Chronicle.NONE : line[best];
+    }
+
+    float awayX() {
+        return awayX;
+    }
+
+    float awayY() {
+        return awayY;
+    }
+
+    // ------------------------------------------------------ salvar e carregar
+
+    void writeTo(DataOutput out) throws IOException {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            out.writeByte(kind[slot].ordinal());
+            if (kind[slot] != Kind.NONE) {
+                out.writeFloat(x[slot]);
+                out.writeFloat(y[slot]);
+                out.writeFloat(left[slot]);
+                out.writeFloat(heading[slot]);
+                out.writeInt(line[slot]);
+            }
+        }
+        out.write(heat);
+    }
+
+    void readFrom(DataInput in) throws IOException {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            kind[slot] = Kind.VALUES[in.readByte()];
+            if (kind[slot] != Kind.NONE) {
+                x[slot] = in.readFloat();
+                y[slot] = in.readFloat();
+                left[slot] = in.readFloat();
+                heading[slot] = in.readFloat();
+                line[slot] = in.readInt();
+                if (!(x[slot] >= 0f && x[slot] < world.width() && y[slot] >= 0f && y[slot] < world.height())) {
+                    throw new IOException("força da natureza fora do mapa no save");
+                }
+            }
+        }
+        in.readFully(heat);
+        for (int tile = 0; tile < heat.length; tile++) {
+            boolean lava = typeAt(tile) == TileType.LAVA;
+            if (lava != heat[tile] > 0) {
+                throw new IOException("lava impossível no save");
+            }
+            lavaCount += lava ? 1 : 0;
+        }
+    }
+}

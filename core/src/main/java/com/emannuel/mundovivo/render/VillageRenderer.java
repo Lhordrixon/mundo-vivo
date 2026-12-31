@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.faction.Ruins;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -88,6 +89,7 @@ public final class VillageRenderer implements Disposable {
     private final Sheet.Piece mill;
     private final Sheet.Piece[] sails = new Sheet.Piece[WorkArt.MILL_TURNS];
     private final Sheet.Piece scaffold;
+    private final Sheet.Piece[] ruins = new Sheet.Piece[HouseArt.RUINS];
     private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
     private final Sheet.Piece swords;
     private final Flags flags;
@@ -104,6 +106,7 @@ public final class VillageRenderer implements Disposable {
     private int buildingCount;
     private int seenVersion = -1;
     private int seenWorks = -1;
+    private int seenRuins = -1;
 
     /** A vila que é capital de cada reino. */
     private int[] capital = new int[0];
@@ -148,6 +151,9 @@ public final class VillageRenderer implements Disposable {
         mill = sheet.add(WorkArt.mill());
         for (int i = 0; i < sails.length; i++) {
             sails[i] = sheet.add(WorkArt.sails(i));
+        }
+        for (int i = 0; i < ruins.length; i++) {
+            ruins[i] = sheet.add(HouseArt.ruin(i));
         }
         scaffold = sheet.add(WorkArt.scaffold());
         swords = sheet.add(stamp(SWORDS));
@@ -204,7 +210,8 @@ public final class VillageRenderer implements Disposable {
             kingdomColor = Arrays.copyOf(kingdomColor, i + 1);
             kingdomColor[i] = KingdomColor.of(simulation.factions(), i);
         }
-        if (seenVersion == villages.version() && seenWorks == works.version() && capital.length == total) {
+        if (seenVersion == villages.version() && seenWorks == works.version()
+                && seenRuins == villages.ruins().version() && capital.length == total) {
             return;
         }
         if (capital.length < total) {
@@ -215,6 +222,7 @@ public final class VillageRenderer implements Disposable {
         }
         seenVersion = villages.version();
         seenWorks = works.version();
+        seenRuins = villages.ruins().version();
         buildingCount = 0;
         for (int y = 0; y < world.height(); y++) {
             firstOfRow[y] = buildingCount;
@@ -222,7 +230,8 @@ public final class VillageRenderer implements Disposable {
                 int tile = world.index(x, y);
                 Works.Place place = works.placeAt(tile);
                 if (villages.villageAt(tile) != Villages.NONE
-                        || place != Works.Place.NONE && place != Works.Place.FIELD) {
+                        || place != Works.Place.NONE && place != Works.Place.FIELD
+                        || villages.ruins().levelAt(tile) != 0) {
                     buildingTiles[buildingCount++] = tile;
                 }
             }
@@ -339,6 +348,10 @@ public final class VillageRenderer implements Disposable {
                 continue;
             }
             int v = villages.villageAt(tile);
+            if (v == Villages.NONE) {
+                drawRuin(batch, sky, tile, scale);
+                continue;
+            }
             boolean hall = villages.centerOf(v) == tile;
             int look = Villages.scramble(tile, 7) >>> 8;
             int drawing = hall ? HouseArt.STAGES * HouseArt.VARIANTS + hallOf(v)
@@ -361,6 +374,14 @@ public final class VillageRenderer implements Disposable {
                 drawSmoke(batch, tile, x + (hall ? 7f : 4f), y + (hall ? 20f : 15f));
             }
         }
+    }
+
+    private void drawRuin(SpriteBatch batch, SkyRenderer sky, int tile, float scale) {
+        Ruins left = villages.ruins();
+        int which = (left.levelAt(tile) - 1) * 4 + (tile & 1) * 2 + (left.wholeness(tile) < 0.6f ? 1 : 0);
+        batch.setColor(sky.nature(Math.min(1f, left.wholeness(tile) * 6f)));
+        ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+        batch.setColor(Color.WHITE);
     }
 
     /** Castelo é só da capital: quem olha o mapa sabe onde mora o reino. */

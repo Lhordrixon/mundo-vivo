@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.render;
 
 import com.emannuel.mundovivo.sim.Fire;
+import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.TrailMap;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -35,6 +36,9 @@ final class TerrainPainter {
      * em praia, e não num corte reto. Ninguém anda nem toca neles.
      */
     static final int RIM = 8;
+
+    /** Pedra mais baixa que isto é fundo de cratera ou de fenda, e não degrau. */
+    private static final float BROKEN = Forces.PIT_HEIGHT + 0.01f;
 
     /** Altura, em pixels, do paredão de um degrau de montanha. */
     private static final int CLIFF = 5;
@@ -223,6 +227,7 @@ final class TerrainPainter {
             case ROCK:          return 0x968F84FF;
             case MOUNTAIN:      return 0x837C74FF;
             case RIVER:         return 0x4F9CC0FF;
+            case LAVA:          return 0x4A2E28FF;
             default:            return 0xEDF2F6FF;
         }
     }
@@ -322,7 +327,8 @@ final class TerrainPainter {
     private int levelAt(TileType type, int x, int y) {
         float e = height(x, y);
         switch (type) {
-            case ROCK:      return e > 0.76f ? 2 : 1;
+            case ROCK:      return e < BROKEN ? 0 : e > 0.76f ? 2 : 1;
+            case LAVA:      return e > 0.85f ? 4 : e > 0.80f ? 3 : e > 0.76f ? 2 : e > 0.72f ? 1 : 0;
             case MOUNTAIN:  return e > 0.85f ? 4 : 3;
             case SNOW_PEAK: {
                 // O topo é plano nos dados; os degraus saem do ruído do desenho.
@@ -475,6 +481,18 @@ final class TerrainPainter {
             case TUNDRA:
                 if (smooth(px, py, 17f, 51) > 0.68f) {
                     color = mix(color, SOIL, 0.35f);
+                }
+                break;
+            case LAVA: {
+                // Crosta escura, com veias acesas entre as placas.
+                float vein = Math.abs(smooth(px, py, 4.5f, 83) - 0.5f);
+                return vein < 0.05f ? 0xFFD257FF : vein < 0.11f ? 0xF58A2CFF : vein < 0.17f ? 0xC2451EFF
+                        : (dot & 7) == 0 ? 0x5E3A30FF : color;
+            }
+            case ROCK:
+                if (height(px / PIXELS, py / PIXELS) < BROKEN) {
+                    color = mix(color, CHAR, 0.55f);
+                    amount = (dot >> 8 & 7) == 0 ? 22 : 0; // pedra solta
                 }
                 break;
             default:

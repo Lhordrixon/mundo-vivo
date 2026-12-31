@@ -10,12 +10,9 @@ package com.emannuel.mundovivo.sim.world;
  *
  * <p><b>Caminhável e perigoso são coisas diferentes.</b> Montanha e pico
  * nevado não são caminháveis, mas também não matam: são parede, não
- * armadilha. Só o oceano profundo é perigoso — é a água mais funda que
- * existe aqui, e uma criatura terrestre no meio dele se afoga. Água rasa e
+ * armadilha. O oceano profundo afoga e a lava queima. Água rasa e
  * oceano comum ficam de fora de propósito: uma é vadeável e a outra é a
- * beirada, e nenhuma das duas deveria matar por contato. Não há lava nem
- * terreno extremo no jogo hoje; quando houver, entra nesta mesma coluna
- * sem que nada em {@code Simulation} precise mudar.
+ * beirada, e nenhuma das duas deveria matar por contato.
  *
  * <p>O array {@link #VALUES} existe porque {@code values()} clona o array
  * a cada chamada — chamá-lo dentro do laço de renderização geraria lixo
@@ -43,7 +40,9 @@ public enum TileType {
 
     // Do rio para a frente, só no fim: o save guarda a posição.
     /** Água rasa que corre: dá para atravessar a pé, devagar. */
-    RIVER         (0x3E86B4FF,    true,       0.00f,       false);
+    RIVER         (0x3E86B4FF,    true,       0.00f,       false),
+    /** Pedra derretida: queima quem ela alcança e vira {@link #ROCK} ao esfriar. */
+    LAVA          (0xE0561EFF,    false,      0.00f,       true);
 
     /** Cache imutável de {@code values()} — ver nota na documentação da classe. */
     public static final TileType[] VALUES = values();
