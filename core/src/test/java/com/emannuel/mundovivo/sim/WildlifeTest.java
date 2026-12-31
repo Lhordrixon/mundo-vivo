@@ -140,4 +140,106 @@ class WildlifeTest {
         run(sim, 5f);
         assertEquals(2, sim.chronicle().historyCount());
     }
+
+    /** Um mundo sem ninguém: metade campo, metade água rasa. */
+    private static Simulation shore() {
+        World world = new World(60, 60, 5L);
+        for (int i = 0; i < world.tileCount(); i++) {
+            world.setTile(i % 60, i / 60, i % 60 < 30 ? TileType.GRASSLAND : TileType.SHALLOW_WATER);
+        }
+        CreatureConfig config = new CreatureConfig();
+        config.initialPopulation = 0;
+        Simulation sim = new Simulation(world, config);
+        CreaturePool pool = sim.wildlife().animals();
+        while (pool.activeCount() > 0) {
+            new PlayerPowers(sim).remove(pool.activeAt(0));
+        }
+        return sim;
+    }
+
+    private static Creature put(Simulation sim, Species species, int x, int y) {
+        Creature c = new PlayerPowers(sim).createAnimalAt(x, y, species);
+        c.age = 60f;
+        c.reproductionCooldown = 9_999f;
+        return c;
+    }
+
+    @ParameterizedTest
+    @DisplayName("um mundo novo tem as doze espécies de bicho, e aos cinco minutos ainda tem")
+    @ValueSource(longs = {12345L, 7L, 99L})
+    void everyAnimalLivesHere(long seed) {
+        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+        for (int minutes = 0; minutes <= 5; minutes += 5) {
+            int kinds = 0;
+            for (Species species : Species.VALUES) {
+                if (!species.isPerson()) {
+                    assertTrue(sim.wildlife().count(species) > 0, "sem " + species + " aos " + minutes + " minutos");
+                    kinds++;
+                }
+            }
+            assertEquals(12, kinds);
+            run(sim, minutes == 0 ? 300f : 0f);
+        }
+    }
+
+    @Test
+    @DisplayName("cada bicho fica onde vive: o do mar não sobe à praia, o da terra não entra na água")
+    void everyAnimalKeepsToItsPlace() {
+        Simulation sim = shore();
+        Species[] land = {Species.SHEEP, Species.BISON, Species.BEAR, Species.RABBIT, Species.BOAR};
+        for (Species species : land) {
+            put(sim, species, 27, 10 + 5 * species.ordinal() % 40);
+        }
+        put(sim, Species.SHARK, 40, 20);
+        put(sim, Species.FISH, 40, 40);
+        CreaturePool pool = sim.wildlife().animals();
+        for (int second = 0; second < 120; second++) {
+            run(sim, 1f);
+            for (int i = 0; i < pool.activeCount(); i++) {
+                Creature c = pool.activeAt(i);
+                TileType under = sim.world().tileAt(c.tileX(), c.tileY());
+                assertTrue(sim.wildlife().lives(c.species, under), c.species + " em " + under);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("lanudo foge do lobo; bisonho e javardo adultos viram-se e investem")
+    void someChargeInsteadOfFleeing() {
+        for (Species species : new Species[] {Species.SHEEP, Species.BISON, Species.BOAR}) {
+            Simulation sim = shore();
+            Creature prey = put(sim, species, 10, 30);
+            Creature wolf = put(sim, Species.WOLF, 13, 30);
+            run(sim, 0.5f);
+            assertEquals(species == Species.SHEEP ? CreatureState.FLEEING : CreatureState.HUNTING, prey.state, species + "");
+            if (species != Species.SHEEP) {
+                run(sim, 4f);
+                assertTrue(wolf.health < 1f, species + " não feriu o lobo");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("com o barbatão perto, o cascudo se fecha no casco e não sai do lugar")
+    void theTurtleHidesInItsShell() {
+        Simulation sim = shore();
+        Creature turtle = put(sim, Species.TURTLE, 40, 30);
+        put(sim, Species.SHARK, 43, 30);
+        run(sim, 0.5f);
+        float x = turtle.x;
+        assertEquals(CreatureState.FLEEING, turtle.state);
+        run(sim, 1f);
+        assertEquals(x, turtle.x, 0.01f);
+    }
+
+    @Test
+    @DisplayName("espécie nova que some volta num grupo; com os nascimentos proibidos, não volta")
+    void lostAnimalsComeBack() {
+        for (boolean allowed : new boolean[] {true, false}) {
+            Simulation sim = shore();
+            sim.laws().set(Laws.Law.ANIMAL_BIRTHS, allowed ? 1 : 0);
+            run(sim, 200f);
+            assertEquals(allowed, sim.wildlife().count(Species.SHEEP) > 0);
+        }
+    }
 }

@@ -3,6 +3,7 @@ import os
 import struct
 import zlib
 from atelie import CORES
+import casas
 import coisas
 import seres
 
@@ -25,7 +26,7 @@ def um(nome, t, pe):
 
 
 def main():
-    partes = [um(*q) for fonte in (seres.todos(), coisas.todas()) for q in fonte]
+    partes = [um(*q) for fonte in (seres.todos(), coisas.todas(), casas.todas()) for q in fonte]
     dados = struct.pack('>32I', *CORES.values()) + struct.pack('>H', len(partes)) + b''.join(partes)
     os.makedirs(os.path.dirname(ALVO), exist_ok=True)
     with open(ALVO, 'wb') as f:

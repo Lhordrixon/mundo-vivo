@@ -347,14 +347,17 @@ class ChronicleTextTest {
     void numbersAddUp() {
         ChronicleText.Page page = text.numbersPage(null);
         long causes = 0;
-        for (String cause : new String[] {"de velhice", "de fome", "em luta", "por lobos", "no fogo",
+        for (String cause : new String[] {"de velhice", "de fome", "em luta", "por lobos e outros bichos", "no fogo",
                 "por desastre, água ou sua mão"}) {
             causes += Long.parseLong(number(page, cause));
         }
         assertTrue(causes > 0);
         assertEquals(Long.parseLong(number(page, "Morreram")), causes);
-        assertEquals(sim.population(), Integer.parseInt(number(page, "Orelhudos"))
-                + Integer.parseInt(number(page, "Chifrudos")));
+        int people = 0;
+        for (String name : new String[] {"Orelhudos", "Chifrudos", "Guelrudos", "Toupeiros", "Plumados", "Chapeludos"}) {
+            people += Integer.parseInt(number(page, name));
+        }
+        assertEquals(sim.population(), people);
         for (ChronicleText.Line line : page.lines) {
             assertTrue(line.share >= 0f && line.share <= 1f, line.text);
         }

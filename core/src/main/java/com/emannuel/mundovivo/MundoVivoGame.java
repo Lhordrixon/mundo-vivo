@@ -75,7 +75,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     private SpriteBatch batch;
     private OrthographicCamera camera;
+    /** Quanto o dedo anda na fileira de poderes até deixar de ser toque. */
+    private static final float SLIDE_DP = 8f;
+
     private CameraController controller;
+    private GestureDetector gestures;
     private WorldRenderer worldRenderer;
     private SkyRenderer sky;
     private WaterRenderer waterRenderer;
@@ -252,13 +256,14 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 camera, worldRenderer.worldPixelWidth(), worldRenderer.worldPixelHeight());
         controller.onTap(this::onTap);
         controller.onDrag(this::onDrag);
+        gestures = new GestureDetector(controller);
         sounds = new SoundPlayer(Gdx.app.getPreferences(CHOICES).getBoolean(SOUND_ON, true));
         refreshControls();
         if (Gdx.app.getPreferences(CHOICES).getInteger(NEWS_SEEN, 0) < NewsScreen.EDITION) {
             openNews();
         }
 
-        Gdx.input.setInputProcessor(new InputMultiplexer(new ButtonPress(), damHand, new GestureDetector(controller), controller));
+        Gdx.input.setInputProcessor(new InputMultiplexer(new ButtonPress(), damHand, gestures, controller));
     }
 
     /**
@@ -301,13 +306,43 @@ public final class MundoVivoGame extends ApplicationAdapter {
             if (!news.isOpen()) {
                 controls.press(buttonAt(screenX, screenY));
             }
+            onRow = pointer == 0 && !news.isOpen() && controls.canScroll(screenX, Gdx.graphics.getHeight() - screenY);
+            slid = false;
+            startX = screenX;
+            lastX = screenX;
             return false;
+        }
+
+        // A fileira de poderes que não cabe na tela corre com o dedo.
+        private boolean onRow;
+        private boolean slid;
+        private int startX;
+        private int lastX;
+
+        @Override
+        public boolean touchDragged(int screenX, int screenY, int pointer) {
+            if (!onRow || pointer != 0) {
+                return false;
+            }
+            if (!slid && Math.abs(screenX - startX) > SLIDE_DP * Gdx.graphics.getDensity()) {
+                slid = true;
+                controls.press(null);
+                gestures.cancel(); // já não é toque
+            }
+            if (slid) {
+                controls.scroll(lastX - screenX);
+            }
+            lastX = screenX;
+            return true;
         }
 
         @Override
         public boolean touchUp(int screenX, int screenY, int pointer, int button) {
             controls.press(null);
-            return false;
+            boolean consumed = slid && pointer == 0;
+            onRow = false;
+            slid = false;
+            return consumed;
         }
     }
 
@@ -520,6 +555,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
             Gdx.app.log("MundoVivo", "crônica aberta: números");
             return;
         }
+        if (controls.page(screenX, Gdx.graphics.getHeight() - screenY)) {
+            sounds.play(Voice.CLICK);
+            return;
+        }
         ControlBar.Button button = buttonAt(screenX, screenY);
         if (button == null) {
             usePower(screenX, screenY);
@@ -679,11 +718,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (power == null) {
             return group == null ? null : HINT_CHOOSE;
         }
+        if (power.species != null) {
+            return HINT_CREATE;
+        }
         switch (power) {
-            case EARED:
-            case HORNED:
-            case DEER:
-            case WOLF:      return HINT_CREATE;
             case HEAL:      return HINT_HEAL;
             case PLANT:     return HINT_PLANT;
             case RAIN:      return HINT_RAIN;
@@ -741,6 +779,21 @@ public final class MundoVivoGame extends ApplicationAdapter {
         apply(x, y);
     }
 
+    /** Grosso para os grandes, fino para os miúdos. */
+    private static float voiceOf(Species species) {
+        switch (species) {
+            case BEAR: case BISON: case SHARK: return 0.42f;
+            case WOLF: case BOAR: case DELVER: return 0.55f;
+            case HORNED: case TURTLE: return 0.62f;
+            case GILLED: case SHEEP: return 0.82f;
+            case FEATHERED: return 1.35f;
+            case CAPPED: return 1.18f;
+            case GULL: case FALCON: return 1.6f;
+            case RABBIT: case FISH: return 1.9f;
+            default: return 1f;
+        }
+    }
+
     /** Tudo o que o dedo toca responde na hora, com ou sem poder na mão. */
     private void answer() {
         Creature near = nearer(personAt(touchPoint.x, touchPoint.y),
@@ -750,8 +803,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         float pitch = near == null ? 1f
                 : (0.86f + 0.07f * (near.id % 5)) * (near.isAdult(simulation.config()) ? 1f : 1.5f);
         switch (what) {
-            case PERSON: sounds.play(Voice.HELLO, 1f, 0f, near.species == Species.HORNED ? pitch * 0.62f : pitch); break;
-            case ANIMAL: sounds.play(Voice.CALL, 1f, 0f, near.species == Species.WOLF ? pitch * 0.55f : pitch); break;
+            case PERSON: sounds.play(Voice.HELLO, 1f, 0f, pitch * voiceOf(near.species)); break;
+            case ANIMAL: sounds.play(Voice.CALL, 1f, 0f, pitch * voiceOf(near.species)); break;
             case HOUSE:  sounds.play(Voice.KNOCK); break;
             case PLANT:  sounds.play(Voice.LEAVES); break;
             case STONE:  sounds.play(Voice.CHIP); break;
@@ -842,19 +895,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     private void use(int x, int y) {
+        if (power.species != null) {
+            if (power.species.isPerson()) {
+                create(x, y, power.species);
+            } else {
+                createAnimal(x, y, power.species);
+            }
+            return;
+        }
         switch (power) {
-            case EARED:
-                create(x, y, Species.EARED);
-                break;
-            case HORNED:
-                create(x, y, Species.HORNED);
-                break;
-            case DEER:
-                createAnimal(x, y, Species.DEER);
-                break;
-            case WOLF:
-                createAnimal(x, y, Species.WOLF);
-                break;
             case HEAL:
                 int healed = powers.healAt(x, y);
                 say(healed == 0 ? "Ninguém ferido aqui" : healed == 1 ? "1 ferido curado" : healed + " feridos curados");
@@ -1231,10 +1280,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
             effects.start(EffectRenderer.Effect.BIRTH, x, y);
             card.follow(born, NEWBORN_SECONDS);
             sounds.play(Voice.CREATE);
-        } else if (simulation.world().tileAt(x, y).walkable()) {
+        } else if (simulation.wildlife().lives(species, simulation.world().tileAt(x, y))) {
             say("Já há bichos demais no mundo");
         } else {
-            say("Aqui nenhum bicho fica de pé: toque em terra firme");
+            say(ChronicleText.speciesOf(species) + " não vive aqui: toque "
+                    + (species == Species.SHARK || species == Species.FISH ? "no mar" : "em terra firme"));
         }
     }
 

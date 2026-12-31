@@ -118,6 +118,155 @@ def gaivao(gesto, i):
     return t
 
 
+def rasante(gesto, i):
+    """Ar: a ave de rapina, asas largas e dedos abertos, garras à frente no bote."""
+    t = Tela(26, 20)
+    fase = i % 4 if gesto == 'andar' else (1, 2)[i % 2] if gesto == 'parado' else (0, 1, 1)[i % 3]
+    ponta = (-7, -3, 4, 0)[fase]
+    y = 11
+    d = 3 if gesto == 'agir' else 0
+    t.forma([(13, y - 1), (9, y - 3 + ponta * 0.4), (3, y + ponta), (1, y + ponta + 3), (6, y + 3 + ponta * 0.5), (13, y + 2)], 'escuro')
+    t.forma([(9, y), (3, y - 1 + d * 0.4), (2, y + 2), (4, y + 4), (10, y + 2.6)], 'pelo')
+    t.linha(3, y, 3, y + 3, 'areia2')
+    t.bola(13, y + 1, 4.6, 2.7, 'pelo', gira=0.3 if d else 0.1)
+    for x in (12, 14, 16):
+        t.px(x, y + 2, 'areia2')
+    t.forma([(13, y - 1), (15, y - 4 + ponta * 0.4), (21, y + ponta - 1), (23, y + ponta + 2), (18, y + 2 + ponta * 0.5), (14, y + 2)], 'pelo')
+    for k in range(3):
+        t.px(20 + k, y + ponta + 1 + k, 'terra1')
+    t.bola(17.6, y - 0.4 + d * 0.6, 2.4, 2.1, 'la')
+    t.px(20, y + d * 0.6, 'fogo2'); t.px(21, y + 1 + d * 0.6, 'fogo1'); t.px(18, y - 1 + d * 0.6, 'ink')
+    if d:
+        for x in (13, 16):
+            t.linha(x, y + 4, x + 1, y + 6, 'fogo2'); t.px(x + 2, y + 6, 'fogo1')
+    return t
+
+
+def saltico(gesto, i):
+    """Miúdo: orelhas em pé, rabo de algodão; anda aos pulos."""
+    t = Tela(16, 22, 0, 8)
+    anda = gesto == 'andar'
+    ar = (0, -3, -5, -2)[i] if anda else 0
+    # Agachado, empurra com as de trás, esticado no ar, pousa nas da frente.
+    tras = ((6, 12), (2.2, 12.4), (2.6, 10.6), (5, 11))[i] if anda else (6, 12)
+    frente = ((9, 12), (10.4, 11.4), (12.6, 10.6), (11.4, 12.6))[i] if anda else (9, 12)
+    estica = anda and i in (1, 2)
+    come = gesto == 'agir'
+    t.bola(2.6, 9.6 + ar, 1.6, 1.6, 'la')
+    t.membro([(5, 10 + ar), (tras[0], tras[1] + ar)], [2.6, 1.6], 'pelo')
+    t.bola(6, 9 + ar, 3.6 + estica * 0.6, 3 - estica * 0.5, 'mel')
+    t.membro([(9, 9.4 + ar), (frente[0], frente[1] + ar)], [1.8, 1.4], 'mel')
+    hy = 6 + ar + (2 + i % 2 if come else (0, 1)[i % 2] if gesto == 'parado' else (0, 0, -1, 1)[i] if anda else 0)
+    deita = (0, 1, 1.6, 0.4)[i] if anda else 0
+    t.membro([(9, hy - 1), (8.4 - deita, hy - 6.4 + deita * 0.5)], [1.9, 1.3], 'mel')
+    t.membro([(11, hy - 1), (11.4 - deita * 1.2, hy - 6 + deita * 0.5)], [1.9, 1.3], 'mel')
+    t.px(11, hy - 4, 'rosa'); t.px(11, hy - 3, 'rosa')
+    t.bola(10.6, hy, 2.5, 2.1, 'mel')
+    t.px(11, hy, 'ink'); t.px(13, hy + 1, 'rosa')
+    return t
+
+
+def javardo(gesto, i):
+    """Mata: baixo, cerdas no lombo, focinho de pá e presas curvas."""
+    t = Tela(27, 18, 1, 1)
+    b = sobe(gesto, i)
+    perto = quatro_patas(t, gesto, i, 6, 13, 15, 2, 'escuro', ('ink', 'ink', 'terra1', 'terra1'), 2.4, 1.6)
+    dx, dy = ((-1, 1), (3, 2), (1, 0))[i] if gesto == 'agir' else (0, 0)
+    t.linha(2 + dx, 7 + b, 1 + dx, 5 + b, 'terra3')
+    t.bola(8 + dx, 8.6 + b, 6, 4.2, 'escuro')
+    for k in range(6):
+        t.linha(5 + k * 2 + dx, 5 + b, 4 + k * 2 + dx, 2 + b + (k % 2), 'terra1' if k % 2 else 'terra3')
+    t.bola(14 + dx, 9 + b + dy, 4, 3.6, 'escuro')
+    perto()
+    t.membro([(16 + dx, 10 + b + dy), (20 + dx, 11 + b + dy)], [4, 3], 'pelo')
+    t.px(21 + dx, 10 + b + dy, 'rosa'); t.px(21 + dx, 11 + b + dy, 'rosa'); t.px(21 + dx, 12 + b + dy, 'rubro2')
+    t.linha(18 + dx, 11 + b + dy, 19 + dx, 8 + b + dy, 'branco'); t.px(20 + dx, 7 + b + dy, 'branco')
+    t.px(12 + dx, 5 + b + dy, 'terra2'); t.px(12 + dx, 4 + b + dy, 'terra2'); t.px(16 + dx, 8 + b + dy, 'fogo2')
+    return t
+
+
+def cascudo(gesto, i):
+    """Praia e água: casco de gomos, cabeça que se encolhe, nadadeiras."""
+    t = Tela(24, 15)
+    b = 0
+    dentro = gesto == 'agir'
+    a = (-1.4, 0, 1.4, 0)[i % 4] if gesto == 'andar' else 0
+    if not dentro:
+        t.membro([(7, 10), (4 - a, 13)], [3, 1.8], 'lago'); t.membro([(15, 10), (17 + a, 13)], [3, 1.8], 'lago')
+        t.membro([(16, 9), (19, 8 + (i % 2 if gesto == 'parado' else 0))], [2.6, 2.4], 'lago')
+        t.bola(20, 7 + (i % 2 if gesto == 'parado' else 0), 2.3, 2, 'lago')
+        t.px(21, 6 + (i % 2 if gesto == 'parado' else 0), 'ink')
+        t.membro([(4, 10), (2, 11)], [1.6, 0.8], 'lago')
+    t.forma([(3, 11 + b), (4, 6 + b), (8, 2.4 + b), (13, 2.4 + b), (17, 6 + b), (18.4, 11 + b)], 'folha')
+    for x0, y0, x1, y1 in ((8, 3, 7, 10), (13, 3, 14, 10), (4, 7, 17, 7)):
+        t.linha(x0, y0 + b, x1, y1 + b, 'mata1')
+    t.linha(3, 11 + b, 18, 11 + b, 'areia1'); t.linha(4, 12 + b, 17, 12 + b, 'terra3')
+    if dentro:
+        t.px(17, 9 + (i % 2), 'fogo3'); t.px(15, 9 + (i % 2), 'fogo3')
+    return t
+
+
+def espuma(t, y, meios, i):
+    """A tona da água: esconde a barriga de quem nada e abre um risco de espuma. Vai por cima do contorno."""
+    for (px, py) in [q for q in t.p if q[1] > y]:
+        del t.p[(px, py)]
+    t.tona = y
+    t.espuma = []
+    for meio, raio in meios:
+        for k in range(-raio, raio + 1):
+            x = int(meio) + k
+            if abs(k) == raio or (k + i) % 5:
+                t.espuma.append((x, y + (1 if abs(k) < raio - 1 else 0), 'branco' if (k + i) % 3 else 'mar4'))
+
+
+def barbatao(gesto, i):
+    """Água: barbatana cortando as ondas; no bote, salta de boca aberta."""
+    t = Tela(34, 26)
+    if gesto == 'agir' and i > 0:
+        g = (0, -0.75, -0.2)[i]
+        t.bola(16, 13, 11, 4.4, 'agua', gira=g)
+        c, s = math.cos(g), math.sin(g)
+        def p(x, y): return 16 + x * c - y * s, 13 + x * s + y * c
+        t.bola(*p(1, 2.4), 8, 2, 'la', linha=False, gira=g)
+        t.forma([p(-2, -3), p(-4, -9), p(3, -4)], 'agua')
+        t.forma([p(-9, 0), p(-15, -5), p(-12, 0), p(-14, 5)], 'agua')
+        t.forma([p(2, 3), p(-1, 8), p(5, 4)], 'agua')
+        t.forma([p(6, 1), p(12, -1.6), p(9, 4)], 'brasa')
+        for k in range(3):
+            t.px(*p(7.4 + k * 1.6, 0.4 - k * 0.5), 'branco')
+        t.px(*p(6, -2), 'ink')
+        return t
+    s = (0, 1, 0, -1)[i % 4]
+    y = 19 + (i % 2 if gesto == 'parado' else 0)
+    t.forma([(5, y), (0, y - 6 + s), (3, y - 1), (1, y + 3 + s)], 'agua')
+    t.bola(16, y, 12, 4.6, 'agua')
+    t.forma([(13, y - 3), (11, y - 12), (15, y - 9), (20, y - 3)], 'agua')
+    t.px(24, y - 1, 'ink'); t.px(25, y - 1, 'branco')
+    t.linha(20, y - 1, 20, y + 1, 'mar1'); t.linha(18, y - 1, 18, y + 1, 'mar1')
+    espuma(t, y + 1, ((15, 13),), i)
+    return t
+
+
+def prateado(gesto, i):
+    """Água: dois peixes que saltam em arco, um atrás do outro."""
+    t = Tela(28, 24)
+
+    def peixe(x, y, g, k):
+        c, s = math.cos(g), math.sin(g)
+        def p(a, b): return x + a * k * c - b * k * s, y + a * k * s + b * k * c
+        t.forma([p(-3.4, 0), p(-7.4, -3.4), p(-6.2, 0), p(-7.4, 3.4)], 'fogo')
+        t.forma([p(-2, -1.6), p(0, -4.2), p(2, -1.6)], 'fogo')
+        t.bola(x, y, 4.8 * k, 2.5 * k, ('mar1', 'mar3', 'mar4', 'branco'), gira=g)
+        t.px(*p(2.8, -0.6), 'ink')
+    fase = i / {'andar': 4, 'agir': 3, 'parado': 2}[gesto]
+    alto = {'agir': 13, 'andar': 9, 'parado': 1.5}[gesto]
+    for x, atraso, k in ((9, 0.0, 1.0), (20, 0.5, 0.75)):
+        f = (fase + atraso + 0.12) % 1
+        peixe(x, 19 - alto * math.sin(math.pi * f), (f - 0.5) * 1.8 if alto > 2 else 0, k)
+    espuma(t, 19, ((9, 6), (20, 5)), i)
+    return t
+
+
 def cervo(gesto, i):
     """Pernas longas, pescoço erguido, rabo branco; o macho tem galhada."""
     return _cervo(gesto, i, False)
@@ -187,7 +336,7 @@ def lobo(gesto, i):
 MAO = ((4, -8), (6, -4))
 
 
-def gente(t, gesto, i, pele, cabeca, arma=None, ferro=False, calca='escuro', largo=0.0):
+def gente(t, gesto, i, pele, cabeca, arma=None, ferro=False, calca='escuro', largo=0.0, atras=None, traje=None):
     """O corpo comum dos povos: cabeça grande, túnica da cor do reino, pernas curtas."""
     b = sobe(gesto, i)
     pe = 14.4
@@ -198,6 +347,8 @@ def gente(t, gesto, i, pele, cabeca, arma=None, ferro=False, calca='escuro', lar
         a, c = (-1, 0), (1.4, 0)
     elif gesto == 'come':
         b += 1
+    if atras:
+        atras(t, b)
     t.membro([(9.4, 11), (9.6 + c[0], pe + c[1])], [2, 1.9], calca)
     t.membro([(6.8, 11), (6.6 + a[0], pe + a[1])], [2, 1.9], calca)
     mao = {'agir': ((11, 7), (15, 10), (14, 13)), 'lida': ((12, 7), (14, 11)),
@@ -207,6 +358,8 @@ def gente(t, gesto, i, pele, cabeca, arma=None, ferro=False, calca='escuro', lar
     t.forma([(5 - largo, 7 + b), (11 + largo, 7 + b), (12 + largo, 13 + b), (4.2 - largo, 13 + b)], 'roupa')
     t.linha(5 - largo, 11 + b, 11 + largo, 11 + b, 'terra1')
     t.px(8, 11 + b, 'fogo2')
+    if traje:
+        traje(t, b)
     if gesto == 'agir' and i == 0 and arma:
         arma(t, mx, my, 0, ferro)
     cabeca(t, b, ferro)
@@ -289,6 +442,115 @@ def chifrudo(gesto, i, ferro=False, arma=clava):
         t.px(7, 5 + b, 'fogo3'); t.px(10, 5 + b, 'fogo3')
         t.px(7, 7 + b, 'branco'); t.px(11, 7 + b, 'branco')
     return gente(t, gesto, i, 'mata3', cabeca, arma, ferro, largo=0.6)
+
+
+def tridente(t, x, y, i, ferro):
+    cor = 'cinza3' if ferro else 'areia2'
+
+    def ponta(a, b, u, v):
+        for k in (-2, 0, 2):
+            t.linha(a - v * k, b + u * k, a - v * k + u * 3, b + u * k + v * 3, cor)
+        t.linha(a + v * 2, b - u * 2, a - v * 2, b + u * 2, cor)
+    cabo(t, x, y, i, 6, ponta)
+
+
+def garra(t, x, y, i, ferro):
+    """Os toupeiros batem com as próprias unhas; de ferro, com luvas."""
+    g = math.radians((-100, -10, 40)[i])
+    for k in (-1, 0, 1):
+        a = g + k * 0.45
+        t.membro([(x + math.cos(a), y + math.sin(a)), (x + math.cos(a) * 5, y + math.sin(a) * 5)], [1.8, 0.8], 'pano' if ferro else 'osso')
+
+
+def cajado(t, x, y, i, ferro):
+    cabo(t, x, y, i, 6, lambda a, b, u, v: (t.bola(a, b, 2.6, 2, 'magia'), t.px(a + u * 4, b + v * 4, 'roxo3'), t.px(a + u * 3 - v * 3, b + v * 3 + u * 3, 'rosa')))
+
+
+def guelrudo(gesto, i, ferro=False, arma=tridente):
+    """Gente da água: crista de barbatana, guelras, cauda de peixe e colar de concha."""
+    t = Tela(32, 24, 6, 7)
+
+    def cauda(t, b):
+        s = (0, 1, 0, -1)[i % 4]
+        t.membro([(5, 12 + b), (1.5, 13 + b), (-1, 11 + b + s)], [3.4, 2.4, 1.4], 'lago')
+        t.forma([(-1, 11 + b + s), (-4.4, 7.6 + b + s), (-3.4, 11 + b + s), (-4.6, 14.4 + b + s)], 'agua')
+
+    def traje(t, b):
+        t.linha(5, 7 + b, 11, 7 + b, 'areia2'); t.px(6, 8 + b, 'branco'); t.px(8, 8 + b, 'rosa'); t.px(10, 8 + b, 'branco')
+
+    def cabeca(t, b, ferro):
+        t.forma([(2.4, 6 + b), (3, 0 + b), (6, -3.4 + b), (10, -4 + b), (9.6, -1 + b), (11, 1 + b), (6, 4 + b)], 'agua')
+        t.linha(5, 0 + b, 7, 2 + b, 'mar2'); t.linha(7, -2.4 + b, 8, 1 + b, 'mar2')
+        t.bola(8.4, 5 + b, 4.2, 3.4, 'lago')
+        if ferro:
+            t.linha(5, 3 + b, 12, 3 + b, 'cinza3'); t.linha(5, 2 + b, 11, 2 + b, 'branco')
+        t.px(9, 4.6 + b, 'branco'); t.px(10, 4.6 + b, 'ink'); t.px(12, 4.6 + b, 'ink')
+        t.px(5, 5 + b, 'rubro3'); t.px(5, 7 + b, 'rubro3')
+        t.linha(10, 7 + b, 12, 7 + b, 'mata1')
+    return gente(t, gesto, i, 'lago2', cabeca, arma, ferro, calca='lago', atras=cauda, traje=traje)
+
+
+def toupeiro(gesto, i, ferro=False, arma=garra):
+    """Gente de baixo da terra: focinho rosa em estrela, óculos, mãos de pá e avental."""
+    t = Tela(32, 24, 6, 7)
+
+    def traje(t, b):
+        t.forma([(6, 10 + b), (10, 10 + b), (10.6, 14 + b), (5.6, 14 + b)], 'madeira')
+        t.linha(5, 11 + b, 11, 11 + b, 'terra1'); t.px(8, 11 + b, 'fogo2')
+        for x in (3, 4):
+            t.px(x, 13 + b, 'branco'); t.px(x, 12 + b, 'rosa')
+
+    def cabeca(t, b, ferro):
+        t.bola(7.4, 5.6 + b, 5, 4.2, 'pelo')
+        if ferro:
+            t.bola(7, 2.6 + b, 4.6, 2.4, 'pano'); t.linha(2, 4 + b, 12, 4 + b, 'cinza1')
+            t.px(11, 1.6 + b, 'fogo3'); t.px(12, 1.6 + b, 'fogo2')
+        else:
+            t.linha(3, 4 + b, 12, 4 + b, 'terra1')
+        for x in (8, 11):
+            t.px(x, 4 + b, 'fogo2'); t.px(x + 1, 4 + b, 'fogo3'); t.px(x, 5 + b, 'fogo1'); t.px(x + 1, 5 + b, 'fogo2')
+        t.bola(13, 7.6 + b, 1.8, 1.6, 'rosa')
+        t.px(15, 6 + b, 'rosa'); t.px(15, 9 + b, 'rosa'); t.px(12, 9.6 + b, 'branco')
+    return gente(t, gesto, i, 'rosa', cabeca, arma, ferro, calca=('ink', 'terra1', 'terra2', 'terra2'), largo=1.2, traje=traje)
+
+
+def plumado(gesto, i, ferro=False, arma=lanca):
+    """Gente das penas: bico, penacho de fogo, cauda em leque e pernas finas."""
+    t = Tela(32, 24, 6, 7)
+
+    def cauda(t, b):
+        for k, c in enumerate(('fogo', 'brasa', 'fogo')):
+            t.forma([(5, 10 + b), (5, 13 + b), (-3 + k, 16 + b - 3 * k), (-4 + k, 14 + b - 3 * k)], c)
+
+    def traje(t, b):
+        for x in range(4, 13):
+            t.px(x, 13 + b + (x % 2), 'roupa2' if x % 2 else 'roupa3')
+
+    def cabeca(t, b, ferro):
+        for k, (x, y, c) in enumerate(((1.6, 0.6, 'brasa'), (3.4, -3, 'fogo'), (7.4, -5.6, 'luz'))):
+            t.forma([(6, 3 + b), (x - 1, y + b), (x + 1.4, y - 0.6 + b), (9, 2.4 + b)], c)
+        t.bola(8.4, 4.8 + b, 3.6, 3.4, 'la')
+        if ferro:
+            t.linha(5, 3 + b, 11, 3 + b, 'cinza2'); t.linha(5, 2 + b, 11, 2 + b, 'cinza3')
+        t.forma([(11, 3.6 + b), (16.4, 6 + b), (15.4, 7.6 + b), (11, 7.4 + b)], 'fogo')
+        t.px(10, 4.6 + b, 'ink'); t.px(9, 4.6 + b, 'fogo1')
+    return gente(t, gesto, i, 'branco', cabeca, arma, ferro, calca=('terra2', 'fogo1', 'fogo1', 'fogo2'), atras=cauda, traje=traje)
+
+
+def chapeludo(gesto, i, ferro=False, arma=cajado):
+    """Gente do cogumelo: chapéu enorme com pintas, corpo claro e poncho."""
+    t = Tela(32, 24, 6, 7)
+
+    def cabeca(t, b, ferro):
+        t.bola(8, 6 + b, 3.4, 3, 'osso')
+        t.px(9, 6 + b, 'ink'); t.px(11, 6 + b, 'ink'); t.px(10, 8 + b, 'rubro3')
+        cor = 'magia' if ferro else 'brasa'
+        t.forma([(-1.4, 4.4 + b), (0, 0.6 + b), (4, -3 + b), (9, -3.6 + b), (14, -1.6 + b), (17, 2 + b), (17.4, 4.4 + b)], cor)
+        t.linha(0, 4 + b, 16, 4 + b, 'areia2'); t.linha(3, 5 + b, 13, 5 + b, 'areia1')
+        for x, y in ((4, 0), (9, -2), (13, 1), (8, 2), (2, 2)):
+            t.px(x, y + b, 'branco'); t.px(x + 1, y + b, 'branco')
+        t.px(9, -1 + b, 'branco'); t.px(10, -1 + b, 'areia2')
+    return gente(t, gesto, i, 'areia2', cabeca, arma, ferro, calca='osso', largo=0.2)
 
 
 # ------------------------------------------------------------------ monstros
@@ -391,11 +653,11 @@ def cinzarra(gesto, i):
 
 
 PE = {'cinzarra': (44, 57)}
-GENTE = (orelhudo, chifrudo)
-BICHOS = (cervo, galhudo, lobo, lanudo, bisonho, ursao, gaivao)
+GENTE = (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)
+BICHOS = (cervo, galhudo, lobo, lanudo, bisonho, ursao, gaivao, rasante, saltico, javardo, cascudo, barbatao, prateado)
 SERES = {f.__name__: f for f in GENTE + BICHOS + (trolho, cinzarra)}
 # Quem cai de lado; os de quatro patas ficam de patas para cima.
-DE_LADO = {f.__name__ for f in GENTE + (trolho, gaivao)}
+DE_LADO = {f.__name__ for f in GENTE + (trolho, gaivao, rasante, saltico)}
 
 
 def pe_de(nome, t):

@@ -149,6 +149,13 @@ class Tela:
                 if q not in self.p and self.cabe(*q):
                     novo[q] = cor
         self.p.update(novo)
+        tona = getattr(self, 'tona', None)
+        if tona is not None:  # quem nada: nada aparece abaixo da linha da água
+            for q in [q for q in self.p if q[1] > tona]:
+                del self.p[q]
+            for x, y, c in self.espuma:
+                if self.cabe(x, y):
+                    self.p[(x, y)] = c
         return self
 
     def sobre(self, outra, dx=0, dy=0):

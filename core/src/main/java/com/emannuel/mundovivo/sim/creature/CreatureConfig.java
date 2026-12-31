@@ -51,30 +51,30 @@ public final class CreatureConfig {
     /**
      * Quantas criaturas nascem junto com o mundo.
      *
-     * <p>240, e não 120, para cada espécie ter densidade para achar
-     * parceiro: docs/decisoes/0007-240-fundadores.md. Não decide quantos
+     * <p>50 por reino, para cada povo ter densidade para achar parceiro:
+     * com 240, dois dos seis povos sumiam antes dos 10 minutos em metade
+     * das sementes medidas (12345, 7, 99 e 2026). Não decide quantos
      * reinos existem; isso é {@link #initialFactions}.
      */
-    public int initialPopulation = 240;
+    public int initialPopulation = 300;
 
     /**
      * Quantas facções o mundo funda, e portanto quantos reinos existem.
      *
      * <p>Poucos reinos contíguos, e não um por fundador, para o vizinho de
-     * alguém ser quase sempre do mesmo reino. Por quê, e a medição que
-     * escolheu 4: docs/decisoes/0006-poucos-reinos-contiguos.md.
+     * alguém ser quase sempre do mesmo reino: um para cada povo. Por quê: docs/decisoes/0006-poucos-reinos-contiguos.md.
      *
      * <p>Pedir mais reinos que fundadores não é erro: funda-se quantos
      * couberem. Um mundo de uma criatura tem um reino.
      */
-    public int initialFactions = 4;
+    public int initialFactions = 6;
 
     /**
      * Teto de bichos vivos. Zero é um mundo sem bichos, que é o que os testes
      * de gente usam. Quantos nascem com o mundo depende da terra boa que ele
      * tem: ver {@code Wildlife}.
      */
-    public int maxAnimals = 600;
+    public int maxAnimals = 900;
 
     // --- genética ---
 

@@ -23,8 +23,8 @@ public final class WorldNumbers {
 
     private final Simulation simulation;
 
-    int eared;
-    int horned;
+    /** Quanta gente de cada povo, na ordem de {@link Species#PEOPLE}. */
+    final int[] heads = new int[Species.PEOPLE.length];
     int kingdoms;
     int villages;
     int tents;
@@ -69,19 +69,14 @@ public final class WorldNumbers {
 
     /** Refaz a conta. Percorre o mapa: uma vez por segundo basta. */
     void count() {
-        eared = 0;
-        horned = 0;
+        java.util.Arrays.fill(heads, 0);
         adults = 0;
         ironBearers = 0;
         for (int i = 0, n = simulation.population(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
             adults += c.isAdult(simulation.config()) ? 1 : 0;
             ironBearers += c.hasIron() ? 1 : 0;
-            if (c.species == Species.EARED) {
-                eared++;
-            } else {
-                horned++;
-            }
+            heads[c.species.people]++;
         }
         kingdoms = 0;
         for (int f = 0; f < simulation.factions().factionCount(); f++) {

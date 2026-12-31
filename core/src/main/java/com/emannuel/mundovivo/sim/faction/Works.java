@@ -273,10 +273,15 @@ public final class Works {
      * grande dos orelhudos é de madeira.
      */
     public int stoneGoalOf(int village) {
-        if (villages.peopleOf(village) == Species.HORNED && villages.lowestHouse(village, 1) == Villages.NONE) {
+        if (buildsInStone(village) && villages.lowestHouse(village, 1) == Villages.NONE) {
             return STONE_GOAL;
         }
         return wantsForge(village) ? FORGE_STONE : forgeOf(village) != Villages.NONE ? STONE_FOR_TOOLS : 0;
+    }
+
+    private boolean buildsInStone(int village) {
+        Species people = villages.peopleOf(village);
+        return people == Species.HORNED || people == Species.DELVER;
     }
 
     /** Muda quando algo é posto ou tirado do mapa. */
@@ -506,7 +511,8 @@ public final class Works {
         }
         boolean tent = villages.levelOf(house) == Villages.TENT;
         int part = villages.standsOnRuins(house) ? 2 : 1;
-        boolean tall = !tent && villages.peopleOf(v) == Species.EARED;
+        // Só chifrudo e toupeiro usam pedra na casa grande; os outros, madeira.
+        boolean tall = !tent && !buildsInStone(v);
         if (spend(v, tent || tall ? Good.WOOD : Good.STONE,
                 (tent ? HOUSE_WOOD : tall ? TALL_HOUSE_WOOD : HOUSE_STONE) / part)) {
             begin(v, house, HOUSE_LABOUR / part);

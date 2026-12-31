@@ -95,7 +95,7 @@ public final class CreatureCard {
             who = ChronicleText.speciesOf(creature.species)
                     + (creature.factionId >= 0 ? " de " + simulation.factions().nameOf(creature.factionId) : "");
         } else {
-            name = creature.species == Species.DEER ? "Cervo" : "Lobo";
+            name = ChronicleText.speciesOf(creature.species);
             who = null;
         }
         now = age + ". " + capital(person ? text.doing(creature) : animalDoing(creature));

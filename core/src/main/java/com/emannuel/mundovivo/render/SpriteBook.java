@@ -28,7 +28,7 @@ final class SpriteBook {
         final Drawing body;
         final Drawing cloth;
 
-        private Page(Drawing body, Drawing cloth) {
+        Page(Drawing body, Drawing cloth) {
             this.body = body;
             this.cloth = cloth;
         }

@@ -21,7 +21,8 @@ import java.io.DataOutput;
 import java.io.IOException;
 
 /**
- * Os bichos: cervos, que pastam em bando e fogem, e lobos, que os caçam.
+ * Os bichos: quem pasta em bando e foge, quem investe, quem caça, quem nada
+ * e quem voa. O jeito de cada um, em números, está em {@link Habits}.
  *
  * <p>Um bicho é uma {@link Creature} como a gente, com genoma, fome e
  * velhice, mas mora em um pool à parte: quem conta gente, vila ou guerra não
@@ -29,32 +30,18 @@ import java.io.IOException;
  * {@link Creature#applyDamage}, e a morte termina em {@code Simulation.die},
  * como a de todo mundo.
  *
- * <p>O cervo come o mesmo capim que a gente come. O lobo evita vila; com
- * muita fome e sem cervo por perto, ataca quem anda longe dela, e apanha de
- * quem estiver em volta. Os números e por quê: docs/decisoes/0018-natureza-viva.md.
+ * <p>Quem caça evita vila; com muita fome e sem caça por perto, ataca quem
+ * anda longe dela, e apanha de quem estiver em volta. Os números do cervo e
+ * do lobo, e por quê: docs/decisoes/0018-natureza-viva.md.
  */
 public final class Wildlife {
-
-    /** Fome por segundo, sobre a da gente. O lobo aguenta muito mais. */
-    private static final float DEER_HUNGER = 0.5f;
-    private static final float WOLF_HUNGER = 0.16f;
-
-    /** Velocidade sobre a da gente: passeio, fuga e caça. */
-    private static final float WALK = 0.45f;
-    private static final float FLEE = 1.35f;
-    private static final float CHASE = 1.6f;
-
-    private static final float DEER_LIFE = 1.3f;
-    private static final float WOLF_LIFE = 2f;
 
     /** De que distância o cervo foge do lobo, e de gente. */
     private static final float FEAR_OF_WOLF = 4.5f;
     private static final float FEAR_OF_PEOPLE = 2.2f;
 
-    private static final float WOLF_SIGHT = 11f;
     private static final float CLOSE_TILES = 2.5f;
     private static final float BITE_TILES = 1f;
-    static final float BITE_PER_SECOND = 0.7f;
 
     /** Fome a partir da qual o lobo caça, e a partir da qual ataca gente. */
     private static final float HUNTING_HUNGER = 0.4f;
@@ -74,14 +61,18 @@ public final class Wildlife {
 
     /** Bando: quantos cabem em volta antes de parar de nascer. */
     private static final float HERD_TILES = 14f;
-    private static final int HERD = 8;
-    private static final float PACK_TILES = 28f;
-    private static final int PACK = 4;
     private static final float DEER_COOLDOWN = 38f;
-    private static final float WOLF_COOLDOWN = 90f;
 
-    /** Quanto um bicho parado espera, em média, até andar de novo. */
-    private static final float REST_SECONDS = 2.5f;
+    /** De quanto em quanto tempo se vê se falta algum bicho, e a partir de quantos ele falta. */
+    private static final int ARRIVAL_STEPS = 600;
+    private static final int TOO_FEW = 2;
+
+    /** Lugares que o rebanho não ocupa, para quem caça poder nascer e voltar. */
+    private static final int KEPT_FOR_HUNTERS = 60;
+
+    /** Quanto fere, por segundo, estar fora da água para quem é dela; e quanto passa pelo casco. */
+    private static final float STRANDED_DAMAGE = 0.25f;
+    private static final float SHELL = 0.12f;
 
     /** Um bando para tantos tiles de terra boa, e uma alcateia para tantos bandos. */
     private static final int TILES_PER_HERD = 900;
@@ -97,8 +88,11 @@ public final class Wildlife {
     private final int[] living = new int[Species.VALUES.length];
     private final int[] draft = new int[Genome.BLOCKS];
 
-    /** Quantos lobos estão com fome bastante para atacar gente, no passo atual. */
+    /** Quantos bichos podem ferir gente no passo atual: os famintos e os que investem. */
     private int desperate;
+
+    /** De quem foi a última mordida contada por {@link #bitesOn}. */
+    private String biterCause = Creature.CAUSE_WOLF;
 
     /** Passos dados. Olhar em volta custa caro, então cada um olha na sua vez. */
     private int tick;
@@ -145,10 +139,52 @@ public final class Wildlife {
         for (int i = 0; i < herds / HERDS_PER_PACK; i++) {
             placeGroup(Species.WOLF, rng.range(2, 3), rng);
         }
+        for (Species species : Species.VALUES) {
+            Habits habits = species.isPerson() ? null : Habits.of(species);
+            if (habits == null || habits.groups == 0f) {
+                continue;
+            }
+            int ground = 0;
+            for (int tile = 0; tile < world.tileCount(); tile++) {
+                ground += isStart(species, tile % world.width(), tile / world.width()) ? 1 : 0;
+            }
+            int groups = Math.round(ground * habits.groups / 1000f);
+            for (int i = 0; i < (ground > 60 ? Math.max(2, groups) : 0); i++) {
+                placeGroup(species, rng.range(habits.groupMin, habits.groupMax), rng);
+            }
+        }
         grid.rebuild(pool);
     }
 
-    private void placeGroup(Species species, int size, Rng rng) {
+    /** Lugar em que um grupo desta espécie começa. */
+    private boolean isStart(Species species, int x, int y) {
+        TileType type = world.tileAtUnsafe(x, y);
+        switch (species) {
+            case BISON:  return type == TileType.SAVANNA || type == TileType.GRASSLAND || type == TileType.TUNDRA;
+            case BEAR:   return type == TileType.TAIGA || type == TileType.FOREST;
+            case BOAR:   return type == TileType.FOREST || type == TileType.JUNGLE || type == TileType.SWAMP;
+            case SHEEP:
+            case RABBIT: return type == TileType.GRASSLAND || type == TileType.SAVANNA;
+            case GULL:
+            case TURTLE: return type == TileType.BEACH;
+            case FISH:
+            case SHARK:  return type == TileType.SHALLOW_WATER;
+            default:     return isPasture(x, y);
+        }
+    }
+
+    /** Este bicho vive neste chão? */
+    public boolean lives(Species species, TileType type) {
+        return Habits.of(species).lives(type);
+    }
+
+    /** Está no ar agora: a sombra fica no chão e ele, acima. */
+    public static boolean isAloft(Creature c) {
+        return !c.species.isPerson() && Habits.of(c.species).home == Habits.Home.AIR
+                && c.state != CreatureState.EATING;
+    }
+
+    private boolean placeGroup(Species species, int size, Rng rng) {
         for (int attempt = 0; attempt < 200; attempt++) {
             int x = rng.nextInt(world.width());
             int y = rng.nextInt(world.height());
@@ -158,30 +194,50 @@ public final class Wildlife {
                 x = near.tileX() + rng.range(-PACK_START_TILES, PACK_START_TILES);
                 y = near.tileY() + rng.range(-PACK_START_TILES, PACK_START_TILES);
             }
-            if (!world.inBounds(x, y) || !isPasture(x, y) || nearVillage(x, y)) {
+            if (!world.inBounds(x, y) || !isStart(species, x, y)
+                    || !Habits.of(species).tame && species != Species.GULL && nearVillage(x, y)) {
                 continue;
             }
             for (int i = 0; i < 4 * size && size > 0; i++) {
                 int atX = x + rng.range(-2, 2);
                 int atY = y + rng.range(-2, 2);
-                if (world.inBounds(atX, atY) && world.tileAtUnsafe(atX, atY).isFirm()) {
+                if (world.inBounds(atX, atY) && isGoodFor(species, world.tileAtUnsafe(atX, atY))) {
                     Inheritance.random(draft, rng);
                     Creature c = add(species, atX + 0.5f, atY + 0.5f);
                     if (c == null) {
-                        return;
+                        return true;
                     }
                     c.age = rng.range(0f, config.adultAgeSeconds * 2f);
-                    c.reproductionCooldown = rng.range(0f, DEER_COOLDOWN);
+                    c.reproductionCooldown = rng.range(0f, Math.min(DEER_COOLDOWN, Habits.of(species).cooldown));
                     size--;
                 }
             }
-            return;
+            return true;
         }
+        return false;
     }
 
     private boolean isPasture(int x, int y) {
         TileType type = world.tileAtUnsafe(x, y);
         return type.walkable() && type.fertility() >= 0.3f;
+    }
+
+    /** Onde ele escolhe parar: terra firme, para quem é da terra. */
+    private boolean isGoodFor(Species species, TileType type) {
+        return Habits.of(species).home == Habits.Home.LAND ? type.isFirm() : Habits.of(species).lives(type);
+    }
+
+    /** Entre as casas quase nenhum bicho escolhe andar: a rua é da gente. */
+    private boolean entersTown(int x, int y) {
+        for (int dy = -2; dy <= 2; dy += 2) {
+            for (int dx = -2; dx <= 2; dx += 2) {
+                if (world.inBounds(x + dx, y + dy)
+                        && simulation.villages().villageAt(world.index(x + dx, y + dy)) != Villages.NONE) {
+                    return !simulation.rng().chance(0.08f);
+                }
+            }
+        }
+        return false;
     }
 
     private boolean nearVillage(float x, float y) {
@@ -208,7 +264,7 @@ public final class Wildlife {
 
     /** Um bicho adulto que o jogador põe no mundo, ou {@code null} se ali não cabe. */
     Creature create(Species species, int x, int y) {
-        if (living[Species.DEER.ordinal()] + living[Species.WOLF.ordinal()] >= config.maxAnimals) {
+        if (pool.activeCount() >= config.maxAnimals) {
             return null;
         }
         Inheritance.random(draft, simulation.rng());
@@ -222,19 +278,18 @@ public final class Wildlife {
     /** O genoma dá as diferenças entre bichos; a espécie, a medida. */
     private void giveTraits(Creature c) {
         Phenotype.apply(c, config);
-        boolean wolf = c.species == Species.WOLF;
-        c.metabolicRate *= wolf ? WOLF_HUNGER : DEER_HUNGER;
-        c.maxAgeSeconds *= wolf ? WOLF_LIFE : DEER_LIFE;
+        c.metabolicRate *= Habits.of(c.species).hunger;
+        c.maxAgeSeconds *= Habits.of(c.species).life;
     }
 
     /** Tira do mundo um bicho morto. Só {@code Simulation.die} chama. */
     void bury(Creature c, Chronicle.Cause cause) {
-        if (cause == Chronicle.Cause.WOLF) {
+        if (cause == Chronicle.Cause.WOLF || cause == Chronicle.Cause.BEAST) {
             feedPack(c);
         }
         grid.remove(c);
         pool.despawn(c);
-        if (--living[c.species.ordinal()] == 0) {
+        if (--living[c.species.ordinal()] == 0 && !Habits.of(c.species).returns) {
             Chronicle.Entry entry = simulation.tell(Chronicle.Kind.ANIMALS_GONE, cause, c);
             entry.person = Chronicle.NONE;
             entry.amount = c.species.ordinal();
@@ -245,7 +300,8 @@ public final class Wildlife {
     private void feedPack(Creature prey) {
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             Creature c = pool.activeAt(i);
-            if (c.species == Species.WOLF && c.distanceTo(prey) <= 3f) {
+            if (Habits.of(c.species).eats(prey.species) && c.state == CreatureState.HUNTING
+                    && c.distanceTo(prey) <= 3f) {
                 c.hunger = Math.max(0f, c.hunger - 0.7f);
                 c.state = CreatureState.EATING;
                 c.targetTile = -1;
@@ -262,12 +318,35 @@ public final class Wildlife {
     void step(float dt) {
         desperate = 0;
         tick = (tick + 1) % LOOK_EVERY;
+        if (++sinceArrival >= ARRIVAL_STEPS) {
+            sinceArrival = 0;
+            bringBack();
+        }
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             stepAnimal(pool.activeAt(i), dt);
         }
     }
 
+    private int sinceArrival;
+
+    /** Uma espécie que quase sumiu ganha um grupo novo, vindo de fora. É assim também que ela chega a um mundo antigo. */
+    private void bringBack() {
+        if (!simulation.laws().isOn(Laws.Law.ANIMAL_BIRTHS)) {
+            return;
+        }
+        for (Species species : Species.VALUES) {
+            if (!species.isPerson() && Habits.of(species).returns && living[species.ordinal()] < TOO_FEW
+                    && pool.activeCount() + Habits.of(species).groupMax < pool.capacity()
+                    && placeGroup(species, simulation.rng().range(Habits.of(species).groupMin,
+                    Habits.of(species).groupMax), simulation.rng())) {
+                return; // um de cada vez
+            }
+        }
+    }
+
     private void stepAnimal(Creature c, float dt) {
+        Habits habits = Habits.of(c.species);
+        boolean aloft = habits.home == Habits.Home.AIR;
         if (simulation.grows(c)) {
             c.age += dt;
         }
@@ -283,32 +362,38 @@ public final class Wildlife {
             c.health = Math.min(1f, c.health + config.healthRegenPerSecond * dt);
         }
         TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
-        if (ground.hazardous()) {
+        if (ground.hazardous() && !aloft) {
             simulation.hurtByGround(c, ground, dt);
         }
-        simulation.fire().scorch(c, dt);
-        boolean wolf = c.species == Species.WOLF;
-        if (wolf) {
-            if (c.hunger >= DESPERATE_HUNGER) {
-                c.applyDamage(simulation.adultsNear(c, DEFENSE_TILES) * DEFENSE_PER_SECOND * dt,
-                        Creature.CAUSE_COMBAT);
-            }
-        } else if (c.state == CreatureState.FLEEING) {
-            c.applyDamage(bitersAround(c, HUNTING_HUNGER) * BITE_PER_SECOND * dt, Creature.CAUSE_WOLF);
+        if (habits.home == Habits.Home.WATER && !ground.isWater()) {
+            c.applyDamage(STRANDED_DAMAGE * dt, Creature.CAUSE_HAZARDOUS_TERRAIN);
+        }
+        if (!aloft) {
+            simulation.fire().scorch(c, dt);
+        }
+        if (habits.manEater && c.hunger >= DESPERATE_HUNGER || habits.charges && c.state == CreatureState.HUNTING) {
+            c.applyDamage(simulation.adultsNear(c, DEFENSE_TILES) * DEFENSE_PER_SECOND * dt,
+                    Creature.CAUSE_COMBAT);
+        }
+        float bites = bitesAround(c);
+        if (bites > 0f) {
+            c.applyDamage(bites * (habits.hides && c.state == CreatureState.FLEEING ? SHELL : 1f) * dt, biterCause);
         }
         if (simulation.resolveDeath(c)) {
             return;
         }
-        if (!ground.walkable()) {
-            simulation.escape(c, dt, grid);
-        } else if (simulation.isInDanger(c)) {
+        if (!habits.lives(ground)) {
+            if (habits.home != Habits.Home.WATER) {
+                simulation.escape(c, dt, grid);
+            }
+        } else if (habits.home != Habits.Home.WATER && simulation.isInDanger(c)) {
             c.state = CreatureState.FLEEING;
             c.targetTile = -1;
             run(c, simulation.awayX(), simulation.awayY(), dt);
-        } else if (wolf) {
-            stepWolf(c, dt);
+        } else if (habits.hunts) {
+            stepHunter(c, habits, dt);
         } else {
-            stepDeer(c, dt);
+            stepGrazer(c, habits, dt);
         }
     }
 
@@ -316,13 +401,31 @@ public final class Wildlife {
         return (c.id + tick) % LOOK_EVERY == 0;
     }
 
-    // ----------------------------------------------------------------- cervos
+    // -------------------------------------------- quem pasta ou cata na água
 
-    private void stepDeer(Creature c, float dt) {
+    private void stepGrazer(Creature c, Habits habits, float dt) {
         boolean looks = c.state == CreatureState.FLEEING || isTurnOf(c);
-        Creature threat = looks ? nearest(c, Species.WOLF, FEAR_OF_WOLF) : null;
-        if (threat == null && looks) {
+        Creature threat = looks ? nearestHunterOf(c, FEAR_OF_WOLF) : null;
+        if (threat == null && looks && !habits.tame && habits.home != Habits.Home.WATER) {
             threat = simulation.nearestPerson(c, FEAR_OF_PEOPLE);
+        }
+        if (threat != null && habits.charges && c.isAdult(config) && c.health > 0.45f) {
+            charge(c, threat, habits, dt);
+            return;
+        }
+        if (c.state == CreatureState.HUNTING) {
+            // Entre uma olhada e outra segue na investida.
+            if (!isTurnOf(c) && c.targetTile >= 0 && !walkTo(c, c.targetTile, habits.run, dt)) {
+                desperate++;
+                return;
+            }
+            c.state = CreatureState.WANDERING;
+            c.targetTile = -1;
+        }
+        if (threat != null && habits.hides) {
+            c.state = CreatureState.FLEEING; // dentro do casco, parado
+            c.targetTile = -1;
+            return;
         }
         if (threat != null) {
             c.state = CreatureState.FLEEING;
@@ -347,7 +450,7 @@ public final class Wildlife {
                 c.state = CreatureState.SEEKING_FOOD;
                 c.targetTile = pastureNear(c);
             }
-            if (c.targetTile < 0 || walkTo(c, c.targetTile, WALK, dt)) {
+            if (c.targetTile < 0 || walkTo(c, c.targetTile, habits.walk, dt)) {
                 c.targetTile = -1;
                 if (foodMap.isEdible(world.index(c.tileX(), c.tileY()))) {
                     c.state = CreatureState.EATING;
@@ -356,8 +459,41 @@ public final class Wildlife {
             return;
         }
         c.state = CreatureState.WANDERING;
-        breed(c, HERD_TILES, HERD, DEER_COOLDOWN);
+        breed(c, habits);
         roam(c, HERD_TILES, dt);
+    }
+
+    /** Vira-se e vai para cima de quem o ameaça. */
+    private void charge(Creature c, Creature threat, Habits habits, float dt) {
+        c.state = CreatureState.HUNTING;
+        c.targetTile = world.index(threat.tileX(), threat.tileY());
+        desperate++;
+        if (c.distanceTo(threat) > BITE_TILES * 0.6f) {
+            walkTo(c, threat.x, threat.y, habits.run, dt);
+        }
+    }
+
+    /** Quem come {@code c}, o mais perto até {@code best} tiles, ou {@code null}. */
+    private Creature nearestHunterOf(Creature c, float best) {
+        Creature found = null;
+        int lastColumn = grid.columnOf(c.x + best);
+        int lastRow = grid.rowOf(c.y + best);
+        for (int row = grid.rowOf(c.y - best); row <= lastRow; row++) {
+            for (int column = grid.columnOf(c.x - best); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature other = pool.bySlot(s);
+                    if (!Habits.of(other.species).eats(c.species)) {
+                        continue;
+                    }
+                    float distance = c.distanceTo(other);
+                    if (distance < best || distance == best && found != null && other.id < found.id) {
+                        best = distance;
+                        found = other;
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     /** O melhor capim entre alguns lugares em volta. */
@@ -368,13 +504,23 @@ public final class Wildlife {
         for (int i = 0; i < 6; i++) {
             int x = c.tileX() + rng.range(-GRAZING_TILES, GRAZING_TILES);
             int y = c.tileY() + rng.range(-GRAZING_TILES, GRAZING_TILES);
-            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
-                    && foodMap.amountAt(x, y) > most) {
+            if (world.inBounds(x, y) && feedsOn(c.species, world.tileAtUnsafe(x, y))
+                    && foodMap.amountAt(x, y) > most && !entersTown(x, y)) {
                 best = world.index(x, y);
                 most = foodMap.amountAt(best);
             }
         }
         return best;
+    }
+
+    /** O gaivão e o cardume comem no raso; o cascudo, dos dois lados; os outros, na terra. */
+    private static boolean feedsOn(Species species, TileType type) {
+        switch (species) {
+            case GULL:
+            case FISH:   return type == TileType.SHALLOW_WATER;
+            case TURTLE: return type == TileType.SHALLOW_WATER || type.walkable();
+            default:     return type.walkable();
+        }
     }
 
     private void runFrom(Creature c, Creature threat, float dt) {
@@ -385,7 +531,7 @@ public final class Wildlife {
     }
 
     private void run(Creature c, float dx, float dy, float dt) {
-        float stride = c.speedTilesPerSecond * FLEE * dt;
+        float stride = c.speedTilesPerSecond * Habits.of(c.species).run * dt;
         float x = dx * stride;
         float y = dy * stride;
         // Barrado pela água, foge pela margem.
@@ -394,12 +540,12 @@ public final class Wildlife {
         }
     }
 
-    // ------------------------------------------------------------------ lobos
+    // -------------------------------------------------------------- quem caça
 
-    private void stepWolf(Creature c, float dt) {
-        // Gente assusta o lobo, até a fome falar mais alto.
+    private void stepHunter(Creature c, Habits habits, float dt) {
+        // Gente assusta quem caça, até a fome falar mais alto.
         boolean looks = c.state == CreatureState.FLEEING || isTurnOf(c);
-        Creature person = looks && c.hunger < DESPERATE_HUNGER ? simulation.nearestPerson(c, FEAR_OF_PEOPLE) : null;
+        Creature person = looks && c.hunger < DESPERATE_HUNGER && habits.home == Habits.Home.LAND ? simulation.nearestPerson(c, FEAR_OF_PEOPLE) : null;
         if (person != null) {
             c.state = CreatureState.FLEEING;
             c.targetTile = -1;
@@ -407,19 +553,21 @@ public final class Wildlife {
             return;
         }
         if (c.hunger >= HUNTING_HUNGER) {
-            boolean starving = c.hunger >= DESPERATE_HUNGER;
+            boolean starving = habits.manEater && c.hunger >= DESPERATE_HUNGER;
             desperate += starving ? 1 : 0;
             // Procurar longe custa caro: só na vez dele. Entre uma e outra,
             // corre para onde viu a caça.
             boolean turn = isTurnOf(c);
-            Creature prey = nearest(c, Species.DEER, turn ? WOLF_SIGHT : CLOSE_TILES);
+            Creature prey = nearestPrey(c, habits, turn ? habits.sight : CLOSE_TILES);
             if (prey == null && !turn && c.state == CreatureState.HUNTING && c.targetTile >= 0) {
-                walkTo(c, c.targetTile, CHASE, dt);
+                walkTo(c, c.targetTile, habits.run, dt);
                 return;
             }
             if (prey == null && turn && starving) {
                 prey = simulation.nearestPerson(c, PERSON_SIGHT);
-                if (prey != null && nearVillage(prey.x, prey.y)) {
+                if (prey != null && (habits.home == Habits.Home.WATER
+                        ? !hasWaterAround(c.species, prey.tileX(), prey.tileY())
+                        : nearVillage(prey.x, prey.y))) {
                     prey = null;
                 }
             }
@@ -427,13 +575,13 @@ public final class Wildlife {
                 c.state = CreatureState.HUNTING;
                 c.targetTile = world.index(prey.tileX(), prey.tileY());
                 if (c.distanceTo(prey) > BITE_TILES * 0.6f) {
-                    walkTo(c, prey.x, prey.y, CHASE, dt);
+                    walkTo(c, prey.x, prey.y, habits.run, dt);
                 }
                 return;
             }
         } else if (c.state != CreatureState.EATING || simulation.rng().chance(dt / 4f)) {
             c.state = CreatureState.WANDERING;
-            breed(c, PACK_TILES, PACK, WOLF_COOLDOWN);
+            breed(c, habits);
         } else {
             return; // parado, comendo a caça
         }
@@ -444,37 +592,93 @@ public final class Wildlife {
         roam(c, 12f, dt);
     }
 
-    /** Quantos lobos com fome estão ao alcance de morder {@code prey}. */
-    private int bitersAround(Creature prey, float hunger) {
-        if (living[Species.WOLF.ordinal()] == 0) {
-            return 0;
+    /**
+     * Quanto dano por segundo este bicho leva dos outros: de quem o caça,
+     * se ele já foge ou reage; e, se ele caça, de quem investe contra ele.
+     */
+    private float bitesAround(Creature c) {
+        boolean noticed = c.state == CreatureState.FLEEING || c.state == CreatureState.HUNTING;
+        boolean hunter = Habits.of(c.species).hunts;
+        if (!noticed && !hunter && Habits.of(c.species).home == Habits.Home.LAND) {
+            return 0f;
         }
-        int biters = 0;
-        int lastColumn = grid.columnOf(prey.x + BITE_TILES);
-        int lastRow = grid.rowOf(prey.y + BITE_TILES);
-        for (int row = grid.rowOf(prey.y - BITE_TILES); row <= lastRow; row++) {
-            for (int column = grid.columnOf(prey.x - BITE_TILES); column <= lastColumn; column++) {
+        return bites(c, false);
+    }
+
+    private float bites(Creature victim, boolean person) {
+        float sum = 0f;
+        int lastColumn = grid.columnOf(victim.x + BITE_TILES);
+        int lastRow = grid.rowOf(victim.y + BITE_TILES);
+        for (int row = grid.rowOf(victim.y - BITE_TILES); row <= lastRow; row++) {
+            for (int column = grid.columnOf(victim.x - BITE_TILES); column <= lastColumn; column++) {
                 for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
                     Creature c = pool.bySlot(s);
-                    if (c.species == Species.WOLF && c.hunger >= hunger && c.distanceTo(prey) <= BITE_TILES) {
-                        biters++;
+                    Habits habits = Habits.of(c.species);
+                    if (habits.bite == 0f) {
+                        continue;
+                    }
+                    boolean strikes = habits.charges
+                            ? c.state == CreatureState.HUNTING && (person || Habits.of(victim.species).eats(c.species))
+                            : person ? habits.manEater && c.hunger >= DESPERATE_HUNGER
+                            : habits.eats(victim.species) && c.hunger >= HUNTING_HUNGER;
+                    if (strikes && c.distanceTo(victim) <= BITE_TILES) {
+                        sum += habits.bite;
+                        biterCause = c.species == Species.WOLF ? Creature.CAUSE_WOLF : Creature.CAUSE_BEAST;
                     }
                 }
             }
         }
-        return biters;
+        return sum;
     }
 
-    /** Lobos mordendo esta pessoa agora. Quase sempre nenhum lobo está tão faminto. */
-    int bitersOf(Creature person) {
-        return desperate == 0 ? 0 : bitersAround(person, DESPERATE_HUNGER);
+    /** O dano por segundo que os bichos fazem a esta pessoa agora. Quase sempre nenhum está tão faminto. */
+    float bitesOn(Creature person) {
+        return desperate == 0 ? 0f : bites(person, true);
+    }
+
+    /** De quem foi a última mordida que {@link #bitesOn} achou. */
+    String biterCause() {
+        return biterCause;
+    }
+
+    /** A caça mais perto, até {@code best} tiles, ou {@code null}. */
+    private Creature nearestPrey(Creature c, Habits habits, float best) {
+        Creature found = null;
+        int lastColumn = grid.columnOf(c.x + best);
+        int lastRow = grid.rowOf(c.y + best);
+        for (int row = grid.rowOf(c.y - best); row <= lastRow; row++) {
+            for (int column = grid.columnOf(c.x - best); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature other = pool.bySlot(s);
+                    if (!habits.eats(other.species) || !canReach(c, habits, other)) {
+                        continue;
+                    }
+                    float distance = c.distanceTo(other);
+                    // No empate vale o mais velho, e não a ordem da grade.
+                    if (distance < best || distance == best && found != null && other.id < found.id) {
+                        best = distance;
+                        found = other;
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    /** O tubarão não sai da água, e o urso só pesca da beira. */
+    private boolean canReach(Creature c, Habits habits, Creature prey) {
+        return habits.lives(world.tileAtUnsafe(prey.tileX(), prey.tileY()))
+                || c.species == Species.BEAR && c.distanceTo(prey) <= BITE_TILES;
     }
 
     // ------------------------------------------------------------------ comum
 
     /** Um filhote, se há par por perto e o lugar não está cheio. */
-    private void breed(Creature c, float reach, int most, float cooldown) {
-        if (c.reproductionCooldown > 0f || c.age < config.adultAgeSeconds || c.health < 0.6f
+    private void breed(Creature c, Habits habits) {
+        float reach = habits.herdTiles;
+        if (living[c.species.ordinal()] >= habits.most
+                || !habits.hunts && pool.activeCount() + KEPT_FOR_HUNTERS >= pool.capacity() && pool.capacity() > 2 * KEPT_FOR_HUNTERS
+                || c.reproductionCooldown > 0f || c.age < config.adultAgeSeconds || c.health < 0.6f
                 || !simulation.laws().isOn(Laws.Law.ANIMAL_BIRTHS)) {
             return;
         }
@@ -498,13 +702,13 @@ public final class Wildlife {
             }
         }
         c.reproductionCooldown = 4f; // sem par ou sem espaço, tenta de novo daqui a pouco
-        if (mate == null || around >= most) {
+        if (mate == null || around >= habits.herd) {
             return;
         }
         Inheritance.cross(c.genome, mate.genome, draft, simulation.rng());
         Inheritance.mutate(draft, config.mutationRatePerBlock, simulation.rng());
         if (add(c.species, c.x, c.y) != null) {
-            c.reproductionCooldown = cooldown;
+            c.reproductionCooldown = habits.cooldown;
             c.hunger = Math.min(1f, c.hunger + 0.2f);
         }
     }
@@ -512,26 +716,58 @@ public final class Wildlife {
     /** Anda, para, olha em volta e às vezes volta para perto dos seus. */
     private void roam(Creature c, float reach, float dt) {
         Rng rng = simulation.rng();
+        Habits habits = Habits.of(c.species);
         if (c.targetTile >= 0) {
-            if (walkTo(c, c.targetTile, WALK, dt)) {
+            if (walkTo(c, c.targetTile, habits.walk, dt)) {
                 c.targetTile = -1;
             }
             return;
         }
-        if (!rng.chance(dt / REST_SECONDS)) {
+        if (!rng.chance(dt / habits.rest)) {
             return;
         }
-        boolean wolf = c.species == Species.WOLF;
+        boolean hunter = habits.hunts;
         Creature friend = rng.chance(0.5f) ? nearest(c, c.species, 2f * reach) : null;
         float x = friend == null ? c.x : friend.x;
         float y = friend == null ? c.y : friend.y;
-        int radius = wolf ? 7 : 4;
+        int radius = habits.home == Habits.Home.AIR ? 9 : hunter ? 7 : 4;
         int tileX = (int) x + rng.range(-radius, radius);
         int tileY = (int) y + rng.range(-radius, radius);
-        if (world.inBounds(tileX, tileY) && world.tileAtUnsafe(tileX, tileY).isFirm()
-                && !(wolf && nearVillage(tileX, tileY))) {
+        if (world.inBounds(tileX, tileY) && isGoodFor(c.species, world.tileAtUnsafe(tileX, tileY))
+                && !(hunter && nearVillage(tileX, tileY)) && !entersTown(tileX, tileY) && isInRange(c.species, tileX, tileY)) {
             c.targetTile = world.index(tileX, tileY);
         }
+    }
+
+    /** O corpo comprido precisa de água dos dois lados; o cardume cabe mais perto da praia, e ali está a salvo. */
+    private boolean hasWaterAround(Species species, int x, int y) {
+        int reach = species == Species.SHARK ? 2 : 1;
+        for (int dx = -reach; dx <= reach; dx++) {
+            if (!world.inBounds(x + dx, y) || !Habits.of(species).lives(world.tileAtUnsafe(x + dx, y))) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** O gaivão não larga a costa, e quem é da água não vai para o mar aberto. */
+    private boolean isInRange(Species species, int x, int y) {
+        if (species != Species.GULL && species != Species.FISH && species != Species.SHARK) {
+            return true;
+        }
+        if (species != Species.GULL && !hasWaterAround(species, x, y)) {
+            return false;
+        }
+        for (int dy = -3; dy <= 3; dy += 3) {
+            for (int dx = -3; dx <= 3; dx += 3) {
+                if (world.inBounds(x + dx, y + dy)
+                        && world.tileAtUnsafe(x + dx, y + dy) == (species == Species.GULL ? TileType.BEACH
+                        : TileType.SHALLOW_WATER)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** O bicho da espécie mais perto, até {@code best} tiles, ou {@code null}. */
@@ -579,7 +815,7 @@ public final class Wildlife {
 
     private boolean moveTo(Creature c, float x, float y) {
         if (x < 0f || y < 0f || !world.inBounds((int) x, (int) y)
-                || !world.tileAtUnsafe((int) x, (int) y).walkable()) {
+                || !Habits.of(c.species).lives(world.tileAtUnsafe((int) x, (int) y))) {
             return false;
         }
         c.x = x;
@@ -593,16 +829,19 @@ public final class Wildlife {
     void writeTo(DataOutput out) throws IOException {
         out.writeInt(desperate);
         out.writeByte(tick);
+        out.writeShort(sinceArrival);
         pool.writeTo(out);
     }
 
     static Wildlife readFrom(DataInput in, int version, Simulation simulation) throws IOException {
         int desperate = in.readInt();
         int tick = in.readByte();
+        int sinceArrival = version >= 21 ? in.readShort() : 0;
         Wildlife wildlife = new Wildlife(simulation,
                 CreaturePool.readFrom(in, version, simulation.world().tileCount(), 0));
         wildlife.desperate = desperate;
         wildlife.tick = tick;
+        wildlife.sinceArrival = sinceArrival;
         return wildlife;
     }
 }

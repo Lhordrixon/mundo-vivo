@@ -19,8 +19,8 @@ public final class Peoples {
 
     private byte[] people = new byte[16];
     private boolean[] knowsIron = new boolean[16];
-    /** Quantos orelhudos a mais que chifrudos, na conta de agora. */
-    private int[] lead = new int[16];
+    /** Quantos de cada povo há em cada reino, na conta de agora. */
+    private int[] heads = new int[16 * Species.PEOPLE.length];
 
     public Species of(int faction) {
         return Species.PEOPLE[faction < people.length ? people[faction] : 0];
@@ -41,24 +41,34 @@ public final class Peoples {
         if (count > people.length) {
             people = Arrays.copyOf(people, 2 * count);
             knowsIron = Arrays.copyOf(knowsIron, 2 * count);
-            lead = new int[2 * count];
+            heads = new int[2 * count * Species.PEOPLE.length];
         }
     }
 
     public void update(CreaturePool pool, int factionCount) {
         makeRoom(factionCount);
-        Arrays.fill(lead, 0);
+        Arrays.fill(heads, 0);
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
             if (c.factionId >= 0) {
-                lead[c.factionId] += c.species == Species.EARED ? 1 : -1;
+                heads[c.factionId * Species.PEOPLE.length + c.species.people]++;
             }
         }
         for (int f = 0; f < factionCount; f++) {
-            if (lead[f] != 0) {
-                people[f] = (byte) (lead[f] > 0 ? Species.EARED : Species.HORNED).ordinal();
+            people[f] = most(heads, f, people[f]);
+        }
+    }
+
+    /** O povo com mais gente na linha {@code row} da conta; no empate, continua o que era. */
+    static byte most(int[] heads, int row, byte before) {
+        int first = row * Species.PEOPLE.length;
+        int best = before;
+        for (int p = 0; p < Species.PEOPLE.length; p++) {
+            if (heads[first + p] > heads[first + best]) {
+                best = p;
             }
         }
+        return (byte) best;
     }
 
     public void writeTo(DataOutput out, int factionCount) throws IOException {

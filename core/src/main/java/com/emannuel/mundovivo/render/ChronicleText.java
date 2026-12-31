@@ -996,8 +996,9 @@ public final class ChronicleText {
         int people = simulation.population();
         page.heading("Gente");
         page.number("Pessoas vivas", people);
-        page.part("Orelhudos", numbers.eared, people, Chronicle.NONE);
-        page.part("Chifrudos", numbers.horned, people, Chronicle.NONE);
+        for (Species species : Species.PEOPLE) {
+            page.part(speciesOf(species) + "s", numbers.heads[species.people], people, Chronicle.NONE);
+        }
         page.part("Levam ferro", numbers.ironBearers, people, Chronicle.NONE);
         page.number("Nasceram", Long.toString(simulation.births()));
         long dead = simulation.deaths();
@@ -1005,7 +1006,7 @@ public final class ChronicleText {
         page.part("de velhice", simulation.deathsByOldAge(), dead, Chronicle.NONE);
         page.part("de fome", simulation.deathsByStarvation(), dead, Chronicle.NONE);
         page.part("em luta", simulation.deathsByCombat(), dead, Chronicle.NONE);
-        page.part("por lobos", simulation.deathsByWolf(), dead, Chronicle.NONE);
+        page.part("por lobos e outros bichos", simulation.deathsByWolf(), dead, Chronicle.NONE);
         page.part("no fogo", simulation.deathsByFire(), dead, Chronicle.NONE);
         page.part("por desastre, água ou sua mão", simulation.deathsByExternalDamage(), dead, Chronicle.NONE);
 
@@ -1032,6 +1033,11 @@ public final class ChronicleText {
         page.number("Árvores", numbers.trees);
         page.number("Cervos", simulation.wildlife().count(Species.DEER));
         page.number("Lobos", simulation.wildlife().count(Species.WOLF));
+        for (Species species : Species.VALUES) {
+            if (!species.isPerson() && species != Species.DEER && species != Species.WOLF) {
+                page.number(pluralOf(species), simulation.wildlife().count(species));
+            }
+        }
         page.number("Chão em chamas", simulation.fire().count());
         if (note != null) {
             page.heading("Este aparelho");
@@ -1091,7 +1097,7 @@ public final class ChronicleText {
             case WAR:
                 return on ? "Reinos marcham, lutam e tomam vilas." : "Os exércitos voltaram para casa. Ninguém luta.";
             case WARINESS:
-                return on ? "Orelhudo e chifrudo brigam ao se encontrar, e perdoam menos."
+                return on ? "Povos diferentes brigam ao se encontrar, e perdoam menos."
                         : "Povo não conta: só há luta entre reinos em guerra.";
             case REVOLT:
                 return on ? "Vila infeliz ou longe demais deixa o reino." : "Nenhuma vila deixa o reino dela.";
@@ -1240,7 +1246,7 @@ public final class ChronicleText {
             case ANIMALS_GONE:
                 return "Morre " + (e.cause == Cause.WOLF ? "caçado " : e.cause == Cause.HUNGER ? "de fome "
                         : e.cause == Cause.PLAYER ? "por sua mão " : "")
-                        + "o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo")
+                        + "o último " + speciesOf(Species.VALUES[e.amount]).toLowerCase(java.util.Locale.ROOT)
                         + " do mundo, " + place(e) + ".";
             case WILDFIRE:
                 return "Um incêndio que " + (e.cause == Cause.METEOR ? "um meteoro" : e.cause == Cause.LAVA ? "a lava" : "você")
@@ -1424,7 +1430,7 @@ public final class ChronicleText {
                 case KINGDOM_FELL:
                     return "Fim do reino de " + kingdom(e.kingdom);
                 case ANIMALS_GONE:
-                    return "Morreu o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo");
+                    return "Morreu o último " + speciesOf(Species.VALUES[e.amount]).toLowerCase(java.util.Locale.ROOT);
                 case WILDFIRE:
                     return "O fogo se apagou. Queimou " + burnt(e);
                 case DISASTER:
@@ -1580,6 +1586,7 @@ public final class ChronicleText {
             case DROWNING:  return "na água funda";
             case PLAYER:    return "por sua mão";
             case WOLF:      return "em ataque de lobos";
+            case BEAST:     return "em ataque de um bicho bravo";
             case FIRE:      return "no fogo";
             case METEOR:    return "por um meteoro";
             case TORNADO:   return "num tornado";
@@ -1676,6 +1683,10 @@ public final class ChronicleText {
         if (wolf > 0) {
             text.append(", ").append(wolf).append(" por lobos");
         }
+        int beasts = chronicle.deathsOf(id, Cause.BEAST);
+        if (beasts > 0) {
+            text.append(", ").append(beasts).append(" por outros bichos");
+        }
         int fire = chronicle.deathsOf(id, Cause.FIRE);
         if (fire > 0) {
             text.append(", ").append(fire).append(" no fogo");
@@ -1732,17 +1743,41 @@ public final class ChronicleText {
         }
     }
 
-    static String speciesOf(Species species) {
-        return species == Species.EARED ? "Orelhudo" : "Chifrudo";
+    private static final String[] SPECIES_NAMES = {"Orelhudo", "Chifrudo", "Cervo", "Lobo", "Guelrudo", "Toupeiro",
+            "Plumado", "Chapeludo", "Lanudo", "Bisonho", "Ursão", "Gaivão",
+            "Rasante", "Sáltico", "Javardo", "Cascudo", "Barbatão", "Prateado"};
+
+    public static String speciesOf(Species species) {
+        return SPECIES_NAMES[species.ordinal()];
+    }
+
+    private static String pluralOf(Species species) {
+        String name = speciesOf(species);
+        return name.endsWith("ão") ? name.substring(0, name.length() - 2) + "ões" : name + "s";
     }
 
     /** O jeito de cada povo, em uma linha. */
     private static String wayOf(Species species) {
-        return species == Species.EARED
-                ? "Orelhudos: atiram de longe, plantam e cortam lenha depressa, moram entre as árvores"
-                + " em casa alta de madeira, que pega fogo."
-                : "Chifrudos: lutam de perto e aguentam mais, quebram pedra e constroem depressa,"
-                + " e a casa de pedra deles não queima.";
+        switch (species) {
+            case EARED:
+                return "Orelhudos: atiram de longe, plantam e cortam lenha depressa, moram entre as árvores"
+                        + " em casa alta de madeira, que pega fogo.";
+            case HORNED:
+                return "Chifrudos: lutam de perto e aguentam mais, quebram pedra e constroem depressa,"
+                        + " e a casa de pedra deles não queima.";
+            case GILLED:
+                return "Guelrudos: nadam, comem do que há no raso e moram em casa sobre estacas, até dentro da água."
+                        + " Recebem bem qualquer vizinho.";
+            case DELVER:
+                return "Toupeiros: passam por dentro das montanhas e quebram pedra mais depressa que todos."
+                        + " Moram debaixo da terra, não fazem aliança e não começam guerra.";
+            case FEATHERED:
+                return "Plumados: voam por cima da água e das serras, atiram de longe e moram em ninhos no alto de"
+                        + " troncos. Vão à guerra por pouco.";
+            default:
+                return "Chapeludos: plantam mais que todos e saram depressa. Moram em cogumelos, não desconfiam de"
+                        + " ninguém, e onde um morre nasce uma árvore.";
+        }
     }
 
     String doing(Creature c) {

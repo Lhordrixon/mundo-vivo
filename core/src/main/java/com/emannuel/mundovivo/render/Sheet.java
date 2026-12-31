@@ -46,6 +46,18 @@ final class Sheet implements Disposable {
                     -drawing.width * scale, drawing.height * scale);
         }
 
+        /** Sem as {@code sunk} linhas de baixo: o que a água ou a terra esconde. */
+        void drawSunk(SpriteBatch batch, float x, float y, float scale, boolean left, int sunk) {
+            int shown = drawing.footY + 1 - sunk;
+            if (shown <= 0) {
+                return;
+            }
+            shown = Math.min(shown, drawing.height);
+            float side = left ? -scale : scale;
+            batch.draw(region.getTexture(), x - (drawing.footX + 0.5f) * side, y, drawing.width * side, shown * scale,
+                    region.getU(), region.getV() + shown / (float) region.getTexture().getHeight(), region.getU2(), region.getV());
+        }
+
         int height() {
             return drawing.height;
         }

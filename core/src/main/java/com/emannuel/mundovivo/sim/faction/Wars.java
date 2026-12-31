@@ -767,7 +767,7 @@ public final class Wars {
     /** Há motivo, alvo e gente? Então o reino marcha. */
     private void consider(int f, CreaturePool pool, CreatureConfig config) {
         March free = freeMarch();
-        if (free == null || adults[f] * MAX_ARMY_FRACTION < MIN_ARMY) {
+        if (free == null || adults[f] * MAX_ARMY_FRACTION < MIN_ARMY || relations.peoples().of(f).isClosed()) {
             return;
         }
         Grudge worst = null;
@@ -780,6 +780,7 @@ public final class Wars {
                 float enough = Math.max(STARVED_FOR_WAR, STARVED_FRACTION * factions.memberCountOf(f));
                 hunger = weightNow(g) >= enough ? g : hunger;
             } else if (weightNow(g) >= GRUDGE_FOR_WAR * crowns.patienceOf(f)
+                    * relations.peoples().of(f).patience
                     * (relations.wary(f, g.by) ? WARY_PATIENCE : 1f) && !factions.isExtinct(g.by)
                     && (worst == null || weightNow(g) > weightNow(worst))) {
                 worst = g;

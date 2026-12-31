@@ -12,6 +12,8 @@ import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
 /**
@@ -441,6 +443,13 @@ public final class CreatureRenderer {
         return Math.max(0, Math.min(rowStart.length - 2, Math.round(pool.activeAt(activeIndex).y)));
     }
 
+    /** A que altura voa o plumado, e quanto some do corpo de quem nada e de quem cava. */
+    private static final int FLIGHT = 10;
+    private static final int LOW_FLIGHT = 5;
+    private static final float WING_SECONDS = 0.11f;
+    private static final int SWIMMING = 6;
+    private static final int DUG_IN = 5;
+
     private Figure.Gesture gesture;
     private int gestureFrame;
 
@@ -452,7 +461,27 @@ public final class CreatureRenderer {
         boolean left = facesLeft[slot];
         Color cloth = c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY;
         batch.setColor(Color.WHITE);
-        figure.shadow().draw(batch, x, y, scale);
+        TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
+        boolean flies = c.species == Species.FEATHERED && c.isAdult(config)
+                && (!ground.walkable() || now - movedAt[slot] < STILL_SECONDS && !labour.isAtWork(c));
+        if (!ground.walkable() || flies) {
+            if (c.species == Species.FEATHERED) {
+                figure.shadow().draw(batch, x, y, scale);
+                y += ((ground.walkable() ? LOW_FLIGHT : FLIGHT) + Math.round(1.5f * (float) Math.sin(now * 5f + slot))) * scale;
+                sprites.wings((int) (now / WING_SECONDS + slot)).draw(batch, x, y, scale);
+                batch.setColor(Color.WHITE);
+            } else {
+                boolean digs = c.species == Species.DELVER;
+                float jump = c.id == poked ? hop(pokedAt) * scale : 0f;
+                figure.drawSunk(batch, Figure.Gesture.WALK, (int) (walked[slot] / STRIDE_TILES), x, y + jump, scale, left,
+                        cloth, digs ? DUG_IN : SWIMMING);
+                (digs ? sprites.burrow((int) (walked[slot] / STRIDE_TILES)) : sprites.waterline((int) (now * 3f) + slot))
+                        .draw(batch, x, y, scale);
+                return;
+            }
+        } else {
+            figure.shadow().draw(batch, x, y, scale);
+        }
         if (c.id == poked) {
             y += hop(pokedAt) * scale;
         }

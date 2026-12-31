@@ -69,7 +69,8 @@ public final class Relations {
 
     /** Os reinos são de povos diferentes, e a lei deixa que isso pese entre eles. */
     public boolean wary(int a, int b) {
-        return waryAllowed && peoples.of(a) != peoples.of(b);
+        return waryAllowed && peoples.of(a) != peoples.of(b)
+                && !peoples.of(a).isWelcoming() && !peoples.of(b).isWelcoming();
     }
 
     public void allowWariness(boolean allowed) {

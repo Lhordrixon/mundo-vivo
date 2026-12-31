@@ -191,7 +191,9 @@ public final class Chronicle {
         /** Por que o aliado não vai: há perigo em casa, a gente dele já marcha, ou é pouca. */
         THREATENED, BUSY, FEW,
         /** Quem devia não entregou a tempo. */
-        UNPAID;
+        UNPAID,
+        /** Um bicho que não é lobo: urso, javali, tubarão. */
+        BEAST;
 
         public static final Cause[] VALUES = values();
     }
@@ -382,6 +384,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_17 = 42;
     private static final int CAUSES_IN_VERSION_18 = 44;
     private static final int CAUSES_IN_VERSION_19 = 51;
+    private static final int CAUSES_IN_VERSION_20 = 52;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -830,6 +833,7 @@ public final class Chronicle {
         out.writeInt(nextId);
         writeBook(out, history);
         writeBook(out, lives);
+        out.writeByte(Cause.VALUES.length);
         for (int f = 0; f < factionCount; f++) {
             out.writeInt(birthsOf(f));
             for (Cause cause : Cause.VALUES) {
@@ -870,9 +874,8 @@ public final class Chronicle {
         nextId = version >= 5 ? in.readInt() : 0;
         readBook(in, version, history, tileCount, factionCount);
         readBook(in, version, lives, tileCount, factionCount);
-        // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
-        // é preciso subir WorldSave.VERSION.
-        int causes = version >= 20 ? Cause.VALUES.length : version == 19 ? CAUSES_IN_VERSION_19
+        // Desde a 21 o save diz quantas causas conhecia.
+        int causes = version >= 21 ? in.readByte() : version == 20 ? CAUSES_IN_VERSION_20 : version == 19 ? CAUSES_IN_VERSION_19
                 : version == 18 ? CAUSES_IN_VERSION_18 : version == 17 ? CAUSES_IN_VERSION_17
                 : version >= 15 ? CAUSES_IN_VERSION_16
                 : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12

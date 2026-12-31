@@ -305,7 +305,7 @@ class PlayerPowersTest {
     void createdAnimalsObeyTheLimit() {
         Simulation sim = emptyField(24);
         PlayerPowers powers = new PlayerPowers(sim);
-        sim.config().maxAnimals = sim.wildlife().count(Species.DEER) + sim.wildlife().count(Species.WOLF) + 1;
+        sim.config().maxAnimals = sim.wildlife().animals().activeCount() + 1;
         int wolves = sim.wildlife().count(Species.WOLF);
         Creature wolf = powers.createAnimalAt(12, 12, Species.WOLF);
         assertTrue(wolf.isAdult(sim.config()));
