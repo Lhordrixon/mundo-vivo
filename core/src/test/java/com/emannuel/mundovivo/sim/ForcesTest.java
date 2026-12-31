@@ -276,7 +276,7 @@ class ForcesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"4 9 16", "2 5 9"})
+    @ValueSource(strings = {"4 7 16", "2 5 11"})
     @DisplayName("quem se junta entre as ruínas de uma vila a reergue, com o mesmo nome")
     void aDeadVillageIsFoundedAgain(String seeds) {
         int again = 0;

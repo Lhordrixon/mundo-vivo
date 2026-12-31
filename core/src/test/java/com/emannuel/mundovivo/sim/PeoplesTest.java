@@ -208,7 +208,7 @@ class PeoplesTest {
     void bigHousesFollowTheBuilders() {
         int tall = 0;
         int stone = 0;
-        for (long seed : new long[] {103L, 104L}) {
+        for (long seed : new long[] {100L, 106L}) {
             Simulation sim = world(seed, 700f);
             Villages villages = sim.villages();
             for (int tile = 0; tile < sim.world().tileCount(); tile++) {

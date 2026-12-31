@@ -278,6 +278,11 @@ public final class CreatureRenderer {
                 facesLeft[slot], now);
     }
 
+    /** O desenhista das cenas de vida deste mundo; precisa saber a altura de cada pessoa e quem está dentro de casa. */
+    public LifeRenderer life(Icons icons) {
+        return new LifeRenderer(simulation, icons, this, worldPixelHeight);
+    }
+
     Figure figureOf(Creature c) {
         return c.species.isPerson() ? sprites.figure(c.species, !c.isAdult(config), c.hasIron()) : animals.figureOf(c);
     }
@@ -300,6 +305,10 @@ public final class CreatureRenderer {
                 || c.state == CreatureState.SEEKING_MATE;
         if (!idle || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
                 || now - hurtAt[slot] < HURT_SECONDS || now - battleAt[slot] < BATTLE_SECONDS) {
+            return false;
+        }
+        // Quem está na festa, no cortejo, na praça ou na balsa fica à vista.
+        if (simulation.boats().carries(c) || simulation.customs().moodOf(c) != com.emannuel.mundovivo.sim.Customs.IDLE) {
             return false;
         }
         float reach = indoors[slot] ? YARD_TILES : DOOR_TILES;
@@ -464,7 +473,11 @@ public final class CreatureRenderer {
         TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
         boolean flies = c.species == Species.FEATHERED && c.isAdult(config)
                 && (!ground.walkable() || now - movedAt[slot] < STILL_SECONDS && !labour.isAtWork(c));
-        if (!ground.walkable() || flies) {
+        boolean aboard = simulation.boats().carries(c);
+        if (aboard) {
+            y += LifeRenderer.DECK * scale; // de pé no convés, não dentro d'água
+        }
+        if ((!ground.walkable() || flies) && !aboard) {
             if (c.species == Species.FEATHERED) {
                 figure.shadow().draw(batch, x, y, scale);
                 y += ((ground.walkable() ? LOW_FLIGHT : FLIGHT) + Math.round(1.5f * (float) Math.sin(now * 5f + slot))) * scale;
@@ -484,6 +497,11 @@ public final class CreatureRenderer {
         }
         if (c.id == poked) {
             y += hop(pokedAt) * scale;
+        }
+        if (c.state == CreatureState.WANDERING && !aboard
+                && simulation.customs().moodOf(c) == com.emannuel.mundovivo.sim.Customs.FEASTING) {
+            // Na festa se dança: um pulinho no compasso, cada um no seu tempo.
+            y += Math.round(Math.abs((float) Math.sin(now * 7f + slot * 1.3f)) * 3f) * scale;
         }
         if (c.state == CreatureState.SLEEPING) {
             figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, Color.WHITE, cloth);

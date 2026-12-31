@@ -685,6 +685,7 @@ public final class Icons implements Disposable {
     private final AnimalSprites animals = new AnimalSprites(sheet);
     private final MonsterSprites monsters = new MonsterSprites(sheet);
     private final SpellSprites spells = new SpellSprites(sheet);
+    private final SceneSprites scenes = new SceneSprites(sheet);
     private final Sheet.Piece tree = sheet.add(FloraArt.all()[FloraArt.adult(FloraArt.Kind.BROADLEAF, 0)]);
 
     CreatureSprites people() {
@@ -701,6 +702,10 @@ public final class Icons implements Disposable {
 
     SpellSprites spells() {
         return spells;
+    }
+
+    SceneSprites scenes() {
+        return scenes;
     }
 
     Sheet.Piece tree() {

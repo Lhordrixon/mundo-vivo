@@ -237,6 +237,25 @@ public final class Wars {
     // --------------------------------------------------------------- consultas
 
     /** A marcha do reino, ou {@link #NONE}. */
+    /** O que barra a marcha além do terreno: a muralha da vila atacada. */
+    public interface Barrier {
+        boolean blocks(int village, int tile);
+    }
+
+    private Barrier barrier;
+    private int fieldTarget = NONE;
+
+    public void setBarrier(Barrier barrier) {
+        this.barrier = barrier;
+    }
+
+    /** Uma muralha subiu: os caminhos das marchas são refeitos. */
+    public void forgetFields() {
+        for (March m : marches) {
+            m.fieldGoal = NONE;
+        }
+    }
+
     public int marchOf(int faction) {
         for (int m = 0; m < CAPACITY; m++) {
             if (marches[m].attacker == faction && faction != NONE) {
@@ -1128,7 +1147,9 @@ public final class Wars {
         Arrays.fill(m.distance, UNREACHABLE);
         m.distance[m.goal] = 0;
         queue[0] = m.goal;
+        fieldTarget = barrier != null && !m.isRelief() ? m.target : NONE;
         spread(m.distance, 1, UNREACHABLE - 1, null);
+        fieldTarget = NONE;
     }
 
     /** Busca em largura a partir do que já está na fila. */
@@ -1147,7 +1168,8 @@ public final class Wars {
                     continue;
                 }
                 int next = world.index(nx, ny);
-                if (steps[next] != UNREACHABLE || !world.tileAtUnsafe(nx, ny).walkable()) {
+                if (steps[next] != UNREACHABLE || !world.tileAtUnsafe(nx, ny).walkable()
+                        || fieldTarget != NONE && barrier.blocks(fieldTarget, next)) {
                     continue;
                 }
                 steps[next] = (short) (steps[tile] + 1);

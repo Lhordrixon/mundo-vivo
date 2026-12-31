@@ -79,6 +79,10 @@ public final class Simulation {
     /** Na marcha se aguenta mais fome, e de até onde se parte para cima. */
     private static final float SOLDIER_HUNGER = 0.7f;
     private static final float CHARGE_TILES = 5f;
+    /** Quanto mais depressa se corre na carga, e abaixo de quanta vida o soldado larga a luta. */
+    static final float CHARGE_PACE = 1.6f;
+    public static final float WOUNDED_HEALTH = 0.3f;
+    private long woundedBack;
 
     /** Quem foge da água ou da montanha vai a esta fração da velocidade. */
     private static final float ESCAPE_SPEED = 0.6f;
@@ -127,6 +131,8 @@ public final class Simulation {
     private final Wildlife wildlife;
     private final Monsters monsters;
     private final Spells spells;
+    private final Customs customs;
+    private final Boats boats;
     private final Summons summons;
     private final TrailMap trails;
     private final Works works;
@@ -239,6 +245,8 @@ public final class Simulation {
         this.monsters = new Monsters(this);
         this.spells = new Spells(this);
         this.summons = new Summons(this);
+        this.customs = new Customs(this);
+        this.boats = new Boats(this);
         this.waters = new Waters(this);
         waters.begin();
         this.tales = new Tales(this);
@@ -286,6 +294,21 @@ public final class Simulation {
     /** As bênçãos, as maldições e as misturas. */
     public Spells spells() {
         return spells;
+    }
+
+    /** Quantos soldados feridos já largaram uma batalha para sarar em casa. */
+    public long woundedBack() {
+        return woundedBack;
+    }
+
+    /** A festa, o enterro, a muralha, a ponte e a praça de cada vila. */
+    public Customs customs() {
+        return customs;
+    }
+
+    /** Os barcos, os cais e os faróis. */
+    public Boats boats() {
+        return boats;
     }
 
     /** Os seres que o jogador chama para trabalhar por ele. */
@@ -497,6 +520,8 @@ public final class Simulation {
         forces.step(dt);
         spells.step(dt);
         summons.step(dt);
+        customs.step(dt);
+        boats.step(dt);
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
@@ -619,6 +644,11 @@ public final class Simulation {
     private static final int PLACE_LOOK = 14;
 
     private void stepCreature(Creature c, float dt) {
+        if (boats.carries(c)) {
+            // A bordo o tempo passa sem nada acontecer: a travessia é curta.
+            boats.hold(c);
+            return;
+        }
         if (grows(c)) {
             c.age += dt;
         }
@@ -909,6 +939,14 @@ public final class Simulation {
             c.targetTile = -1;
             return;
         }
+        if (c.health < WOUNDED_HEALTH) {
+            // Ferido demais para lutar: larga a marcha e volta para casa, onde sara.
+            c.soldier = false;
+            c.state = CreatureState.WANDERING;
+            c.targetTile = -1;
+            woundedBack++;
+            return;
+        }
         int tile = currentTile(c);
         // Param em volta do destino, e não todos no mesmo ponto.
         if (wars.stepsToGoal(march, tile) <= 2 + c.id % 3) {
@@ -918,7 +956,8 @@ public final class Simulation {
                 // Quem tem arco para longe; quem tem clava chega perto.
                 float close = c.species.isArcher() ? Arrows.REACH * 0.8f : config.combatRangeTiles * 0.7f;
                 if (enemy != null && c.distanceTo(enemy) > close) {
-                    moveToward(c, enemy.x, enemy.y, dt);
+                    // A carga: os últimos passos até o inimigo são corridos.
+                    moveToward(c, enemy.x, enemy.y, dt * (c.species.isArcher() ? 1f : CHARGE_PACE));
                 }
             }
             return;
@@ -939,8 +978,19 @@ public final class Simulation {
             if (bedtime && lieDown(c)) {
                 return;
             }
-            if (c.state == CreatureState.WANDERING && !bedtime && labour.takeJob(c)) {
-                return;
+            if (c.state == CreatureState.WANDERING && !bedtime) {
+                // O cortejo, a festa, a praça e a balsa chamam antes do trabalho.
+                int call = customs.callFor(c);
+                if (call < 0) {
+                    call = boats.callFor(c);
+                }
+                if (call >= 0) {
+                    c.targetTile = call;
+                    return;
+                }
+                if (boats.carries(c) || labour.takeJob(c)) {
+                    return;
+                }
             }
             int home = tileTowardsHome(c);
             if (home < 0 && c.state == CreatureState.WANDERING) {
@@ -1312,6 +1362,8 @@ public final class Simulation {
             wildlife.bury(c, cause);
             return;
         }
+        boats.forget(c);
+        customs.mourn(c);
         Chronicle.Entry death = tell(Chronicle.Kind.DEATH, cause, c);
         death.amount = (int) c.age;
         death.because = because;
@@ -1676,7 +1728,8 @@ public final class Simulation {
         int tileX = (int) x;
         int tileY = (int) y;
 
-        if (!world.inBounds(tileX, tileY) || !canStand(c.species, world.tileAtUnsafe(tileX, tileY))) {
+        if (!world.inBounds(tileX, tileY) || !canStand(c.species, world.tileAtUnsafe(tileX, tileY))
+                || (tileX != c.tileX() || tileY != c.tileY()) && customs.bars(c, tileX, tileY)) {
             c.targetTile = -1;
             c.targetMateSlot = -1;
             return;
@@ -1684,6 +1737,13 @@ public final class Simulation {
         if (tileX != c.tileX() || tileY != c.tileY()) {
             trails.tread(world.index(tileX, tileY));
         }
+        c.x = x;
+        c.y = y;
+        grid.place(c);
+    }
+
+    /** Leva a criatura junto com o barco: o lugar dela é o do barco. */
+    void ferry(Creature c, float x, float y) {
         c.x = x;
         c.y = y;
         grid.place(c);
@@ -2088,6 +2148,8 @@ public final class Simulation {
         monsters.writeTo(out);
         spells.writeTo(out);
         summons.writeTo(out);
+        customs.writeTo(out);
+        boats.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -2249,6 +2311,14 @@ public final class Simulation {
         } else {
             spells.startFrom(elapsedSeconds, forces.impacts());
             summons.startFrom(elapsedSeconds);
+        }
+        this.customs = new Customs(this);
+        this.boats = new Boats(this);
+        if (version >= 24) {
+            customs.readFrom(in);
+            boats.readFrom(in);
+        } else {
+            customs.startFrom();
         }
         climate.follow(waters);
         works.follow(waters);

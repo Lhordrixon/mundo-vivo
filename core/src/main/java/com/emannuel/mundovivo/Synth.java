@@ -19,7 +19,7 @@ final class Synth {
     static final int RATE = 22050;
 
     /** Mudou uma receita, sobe: o aparelho refaz os arquivos que guardou. */
-    static final int VERSION = 3;
+    static final int VERSION = 4;
 
     enum Voice {
         // Os que não param: o fim emenda no começo.
@@ -33,7 +33,7 @@ final class Synth {
         // O que responde ao dedo.
         HELLO(false), CALL(false), LEAVES(false), KNOCK(false), CHIP(false), SPLASH(false), TUFT(false),
         // Os poderes: bênção, maldição, invocação e mistura.
-        BLESS(false), CURSE(false), SUMMON(false), MIX(false);
+        BLESS(false), CURSE(false), SUMMON(false), MIX(false), FEAST(false), TOLL(false);
 
         static final Voice[] VALUES = values();
 
@@ -259,6 +259,27 @@ final class Synth {
                 horn(0.32f, 0.6f, 294f);
                 bell(0.62f, 1175f, 0.45f, 0.6f);
                 peak(0.45f);
+                break;
+            case FEAST: // uma dança curta: sete notas saltadas
+                start(1.6f);
+                bell(0f, 587f, 0.16f, 0.9f);
+                bell(0.16f, 740f, 0.16f, 0.9f);
+                bell(0.32f, 880f, 0.16f, 1f);
+                bell(0.48f, 740f, 0.16f, 0.8f);
+                bell(0.64f, 880f, 0.16f, 0.9f);
+                bell(0.80f, 988f, 0.16f, 1f);
+                bell(0.96f, 1175f, 0.5f, 1f);
+                horn(0f, 0.3f, 147f);
+                horn(0.64f, 0.3f, 220f);
+                peak(0.96f);
+                break;
+            case TOLL: // um sino grave, duas vezes, devagar
+                start(2.6f);
+                bell(0f, 294f, 1.2f, 1f);
+                bell(0f, 587f, 0.9f, 0.4f);
+                bell(1.2f, 294f, 1.3f, 0.9f);
+                bell(1.2f, 587f, 1.0f, 0.35f);
+                peak(0.95f);
                 break;
             case MIX: // uma subida e dois sinos juntos
                 start(1.3f);

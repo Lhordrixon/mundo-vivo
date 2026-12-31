@@ -1,0 +1,263 @@
+package com.emannuel.mundovivo.sim;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+import com.emannuel.mundovivo.sim.world.WorldConfig;
+import com.emannuel.mundovivo.sim.world.WorldGenerator;
+import java.io.IOException;
+import java.util.HashSet;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * As cenas de vida: barco, cais e farol, ponte, muralha com portão, festa,
+ * enterro e cemitério, crianças na praça e o recuo dos feridos. Um mundo
+ * novo roda cinco minutos sem ninguém tocar em nada, e o que se viu no
+ * caminho fica anotado.
+ */
+class LifeTest {
+
+    private static final float STEP = 0.05f;
+    private static final float SECONDS = 300f;
+
+    private static Simulation sim;
+    private static byte[] reloadedEnd;
+    private static int gravesHalfway;
+    private static int mostDancing;
+    private static int mostPlaying;
+    private static int mostMourning;
+    private static boolean gateRammed;
+    private static boolean gateShut;
+    private static int landed;
+    private static int hurtAboard;
+    private static int strayMarchers;
+
+    @BeforeAll
+    static void fiveMinutesAlone() throws IOException {
+        sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(2026L)), new CreatureConfig());
+        Customs customs = sim.customs();
+        Boats boats = sim.boats();
+        CreaturePool pool = sim.creatures();
+        World world = sim.world();
+        long[] ridingId = new long[pool.capacity()];
+        float[] ridingHealth = new float[pool.capacity()];
+        java.util.Arrays.fill(ridingId, -1L);
+        Simulation twin = null;
+        int steps = Math.round(SECONDS / STEP);
+        for (int i = 1; i <= steps; i++) {
+            sim.step(STEP);
+            if (twin != null) {
+                twin.step(STEP);
+            }
+            if (i == steps * 2 / 3) {
+                twin = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+            }
+            if (i == steps / 2) {
+                gravesHalfway = graves(customs);
+            }
+            if (i % 10 != 0) {
+                continue;
+            }
+            int dancing = 0;
+            int playing = 0;
+            int mourning = 0;
+            for (int k = 0; k < pool.activeCount(); k++) {
+                Creature c = pool.activeAt(k);
+                int mood = customs.moodOf(c);
+                dancing += mood == Customs.FEASTING ? 1 : 0;
+                playing += mood == Customs.PLAYING ? 1 : 0;
+                mourning += mood == Customs.MOURNING ? 1 : 0;
+                int slot = c.slot();
+                if (boats.carries(c)) {
+                    if (ridingId[slot] != c.id) {
+                        ridingId[slot] = c.id;
+                        ridingHealth[slot] = c.health;
+                    }
+                    hurtAboard += c.health < ridingHealth[slot] - 0.001f ? 1 : 0;
+                } else if (ridingId[slot] == c.id) {
+                    // Acabou de desembarcar: tem de estar em terra firme.
+                    ridingId[slot] = -1L;
+                    landed += world.tileAt(c.tileX(), c.tileY()).walkable() ? 1 : 0;
+                }
+            }
+            mostDancing = Math.max(mostDancing, dancing);
+            mostPlaying = Math.max(mostPlaying, playing);
+            mostMourning = Math.max(mostMourning, mourning);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (customs.isWalled(v)) {
+                    gateShut |= customs.gateClosed(v);
+                    gateRammed |= customs.gateStrength(v) < Customs.GATE_STRENGTH;
+                }
+            }
+        }
+        reloadedEnd = WorldSave.toBytes(twin);
+    }
+
+    private static int graves(Customs customs) {
+        int total = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            total += customs.gravesOf(v);
+        }
+        return total;
+    }
+
+    @Test
+    @DisplayName("em cinco minutos de um mundo novo, sem ninguém mandar, há festa, enterro, muralha, ponte, pesca, travessia e farol")
+    void everySceneComesByItself() {
+        Customs customs = sim.customs();
+        Boats boats = sim.boats();
+        int walls = 0;
+        int bridges = 0;
+        int lighthouses = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            walls += customs.isWalled(v) ? 1 : 0;
+            bridges += customs.bridgeOf(v) != Customs.NONE && customs.bridgeWork(v) >= 1f ? 1 : 0;
+            lighthouses += boats.lighthouse(v) >= 1f ? 1 : 0;
+        }
+        assertTrue(customs.feasts() >= 6, "festas: " + customs.feasts());
+        assertTrue(customs.burials() >= 10, "enterros: " + customs.burials());
+        assertTrue(walls >= 2, "muralhas: " + walls);
+        assertTrue(bridges >= 3, "pontes: " + bridges);
+        assertTrue(boats.caught() >= 30, "peixes: " + boats.caught());
+        assertTrue(boats.crossings() >= 2, "travessias: " + boats.crossings());
+        assertTrue(lighthouses >= 3, "faróis: " + lighthouses);
+        assertTrue(boats.count(Boats.Kind.FISHER) >= 5, "barcos de pesca");
+    }
+
+    @Test
+    @DisplayName("na festa a vila dança em volta do fogo, no cortejo vai atrás do corpo, e de dia as crianças brincam na praça")
+    void peopleAnswerTheCall() {
+        assertTrue(mostDancing >= 6, "dançando: " + mostDancing);
+        assertTrue(mostMourning >= 2, "no cortejo: " + mostMourning);
+        assertTrue(mostPlaying >= 3, "brincando: " + mostPlaying);
+    }
+
+    @Test
+    @DisplayName("o cemitério só cresce, fica em chão firme e fora da muralha")
+    void theGraveyardGrows() {
+        Customs customs = sim.customs();
+        World world = sim.world();
+        int now = graves(customs);
+        assertTrue(gravesHalfway > 0 && now > gravesHalfway, gravesHalfway + " -> " + now);
+        int plots = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            int plot = customs.plotOf(v);
+            if (plot == Customs.NONE) {
+                continue;
+            }
+            plots++;
+            assertTrue(world.tileAt(plot % world.width(), plot / world.width()).walkable());
+            assertTrue(sim.villages().squaredDistance(v, plot % world.width() + 0.5f, plot / world.width() + 0.5f)
+                    > Customs.WALL_RADIUS * Customs.WALL_RADIUS);
+        }
+        assertTrue(plots >= 10, "cemitérios: " + plots);
+    }
+
+    @Test
+    @DisplayName("a ponte da vila cruza o rio de margem a margem, e por ela se anda")
+    void theBridgeSpansTheRiver() {
+        Customs customs = sim.customs();
+        World world = sim.world();
+        int width = world.width();
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            int first = customs.bridgeOf(v);
+            if (first == Customs.NONE || customs.bridgeWork(v) < 1f) {
+                continue;
+            }
+            int step = customs.bridgeAxis(v) == 0 ? 1 : width;
+            int length = customs.bridgeLength(v);
+            assertTrue(length >= 1 && length <= 4);
+            for (int k = 0; k < length; k++) {
+                int tile = first + k * step;
+                assertEquals(TileType.RIVER, world.tileAt(tile % width, tile / width));
+                assertTrue(sim.trails().isRoad(tile), "tábua em " + tile);
+            }
+            for (int end : new int[] {first - step, first + length * step}) {
+                TileType type = world.tileAt(end % width, end / width);
+                assertTrue(type.walkable() && type != TileType.RIVER, "margem " + type);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("a muralha dá a volta na vila, só tem um portão, e é ele que o inimigo tem de bater")
+    void theWallHasOneGate() {
+        Customs customs = sim.customs();
+        World world = sim.world();
+        int width = world.width();
+        int seen = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!customs.isWalled(v)) {
+                continue;
+            }
+            seen++;
+            int c = sim.villages().centerOf(v);
+            int gate = customs.gateTile(v);
+            int stones = 0;
+            Set<Integer> places = new HashSet<>();
+            for (int dy = -Customs.WALL_RADIUS; dy <= Customs.WALL_RADIUS; dy++) {
+                for (int dx = -Customs.WALL_RADIUS; dx <= Customs.WALL_RADIUS; dx++) {
+                    int x = c % width + dx;
+                    int y = c / width + dy;
+                    boolean ring = Math.max(Math.abs(dx), Math.abs(dy)) == Customs.WALL_RADIUS;
+                    if (ring) {
+                        places.add(Customs.placeOnRing(dx, dy));
+                    }
+                    if (!world.inBounds(x, y)) {
+                        continue;
+                    }
+                    boolean wall = customs.isWall(v, x, y);
+                    assertTrue(ring || !wall, "muralha fora da volta");
+                    assertEquals(wall, customs.blocks(v, world.index(x, y)));
+                    stones += wall ? 1 : 0;
+                }
+            }
+            assertEquals(Customs.PERIMETER, places.size());
+            assertTrue(stones >= 30, "pedaços de muralha: " + stones);
+            assertFalse(customs.isWall(v, gate % width, gate / width), "o portão não é muro");
+            assertFalse(customs.blocks(v, gate));
+        }
+        assertTrue(seen >= 2);
+        assertTrue(gateShut, "nenhum portão se fechou com o inimigo à vista");
+        assertTrue(gateRammed, "nenhum portão apanhou");
+    }
+
+    @Test
+    @DisplayName("quem atravessa de balsa chega vivo a terra firme e não se machuca a bordo")
+    void ferryPassengersArrive() {
+        assertTrue(landed >= 3, "desembarcaram: " + landed);
+        assertEquals(0, hurtAboard);
+        CreaturePool pool = sim.creatures();
+        for (int k = 0; k < pool.activeCount(); k++) {
+            Creature c = pool.activeAt(k);
+            TileType under = sim.world().tileAt(c.tileX(), c.tileY());
+            if (!sim.boats().carries(c) && c.species != Species.FEATHERED && c.species != Species.GILLED) {
+                assertTrue(under != TileType.OCEAN && under != TileType.DEEP_OCEAN, c.species + " largado no mar");
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("soldado ferido larga a batalha e volta para casa")
+    void theWoundedFallBack() {
+        assertTrue(sim.woundedBack() >= 3, "feridos que recuaram: " + sim.woundedBack());
+    }
+
+    @Test
+    @DisplayName("salvar no meio de tudo isso e reabrir dá o mesmo mundo, cem segundos depois")
+    void savingKeepsEveryScene() throws IOException {
+        assertArrayEquals(WorldSave.toBytes(sim), reloadedEnd);
+    }
+}

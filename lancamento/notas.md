@@ -104,3 +104,41 @@ Impacto: todo poder, novo ou antigo (criar, curar, plantar, pintar, raio, chuva,
 Tocar num invocado o faz pular e diz o que ele faz. A borracha os tira do mapa.
 
 Mundos salvos antes abrem como estavam. As marcas do chão são só desenho: não vão para o arquivo do mundo.
+
+## Etapa 5: oito cenas que o mundo faz sozinho
+
+Nada disto tem botão: acontece pelo estado do mundo, e num mundo novo
+tudo aparece nos primeiros cinco minutos.
+
+- **Barco**: vila na beira do mar faz um cais e põe um barco de pesca
+  na água. Ele sai, lança a rede, volta, e o peixe vai para o depósito.
+  A vila cheia manda gente de **balsa** para uma vila menor do mesmo
+  reino, de preferência em outra ilha. Quem viaja é gente de verdade:
+  embarca no cais e desembarca do outro lado.
+- **Farol**: depois de duas pescarias, a vila ergue um farol. Sem ele,
+  de noite ninguém sai para pescar; com ele aceso, sai.
+- **Ponte**: a vila com quatro casas ergue uma ponte no trecho de rio
+  mais perto que dê para cruzar. Se a ponte cai, ergue outra.
+- **Muralha com portão**: a capital, e toda vila que já viu inimigo
+  chegando, ergue uma muralha de pedra com torres. Gente da casa passa;
+  o soldado inimigo só entra pelo portão. Com o inimigo à vista o portão
+  fecha, e ele precisa ser derrubado a pancada. Depois da guerra a vila
+  o conserta.
+- **Festa**: quando a vila chega a seis casas, na colheita do outono,
+  quando um rei é coroado e quando a paz é assinada. Lanternas,
+  bandeirinhas, mesa posta com comida do depósito, música, e a vila
+  dançando em volta do fogo.
+- **Enterro**: quem morre perto de casa é levado em cortejo, com um
+  pano escuro à frente, até o cemitério da vila, que fica fora da
+  muralha e ganha uma cova a cada morte. Quando enche, as covas antigas
+  viram pedra alta com flor.
+- **Batalha**: o estandarte e as flechas já existiam. Agora os últimos
+  passos até o inimigo são uma carga corrida que levanta poeira; o
+  soldado muito ferido larga a luta e volta para casa de faixa na
+  cabeça; e no campo ficam lanças partidas, escudos, flechas fincadas,
+  elmos e estandartes caídos, que somem com o tempo.
+- **Pipa**: de dia, as crianças correm em roda na praça e uma delas
+  solta pipa. De noite, na festa, no enterro e na guerra, não.
+
+Mundo salvo em versão antiga abre como estava e ganha as cenas. Os
+restos de batalha são só desenho: não vão para o arquivo do mundo.

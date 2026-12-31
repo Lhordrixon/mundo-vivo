@@ -779,8 +779,9 @@ public final class SimSelfTest {
                     break;
                 }
                 TileType under = world.tileAtUnsafe(c.tileX(), c.tileY());
-                // O guelrudo nada, o toupeiro passa por dentro da serra e o plumado voa.
-                if (!under.walkable() && c.species != Species.FEATHERED
+                // O guelrudo nada, o toupeiro passa por dentro da serra, o plumado voa,
+                // e quem está na balsa vai sobre o mar sem pisar nele.
+                if (!under.walkable() && c.species != Species.FEATHERED && !sim.boats().carries(c)
                         && !(c.species == Species.GILLED && under == TileType.SHALLOW_WATER)
                         && !(c.species == Species.DELVER && !under.isWater())) {
                     problem = "sobre " + world.tileAtUnsafe(c.tileX(), c.tileY());
