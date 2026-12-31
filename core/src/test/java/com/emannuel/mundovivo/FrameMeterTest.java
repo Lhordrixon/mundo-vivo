@@ -15,6 +15,7 @@ class FrameMeterTest {
     void measuresAWindow() {
         FrameMeter meter = new FrameMeter();
         assertNull(meter.sentence());
+        assertFalse(meter.count(0.02f, 2_000_000L));
         assertFalse(meter.count(0.2f, 2_000_000L));
         int frames = 1;
         while (!meter.count(0.02f, 2_000_000L)) {
@@ -26,11 +27,13 @@ class FrameMeterTest {
     }
 
     @Test
-    @DisplayName("voltar ao jogo não conta como engasgo")
+    @DisplayName("abrir ou voltar ao jogo não conta como engasgo")
     void restartForgetsTheWindow() {
         FrameMeter meter = new FrameMeter();
+        meter.count(1f, 0L); // o tempo de montar o mundo
         meter.count(5f, 0L);
         meter.restart();
+        meter.count(1f, 0L);
         while (!meter.count(0.02f, 0L)) { }
         assertEquals("Neste aparelho: 50 quadros por segundo; o mais lento levou 20 ms", meter.sentence());
     }

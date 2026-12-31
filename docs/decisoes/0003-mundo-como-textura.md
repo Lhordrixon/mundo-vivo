@@ -21,6 +21,9 @@ flexível para arte, muito mais caro para uma grade que muda pouco.
 - A textura do mapa padrão ocupa 2048 × 2048, cerca de 21 MB na placa de
   vídeo com as cópias reduzidas. O lado é potência de 2 porque, em celular
   com OpenGL ES 2, outro tamanho com cópias reduzidas pode sair todo preto.
+- Pintar tudo é o que mais demora ao abrir um mundo. As faixas não dependem
+  umas das outras, então saem em até quatro linhas de execução: num PC de 4
+  núcleos, de 353 para 171 ms com o Java aquecido, e de 745 para 506 a frio.
 - De longe a tela usa as cópias reduzidas, para as árvores não cintilarem.
   De perto o filtro é `Nearest`, e os pixels continuam quadrados.
 - A linha 0 do mundo é o topo, mas o Y do desenho cresce para cima.

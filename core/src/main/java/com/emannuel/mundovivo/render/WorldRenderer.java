@@ -14,6 +14,12 @@ import com.emannuel.mundovivo.sim.world.World;
 
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Desenha o terreno.
@@ -34,6 +40,7 @@ public final class WorldRenderer implements Disposable {
 
     /** Linhas de tiles pintadas por vez, para não pedir o mapa todo à memória. */
     private static final int STRIP_TILES = 16;
+    private static final int MAX_PAINTERS = 4;
 
     /** Em quantos quadros o mapa todo é conferido, e quantos tiles se repintam por quadro. */
     private static final int LOOK_FRAMES = 60;
@@ -74,9 +81,7 @@ public final class WorldRenderer implements Disposable {
         int height = world.height() * TerrainPainter.PIXELS;
         texture = seaTexture(width, height);
         map = new TextureRegion(texture, 0, 0, width, height);
-        for (int top = 0; top < world.height(); top += STRIP_TILES) {
-            send(0, top, world.width(), Math.min(STRIP_TILES, world.height() - top));
-        }
+        sendWholeMap();
         // De longe, a média das cores; de perto, pixels quadrados.
         texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Nearest);
         makeSmallerCopies(texture);
@@ -192,6 +197,36 @@ public final class WorldRenderer implements Disposable {
         return painter;
     }
 
+    /**
+     * Pinta o mapa todo em várias linhas de execução: é quase todo o tempo de
+     * abrir um mundo. Só o envio fica nesta, a única que fala com a placa.
+     */
+    private void sendWholeMap() {
+        ExecutorService painters = Executors.newFixedThreadPool(
+                Math.max(1, Math.min(MAX_PAINTERS, Runtime.getRuntime().availableProcessors())));
+        try {
+            List<Future<int[]>> strips = new ArrayList<>();
+            for (int y = 0; y < world.height(); y += STRIP_TILES) {
+                int top = y;
+                int height = Math.min(STRIP_TILES, world.height() - top);
+                strips.add(painters.submit(() -> {
+                    int[] colors = new int[world.width() * height * TerrainPainter.PIXELS * TerrainPainter.PIXELS];
+                    painter.paintAsSeen(0, top, world.width(), height, colors);
+                    return colors;
+                }));
+            }
+            for (int i = 0; i < strips.size(); i++) {
+                int top = i * STRIP_TILES;
+                upload(texture, strips.set(i, null).get(), world.width(),
+                        Math.min(STRIP_TILES, world.height() - top), 0, top * TerrainPainter.PIXELS);
+            }
+        } catch (InterruptedException | ExecutionException e) {
+            throw new IllegalStateException("não consegui pintar o mapa", e);
+        } finally {
+            painters.shutdownNow();
+        }
+    }
+
     /** Pinta um retângulo de tiles e o envia para a placa de vídeo. */
     private void send(int left, int top, int width, int height) {
         send(texture, left, top, width, height, left * TerrainPainter.PIXELS, top * TerrainPainter.PIXELS);
@@ -201,6 +236,12 @@ public final class WorldRenderer implements Disposable {
         int pixels = TerrainPainter.PIXELS;
         int[] colors = new int[width * height * pixels * pixels];
         painter.paint(left, top, width, height, colors);
+        upload(target, colors, width, height, x, y);
+    }
+
+    /** Envia cores já pintadas de um retângulo de tiles para o pixel (x, y) da textura. */
+    private static void upload(Texture target, int[] colors, int width, int height, int x, int y) {
+        int pixels = TerrainPainter.PIXELS;
         Pixmap pixmap = new Pixmap(width * pixels, height * pixels, Pixmap.Format.RGBA8888);
         IntBuffer buffer = pixmap.getPixels().order(ByteOrder.BIG_ENDIAN).asIntBuffer();
         buffer.put(colors);

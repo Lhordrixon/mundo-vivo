@@ -138,6 +138,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     @Override
     public void create() {
+        long before = System.nanoTime();
         batch = new SpriteBatch();
         camera = new OrthographicCamera();
 
@@ -156,6 +157,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         refreshControls();
 
         Gdx.input.setInputProcessor(new InputMultiplexer(new GestureDetector(controller), controller));
+        Gdx.app.log("MundoVivo", "abertura: " + (System.nanoTime() - before) / 1_000_000L + " ms");
     }
 
     /**

@@ -28,6 +28,8 @@ echo "::notice title=Emulador::o jogo abriu e continua vivo (pid $pid)"
 # e o número dele não vale para um celular.
 quadros=$(grep -a "MundoVivo.*quadros:" logcat.txt | tail -n 1 | sed 's/.*quadros:/quadros:/')
 echo "::notice title=Emulador::${quadros:-sem medida de quadros ainda}"
+abertura=$(grep -a "MundoVivo.*abertura:" logcat.txt | tail -n 1 | sed 's/.*abertura:/abertura:/')
+echo "::notice title=Emulador::${abertura:-sem medida da abertura}"
 
 # A tela tem um mapa desenhado, e não só preto? screencap sem -p devolve
 # largura, altura, formato e os pixels, quatro bytes cada.

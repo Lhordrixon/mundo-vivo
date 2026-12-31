@@ -212,8 +212,14 @@ deste documento, é de antes do combate.
   jogo abre, responde e não cai, e que o trabalho por quadro diminuiu. Não
   provam quantos quadros por segundo um celular faz, se ele esquenta, quanto
   gasta de bateria, nem o tempo que a placa dele leva para pintar a tela.
-  Por isso o jogo mede no próprio aparelho: toque no mar, sem poder na mão, e
+  Por isso o jogo mede no próprio aparelho: toque na placa do ano, no alto, e
   a página "Números" diz quantos quadros por segundo ele faz ali.
+- **O "quadro mais lento" da CI até a entrega 13 era, ao que tudo indica, a
+  abertura do jogo.** Ele subiu de 886 para 1.249 ms quando o mapa ganhou arte
+  de 8 pixels por tile. A libGDX põe no primeiro quadro o tempo de montar o
+  mundo, e nove décimos desse tempo eram pintar o mapa. Agora o mapa é pintado
+  em até quatro linhas de execução, o primeiro quadro fica fora da medida, e a
+  CI mostra a abertura num número à parte.
 - **`CameraController.resize()` não tem teste.** A conta de matriz do
   libGDX exige biblioteca nativa, que não carrega nos testes.
 
