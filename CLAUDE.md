@@ -9,21 +9,22 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 
 | Pacote | Responsabilidade |
 |---|---|
-| `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
+| `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`blowsAround`) |
 | `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio, fogo, apagar, mandar à guerra, impor a paz e mudar as leis |
 | `sim/Laws` | as leis do mundo: o que o jogador liga e desliga nele |
 | `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
 | `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; a chuva de cura; e quando a natureza age sozinha |
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
+| `sim/Arrows` | as flechas no ar: voam até onde o alvo estava, e só na guerra |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
-| `sim/Labour` | o trabalho: cortar, quebrar pedra, plantar, colher, construir e carregar |
+| `sim/Labour` | o trabalho: cortar, quebrar pedra e minério, plantar, colher, construir, carregar e pegar ferro |
 | `sim/world` | tipos de tile, configuração, grade, gerador e rios (`Rivers`) |
 | `sim/noise` | ruído fractal determinístico |
 | `sim/Wildlife` | cervos e lobos: pastar, fugir, caçar, nascer |
 | `sim/ecology` | comida por tile e rebrota (`FoodMap`); árvore, arbusto, pedra e minério (`FloraMap`); o chão gasto pelos pés (`TrailMap`) |
 | `sim/creature` | criatura, estados, espécie, pool, grade de vizinhos (`CreatureGrid`) e parâmetros (`CreatureConfig`) |
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
-| `sim/faction` | registro de reinos, vilas (`Villages`), as ruínas (`Ruins`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
+| `sim/faction` | registro de reinos, vilas (`Villages`), as ruínas (`Ruins`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`), de que povo é cada reino (`Peoples`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
 | `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, `ChronicleText`, as frases da crônica, e `WorldNumbers`, o ano, a era e as contas do mundo) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |

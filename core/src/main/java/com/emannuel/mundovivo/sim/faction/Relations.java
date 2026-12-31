@@ -28,6 +28,8 @@ public final class Relations {
     private final int[] allianceLine = new int[MAX_ALLIANCES];
     private float now;
     private boolean warAllowed = true;
+    private boolean waryAllowed = true;
+    private final Peoples peoples = new Peoples();
 
     public Relations() {
         java.util.Arrays.fill(first, NONE);
@@ -40,7 +42,21 @@ public final class Relations {
         now = seconds;
     }
 
-    /** Gente dos dois reinos se fere ao se encontrar? */
+    /** De que povo é cada reino. */
+    public Peoples peoples() {
+        return peoples;
+    }
+
+    /** Os reinos são de povos diferentes, e a lei deixa que isso pese entre eles. */
+    public boolean wary(int a, int b) {
+        return waryAllowed && peoples.of(a) != peoples.of(b);
+    }
+
+    public void allowWariness(boolean allowed) {
+        waryAllowed = allowed;
+    }
+
+    /** Nada proíbe os dois de lutar: não há trégua, aliança nem lei contra. */
     public boolean hostile(int a, int b) {
         return warAllowed && a != b && !atTruce(a, b) && !allied(a, b);
     }

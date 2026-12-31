@@ -12,16 +12,17 @@ a nenhum povo real (`FactionRegistry`).
 espécies tiverem diferenças.
 
 **Consequências.**
-- O código não promete o que não faz. As espécies têm aparência, mas vivem
-  igual: só muda quem pode ter filho com quem.
-- Se uma espécie ganhar atributos próprios, o nome pode mudar outra vez.
-  Isso não mexe no save, que guarda a posição no enum.
+- O código não promete o que não faz. Até 30/12/2026 as espécies só mudavam
+  quem podia ter filho com quem. Desde 31/12/2026 cada uma constrói, trabalha
+  e luta do seu jeito: veja [povos diferentes](0025-povos-diferentes.md).
+- O nome continua dizendo o que se vê. Trocá-lo não mexeria no save, que
+  guarda a posição no enum.
 
 <details>
 <summary>O argumento completo, que antes morava no javadoc</summary>
 
-Hoje a espécie faz exatamente uma coisa: decide quem pode ter filho com
-quem. Não muda velocidade, fome, dieta, tamanho nem hostilidade, e não
+Quando isto foi escrito, a espécie fazia exatamente uma coisa: decidia quem pode ter filho com
+quem. Não mudava velocidade, fome, dieta, tamanho nem hostilidade, e não
 aparece na tela. Batizar as duas de algo evocativo — lobo e cervo, elfo e
 anão — prometeria predação, cultura e guerra que o código não tem. E o
 projeto já pagou por promessa não cumprida: a conversão de toque para tile

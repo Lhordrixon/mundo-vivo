@@ -197,7 +197,7 @@ class FireTest {
             if (sim.villages().villageAt(tile) == Villages.NONE) {
                 continue;
             }
-            if (sim.villages().levelOf(tile) == Villages.STONE_HOUSE) {
+            if (sim.villages().isStone(tile)) {
                 assertFalse(sim.fire().ignite(tile));
                 stone++;
             } else if (wood == 0) {

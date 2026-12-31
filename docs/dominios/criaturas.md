@@ -27,7 +27,7 @@ comida, comendo ou procurando parceiro.
 - Passando da idade máxima, ela morre de velhice.
 
 Na tela, o gesto mostra o que cada uma faz: andar, **comer** com a fruta na
-mão, **lutar** com a lança ou o porrete, **trabalhar** com a ferramenta e
+mão, **lutar** com a lança ou a clava, **atirar** com o arco, **trabalhar** com a ferramenta e
 **carregar** no ombro. Quando a pessoa muda do que faz, um **balão** mostra o
 que é: folha para semear, espiga para colher, coração para procurar par. A
 **tigela vazia** fica enquanto houver fome. Quem leva o golpe do jogador pisca
@@ -80,14 +80,16 @@ pode demorar. Está na [dívida técnica](../divida-tecnica.md).
 Com quem é da mesma **espécie**. Existem duas: os
 orelhudos (`EARED`) e os chifrudos (`HORNED`).
 
-- Cada fundador sorteia a sua.
+- Cada reino nasce de um povo só, e os dois sempre estão no mundo.
 - Todo filho herda a espécie dos pais, sem sorteio, porque os pais têm
   sempre a mesma.
 - Duas criaturas de espécies diferentes nunca formam par, por mais perto
   que estejam.
 
-As duas têm aparência própria, mas vivem do mesmo jeito: só muda quem cruza
-com quem. Veja
+Cada uma vive do seu jeito. Os orelhudos moram em casas altas de madeira,
+plantam depressa e atiram com arco. Os chifrudos erguem casas de pedra,
+quebram pedra depressa e lutam melhor de perto. O porquê e as medições:
+[povos diferentes](../decisoes/0025-povos-diferentes.md). Veja também
 [nomes secos de espécie](../decisoes/0009-nomes-secos-de-especie.md) e
 [240 fundadores](../decisoes/0007-240-fundadores.md).
 
@@ -116,6 +118,7 @@ A causa só decide em qual contador a morte entra. Veja
 | Terreno perigoso | `CAUSE_HAZARDOUS_TERRAIN` | pisar no oceano profundo |
 | Raio | `CAUSE_LIGHTNING` | poder do jogador |
 | Combate | `CAUSE_COMBAT` | inimigo ao alcance |
+| Flecha | `CAUSE_ARROW` | tiro de um orelhudo, só na guerra |
 | Velhice | — | idade máxima; vai direto para `die()` |
 
 Num mesmo passo, o dano vem na ordem fome, terreno, combate. Quem morre
@@ -130,21 +133,26 @@ com mais de um acontecendo é creditado ao mais recente.
 
 ## ⚔️ Como funciona o combate?
 
-Criaturas de reinos diferentes que ficam perto uma da outra se ferem.
+Gente de reinos em guerra se fere quando fica perto. Sem guerra, só briga
+quem é de povos diferentes, e uma lei no menu desliga isso.
 
 - **Alcance:** 1,5 tile (`CreatureConfig.combatRangeTiles`).
 - **Dano:** 0,18 de vida por segundo, **por inimigo** ao alcance
-  (`CreatureConfig.combatDamagePerSecond`).
+  (`CreatureConfig.combatDamagePerSecond`). O povo e o ferro mudam a conta
+  para mais ou para menos.
+- **De longe:** o orelhudo atira a até 5 tiles, uma flecha a cada 2 segundos
+  (`Arrows`). Ela cai onde o alvo estava: quem anda escapa.
 - **Quem não luta:** criatura sem reino (−1) e quem está procurando
   parceiro.
-- **Onde fica:** `Simulation.hostileNeighbours`, chamado a cada passo.
+- **Onde fica:** `Simulation.blowsAround`, chamado a cada passo.
 
 O dano se multiplica pelo número de inimigos. Assim, estar em menor número
 mata mais rápido. Com dano fixo, uma criatura sozinha trocaria de igual
 para igual com um reino inteiro.
 
-Combate é reação a proximidade. Ninguém persegue inimigo, e não há
-exército. É o mínimo para os reinos terem consequência.
+Fora da guerra, combate é reação a proximidade. Na guerra há exércitos, que
+marcham até uma vila (veja [reinos](faccoes.md)), e o chifrudo ferido por
+flecha vai atrás de quem atirou.
 
 > [!IMPORTANT]
 > O combate só funciona porque o mundo nasce com poucos reinos contíguos.
@@ -167,8 +175,8 @@ uma criatura. O que resolveu de verdade foi fundar reinos contíguos.
 
 ### Quanto o combate custa à população?
 
-Sem combate, a população média ficava perto de 430. Com combate, as
-medições atuais ficam entre 195 e 262, conforme a taxa de quadros, sem
+Sem combate, a população média ficava perto de 430. Quando o combate
+entrou, as medições ficavam entre 195 e 262, conforme a taxa de quadros, sem
 extinção. É a fronteira cobrando, não um defeito. Os números estão em
 [verificação](../verificacao.md).
 

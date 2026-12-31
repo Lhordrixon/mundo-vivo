@@ -30,6 +30,7 @@ core/
     Simulation.java o passo de vida, o combate e o poder do jogador
     WorldSave.java  transforma a simulação em bytes, e de volta
     Labour.java     o trabalho da gente nas vilas
+    Arrows.java     as flechas no ar
     creature/       criatura, estados, espécie, pool, parâmetros
     ecology/        comida por tile e rebrota; árvores, arbustos e pedras; caminhos
     faction/        reinos, vilas, obras, território e crônica

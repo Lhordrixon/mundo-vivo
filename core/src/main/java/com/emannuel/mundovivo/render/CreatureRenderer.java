@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.render.CreatureSprites.Pose;
 import com.emannuel.mundovivo.sim.faction.Crowns;
+import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -43,6 +44,8 @@ public final class CreatureRenderer {
 
     /** Quanto tempo o balão fica quando alguém começa outra coisa. */
     private static final float BALLOON_SECONDS = 2.5f;
+    /** Quem atirou ou apanhou há menos que isto ainda está na luta. */
+    private static final float BATTLE_SECONDS = 3f;
 
     /** Fome a partir da qual a tigela vazia aparece. */
     private static final float VERY_HUNGRY = 0.8f;
@@ -58,6 +61,7 @@ public final class CreatureRenderer {
     /** Quanto de uma copa se vê quando há alguém atrás dela. */
     private static final float SEE_THROUGH = 0.55f;
 
+    private static final float BOW_DRAWN_SECONDS = 1.2f;
     private static final Color HURT = new Color(1f, 0.45f, 0.45f, 1f);
 
     private final CreatureSprites sprites;
@@ -87,6 +91,7 @@ public final class CreatureRenderer {
     private final boolean[] facesLeft;
     private final String[][] thought;
     private final float[] thoughtAt;
+    private final float[] battleAt;
 
     /** Criaturas ordenadas de cima para baixo no mapa. */
     private final int[] order;
@@ -122,6 +127,7 @@ public final class CreatureRenderer {
         facesLeft = new boolean[capacity];
         thought = new String[capacity][];
         thoughtAt = new float[capacity];
+        battleAt = new float[capacity];
         order = new int[capacity];
         rowStart = new int[simulation.world().height() + 2];
     }
@@ -244,6 +250,7 @@ public final class CreatureRenderer {
             foughtAt[slot] = NEVER;
             hurtAt[slot] = NEVER;
             thought[slot] = null;
+            battleAt[slot] = -BATTLE_SECONDS;
             facesLeft[slot] = (c.id & 1L) == 0L;
         } else {
             float dx = c.x - lastX[slot];
@@ -261,8 +268,9 @@ public final class CreatureRenderer {
                     hurtAt[slot] = now;
                 }
             }
-            if (now - foughtAt[slot] < HURT_SECONDS) {
+            if (now - foughtAt[slot] < HURT_SECONDS || c.reload > Arrows.LOOK_SECONDS) {
                 faceNearestRival(c);
+                battleAt[slot] = now;
             } else if (Math.abs(dx) > Math.abs(dy) * 0.2f) {
                 facesLeft[slot] = dx < 0f;
             }
@@ -343,12 +351,12 @@ public final class CreatureRenderer {
             return;
         }
         batch.setColor(hurt ? HURT : Color.WHITE);
-        place(batch, sprites.body(c.species, child, pose), x, y, scale, facesLeft[slot]);
+        place(batch, sprites.body(c.species, child, pose, c.iron), x, y, scale, facesLeft[slot]);
         batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
         place(batch, sprites.clothes(c.species, child, pose), x, y, scale, facesLeft[slot]);
         batch.setColor(Color.WHITE);
         if (labour.isAtWork(c)) {
-            place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B), x, y, scale, facesLeft[slot]);
+            place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B, c.iron), x, y, scale, facesLeft[slot]);
         } else if (c.cargo != Works.Good.NONE) {
             place(batch, sprites.cargo(c.cargo), x, y, scale, facesLeft[slot]);
         }
@@ -372,6 +380,10 @@ public final class CreatureRenderer {
         if (now - foughtAt[slot] < HURT_SECONDS) {
             return alternate(now + slot * 0.07f, FIGHT_SECONDS) ? Pose.FIGHT_B : Pose.FIGHT_A;
         }
+        if (c.reload > Arrows.LOOK_SECONDS) {
+            // A corda puxada é o que vem antes do tiro; logo depois dele, o arco descansa.
+            return c.reload < BOW_DRAWN_SECONDS ? Pose.SHOOT_B : Pose.SHOOT_A;
+        }
         if (labour.isAtWork(c)) {
             return alternate(now + slot * 0.11f, WORK_SECONDS) ? Pose.WORK_B : Pose.WORK_A;
         }
@@ -390,6 +402,9 @@ public final class CreatureRenderer {
 
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
+        if (now - battleAt[slot] < BATTLE_SECONDS) {
+            return; // na luta, o balão taparia o gesto
+        }
         // Fome grande é sempre dita; o resto, só quando a pessoa muda de ideia.
         if (thought[slot] == null || thought[slot] != WorkArt.BOWL && now - thoughtAt[slot] > BALLOON_SECONDS) {
             return;
@@ -414,6 +429,7 @@ public final class CreatureRenderer {
         switch (labour.jobOf(c)) {
             case CHOP:  return WorkArt.AXE;
             case MINE:  return WorkArt.PICK;
+            case ARM:   return WorkArt.HELMET;
             case SOW:   return WorkArt.SPROUT;
             case REAP:  return WorkArt.WHEAT;
             case BUILD: return WorkArt.HAMMER;

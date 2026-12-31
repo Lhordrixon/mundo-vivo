@@ -64,12 +64,12 @@ Nenhum em aberto que a gente conheça.
 - **O filho de pais de reinos diferentes tira o reino na moeda.**
   Funciona porque é raro: vizinhos tendem a ser parentes. Com guerra de
   verdade, talvez esse casal nem devesse existir.
-- **Minério não serve para nada, e a pedra perto da vila acaba.** Depois
-  disso as casas novas ficam de madeira. Falta ir buscar longe, ou uma mina.
+- **Ferro é raro, e a pedra perto da vila acaba.** Só um terço das vilas tem
+  minério perto, e 5% dos adultos levam ferro. Sem pedra, as casas dos
+  chifrudos param na de madeira. Falta ir buscar longe, ou uma mina.
 - **Ninguém caça cervo.** Só o lobo.
-- **Nada queima nem treme sozinho.** Fogo, meteoro, tornado e terremoto só
-  vêm do dedo do jogador. A exceção é o vulcão que ele já ergueu, que volta a
-  acordar. O raio não acende a mata.
+- **O raio não acende a mata.** Nem o do jogador nem um natural: tempestade
+  não solta raio.
 - **Quem mora na casa que cai não foge do terremoto.** Não há aviso, e a
   gente segue o que fazia.
 - **O jogador não pinta rio.** Só o gerador abre. Pintar terra por cima

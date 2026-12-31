@@ -180,6 +180,11 @@ public final class ChronicleText {
             page.say((c.isAdult(simulation.config()) ? "Adulto" : "Criança") + ", " + duration((int) c.age));
             page.say("Agora: " + doing(c) + (c.soldier && c.state != CreatureState.MARCHING
                     ? ", chamado para a guerra" : ""));
+            if (c.iron) {
+                page.say("Leva ferro: trabalha mais depressa, fere mais e aguenta mais.");
+            } else if (c.isAdult(simulation.config())) {
+                page.say("Não tem ferro: usa madeira e pedra lascada.");
+            }
             page.say("Fome: " + percent(c.hunger) + ". Saúde: " + percent(c.health));
             addCrown(page, c);
         }
@@ -358,6 +363,7 @@ public final class ChronicleText {
             case CAPITAL_MOVED:
             case WILDFIRE:
             case DISASTER:
+            case FIRST_IRON:
                 return true;
             default:
                 return false;
@@ -374,6 +380,9 @@ public final class ChronicleText {
                     + count(simulation.villages().countOf(id), "vila", "vilas") + ", "
                     + simulation.territory().tileCountOf(id) + " de terra");
         }
+        if (!factions.isExtinct(id)) {
+            page.say(wayOf(simulation.relations().peoples().of(id)));
+        }
         int ally = simulation.relations().allyOf(id);
         if (ally >= 0) {
             page.say("Aliado de " + kingdom(ally) + " contra " + kingdom(simulation.relations().commonEnemyOf(id)));
@@ -389,6 +398,13 @@ public final class ChronicleText {
         String stock = stockOf(id);
         if (stock != null) {
             page.say(stock);
+        }
+        for (int other = 0; other < factions.factionCount(); other++) {
+            if (other != id && !factions.isExtinct(id) && !factions.isExtinct(other)
+                    && simulation.relations().wary(id, other)) {
+                page.say("Estranha reino de outro povo: a gente dos dois briga ao se encontrar.");
+                break;
+            }
         }
         page.say("Nasceram " + chronicle.birthsOf(id) + ". " + deathsOf(id));
         addKings(page, id);
@@ -472,15 +488,24 @@ public final class ChronicleText {
         int wood = 0;
         int stone = 0;
         int food = 0;
+        int iron = 0;
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (simulation.villages().exists(v) && simulation.villages().factionOf(v) == kingdom) {
                 wood += simulation.works().stockOf(v, Works.Good.WOOD);
                 stone += simulation.works().stockOf(v, Works.Good.STONE);
+                iron += simulation.works().stockOf(v, Works.Good.IRON);
                 food += simulation.works().stockOf(v, Works.Good.GRAIN) + simulation.works().stockOf(v, Works.Good.MEAL);
             }
         }
-        return wood + stone + food == 0 ? null
-                : "Guardado nas vilas: " + wood + " de madeira, " + stone + " de pedra e " + food + " de comida";
+        int bearers = 0;
+        for (int i = 0; i < simulation.population(); i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            bearers += c.iron && c.factionId == kingdom ? 1 : 0;
+        }
+        return wood + stone + food + iron + bearers == 0 ? null
+                : "Guardado nas vilas: " + wood + " de madeira, " + stone + " de pedra e " + food + " de comida"
+                + (iron + bearers == 0 ? "" : ". De ferro: " + iron + " no depósito, e "
+                + count(bearers, "pessoa leva", "pessoas levam"));
     }
 
     /** As marchas que saem do reino e as que vêm contra ele. */
@@ -546,6 +571,7 @@ public final class ChronicleText {
         page.number("Pessoas vivas", people);
         page.part("Orelhudos", numbers.eared, people, Chronicle.NONE);
         page.part("Chifrudos", numbers.horned, people, Chronicle.NONE);
+        page.part("Levam ferro", numbers.ironBearers, people, Chronicle.NONE);
         page.number("Nasceram", Long.toString(simulation.births()));
         long dead = simulation.deaths();
         page.number("Morreram", Long.toString(dead));
@@ -569,8 +595,10 @@ public final class ChronicleText {
         page.number("Vilas", numbers.villages);
         page.number("Tendas", numbers.tents);
         page.number("Casas de madeira", numbers.woodHouses);
+        page.number("Casas altas de madeira", numbers.tallHouses);
         page.number("Casas de pedra", numbers.stoneHouses);
         page.number("Moinhos", numbers.mills);
+        page.number("Forjas", numbers.forges);
         page.number("Lavouras, em pedaços de chão", numbers.fields);
 
         page.heading("Natureza");
@@ -600,8 +628,8 @@ public final class ChronicleText {
 
     /** Primeiro as que mexem com cada pessoa, depois os reinos e a natureza. */
     private static final Laws.Law[] LAW_ORDER = {
-        Laws.Law.HUNGER, Laws.Law.AGEING, Laws.Law.WAR, Laws.Law.REVOLT, Laws.Law.ALLIANCE, Laws.Law.EXPANSION,
-        Laws.Law.DISASTERS, Laws.Law.ANIMAL_BIRTHS, Laws.Law.GROWTH,
+        Laws.Law.HUNGER, Laws.Law.AGEING, Laws.Law.WAR, Laws.Law.WARINESS, Laws.Law.REVOLT, Laws.Law.ALLIANCE,
+        Laws.Law.EXPANSION, Laws.Law.DISASTERS, Laws.Law.ANIMAL_BIRTHS, Laws.Law.GROWTH,
     };
 
     private static final String[] GROWTH_STATES = {"Parada", "Devagar", "Normal", "Depressa"};
@@ -615,6 +643,7 @@ public final class ChronicleText {
             case HUNGER:        return "Fome";
             case AGEING:        return "Velhice";
             case WAR:           return "Guerra";
+            case WARINESS:      return "Povos se estranham";
             case REVOLT:        return "Revoltas e divisões";
             case ALLIANCE:      return "Alianças";
             case EXPANSION:     return "Vilas novas";
@@ -634,6 +663,9 @@ public final class ChronicleText {
                 return on ? "Adulto envelhece e um dia morre." : "Adulto para na idade que tem. Criança ainda cresce.";
             case WAR:
                 return on ? "Reinos marcham, lutam e tomam vilas." : "Os exércitos voltaram para casa. Ninguém luta.";
+            case WARINESS:
+                return on ? "Orelhudo e chifrudo brigam ao se encontrar, e perdoam menos."
+                        : "Povo não conta: só há luta entre reinos em guerra.";
             case REVOLT:
                 return on ? "Vila infeliz ou longe demais deixa o reino." : "Nenhuma vila deixa o reino dela.";
             case ALLIANCE:
@@ -748,6 +780,9 @@ public final class ChronicleText {
                 return disaster(e) + " " + place(e) + ": " + toll(e) + ".";
             case TRUCE_IMPOSED:
                 return "Você põe " + sides(e) + " em trégua por " + IMPOSED_YEARS + " anos.";
+            case FIRST_IRON:
+                return kingdom(e.kingdom) + " forja o primeiro ferro dele, em " + village(e)
+                        + ". Quem o leva trabalha mais depressa e luta melhor.";
             case LAW_CHANGED:
                 return lawChange(e);
             case KING_CROWNED:
@@ -895,6 +930,8 @@ public final class ChronicleText {
                     break;
                 case CAPITAL_MOVED:
                     return kingdom(e.kingdom) + " perde a capital. Agora é " + village(e);
+                case FIRST_IRON:
+                    return "Primeiro ferro de " + kingdom(e.kingdom) + ", em " + village(e);
                 case ALLIANCE_MADE:
                     return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
                 default:
@@ -987,6 +1024,9 @@ public final class ChronicleText {
             case TORNADO:   return "num tornado";
             case QUAKE:     return "num terremoto";
             case LAVA:      return "na lava";
+            case ARROW:
+                return "com uma flecha de " + nameOf(e.second)
+                        + (e.other >= 0 ? ", de " + kingdom(e.other) : "");
             case COMBAT:
                 return e.second == Chronicle.NONE ? "em luta"
                         : "em luta com " + nameOf(e.second)
@@ -1067,8 +1107,9 @@ public final class ChronicleText {
         StringBuilder text = new StringBuilder("Morreram ").append(total).append(": ");
         int hunger = chronicle.deathsOf(id, Cause.HUNGER);
         int age = chronicle.deathsOf(id, Cause.OLD_AGE);
-        int combat = chronicle.deathsOf(id, Cause.COMBAT);
-        text.append(age).append(" de velhice, ").append(combat).append(" em luta, ")
+        int arrows = chronicle.deathsOf(id, Cause.ARROW);
+        int combat = chronicle.deathsOf(id, Cause.COMBAT) + arrows;
+        text.append(age).append(" de velhice, ").append(combat).append(arrows > 0 ? " em luta (" + arrows + " com flecha), " : " em luta, ")
                 .append(hunger).append(" de fome");
         int wolf = chronicle.deathsOf(id, Cause.WOLF);
         if (wolf > 0) {
@@ -1134,11 +1175,21 @@ public final class ChronicleText {
         return species == Species.EARED ? "Orelhudo" : "Chifrudo";
     }
 
+    /** O jeito de cada povo, em uma linha. */
+    private static String wayOf(Species species) {
+        return species == Species.EARED
+                ? "Orelhudos: atiram de longe, plantam e cortam lenha depressa, moram entre as árvores"
+                + " em casa alta de madeira, que pega fogo."
+                : "Chifrudos: lutam de perto e aguentam mais, quebram pedra e constroem depressa,"
+                + " e a casa de pedra deles não queima.";
+    }
+
     private String doing(Creature c) {
         switch (simulation.labour().jobOf(c)) {
             case CHOP:  return "corta lenha para a vila";
             case MINE:  return "quebra pedra para a vila";
             case SOW:   return "planta na lavoura";
+            case ARM:   return "vai pegar ferro no depósito";
             case REAP:  return "colhe a lavoura";
             case BUILD: return "ergue uma construção";
             case CARRY: return "leva " + goods(c.cargo) + " para o depósito";
@@ -1162,6 +1213,7 @@ public final class ChronicleText {
             case WOOD:  return "madeira";
             case STONE: return "pedra";
             case GRAIN: return "grão";
+            case ORE:   return "minério";
             default:    return "comida";
         }
     }

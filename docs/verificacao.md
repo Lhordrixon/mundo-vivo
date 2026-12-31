@@ -97,7 +97,8 @@ Cada item abaixo tem teste. Os nomes exatos estão em `core/src/test/` e em
   pisa na água. Fome e vida ficam sempre entre 0 e 1.
 - 💔 **Dano e morte:** toda morte passa pelo mesmo caminho. Nenhuma morte é
   contada duas vezes.
-- ⚔️ **Combate:** reinos diferentes se ferem; o mesmo reino, não. Estar em
+- ⚔️ **Combate:** povos diferentes e reinos em guerra se ferem; o mesmo reino,
+  não. A flecha acerta quem está parado e erra quem saiu do lugar. Estar em
   menor número mata mais rápido.
 - 👆 **Toque:** onde a criatura é desenhada é onde o toque a encontra.
 - ✋ **Poderes:** cada um muda o que promete e só no seu alcance. Os mesmos

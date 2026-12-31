@@ -739,7 +739,14 @@ class SimulationTest {
         c.factionId = factionId;
         c.age = sim.config().adultAgeSeconds + 1f;
         c.state = CreatureState.WANDERING;
+        meet(sim, c);
         return c;
+    }
+
+    /** Reinos de povos diferentes, que brigam ao se encontrar: um sim, um não. */
+    private static void meet(Simulation sim, Creature c) {
+        c.species = Species.PEOPLE[c.factionId & 1];
+        sim.relations().peoples().update(sim.creatures(), sim.factions().factionCount());
     }
 
     /** Segura os dois no lugar por um passo: o que se mede é a briga, não o passeio. */
@@ -873,6 +880,7 @@ class SimulationTest {
         c.factionId = factionId;
         c.age = sim.config().adultAgeSeconds + 1f;
         c.state = CreatureState.SEEKING_MATE;
+        meet(sim, c);
         return c;
     }
 

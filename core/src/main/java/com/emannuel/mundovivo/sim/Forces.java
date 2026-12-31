@@ -505,14 +505,15 @@ public final class Forces {
         return what == FloraMap.Kind.TREE || what == FloraMap.Kind.BUSH;
     }
 
-    /** @return se a casa do tile caiu; fogueira, depósito e moinho valem como casa de madeira */
+    /** @return se a casa do tile caiu; casa grande de madeira, fogueira, depósito, moinho e forja valem como casa de madeira */
     private boolean shakeHouse(int slot, int tile, float[] chances, float strength, Chronicle.Cause cause) {
         Villages villages = simulation.villages();
         boolean house = villages.villageAt(tile) != Villages.NONE;
         if (!house && simulation.works().placeAt(tile) == Works.Place.NONE) {
             return false;
         }
-        int level = house ? villages.levelOf(tile) : Villages.WOOD_HOUSE;
+        int level = !house || !villages.isStone(tile) && villages.levelOf(tile) == Villages.BIG_HOUSE
+                ? Villages.WOOD_HOUSE : villages.levelOf(tile);
         if (!simulation.rng().chance(chances[level] * strength)) {
             return false;
         }

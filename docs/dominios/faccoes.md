@@ -122,11 +122,14 @@ junta. Uma vez por segundo, `Villages.update` olha quem está perto:
 - **Ser tomada:** com mais inimigos que defensores em volta durante 12
   segundos, a vila e a terra dela mudam de reino.
 
-A casa nova é uma tenda. Ela vira casa de madeira, e depois de pedra, quando
-há material no depósito e alguém que trabalhe nela. A casa principal é maior e tem a bandeira do reino; na capital,
+A casa nova é uma tenda. Ela vira casa e depois casa grande, quando há material
+no depósito e alguém que trabalhe nela. A casa grande dos chifrudos é de pedra;
+a dos orelhudos, de madeira alta ([povos
+diferentes](../decisoes/0025-povos-diferentes.md)). A casa principal é maior e tem a bandeira do reino; na capital,
 ela vira um castelo. O nome da vila aparece quando a câmera chega perto.
 
-Cada vila tem ainda fogueira, depósito, lavouras e moinho. O que cada um faz,
+Cada vila tem ainda fogueira, depósito, lavouras e moinho. A que acha minério
+ergue uma forja, e o ferro dela vira ferramenta e elmo. O que cada um faz,
 e o que deu errado no caminho: [vila que
 trabalha](../decisoes/0019-vila-que-trabalha.md).
 
@@ -190,7 +193,7 @@ Por vingança, fome, falta de terra ou força de sobra, nessa ordem. O reino
 escolhe uma vila aonde se chega a pé, junta de 7 a 26 pessoas e marcha.
 
 1. **Junta gente** numa vila sua.
-2. **Marcha** em fila até o alvo. Quem vai leva uma lança, e o primeiro leva
+2. **Marcha** em fila até o alvo. Quem vai leva a arma do seu povo, e o primeiro leva
    o estandarte do reino, que aparece até de longe.
 3. **Cerca.** A vila que vê o exército chama quem é dela.
 4. **Toma ou recua.** Se morre gente demais, a marcha volta para casa.

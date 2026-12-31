@@ -66,6 +66,12 @@ public final class Creature {
     /** Foi chamada para a guerra, mesmo que agora esteja procurando comida. */
     public boolean soldier;
 
+    /** Leva ferro: trabalha mais depressa, fere mais e aguenta mais. */
+    public boolean iron;
+
+    /** Segundos até poder atirar outra flecha, ou até olhar em volta de novo. */
+    public float reload;
+
     /** Segundos já gastos na tarefa atual; zero, ainda a caminho. */
     public float work;
 
@@ -138,6 +144,9 @@ public final class Creature {
      */
     public static final String CAUSE_COMBAT = "combate";
 
+    /** Uma flecha: quem atirou estava longe. Ver {@code sim/Arrows}. */
+    public static final String CAUSE_ARROW = "flecha";
+
     /** Um lobo com fome a mordeu. Vale para cervo e para gente. */
     public static final String CAUSE_WOLF = "lobo";
 
@@ -185,6 +194,8 @@ public final class Creature {
         this.secondParent = -1L;
         this.factionId = -1;
         this.soldier = false;
+        this.iron = false;
+        this.reload = 0f;
         this.work = 0f;
         this.cargo = Works.Good.NONE;
         this.cargoAmount = 0;
