@@ -41,7 +41,8 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   diferentes se ferem quando ficam perto.
 - 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
   força, cerca uma vila e a toma ou recua. Reinos também se revoltam, se
-  dividem e se aliam. Falta aliado marchar junto.
+  dividem e se aliam, e o aliado chamado à guerra faz as contas e diz se vai.
+  Faltam tratados com termos.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa e veja de quem
   ela nasceu e o que viveu; toque numa casa e veja o que a vila guarda, com
   quem troca e o que conta; toque na terra e leia a história do reino. Tudo

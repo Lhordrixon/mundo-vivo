@@ -14,6 +14,7 @@ import com.emannuel.mundovivo.sim.creature.Tool;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Aid;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -434,6 +435,23 @@ class WorldSaveTest {
         assertEquals(5, forges);
         Simulation again = reload(world);
         run(world, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+    }
+
+    @Test
+    @DisplayName("um mundo da versão 18 abre no meio de uma marcha: ela segue, e o aliado é chamado agora")
+    void eighteenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-18.save.gz");
+        assertEquals(420, world.population());
+        assertEquals(3, world.wars().attackerOf(0));
+        assertEquals(Wars.NONE, world.wars().callerOf(0));
+        assertEquals(Aid.Answer.NONE, world.wars().answerOf(0, true));
+        Simulation again = reload(world);
+        run(world, 6f);
+        assertTrue(world.wars().answerOf(0, true) != Aid.Answer.NONE
+                || world.wars().answerOf(0, false) != Aid.Answer.NONE, "ninguém foi chamado");
+        run(world, 54f);
         run(again, 60f);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
     }

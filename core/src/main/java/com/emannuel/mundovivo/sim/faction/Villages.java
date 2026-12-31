@@ -512,7 +512,7 @@ public final class Villages {
                         guards[v]++;
                     } else if (relations.hostile(c.factionId, faction[v])) {
                         foes[v]++;
-                        voteForLeader(v, c.factionId);
+                        voteForLeader(v, relations.bannerOf(c.factionId));
                     }
                 }
             }

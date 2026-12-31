@@ -26,6 +26,9 @@ public final class Relations {
     /** Contra quem se aliaram, e a linha da crônica que conta isso. */
     private final int[] against = new int[MAX_ALLIANCES];
     private final int[] allianceLine = new int[MAX_ALLIANCES];
+    /** Quem luta pela bandeira de outro, por marcha em ajuda. Refeito ao abrir um save. */
+    private final int[] helper = new int[Wars.CAPACITY];
+    private final int[] helped = new int[Wars.CAPACITY];
     private float now;
     private boolean warAllowed = true;
     private boolean waryAllowed = true;
@@ -36,6 +39,23 @@ public final class Relations {
         java.util.Arrays.fill(second, NONE);
         java.util.Arrays.fill(ally, NONE);
         java.util.Arrays.fill(otherAlly, NONE);
+        java.util.Arrays.fill(helper, NONE);
+    }
+
+    /** Enquanto a marcha durar, o que {@code f} tomar é de {@code other}; {@link Wars#NONE} acaba com isso. */
+    void standFor(int march, int f, int other) {
+        helper[march] = f;
+        helped[march] = other;
+    }
+
+    /** Em nome de quem o reino luta: do aliado que ajuda, ou dele mesmo. */
+    int bannerOf(int f) {
+        for (int i = 0; i < helper.length; i++) {
+            if (helper[i] == f && f != NONE) {
+                return helped[i];
+            }
+        }
+        return f;
     }
 
     public void setTime(float seconds) {

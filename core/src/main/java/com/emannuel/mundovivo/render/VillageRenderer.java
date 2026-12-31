@@ -624,6 +624,10 @@ public final class VillageRenderer implements Disposable {
                 float left = screenX(c);
                 float bottom = screenY(c) + 8f * Math.max(1f, minScale * FAR);
                 flags.drawOnPole(batch, c.factionId, left, bottom, scale);
+                int caller = wars.callerOf(wars.marchOf(c.factionId));
+                if (caller != Wars.NONE) {
+                    flags.drawUnder(batch, caller, left, bottom, scale); // de quem é a guerra
+                }
             }
         }
     }

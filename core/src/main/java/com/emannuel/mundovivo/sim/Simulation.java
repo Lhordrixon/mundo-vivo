@@ -484,7 +484,7 @@ public final class Simulation {
             crafts.update();
             tales.update();
             crowns.update(pool, config);
-            wars.update(pool, config);
+            wars.update(pool, config, works);
             politics.update(pool, rng);
             journeys.update();
             chronicle.closeWars(factions);

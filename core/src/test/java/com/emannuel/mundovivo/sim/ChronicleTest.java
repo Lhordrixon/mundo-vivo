@@ -292,6 +292,12 @@ class ChronicleTest {
                     assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.kingdom : reason.other);
                     break;
                 }
+                if (e.cause == Cause.ALLY) {
+                    // Quem vai ajudar entra na guerra de quem o chamou.
+                    assertEquals(Kind.MARCH_BEGAN, reason.kind);
+                    assertTrue(reason.involvesKingdom(e.amount) && reason.involvesKingdom(e.other));
+                    break;
+                }
                 assertEquals(Kind.DEATH, reason.kind);
                 if (e.cause == Cause.HUNGER) {
                     assertEquals(Cause.HUNGER, reason.cause);
@@ -315,6 +321,10 @@ class ChronicleTest {
             case WAR_ENDED:
                 if (e.cause == Cause.VICTORY) {
                     assertEquals(Kind.VILLAGE_TAKEN, reason.kind);
+                } else if (e.cause == Cause.TOO_LATE || e.cause == Cause.RELIEVED || e.cause == Cause.RECALLED
+                        || e.cause == Cause.LOST_TARGET && reason.kind == Kind.VILLAGE_TAKEN) {
+                    // A ajuda acaba com a marcha que a chamou, ganha ou perdida.
+                    assertTrue(reason.kind == Kind.MARCH_ENDED || reason.kind == Kind.VILLAGE_TAKEN);
                 } else if (reason.kind == Kind.MARCH_ENDED) {
                     assertEquals(e.cause, reason.cause);
                 } else if (e.cause == Cause.PEACE) {
@@ -323,6 +333,11 @@ class ChronicleTest {
                 } else {
                     assertEquals(Kind.KINGDOM_FELL, reason.kind);
                 }
+                break;
+            case ALLY_REFUSED:
+                assertEquals(Kind.MARCH_BEGAN, reason.kind);
+                assertTrue(reason.involvesKingdom(e.other) && reason.involvesKingdom(e.amount));
+                assertEquals(e.village, reason.village);
                 break;
             case CRAFT_LOST:
                 assertEquals(Kind.DEATH, reason.kind);

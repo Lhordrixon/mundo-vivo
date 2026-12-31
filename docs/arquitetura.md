@@ -37,7 +37,7 @@ core/
     Arrows.java     as flechas no ar
     creature/       criatura, estados, espécie, pool, parâmetros
     ecology/        comida por tile e rebrota; árvores, arbustos e pedras; caminhos
-    faction/        reinos, vilas, obras, território e crônica
+    faction/        reinos, vilas, obras, território, guerras, alianças e crônica
     genetics/       genoma, herança e traços
     noise/          ruído fractal determinístico
     world/          tipos de tile, configuração, mundo, gerador
