@@ -21,6 +21,7 @@ import com.emannuel.mundovivo.render.CreatureRenderer;
 import com.emannuel.mundovivo.render.DamTouch;
 import com.emannuel.mundovivo.render.EffectRenderer;
 import com.emannuel.mundovivo.render.ForceRenderer;
+import com.emannuel.mundovivo.render.MonsterRenderer;
 import com.emannuel.mundovivo.render.Icons;
 import com.emannuel.mundovivo.render.LabelRenderer;
 import com.emannuel.mundovivo.render.NewsScreen;
@@ -34,6 +35,7 @@ import com.emannuel.mundovivo.render.WorldNumbers;
 import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Forces;
+import com.emannuel.mundovivo.sim.Monsters;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -90,6 +92,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private TouchReply reply;
     private NewsScreen news;
     private ForceRenderer forces;
+    private MonsterRenderer monsterRenderer;
+    private int seenGroundChanges;
     private Icons icons;
     private Simulation simulation;
     private PlayerPowers powers;
@@ -157,6 +161,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final String HINT_EMPTY = "Ninguém vive mais aqui. Crie gente, ou abra outro mundo no menu";
     private static final String HINT_CHOOSE = "Escolha um poder, ou toque de novo para fechar";
     private static final String HINT_CREATE = "Toque ou arraste no chão para criar. Dois dedos movem o mapa";
+    private static final String HINT_MONSTER = "Toque no mapa para chamar o monstro. Os seus raios o ferem";
+    private static final String HINT_LEGEND = "Toque no mapa para chamar a lendária. Só uma por vez, e ela vai embora sozinha";
     private static final String HINT_FREE = "Mão livre: arraste para andar pelo mapa, toque em alguém para conhecer";
     private static final String HINT_PAINT = "Arraste um dedo para pintar. Dois dedos movem o mapa";
     private static final String HINT_HEAL = "Toque em quem está ferido para curar";
@@ -391,6 +397,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
         forces = new ForceRenderer(simulation);
+        monsterRenderer = new MonsterRenderer(simulation, icons, effects, worldRenderer.worldPixelHeight());
+        seenGroundChanges = simulation.monsters().changes();
         reply = new TouchReply(simulation, worldRenderer, villageRenderer, creatureRenderer, effects);
         shownLife = newestLife();
     }
@@ -721,6 +729,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (power.species != null) {
             return HINT_CREATE;
         }
+        if (power.monster != null) {
+            return power.monster.isLegend() ? HINT_LEGEND : HINT_MONSTER;
+        }
         switch (power) {
             case HEAL:      return HINT_HEAL;
             case PLANT:     return HINT_PLANT;
@@ -798,6 +809,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void answer() {
         Creature near = nearer(personAt(touchPoint.x, touchPoint.y),
                 nearestIn(simulation.wildlife().animals(), touchPoint.x, touchPoint.y));
+        Creature monster = simulation.monsters().nearest(touchPoint.x, touchPoint.y - 1f, 2.6f);
+        if (monster != null) {
+            monsterRenderer.poke(monster);
+            sounds.play(Voice.CALL, 1f, 0f, 0.32f);
+            return;
+        }
         TouchReply.What what = reply.touch(touchPoint.x, touchPoint.y, near);
         // Cada um tem o seu tom de voz, e a criança fala mais fino.
         float pitch = near == null ? 1f
@@ -895,6 +912,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     private void use(int x, int y) {
+        if (power.monster != null) {
+            if (powers.summon(power.monster, x, y) == null) {
+                say(power.monster.isLegend() ? "Já há uma lendária no mundo, ou aqui ela não tem lugar: espere, ou tente outro chão"
+                        : "Aqui ele não tem lugar, ou já há monstros demais");
+            } else {
+                effects.start(EffectRenderer.Effect.CREATION, x, y);
+                say(ChronicleText.monsterName(power.monster) + ": " + ChronicleText.monsterWay(power.monster));
+            }
+            return;
+        }
         if (power.species != null) {
             if (power.species.isPerson()) {
                 create(x, y, power.species);
@@ -1047,6 +1074,40 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
     }
 
+    /** O chão que um monstro mudou aparece já; e cada chegada, pancada e queda tem o seu som. */
+    private void followMonsters() {
+        Monsters monsters = simulation.monsters();
+        int width = simulation.world().width();
+        int changes = monsters.changes();
+        for (int i = Math.max(seenGroundChanges, changes - Monsters.REMEMBERED); i < changes; i++) {
+            worldRenderer.terrainChanged(monsters.changedTile(i) % width, monsters.changedTile(i) / width, 1);
+        }
+        seenGroundChanges = changes;
+        Monsters.Kind arrived = monsterRenderer.takeArrival();
+        if (arrived != null) {
+            if (arrived.isLegend()) {
+                sounds.play(Voice.HORN, 1f, 0f, 0.5f);
+                sounds.play(Voice.THUNDER, 0.8f, 0f, 0.6f);
+            } else {
+                sounds.play(Voice.HOWL, 0.8f, 0f, 0.45f);
+            }
+        }
+        Monsters.Kind struck = monsterRenderer.takeStrike();
+        if (struck != null) {
+            switch (struck) {
+                case TROLHO: case MINHOCAO: sounds.play(Voice.BOOM, 0.7f, 0f, 0.8f); break;
+                case CINZARRA: sounds.play(Voice.THUNDER, 0.7f, 0f, 1.5f); break;
+                case MAREGAO: case GOSMAO: sounds.play(Voice.SPLASH, 0.9f, 0f, 0.5f); break;
+                case RAIZUDO: sounds.play(Voice.LEAVES, 1f, 0f, 0.6f); break;
+                case GEADAO: sounds.play(Voice.SHOWER, 0.6f, 0f, 1.6f); break;
+                default: break;
+            }
+        }
+        if (monsterRenderer.takeFall() != null) {
+            sounds.play(Voice.FALL, 1f, 0f, 0.5f);
+        }
+    }
+
     /** @param reach até onde o chão muda já no toque */
     private void unleash(Forces.Kind force, int x, int y, int reach) {
         if (!powers.unleash(force, x, y)) {
@@ -1061,6 +1122,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
      * na terra de um reino, a dele; no resto, a história do mundo.
      */
     private void inspect(int x, int y) {
+        Creature monster = simulation.monsters().nearest(touchPoint.x, touchPoint.y - 1f, 2.6f);
+        if (monster != null) {
+            Monsters.Kind kind = simulation.monsters().kindOf(monster);
+            say(ChronicleText.monsterName(kind) + ": " + ChronicleText.monsterWay(kind));
+            return;
+        }
         messageSecondsLeft = 0f; // o aviso cairia em cima da página
         letGo();
         Creature near = nearer(personAt(touchPoint.x, touchPoint.y),
@@ -1453,7 +1520,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 camera.viewportHeight * camera.zoom * 0.5f / WorldRenderer.TILE_SIZE);
         ear.listen(delta, speed.paused(), sounds);
         sounds.update(delta, ear);
-        float tremor = forces.tremor(view);
+        followMonsters();
+        float tremor = forces.tremor(view) + monsterRenderer.tremor(view);
         if (tremor != 0f) {
             camera.position.x += tremor;
             camera.update();
@@ -1469,6 +1537,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         forces.renderGround(batch, view);
         creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());
         villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
+        monsterRenderer.render(batch, view, camera.zoom * creaturePixelSize(), delta);
         sky.renderWeather(batch, view, camera.zoom);
         sky.renderClouds(batch, view, camera.zoom);
         sky.end(batch);
@@ -1481,6 +1550,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         effects.renderParticles(batch, view, delta);
         reply.render(batch, labels, camera.zoom * creaturePixelSize() * CreatureRenderer.FAR_SCALE, delta);
         sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
+        monsterRenderer.renderSky(batch, view);
         damHand.render();
         chronicle.renderMarker(batch, labels, camera.zoom * creaturePixelSize());
         card.update(delta);

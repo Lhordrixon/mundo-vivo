@@ -140,7 +140,7 @@ public final class Wildlife {
             placeGroup(Species.WOLF, rng.range(2, 3), rng);
         }
         for (Species species : Species.VALUES) {
-            Habits habits = species.isPerson() ? null : Habits.of(species);
+            Habits habits = species.isAnimal() ? Habits.of(species) : null;
             if (habits == null || habits.groups == 0f) {
                 continue;
             }
@@ -180,7 +180,7 @@ public final class Wildlife {
 
     /** Está no ar agora: a sombra fica no chão e ele, acima. */
     public static boolean isAloft(Creature c) {
-        return !c.species.isPerson() && Habits.of(c.species).home == Habits.Home.AIR
+        return c.species.isAnimal() && Habits.of(c.species).home == Habits.Home.AIR
                 && c.state != CreatureState.EATING;
     }
 
@@ -335,7 +335,7 @@ public final class Wildlife {
             return;
         }
         for (Species species : Species.VALUES) {
-            if (!species.isPerson() && Habits.of(species).returns && living[species.ordinal()] < TOO_FEW
+            if (species.isAnimal() && Habits.of(species).returns && living[species.ordinal()] < TOO_FEW
                     && pool.activeCount() + Habits.of(species).groupMax < pool.capacity()
                     && placeGroup(species, simulation.rng().range(Habits.of(species).groupMin,
                     Habits.of(species).groupMax), simulation.rng())) {

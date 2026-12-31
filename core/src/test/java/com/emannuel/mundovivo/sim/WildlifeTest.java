@@ -172,7 +172,7 @@ class WildlifeTest {
         for (int minutes = 0; minutes <= 5; minutes += 5) {
             int kinds = 0;
             for (Species species : Species.VALUES) {
-                if (!species.isPerson()) {
+                if (species.isAnimal()) {
                     assertTrue(sim.wildlife().count(species) > 0, "sem " + species + " aos " + minutes + " minutos");
                     kinds++;
                 }

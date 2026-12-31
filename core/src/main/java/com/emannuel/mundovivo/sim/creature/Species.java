@@ -63,7 +63,9 @@ public enum Species {
     /** Barbatões: rondam a costa e saltam em cima do cardume, ou de quem nada. */
     SHARK,
     /** Prateados: o cardume, que salta fora da água. */
-    FISH;
+    FISH,
+    /** Monstros e lendárias. Quem é cada um, {@code Monsters} sabe. */
+    MONSTER;
 
     /** Quantas vezes mais depressa corta árvore, cuida da lavoura, quebra pedra e constrói. */
     public final float chopping;
@@ -121,6 +123,11 @@ public enum Species {
 
     public boolean isPerson() {
         return people >= 0;
+    }
+
+    /** Bicho do mato, do ar ou da água: nem gente, nem monstro. */
+    public boolean isAnimal() {
+        return people < 0 && this != MONSTER;
     }
 
     /** Não estranha povo nenhum, e nenhum o estranha. */

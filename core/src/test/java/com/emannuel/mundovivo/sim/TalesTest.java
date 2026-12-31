@@ -52,7 +52,7 @@ class TalesTest {
         config.initialPopulation = 0;
         config.maxAnimals = 0;
         config.maxAgeSeconds = 100_000f;
-        Simulation sim = new Simulation(world, config);
+        Simulation sim = Calm.of(new Simulation(world, config));
         PlayerPowers powers = new PlayerPowers(sim);
         for (int i = 0; i < 12; i++) {
             powers.createAt(35 + i % 4, 24 + i / 4 % 4, Species.EARED);
@@ -222,7 +222,7 @@ class TalesTest {
     @DisplayName("sem barragem nenhuma, a roda que para no limite culpa quem bebe do rio, e isso se escreve uma vez só")
     void thirstUpstreamStopsTheWheelAndIsToldOnce() {
         // É raro: das sementes 1 a 40, só a 23 chega a isto em 450 segundos.
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(23L)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(23L)), new CreatureConfig()));
         for (int i = 0; i < 60 * 450; i++) {
             sim.step(1f / 60f);
         }

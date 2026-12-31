@@ -47,7 +47,7 @@ class WarsTest {
         config.initialPopulation = 0;
         config.maxAgeSeconds = 100_000f;
         config.reproductionCooldownSeconds = 100_000f;
-        Simulation sim = new Simulation(world, config);
+        Simulation sim = Calm.of(new Simulation(world, config));
         people(sim, sim.foundKingdom(), strong, 20, 18);
         people(sim, sim.foundKingdom(), weak, 60, 18);
         return sim;
@@ -227,7 +227,7 @@ class WarsTest {
     @Test
     @DisplayName("terreno pintado no meio da marcha muda o caminho, e o save no meio dela segue igual")
     void savedMidMarchTellsTheSameStory() throws IOException {
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(99L)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(99L)), new CreatureConfig()));
         int march = Wars.NONE;
         for (int s = 0; s < 1500 && march == Wars.NONE; s++) {
             run(sim, 1f);
@@ -255,7 +255,7 @@ class WarsTest {
     @DisplayName("a guerra não engole o mundo depressa, e toda marcha tem fim")
     void warsComeToAnEnd() {
         for (long seed : new long[] {12345L, 7L}) {
-            Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
             run(sim, 900f);
             assertTrue(sim.factions().livingFactionCount() >= 2, "um reino só em 15 minutos, semente " + seed);
             int began = 0;

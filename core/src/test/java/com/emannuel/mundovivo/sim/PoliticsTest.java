@@ -43,7 +43,7 @@ class PoliticsTest {
         config.maxAnimals = 0; // aqui só a gente importa
         config.maxAgeSeconds = 100_000f;
         config.reproductionCooldownSeconds = 100_000f;
-        return new Simulation(world, config);
+        return Calm.of(new Simulation(world, config));
     }
 
     private static void people(Simulation sim, int kingdom, int amount, int x, int y) {
@@ -311,7 +311,7 @@ class PoliticsTest {
     void kingdomsAreBornInRealWorlds() {
         int born = 0;
         for (long seed : new long[] {12345, 777}) {
-            Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
             run(sim, 2400f);
             assertMembersAreRight(sim);
             for (int i = 0; i < sim.chronicle().historyCount(); i++) {

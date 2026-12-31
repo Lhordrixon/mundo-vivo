@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.render;
 
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Laws;
+import com.emannuel.mundovivo.sim.Monsters;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Crafts;
 import com.emannuel.mundovivo.sim.Journeys;
@@ -395,6 +396,9 @@ public final class ChronicleText {
             case WILDFIRE:
             case DISASTER:
             case FIRST_IRON:
+            case MONSTER_CAME:
+            case MONSTER_FELL:
+            case MONSTER_LEFT:
                 return true;
             default:
                 return false;
@@ -1034,7 +1038,7 @@ public final class ChronicleText {
         page.number("Cervos", simulation.wildlife().count(Species.DEER));
         page.number("Lobos", simulation.wildlife().count(Species.WOLF));
         for (Species species : Species.VALUES) {
-            if (!species.isPerson() && species != Species.DEER && species != Species.WOLF) {
+            if (species.isAnimal() && species != Species.DEER && species != Species.WOLF) {
                 page.number(pluralOf(species), simulation.wildlife().count(species));
             }
         }
@@ -1249,10 +1253,18 @@ public final class ChronicleText {
                         + "o último " + speciesOf(Species.VALUES[e.amount]).toLowerCase(java.util.Locale.ROOT)
                         + " do mundo, " + place(e) + ".";
             case WILDFIRE:
-                return "Um incêndio que " + (e.cause == Cause.METEOR ? "um meteoro" : e.cause == Cause.LAVA ? "a lava" : "você")
+                return "Um incêndio que " + (e.cause == Cause.METEOR ? "um meteoro" : e.cause == Cause.LAVA ? "a lava"
+                        : e.cause == Cause.MONSTER ? "um monstro" : "você")
                         + " acendeu queima " + burnt(e) + ", " + place(e) + ".";
             case DISASTER:
                 return disaster(e) + " " + place(e) + ": " + toll(e) + ".";
+            case MONSTER_CAME:
+                return (e.cause == Cause.PLAYER ? "Você chama: " : "") + monsterComes(e) + monsterPlace(e) + ". "
+                        + MONSTER_WAYS[e.amount];
+            case MONSTER_FELL:
+                return monsterFalls(e) + ", " + place(e) + monsterEnd(e) + ".";
+            case MONSTER_LEFT:
+                return MONSTER_LEAVES[e.amount] + ".";
             case TRUCE_IMPOSED:
                 return "Você põe " + sides(e) + " em trégua por " + IMPOSED_YEARS + " anos.";
             case DAM_RAISED:
@@ -1433,6 +1445,12 @@ public final class ChronicleText {
                     return "Morreu o último " + speciesOf(Species.VALUES[e.amount]).toLowerCase(java.util.Locale.ROOT);
                 case WILDFIRE:
                     return "O fogo se apagou. Queimou " + burnt(e);
+                case MONSTER_CAME:
+                    return monsterComes(e) + monsterPlace(e);
+                case MONSTER_FELL:
+                    return monsterFalls(e) + ", " + place(e);
+                case MONSTER_LEFT:
+                    return MONSTER_LEAVES[e.amount];
                 case DISASTER:
                     if (e.second != Chronicle.BY_PLAYER) {
                         return disaster(e) + " " + place(e);
@@ -1587,6 +1605,7 @@ public final class ChronicleText {
             case PLAYER:    return "por sua mão";
             case WOLF:      return "em ataque de lobos";
             case BEAST:     return "em ataque de um bicho bravo";
+            case MONSTER:   return "pego por um monstro";
             case FIRE:      return "no fogo";
             case METEOR:    return "por um meteoro";
             case TORNADO:   return "num tornado";
@@ -1687,6 +1706,10 @@ public final class ChronicleText {
         if (beasts > 0) {
             text.append(", ").append(beasts).append(" por outros bichos");
         }
+        int monsters = chronicle.deathsOf(id, Cause.MONSTER);
+        if (monsters > 0) {
+            text.append(", ").append(monsters).append(" por monstros");
+        }
         int fire = chronicle.deathsOf(id, Cause.FIRE);
         if (fire > 0) {
             text.append(", ").append(fire).append(" no fogo");
@@ -1745,7 +1768,75 @@ public final class ChronicleText {
 
     private static final String[] SPECIES_NAMES = {"Orelhudo", "Chifrudo", "Cervo", "Lobo", "Guelrudo", "Toupeiro",
             "Plumado", "Chapeludo", "Lanudo", "Bisonho", "Ursão", "Gaivão",
-            "Rasante", "Sáltico", "Javardo", "Cascudo", "Barbatão", "Prateado"};
+            "Rasante", "Sáltico", "Javardo", "Cascudo", "Barbatão", "Prateado", "Monstro"};
+
+    private static final String[] MONSTER_NAMES = {"Trolho", "Minhocão", "Brasido", "Geadão", "Raizudo", "Gosmão",
+            "Cinzarra", "Maregão", "Galhaflor"};
+
+    /** O jeito de cada um, numa frase: o que ninguém mais faz. */
+    private static final String[] MONSTER_WAYS = {
+        "De dia é rochedo; quando escurece, acorda e derruba casas.",
+        "Anda por baixo da terra e sai do chão debaixo de quem passa.",
+        "Onde pisa, pega fogo. A chuva o apaga, e ele vira pedra.",
+        "A água gela debaixo dele e vira ponte; quem chega perto fica parado de frio.",
+        "Planta mata por onde passa, e só bate em quem corta árvore.",
+        "Come o que acha no chão. Morto, vira dois menores.",
+        "Voa em roda e sopra fogo em linha.",
+        "Onde ele sobe, a maré sobe junto e cobre a praia.",
+        "Onde pisa, o fogo se apaga, a terra seca enverdece e quem está ferido sara.",
+    };
+
+    private static final String[] MONSTER_COMES = {
+        "Um trolho desce a serra", "Um minhocão cava por baixo da terra", "Um brasido sai das cinzas",
+        "Um geadão vem do frio", "Um raizudo se solta da mata", "Um gosmão escorre do brejo",
+        "A Cinzarra vem pelo céu", "O Maregão sobe do mar", "O Galhaflor aparece",
+    };
+
+    private static final String[] MONSTER_LEAVES = {
+        "O trolho afunda na terra e vira morro", "O minhocão cava para o fundo e não volta", "O brasido se apaga sozinho",
+        "O geadão derrete no lugar", "O raizudo cria raiz e fica", "O gosmão escorre para dentro do chão",
+        "A Cinzarra vai embora pelo céu", "O Maregão volta ao fundo, e a maré desce", "O Galhaflor some na mata",
+    };
+
+    public static String monsterName(Monsters.Kind kind) {
+        return MONSTER_NAMES[kind.ordinal()];
+    }
+
+    /** A frase do jeito dele, para a ficha e para a tela de novidades. */
+    public static String monsterWay(Monsters.Kind kind) {
+        return MONSTER_WAYS[kind.ordinal()];
+    }
+
+    /** Onde ele chegou. Do que sobe do mar só se diz a vila, se houver uma perto: "no mar" já está dito. */
+    private String monsterPlace(Entry e) {
+        if (e.amount == Monsters.Kind.MAREGAO.ordinal() && e.village == 0) {
+            return "";
+        }
+        return ", " + place(e);
+    }
+
+    private static String monsterComes(Entry e) {
+        return MONSTER_COMES[e.amount];
+    }
+
+    private static String monsterFalls(Entry e) {
+        boolean legend = e.amount >= Monsters.Kind.MONSTERS;
+        return "Cai " + (legend ? e.amount == Monsters.Kind.CINZARRA.ordinal() ? "a " : "o " : "o ")
+                + (legend ? MONSTER_NAMES[e.amount] : MONSTER_NAMES[e.amount].toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static String monsterEnd(Entry e) {
+        switch (e.cause) {
+            case LIGHTNING: return ", por um raio seu";
+            case PLAYER:    return ", por sua mão";
+            case FIRE:      return ", no fogo";
+            case LAVA:      return ", na lava";
+            case COMBAT:    return ", pela mão da gente dali";
+            case DROWNING:  return ", apagado pela água: ficou a pedra";
+            case METEOR:    return ", debaixo de um meteoro";
+            default:        return "";
+        }
+    }
 
     public static String speciesOf(Species species) {
         return SPECIES_NAMES[species.ordinal()];

@@ -60,7 +60,7 @@ class JourneysTest {
         config.maxAnimals = 0;
         config.maxAgeSeconds = 100_000f;
         config.reproductionCooldownSeconds = 100_000f;
-        Simulation sim = new Simulation(land(river), config);
+        Simulation sim = Calm.of(new Simulation(land(river), config));
         int kingdom = sim.foundKingdom();
         people(sim, kingdom, 12, 14, 18);
         people(sim, kingdom, 12, 46, 18);
@@ -317,7 +317,7 @@ class JourneysTest {
         world.setTile(RIVER, 5, TileType.GRASSLAND); // o único vão
         CreatureConfig config = new CreatureConfig();
         config.initialPopulation = 0;
-        Simulation sim = new Simulation(world, config);
+        Simulation sim = Calm.of(new Simulation(world, config));
         Paths paths = sim.journeys().paths();
         int start = 20 * WIDTH + 28;
         int goal = 20 * WIDTH + 36;

@@ -52,7 +52,7 @@ class WatersTest {
         config.initialPopulation = 0;
         config.maxAnimals = 0;
         config.maxAgeSeconds = 100_000f;
-        Simulation sim = new Simulation(world, config);
+        Simulation sim = Calm.of(new Simulation(world, config));
         PlayerPowers powers = new PlayerPowers(sim);
         for (int i = 0; i < people; i++) {
             powers.createAt(35 + i % 4, 24 + i / 4 % 4, Species.EARED);
@@ -285,7 +285,7 @@ class WatersTest {
     @DisplayName("mundos de verdade, barragens, desastres e pincel ao acaso: nenhuma gota some e reabrir não muda nada")
     @ValueSource(longs = {3L, 4L})
     void nothingIsLostInARealWorld(long seed) throws IOException {
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
         PlayerPowers powers = new PlayerPowers(sim);
         Rng rng = new Rng(seed);
         int raised = 0;

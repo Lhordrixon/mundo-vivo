@@ -44,11 +44,11 @@ class ForcesTest {
         CreatureConfig config = new CreatureConfig();
         config.initialPopulation = 0;
         config.maxAnimals = 0;
-        return new Simulation(world, config);
+        return Calm.of(new Simulation(world, config));
     }
 
     private static Simulation played(long seed, float seconds) {
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
         run(sim, seconds);
         return sim;
     }

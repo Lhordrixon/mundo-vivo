@@ -50,7 +50,7 @@ class AlliesTest {
         config.maxAnimals = 0;
         config.maxAgeSeconds = 100_000f;
         config.reproductionCooldownSeconds = 100_000f;
-        Simulation sim = new Simulation(world, config);
+        Simulation sim = Calm.of(new Simulation(world, config));
         people(sim, 70, 32, 27);
         people(sim, 30, 80, 8);
         people(sim, 30, 80, 46);
@@ -257,7 +257,7 @@ class AlliesTest {
         int refused = 0;
         int ended = 0;
         for (long seed : new long[] {206L, 208L}) {
-            Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
             boolean compared = false;
             Musters musters = new Musters();
             for (int s = 0; s < 1800; s++) {

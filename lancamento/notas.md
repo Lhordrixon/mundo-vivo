@@ -29,3 +29,26 @@ Bichos novos (aba Natureza; a fileira corre com o dedo):
 - Mata: **sáltico**, que anda aos pulos, e **javardo**, que não foge.
 
 Mundos salvos antes abrem como estavam; os bichos novos chegam aos poucos, vindos de fora.
+
+## Etapa 3: seis monstros e três lendárias
+
+Aba nova na barra: **Monstros**. Toque no desenho, toque no mapa, e ele aparece. Num mundo novo eles também vêm sozinhos: o primeiro monstro em menos de um minuto, a primeira lendária aos quatro. Desligar a lei dos desastres os mantém longe.
+
+Monstros (cada um faz o que nenhum outro ser faz):
+
+- **Trolho**: de dia é uma pedra e não se mexe. De noite acorda, vai à vila mais perto e derruba casa.
+- **Minhocão**: anda por baixo da terra, onde nem raio o alcança. Sai do chão debaixo de alguém e o engole.
+- **Brasido**: põe fogo em todo chão que pisa. Chuva o apaga, e ele vira pedra.
+- **Geadão**: gela o mar à frente e atravessa por cima; o gelo derrete depois. Quem chega perto fica parado de frio.
+- **Raizudo**: planta mata por onde anda. Só bate em quem corta árvore ou carrega madeira.
+- **Gosmão**: come o que há no chão. Morto, vira dois menores; cada um desses, mais dois.
+
+Lendárias (uma por vez; chegam, ficam pouco mais de um minuto e vão embora sozinhas):
+
+- **Cinzarra**: vem de fora do mapa pelo céu, que fica vermelho. Sopra fogo em linha e deixa a terra queimada.
+- **Maregão**: sobe do mar aberto. A maré cobre a praia e as casas da beira, um cardume vem atrás, e a terra volta quando ele afunda.
+- **Galhaflor**: surge aos poucos, com o céu dourado. Onde passa o fogo se apaga, o deserto enverdece, nascem árvores e os feridos saram.
+
+Tocar em um deles o faz pular e diz o que ele é. Os seus raios os ferem; a borracha os tira do mapa. Monstro que ninguém derruba cansa e afunda no chão depois de uns três minutos. A crônica conta quando chegam, quando caem e quando vão embora.
+
+Mundos salvos antes abrem como estavam, e os monstros passam a chegar.

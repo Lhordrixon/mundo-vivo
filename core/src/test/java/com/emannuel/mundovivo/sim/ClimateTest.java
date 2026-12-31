@@ -23,7 +23,7 @@ class ClimateTest {
         config.initialPopulation = people;
         config.initialFactions = Math.max(1, Math.min(config.initialFactions, people));
         config.maxAnimals = 0;
-        return new Simulation(world, config);
+        return Calm.of(new Simulation(world, config));
     }
 
     private static World plain(TileType type) {
@@ -99,7 +99,7 @@ class ClimateTest {
     @Test
     @DisplayName("de noite a gente dorme em casa, e de dia está toda acordada")
     void peopleSleepAtNight() {
-        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(7L)), new CreatureConfig());
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(7L)), new CreatureConfig()));
         runTo(sim, 10f * Climate.DAY_SECONDS + 0.85f * Climate.DAY_SECONDS);
         int asleep = 0;
         for (int i = 0; i < sim.population(); i++) {
@@ -151,7 +151,7 @@ class ClimateTest {
     @DisplayName("ninguém constrói dentro do rio")
     void nobodyBuildsInTheRiver() {
         for (long seed = 1; seed <= 4; seed++) {
-            Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig());
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
             runTo(sim, 420f);
             World world = sim.world();
             for (int tile = 0; tile < world.tileCount(); tile++) {

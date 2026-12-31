@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.PlayerPowers;
+import com.emannuel.mundovivo.sim.Monsters;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
@@ -682,6 +683,7 @@ public final class Icons implements Disposable {
     private final Sheet sheet = new Sheet();
     private final CreatureSprites sprites = new CreatureSprites(sheet);
     private final AnimalSprites animals = new AnimalSprites(sheet);
+    private final MonsterSprites monsters = new MonsterSprites(sheet);
     private final Sheet.Piece tree = sheet.add(FloraArt.all()[FloraArt.adult(FloraArt.Kind.BROADLEAF, 0)]);
 
     CreatureSprites people() {
@@ -690,6 +692,10 @@ public final class Icons implements Disposable {
 
     AnimalSprites animals() {
         return animals;
+    }
+
+    MonsterSprites monsters() {
+        return monsters;
     }
 
     Sheet.Piece tree() {
@@ -782,6 +788,11 @@ public final class Icons implements Disposable {
 
     void draw(SpriteBatch batch, ControlBar.Button button, boolean on, float left, float bottom, float size) {
         batch.setColor(Color.WHITE);
+        if (button.monster != null || button == ControlBar.Button.MONSTERS) {
+            drawFitting(batch, monsters.figure(button.monster != null ? button.monster : Monsters.Kind.TROLHO)
+                    .body(Figure.Gesture.STAND, 0).region(), left, bottom, size);
+            return;
+        }
         if (button.species != null) {
             if (button.species.isPerson()) {
                 drawPerson(batch, button.species, left, bottom, size);
