@@ -190,12 +190,9 @@ class LawsTest {
     @DisplayName("a natureza solta uma força de vez em quando; com a lei desligada, nunca")
     void disastersComeOnTheirOwn() {
         int withLaw = 0;
-        for (long seed = 1; seed <= 4; seed++) {
+        for (long seed = 1; seed <= 16; seed++) {
             Simulation on = world(seed);
-            Simulation off = world(seed);
-            new PlayerPowers(off).changeLaw(Laws.Law.DISASTERS);
             run(on, 1200f);
-            run(off, 1200f);
             for (int i = 0; i < on.chronicle().historyCount(); i++) {
                 Chronicle.Entry entry = on.chronicle().history(i);
                 if (entry.kind == Chronicle.Kind.DISASTER) {
@@ -203,9 +200,14 @@ class LawsTest {
                     assertFalse(entry.second == Chronicle.BY_PLAYER, "culpou o jogador");
                 }
             }
-            assertEquals(0, told(off, Chronicle.Kind.DISASTER));
+            if (seed <= 4) {
+                Simulation off = world(seed);
+                new PlayerPowers(off).changeLaw(Laws.Law.DISASTERS);
+                run(off, 1200f);
+                assertEquals(0, told(off, Chronicle.Kind.DISASTER));
+            }
         }
-        assertTrue(withLaw >= 2, "só " + withLaw + " em oitenta minutos");
+        assertTrue(withLaw >= 8, "só " + withLaw + " em dezesseis mundos de vinte minutos");
     }
 
     @ParameterizedTest

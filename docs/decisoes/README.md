@@ -33,6 +33,7 @@ isso custa e se ainda vale.
 | [0025](0025-povos-diferentes.md) | Povos diferentes: casa, arco, ferro e estranhamento | em vigor |
 | [0026](0026-som.md) | Som feito por código, e só do que está na tela | em vigor |
 | [0027](0027-quem-perde-foge.md) | Quem perde a vila foge, e a partida que se compara | em vigor |
+| [0028](0028-a-agua-tem-dono.md) | A água tem dono: rio em rede, barragem e moinho de roda | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

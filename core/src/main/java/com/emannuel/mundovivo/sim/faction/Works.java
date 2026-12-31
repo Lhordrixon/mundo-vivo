@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.sim.faction;
 
 import com.emannuel.mundovivo.sim.Climate;
+import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -26,7 +27,7 @@ public final class Works {
 
     /** O que há num tile. Novas só no fim: o número vai no save. */
     public enum Place {
-        NONE, FIRE, DEPOT, MILL, FIELD, FORGE;
+        NONE, FIRE, DEPOT, MILL, FIELD, FORGE, WATERMILL;
 
         static final Place[] VALUES = values();
     }
@@ -58,6 +59,9 @@ public final class Works {
     /** Refeições de um punhado de grão: inteiro, ou moído. */
     private static final int MEALS_PER_GRAIN = 1;
     private static final int MEALS_PER_FLOUR = 2;
+
+    /** Com a roda parada e menos refeições que isto, a vila come o grão sem moer. */
+    private static final int RAW_MEALS = 10;
 
     /** Quanto o moinho leva para moer um punhado. */
     private static final int MILLING_SECONDS = 3;
@@ -97,6 +101,7 @@ public final class Works {
     private final World world;
     private final Villages villages;
     private final Territory territory;
+    private Waters waters;
 
     private final byte[] place;
     private final byte[] owner;
@@ -169,10 +174,43 @@ public final class Works {
         return mill[village] != Villages.NONE && grown[mill[village]] > 0 ? mill[village] : Villages.NONE;
     }
 
-    /** O moinho gira quando há grão para moer e alguém na vila. */
+    /** O moinho de roda da vila, pronto, ou {@link Villages#NONE} se ela não tem ou se o dela é de vento. */
+    public int waterMillOf(int village) {
+        int tile = millOf(village);
+        return tile != Villages.NONE && place[tile] == Place.WATERMILL.ordinal() ? tile : Villages.NONE;
+    }
+
+    /** O que falta para o moinho dar farinha. */
+    public enum MillState { NO_MILL, WORKING, NO_WATER, NO_GRAIN, NO_ROOM, NOBODY }
+
+    /** Há força para moer: vento sempre há, e água, só com vazão que chegue. */
+    public boolean isMillTurning(int village) {
+        int wheel = waterMillOf(village);
+        return millOf(village) != Villages.NONE
+                && (wheel == Villages.NONE || waters.flowBeside(wheel) >= Waters.WHEEL);
+    }
+
+    /** Farinha pede força, grão, lugar no depósito e alguém na vila. */
+    public MillState millStateOf(int village) {
+        if (millOf(village) == Villages.NONE) {
+            return MillState.NO_MILL;
+        }
+        if (!isMillTurning(village)) {
+            return MillState.NO_WATER;
+        }
+        if (villages.residentsOf(village) == 0) {
+            return MillState.NOBODY;
+        }
+        if (stockOf(village, Good.GRAIN) == 0) {
+            return MillState.NO_GRAIN;
+        }
+        return stockOf(village, Good.MEAL) + MEALS_PER_FLOUR > roomFor(Good.MEAL)
+                ? MillState.NO_ROOM : MillState.WORKING;
+    }
+
+    /** Sai farinha agora. */
     public boolean isMilling(int village) {
-        return millOf(village) != Villages.NONE && stockOf(village, Good.GRAIN) > 0
-                && villages.residentsOf(village) > 0;
+        return millStateOf(village) == MillState.WORKING;
     }
 
     /** A forja pronta da vila, ou {@link Villages#NONE}. */
@@ -219,9 +257,15 @@ public final class Works {
         return v != Villages.NONE && site[v] == tile ? v : Villages.NONE;
     }
 
+    /** Quem diz quanta água empurra cada roda. */
+    public void follow(Waters waters) {
+        this.waters = waters;
+    }
+
     /** Moinho ou forja: o que se ergue e não é casa. */
     private boolean isWorkshop(int tile) {
-        return place[tile] == Place.MILL.ordinal() || place[tile] == Place.FORGE.ordinal();
+        return place[tile] == Place.MILL.ordinal() || place[tile] == Place.FORGE.ordinal()
+                || place[tile] == Place.WATERMILL.ordinal();
     }
 
     /** O canto de uma das lavouras da vila, ou {@link Villages#NONE}. */
@@ -383,9 +427,14 @@ public final class Works {
         if ((seconds + v) % FIREWOOD_SECONDS == 0 && isLit(v)) {
             spend(v, Good.WOOD, 1);
         }
-        if (isMilling(v) && seconds % MILLING_SECONDS == 0) {
-            spend(v, Good.GRAIN, 1);
-            store(v, Good.MEAL, MEALS_PER_FLOUR);
+        if (seconds % MILLING_SECONDS == 0) {
+            if (isMilling(v)) {
+                spend(v, Good.GRAIN, 1);
+                store(v, Good.MEAL, MEALS_PER_FLOUR);
+            } else if (millStateOf(v) == MillState.NO_WATER && stockOf(v, Good.MEAL) < RAW_MEALS
+                    && spend(v, Good.GRAIN, 1)) {
+                store(v, Good.MEAL, MEALS_PER_GRAIN);
+            }
         }
         if ((seconds + v) % FORGING_SECONDS == 0 && isForging(v)) {
             spend(v, Good.ORE, 1);
@@ -431,10 +480,15 @@ public final class Works {
         }
         if (mill[v] == Villages.NONE && plots[v * MAX_PLOTS] != Villages.NONE && villages.stageOf(v) > 0) {
             if (stockOf(v, Good.WOOD) >= MILL_WOOD) {
-                int spot = spotNear(v, plots[v * MAX_PLOTS], 1);
+                // Com um rio que dê conta por perto, o moinho é de roda; sem ele, de vento.
+                int spot = spotNear(v, plots[v * MAX_PLOTS], 1, true);
+                Place what = spot == Villages.NONE ? Place.MILL : Place.WATERMILL;
+                if (spot == Villages.NONE) {
+                    spot = spotNear(v, plots[v * MAX_PLOTS], 1, false);
+                }
                 if (spot != Villages.NONE) {
                     spend(v, Good.WOOD, MILL_WOOD);
-                    mill[v] = put(spot, v, Place.MILL);
+                    mill[v] = put(spot, v, what);
                     begin(v, spot, MILL_LABOUR);
                 }
                 return;
@@ -506,6 +560,11 @@ public final class Works {
      * @param nearest o anel em que começa a procurar; 0 procura uma lavoura inteira
      */
     private int spotNear(int v, int from, int nearest) {
+        return spotNear(v, from, nearest, false);
+    }
+
+    /** @param byWater só serve encostado num rio que gire uma roda */
+    private int spotNear(int v, int from, int nearest, boolean byWater) {
         boolean plot = nearest == 0;
         int centerX = from % world.width();
         int centerY = from / world.width();
@@ -517,7 +576,8 @@ public final class Works {
                 for (int dx = -r; dx <= r; dx += stride) {
                     int x = centerX + dx;
                     int y = centerY + dy;
-                    if (!(plot ? plotFits(v, x, y) : fits(v, x, y, true))) {
+                    if (!(plot ? plotFits(v, x, y) : fits(v, x, y, true))
+                            || byWater && waters.flowBeside(world.index(x, y)) < Waters.WHEEL) {
                         continue;
                     }
                     int roll = (Villages.scramble(villages.nameSeedOf(v), world.index(x, y)) >>> 2)

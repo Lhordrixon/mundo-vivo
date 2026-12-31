@@ -202,7 +202,10 @@ class FireTest {
                 stone++;
             } else if (wood == 0) {
                 assertTrue(powers.igniteAt(tile % sim.world().width(), tile / sim.world().width()));
-                run(sim, 20f);
+                for (int second = 0; second < 20; second++) {
+                    sim.climate().clearSky(); // a chuva apagaria
+                    run(sim, 1f);
+                }
                 assertEquals(Villages.NONE, sim.villages().villageAt(tile));
                 wood++;
             }

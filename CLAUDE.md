@@ -10,10 +10,11 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | Pacote | Responsabilidade |
 |---|---|
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`blowsAround`) |
-| `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio, fogo, apagar, mandar à guerra, impor a paz e mudar as leis |
+| `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio, fogo, apagar, mandar à guerra, impor a paz, erguer e derrubar barragem e mudar as leis |
 | `sim/Laws` | as leis do mundo: o que o jogador liga e desliga nele |
 | `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
 | `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; a chuva de cura; e quando a natureza age sozinha |
+| `sim/Waters` | a água dos rios: para onde desce, quanto passa, quem bebe, a barragem, o lago e o leito novo. Nenhuma gota some: o que nasce é igual ao que chega, se bebe e se guarda |
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/Arrows` | as flechas no ar: voam até onde o alvo estava, e só na guerra |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
@@ -26,7 +27,7 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/genetics` | genoma de blocos, herança e fenótipo |
 | `sim/faction` | registro de reinos, vilas (`Villages`), as ruínas (`Ruins`), obras e estoque delas (`Works`), território, marchas de guerra (`Wars`), lealdade das vilas, revoltas, divisões e alianças (`Politics`), rei, herdeiro e casa (`Crowns`), quem é hostil a quem (`Relations`), de que povo é cada reino (`Peoples`) e a crônica (`Chronicle`: quem, onde, o que houve e por qual causa) |
 | `sim/util` | sorteador determinístico (`Rng`) |
-| `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, `ChronicleText`, as frases da crônica, e `WorldNumbers`, o ano, a era e as contas do mundo) |
+| `render/` | desenho, câmera e toque; a única parte com libGDX (exceto `TileMapping`, aritmética pura, `DamTouch`, o que o dedo quer com a barragem, `ChronicleText`, as frases da crônica, e `WorldNumbers`, o ano, a era e as contas do mundo) |
 | `MundoVivoGame` | junta simulação, desenho e câmera |
 | `GameSpeed` | pausa e velocidade: mais passos por quadro, nunca passos maiores |
 | `FrameMeter` | mede quadros por segundo no próprio aparelho |

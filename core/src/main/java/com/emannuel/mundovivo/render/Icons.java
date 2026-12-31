@@ -29,7 +29,7 @@ public final class Icons implements Disposable {
         SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
         METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN,
         SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE,
-        SOUND, NO_SOUND }
+        SOUND, NO_SOUND, DAM }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -626,6 +626,24 @@ public final class Icons implements Disposable {
             "......ss........",
             "................",
         },
+        { // DAM
+            "................",
+            "......bbbb......",
+            "......bcbb......",
+            "......bbbb......",
+            "......bbcb......",
+            "................",
+            "wgwwgwoooowgwwgw",
+            "gwwgwwtttogwwgww",
+            "wwgwwgtttowwgwwg",
+            "sssssstttossssss",
+            "gsggsgtttosggsgg",
+            "ggsggsoooosggsgg",
+            "ssssss....ssssss",
+            ".......cc.......",
+            "......c.........",
+            "................",
+        },
     };
 
     /** Na ordem de {@link Climate.Season}. */
@@ -747,6 +765,7 @@ public final class Icons implements Disposable {
             case ERASE_GROUND: draw(batch, Icon.ERASER, left, bottom, size); break;
             case DEMOLISH:  draw(batch, Icon.DEMOLISH, left, bottom, size); break;
             case ERASE_LIFE: draw(batch, Icon.SKULL, left, bottom, size); break;
+            case DAM:       draw(batch, Icon.DAM, left, bottom, size); break;
             default:
                 batch.draw(terrains[button.ordinal() - ControlBar.Button.SEA.ordinal()],
                         left, bottom, size, size);

@@ -4,6 +4,7 @@ import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Laws;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
@@ -457,6 +458,132 @@ public final class ChronicleText {
                         + WorldNumbers.year(entry.time), entry.second);
             }
         }
+    }
+
+    // ------------------------------------------------------------------- água
+
+    private static final String[] GATE_STATES = {"Fechada", "Um fio", "Metade", "Aberta"};
+
+    /** O que se toca na água: um moinho de roda, uma barragem ou um ponto do rio. */
+    public Page waterPage(int tile) {
+        Works works = simulation.works();
+        Works.Place place = works.placeAt(tile);
+        if (place == Works.Place.WATERMILL || place == Works.Place.MILL) {
+            return millPage(works.villageAt(tile));
+        }
+        int dam = simulation.waters().damNear(tile);
+        return dam != Waters.NONE ? damPage(dam) : riverPage(tile);
+    }
+
+    /** Força e farinha em linhas separadas: a roda pode girar sem moer nada. */
+    private Page millPage(int v) {
+        Works works = simulation.works();
+        boolean wheel = works.waterMillOf(v) != Villages.NONE;
+        Page page = new Page((wheel ? "Moinho de roda de " : "Moinho de vento de ") + simulation.villages().nameOf(v));
+        page.heading("Força");
+        if (wheel) {
+            int flow = simulation.waters().flowBeside(works.waterMillOf(v));
+            page.part("Água que bate na roda", flow, Math.max(flow, 2 * Waters.WHEEL), Chronicle.NONE);
+            page.say(flow >= Waters.WHEEL ? "Precisa de " + Waters.WHEEL + ": a roda gira."
+                    : "Precisa de " + Waters.WHEEL + ": a roda está parada.");
+        } else {
+            page.say("O vento gira as pás. Não depende do rio.");
+        }
+        page.heading("Farinha");
+        page.say(millSentence(works.millStateOf(v)));
+        page.part("Grão no depósito", works.stockOf(v, Works.Good.GRAIN), Works.roomFor(Works.Good.GRAIN), Chronicle.NONE);
+        page.part("Refeições prontas", works.stockOf(v, Works.Good.MEAL), Works.roomFor(Works.Good.MEAL), Chronicle.NONE);
+        page.say("Moído, um punhado de grão dá duas refeições. Sem moer, dá uma.");
+        return page;
+    }
+
+    private static String millSentence(Works.MillState state) {
+        switch (state) {
+            case WORKING:  return "Está moendo.";
+            case NO_WATER: return "Parada: falta água na roda. A farinha pronta continua no depósito,"
+                    + " e o grão é comido sem moer.";
+            case NO_GRAIN: return "Parada: não há grão para moer.";
+            case NO_ROOM:  return "Parada: não cabe mais refeição no depósito.";
+            case NOBODY:   return "Parada: não há ninguém na vila.";
+            default:       return "O moinho ainda está em obra.";
+        }
+    }
+
+    private Page damPage(int dam) {
+        Waters waters = simulation.waters();
+        PlayerPowers powers = new PlayerPowers(simulation);
+        Page page = new Page("Barragem");
+        page.part("Água guardada", waters.storedIn(dam), Waters.RESERVOIR, Chronicle.NONE);
+        page.say("A cada " + Waters.INTERVAL_SECONDS + " segundos:");
+        page.number("Chega", waters.enteringAt(dam));
+        page.number("Segue pelo rio", waters.leavingAt(dam));
+        if (waters.newMouthOf(dam) != Waters.NONE || waters.spillingAt(dam) > 0) {
+            page.number("Vai pelo leito novo", waters.spillingAt(dam));
+        }
+        int gate = waters.gateOf(dam);
+        int passes = Waters.passing(gate);
+        page.toggle("Comporta", passes < 0 ? "Passa tudo, e a represa esvazia"
+                        : passes == 0 ? "Nada passa. Cheia, a água procura outra saída"
+                        : "Passam até " + passes + ". Uma roda precisa de " + Waters.WHEEL,
+                GATE_STATES[gate], gate / (Waters.GATES - 1f), () -> powers.turnGate(dam));
+        page.button("Derrubar a barragem", "O rio volta ao leito antigo", () -> powers.breakDam(dam));
+        addDrinkers(page, waters.damTile(dam));
+        return page;
+    }
+
+    private Page riverPage(int tile) {
+        Waters waters = simulation.waters();
+        int flow = waters.flowAt(tile);
+        Page page = new Page(waters.isPond(tile) ? "Água parada" : flow > 0 ? "Rio" : "Leito seco");
+        if (flow > 0) {
+            page.part("Água que passa", flow, Math.max(flow, 4 * Waters.WHEEL), Chronicle.NONE);
+            page.say("É o que passa por aqui a cada " + Waters.INTERVAL_SECONDS + " segundos. Uma roda de moinho gira com "
+                    + Waters.WHEEL + ".");
+        } else if (!waters.isPond(tile)) {
+            page.say("A água não chega mais até aqui. Dá para atravessar sem se molhar.");
+        }
+        addDrinkers(page, tile);
+        return page;
+    }
+
+    /** Quem tira água antes deste ponto, e quem depende do que passa por ele. */
+    private void addDrinkers(Page page, int tile) {
+        for (int below = 0; below < 2; below++) {
+            boolean any = false;
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                int intake = simulation.villages().exists(v) ? simulation.waters().intakeOf(v) : Waters.NONE;
+                if (intake == Waters.NONE || !simulation.waters().leadsTo(below == 0 ? intake : tile, below == 0 ? tile : intake)
+                        || below == 1 && simulation.waters().leadsTo(intake, tile)) {
+                    continue;
+                }
+                if (!any) {
+                    page.heading(below == 0 ? "Bebem daqui para cima" : "Dependem da água daqui");
+                    any = true;
+                }
+                int kingdom = simulation.villages().factionOf(v);
+                page.part(simulation.villages().nameOf(v) + ", de " + kingdom(kingdom),
+                        simulation.waters().drunkBy(v), 10, kingdom);
+                if (simulation.works().waterMillOf(v) != Villages.NONE) {
+                    page.say(simulation.works().isMillTurning(v) ? "A roda do moinho gira" : "A roda do moinho está parada");
+                }
+            }
+        }
+    }
+
+    /** O que a barragem faria, em uma linha para ler com o dedo na tela. */
+    public static String planSentence(Waters.Plan plan) {
+        switch (plan.refusal) {
+            case NO_RIVER: return "Só num rio com água";
+            case ALREADY:  return "Aqui já há uma barragem ou a represa dela";
+            case TOO_MANY: return "O mundo não aguenta mais barragens: derrube uma";
+            default:       break;
+        }
+        String text = plan.routeCount > 0 ? "A água abre um leito novo, e o rio abaixo seca" : "A represa enche e passa por cima do muro";
+        if (plan.buildings > 0) {
+            text += ". No caminho: " + count(plan.buildings, "construção", "construções");
+        }
+        return plan.wheels == 0 || plan.routeCount == 0 ? text
+                : text + ". " + (plan.wheels == 1 ? "Para 1 roda" : "Param " + plan.wheels + " rodas");
     }
 
     private void addLoyalty(Page page, int id) {

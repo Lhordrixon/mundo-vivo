@@ -330,6 +330,7 @@ public final class Villages {
         if (houseOwner[tile] != NONE && houseLevel[tile] < BIG_HOUSE) {
             houseLevel[tile]++;
             builtBy[tile] = people[houseOwner[tile]];
+            version++; // outro povo pode ter reformado a casa, e o quintal dela muda
             if (!standsOnRuins(tile)) {
                 ruins.clear(tile);
             }
@@ -624,7 +625,7 @@ public final class Villages {
     private void foundWherePeopleGather(CreaturePool pool, CreatureConfig config, float now) {
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
-            if (c.factionId < 0 || !c.isAdult(config) || !roomAround(c.x, c.y)) {
+            if (c.factionId < 0 || !c.isAdult(config)) {
                 continue;
             }
             if (!mayExpand && countOf(c.factionId) > 0) {
@@ -634,24 +635,28 @@ public final class Villages {
                 continue;
             }
             int tile = world.index(c.tileX(), c.tileY());
+            boolean room = roomAround(c.x, c.y);
+            // Quem está entre as ruínas recomeça nelas: o lugar que conta é o da ruína, não o dele.
+            if (!room && (!ruins.areNear(tile) || ruins.nearest(tile, this) == NONE)) {
+                continue;
+            }
             int needed = nearestOf(c.factionId, c.x, c.y) == NONE ? FIRST_VILLAGE_FOUNDERS : FOUNDERS;
             int people = gatheredAround(pool, c);
             if (people < needed) {
                 continue;
             }
-            int ruin = ruinToRaise(tile);
-            int v = ruin == NONE ? found(c.factionId, tile, now)
-                    : foundAgain(c.factionId, ruin, now);
+            int ruin = ruins.nearest(tile, this);
+            // Se nenhuma ruína serve de chão, a vila nasce ao lado e fica com o nome assim mesmo.
+            int heir = ruin != NONE ? ruin : ruins.nearestToInherit(tile, this);
+            int v = found(c.factionId, ruin != NONE ? ruin : tile, now);
             if (v == NONE) {
                 return; // não cabe mais vila nenhuma no mundo
             }
-            tellFounding(v, ruin == NONE ? Chronicle.Cause.GATHERING : Chronicle.Cause.RUINS, c, people);
+            if (heir != NONE) {
+                nameSeed[v] = ruins.nameAt(heir);
+            }
+            tellFounding(v, heir == NONE ? Chronicle.Cause.GATHERING : Chronicle.Cause.RUINS, c, people);
         }
-    }
-
-    /** A ruína por perto em que dá para recomeçar, ou {@link #NONE}. */
-    private int ruinToRaise(int tile) {
-        return ruins.nearest(tile, this);
     }
 
     /** Dá para recomeçar nesta ruína: chão firme, longe de outra vila, e um nome que ninguém usa. */
@@ -661,23 +666,13 @@ public final class Villages {
         return world.tileAtUnsafe(x, y).isFirm() && roomAround(x + 0.5f, y + 0.5f) && !isNamed(ruins.nameAt(ruin));
     }
 
-    private boolean isNamed(int name) {
+    boolean isNamed(int name) {
         for (int v = 0; v < CAPACITY; v++) {
             if (exists(v) && nameSeed[v] == name) {
                 return true;
             }
         }
         return false;
-    }
-
-    /** Funda sobre a ruína, com o nome da vila antiga. */
-    private int foundAgain(int factionId, int ruin, float now) {
-        int name = ruins.nameAt(ruin);
-        int v = found(factionId, ruin, now);
-        if (v != NONE) {
-            nameSeed[v] = name;
-        }
-        return v;
     }
 
     private boolean roomAround(float x, float y) {

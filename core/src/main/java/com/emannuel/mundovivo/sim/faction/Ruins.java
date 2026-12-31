@@ -29,6 +29,10 @@ public final class Ruins {
     private final byte[] level;
     private final byte[] left;
     private final int[] name;
+    /** Quantas ruínas há em cada quadrado de {@link #REFOUND_TILES} de lado. */
+    private static final int BLOCK = REFOUND_TILES;
+    private final int across;
+    private final int[] blocks;
     private int seconds;
     private int version;
 
@@ -37,6 +41,8 @@ public final class Ruins {
         level = new byte[tiles];
         left = new byte[tiles];
         name = new int[tiles];
+        across = (width + BLOCK - 1) / BLOCK;
+        blocks = new int[across * ((tiles / width + BLOCK - 1) / BLOCK)];
     }
 
     /** O que a casa era: {@link Villages#WOOD_HOUSE} ou {@link Villages#BIG_HOUSE}; zero, se não há ruína. */
@@ -61,6 +67,7 @@ public final class Ruins {
 
     void leave(int tile, int houseLevel, int villageName) {
         if (houseLevel > Villages.TENT) {
+            count(tile, level[tile] == 0 ? 1 : 0);
             level[tile] = (byte) houseLevel;
             left[tile] = (byte) WHOLE;
             name[tile] = villageName;
@@ -70,6 +77,7 @@ public final class Ruins {
 
     public void clear(int tile) {
         if (level[tile] != 0) {
+            count(tile, -1);
             level[tile] = 0;
             left[tile] = 0;
             version++;
@@ -92,6 +100,15 @@ public final class Ruins {
 
     /** A ruína mais perto do tile em que dá para recomeçar, até {@link #REFOUND_TILES}, ou {@link Villages#NONE}. */
     int nearest(int from, Villages villages) {
+        return nearest(from, villages, true);
+    }
+
+    /** A ruína mais perto cujo nome ninguém usa, mesmo que nela não dê para construir. */
+    int nearestToInherit(int from, Villages villages) {
+        return nearest(from, villages, false);
+    }
+
+    private int nearest(int from, Villages villages, boolean toBuildOn) {
         int best = Villages.NONE;
         int bestDistance = REFOUND_TILES * REFOUND_TILES + 1;
         for (int dy = -REFOUND_TILES; dy <= REFOUND_TILES; dy++) {
@@ -101,13 +118,31 @@ public final class Ruins {
                 int distance = dx * dx + dy * dy;
                 if (x >= 0 && x < width && y >= 0 && y < level.length / width
                         && level[y * width + x] != 0 && distance < bestDistance
-                        && villages.canRaise(y * width + x)) {
+                        && (toBuildOn ? villages.canRaise(y * width + x) : !villages.isNamed(name[y * width + x]))) {
                     best = y * width + x;
                     bestDistance = distance;
                 }
             }
         }
         return best;
+    }
+
+    /** Resposta rápida, e larga, para quem mora longe de qualquer ruína: a maioria, a cada segundo. */
+    boolean areNear(int tile) {
+        int x = tile % width / BLOCK;
+        int y = tile / width / BLOCK;
+        for (int by = Math.max(0, y - 1); by <= Math.min(blocks.length / across - 1, y + 1); by++) {
+            for (int bx = Math.max(0, x - 1); bx <= Math.min(across - 1, x + 1); bx++) {
+                if (blocks[by * across + bx] > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void count(int tile, int change) {
+        blocks[tile / width / BLOCK * across + tile % width / BLOCK] += change;
     }
 
     void writeTo(DataOutput out) throws IOException {
@@ -138,6 +173,7 @@ public final class Ruins {
                     || still <= 0 || still > WHOLE) {
                 throw new IOException("ruína impossível no save");
             }
+            count(tile, level[tile] == 0 ? 1 : 0);
             level[tile] = (byte) was;
             left[tile] = (byte) still;
             name[tile] = in.readInt();

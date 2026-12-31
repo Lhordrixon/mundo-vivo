@@ -72,8 +72,10 @@ Nenhum em aberto que a gente conheça.
   não solta raio.
 - **Quem mora na casa que cai não foge do terremoto.** Não há aviso, e a
   gente segue o que fazia.
-- **O jogador não pinta rio.** Só o gerador abre. Pintar terra por cima
-  apaga o rio dali, e a água não acha outro caminho.
+- **O jogador não pinta rio.** Só o gerador abre, e a barragem desvia. Onde
+  um pincel ou desastre tapa a foz inteira, a água para ali e a terra bebe.
+- **A nascente dá o mesmo o ano todo.** Chuva, seca e neve não mudam a vazão.
+- **Um mundo aguenta 24 barragens.** Passou disso, é preciso derrubar uma.
 - **A estação é a mesma no mapa inteiro**, sem o sul trocado com o norte, e
   o rio não congela.
 - **Ninguém combate o fogo.** A gente foge e depois reconstrói.

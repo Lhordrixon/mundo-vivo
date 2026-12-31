@@ -191,6 +191,89 @@ final class WorkArt {
         return d;
     }
 
+    // -------------------------------------------------------- a água que trabalha
+
+    static final int WHEEL_TURNS = 4;
+    static final int DAM_GATES = 4;
+
+    /** O moinho de roda: pé de pedra, tábuas em cima e a janela acesa do lado da mó. */
+    static Drawing waterMill() {
+        return letters(new String[] {
+                ".......FF.........",
+                ".....ffFfFF.......",
+                "....fffFfffFF.....",
+                "...ffFffffFfFF....",
+                "..fffffFffffFFF...",
+                ".fFfffffffFfffFF..",
+                "fffffFfffffffFFFF.",
+                ".wwwwwwwwwwwwWWW..",
+                ".wccwwwwwwwBwWWW..",
+                ".wcYwwwwwwwBwWWW..",
+                ".wwwwwBBBwwwwWWW..",
+                ".qqqqBBBBBqqqQQQ..",
+                ".qQqqBBBBBqQqQQQ..",
+                ".qqqqBBBBBqqqQQQ..",
+                ".QqqQBBBBBqqQQQQ..",
+        }, 8, 14, HALO);
+    }
+
+    /** A roda, vista de frente, um pouco mais girada a cada quadro; o pé é o eixo. */
+    static Drawing wheel(int turn) {
+        int size = 15;
+        int middle = size / 2;
+        Drawing d = new Drawing(size, size, middle, middle);
+        for (int step = 0; step < 64; step++) {
+            double angle = Math.PI * step / 32;
+            d.set((int) Math.round(middle + Math.cos(angle) * 5), (int) Math.round(middle + Math.sin(angle) * 5),
+                    0x6B4527FF);
+        }
+        for (int paddle = 0; paddle < 8; paddle++) {
+            double angle = Math.PI / 4 * (paddle + turn / (double) WHEEL_TURNS);
+            for (double along = 0; along <= 7; along += 0.5) {
+                d.set((int) Math.round(middle + Math.cos(angle) * along),
+                        (int) Math.round(middle + Math.sin(angle) * along), along > 5 ? 0xD6A566FF : 0x8F6036FF);
+            }
+        }
+        d.set(middle, middle, 0x2A1C15FF);
+        d.addHalo(HALO);
+        return d;
+    }
+
+    /**
+     * A barragem: muro de pedra com uma comporta de tábuas no meio. Quanto
+     * mais aberta, mais alta a tábua e maior o vão de água embaixo dela.
+     *
+     * @param across o rio passa de cima para baixo, e o muro atravessa a tela
+     */
+    static Drawing dam(boolean across, int gate) {
+        int wide = across ? 20 : 12;
+        int tall = across ? 11 : 19;
+        Drawing d = new Drawing(wide + 2, tall + 2, wide / 2 + 1, across ? 9 : 13);
+        int face = across ? 6 : 5;
+        for (int y = 0; y < tall; y++) {
+            for (int x = 0; x < wide; x++) {
+                boolean corner = (x == 0 || x == wide - 1) && (y == 0 || y == tall - 1);
+                boolean front = y >= tall - face;
+                boolean joint = (x + (y / 3 % 2) * 2) % 5 == 0 || y % 3 == 2;
+                if (!corner) {
+                    d.set(x + 1, y + 1, front ? (joint ? 0x5F5C58FF : 0x827F7AFF) : joint ? 0x96938DFF : 0xB9B6B0FF);
+                }
+            }
+        }
+        int left = wide / 2 - 2;
+        int top = across ? tall - 9 : tall / 2 - 4;
+        for (int y = 0; y < 9; y++) {
+            for (int x = 0; x < 6; x++) {
+                boolean post = x == 0 || x == 5;
+                boolean open = y >= 9 - 2 * gate;
+                d.set(left + x + 1, top + y + 1, post ? 0x4E3520FF : open ? (y % 2 == 0 ? 0x8CCBE2FF : 0x4F9CC0FF)
+                        : x % 2 == 0 ? 0xA9743FFF : 0x8A5C32FF);
+            }
+        }
+        d.addHalo(HALO);
+        return d;
+    }
+
     /** A forja: pedra, chaminé larga, a boca do forno na frente e a bigorna ao lado. */
     static Drawing forge(boolean lit) {
         String mouth = lit ? "YYyo" : "BBBB";

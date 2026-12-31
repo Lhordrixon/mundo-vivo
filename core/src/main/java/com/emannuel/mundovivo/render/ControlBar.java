@@ -51,6 +51,7 @@ public final class ControlBar {
         FOREST(Row.POWERS, TERRAIN, "Floresta"),
         MOUNTAIN(Row.POWERS, TERRAIN, "Montanha"),
         SNOW(Row.POWERS, TERRAIN, "Neve"),
+        DAM(Row.POWERS, TERRAIN, "Barragem"),
 
         LIGHTNING(Row.POWERS, DANGER, "Raio"),
         FIRE(Row.POWERS, DANGER, "Fogo"),
@@ -96,7 +97,7 @@ public final class ControlBar {
         }
 
         public boolean isBrush() {
-            return group == TERRAIN;
+            return group == TERRAIN && this != DAM;
         }
 
         /** Usa-se arrastando o dedo, e não só tocando. */

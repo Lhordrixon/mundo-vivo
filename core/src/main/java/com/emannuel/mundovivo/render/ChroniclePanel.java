@@ -26,7 +26,7 @@ public final class ChroniclePanel {
 
     /** Os botões do alto, da esquerda para a direita. */
     public enum Tab {
-        PERSON("Pessoa"), KINGDOM("Reino"), WORLD("História"), NUMBERS("Números"),
+        PERSON("Pessoa"), KINGDOM("Reino"), WATER("Água"), WORLD("História"), NUMBERS("Números"),
         WORLDS("Mundos"), LAWS("Leis"), CLOSE("Fechar");
 
         private final String label;
@@ -78,6 +78,8 @@ public final class ChroniclePanel {
     private int seenVersion;
     private long personId = Chronicle.NONE;
     private int kingdomId = Chronicle.NONE;
+    /** O tile de rio, barragem ou moinho tocado. */
+    private int waterTile = Chronicle.NONE;
 
     /** Por quem se passou, de parente em parente, até a página aberta. */
     private final List<Long> trail = new ArrayList<>();
@@ -111,10 +113,12 @@ public final class ChroniclePanel {
         seenVersion = next.chronicle().version();
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
+        waterTile = Chronicle.NONE;
         close();
     }
 
     public void openPerson(Creature person) {
+        waterTile = Chronicle.NONE;
         trail.clear();
         personId = person.id;
         kingdomId = person.factionId;
@@ -141,18 +145,29 @@ public final class ChroniclePanel {
     }
 
     public void openKingdom(int kingdom) {
+        waterTile = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = kingdom;
         turnTo(Tab.KINGDOM);
     }
 
+    /** @param tile de um rio, de uma barragem ou de um moinho */
+    public void openWater(int tile) {
+        personId = Chronicle.NONE;
+        kingdomId = Chronicle.NONE;
+        waterTile = tile;
+        turnTo(Tab.WATER);
+    }
+
     public void openWorld() {
+        waterTile = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.WORLD);
     }
 
     public void openNumbers() {
+        waterTile = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.NUMBERS);
@@ -164,6 +179,7 @@ public final class ChroniclePanel {
     }
 
     public void openMenu() {
+        waterTile = Chronicle.NONE;
         personId = Chronicle.NONE;
         kingdomId = Chronicle.NONE;
         turnTo(Tab.WORLDS);
@@ -227,6 +243,9 @@ public final class ChroniclePanel {
     public boolean isUsable(Tab which) {
         if (which != Tab.CLOSE && which.isMenu() != isMenuOpen()) {
             return false;
+        }
+        if (which == Tab.WATER) {
+            return waterTile != Chronicle.NONE;
         }
         return which == Tab.PERSON ? personId != Chronicle.NONE
                 : which != Tab.KINGDOM || kingdomId != Chronicle.NONE;
@@ -544,6 +563,7 @@ public final class ChroniclePanel {
         builtAt = now;
         page = tab == Tab.PERSON ? text.personPage(personId)
                 : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId)
+                : tab == Tab.WATER ? text.waterPage(waterTile)
                 : tab == Tab.NUMBERS ? text.numbersPage(deviceNote)
                 : tab == Tab.LAWS ? text.lawsPage()
                 : tab == Tab.WORLDS ? worlds.get() : text.worldPage();

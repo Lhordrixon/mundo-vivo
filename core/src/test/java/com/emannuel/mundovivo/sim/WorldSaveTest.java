@@ -225,6 +225,30 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de a água ter dono abre: os rios correm, e os moinhos de vento ficam")
+    void fifteenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-15.save.gz");
+        int wet = 0;
+        int dry = 0;
+        for (int tile = 0; tile < world.world().tileCount(); tile++) {
+            wet += world.waters().isWet(tile) ? 1 : 0;
+            dry += world.waters().isDry(tile) ? 1 : 0;
+        }
+        assertTrue(wet > 50, "só " + wet + " tiles de rio com água");
+        assertEquals(0, dry, "um rio secou só de abrir o mundo");
+        int mills = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            mills += world.villages().exists(v) && world.works().millOf(v) != Villages.NONE ? 1 : 0;
+            assertEquals(Villages.NONE, world.works().waterMillOf(v));
+            assertTrue(world.works().millOf(v) == Villages.NONE || world.works().isMillTurning(v));
+        }
+        assertTrue(mills > 0, "o mundo salvo não tem moinho");
+        run(world, 120f);
+        assertTrue(world.population() > 60, "só " + world.population() + " vivos dois minutos depois");
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de cada povo ter o seu jeito abre: as casas ficam de quem mora nelas")
     void fourteenthVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-14.save.gz");

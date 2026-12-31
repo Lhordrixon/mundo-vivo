@@ -43,13 +43,13 @@ entram, mesmo quando são boas decisões. Elas estão em
 |---|---|---|
 | 🟢 implementado e testado | 107 | 49,3% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 22 | 10,1% |
-| ⚪ planejado | 88 | 40,6% |
+| 🟡 parcial | 23 | 10,6% |
+| ⚪ planejado | 87 | 40,1% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~54,4%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(107 + 0 + 11) ÷ 217.
+**Progresso: ~54,6%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(107 + 0 + 11,5) ÷ 217.
 
 ---
 
@@ -75,9 +75,9 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **10. Tipos/presets de mundo** — ⚪ planejado. Formatos de mundo escolhíveis (continente, arquipélago, anel, xadrez). Hoje há um único algoritmo.
 
-**11. Rios** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* A água de cada tile desce pelo relevo até o mar, e onde passa muita há um rio. A gente o atravessa devagar, e o caminho batido vira ponte. Evidência: `Rivers.carve()`, `Simulation.paceAt()`, `TerrainPainter.river()`; `RiversTest`, `ClimateTest.riversSlowPeopleUntilThereIsABridge`.
+**11. Rios** — 🟢 implementado e testado. A água de cada tile desce pelo relevo até o mar, e onde passa muita há um rio. A gente o atravessa devagar, e o caminho batido vira ponte. Cada trecho sabe quanta água passa e para onde ela segue, e nenhuma gota some. Evidência: `Rivers.carve()`, `Waters.balance()`, `Simulation.paceAt()`, `TerrainPainter.river()`; `RiversTest`, `WatersTest`, `ClimateTest.riversSlowPeopleUntilThereIsABridge`.
 
-**12. Lagos como entidade** — ⚪ planejado. Água interior existe por acidente do ruído, sem modelagem própria.
+**12. Lagos como entidade** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* A represa é um lago: enche, cobre o chão, dá de beber e, vazia, devolve o que estava embaixo. Falta o lago natural. Evidência: `Waters.fitPond()`; `WatersTest.thePreviewTellsTheTruth`, `WatersTest.theRiverComesBack`.
 
 **13. Vegetação como entidade** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Árvore, arbusto, pedra e minério existem um a um, por tile: crescem, dão fruta, acabam e vão no save.. Evidência: `FloraMap`, `TerrainPainter.thingIndexAt()`; `FloraMapTest`, `TerrainPainterTest.agesLookDifferent`.
 
@@ -269,7 +269,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **95. Estruturas militares** — ⚪ planejado. Quartel, torre de vigia.
 
-**96. Infraestrutura econômica** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O moinho faz o grão render o dobro, e a lavoura o abastece. Faltam mina, poço e porto. Evidência: `Works.millOf()`, `WorkArt.sails()`; `LabourTest`.
+**96. Infraestrutura econômica** — 🟡 parcial. O moinho faz o grão render o dobro, e a lavoura o abastece. À beira do rio ele é de roda, e só mói com água que chegue. O jogador ergue barragem e regula a comporta. Faltam mina, poço e porto. Evidência: `Works.millStateOf()`, `Waters.settle()`, `WorkArt.wheel()`; `WatersTest.theWheelNeedsWater`, `WatersTest.theScenarioAddsUp`.
 
 **97. Monumentos e estátuas** — ⚪ planejado.
 
@@ -688,6 +688,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | 214 — Som | ⚪ planejado → 🟡 parcial | — | `Synth`, `Ear`, `SoundPlayer` ([decisão 0026](decisoes/0026-som.md)). Efeitos e ambiente prontos; falta música. Gravado do jogo rodando no PC e conferido por medida, não de ouvido |
 | 31/12/2026 | 86 — Quem perde a vila foge | 🟡 sem mudança | — | Reino fraco extinto antes da paz: de 33 em 40 sementes para nenhuma ([decisão 0027](decisoes/0027-quem-perde-foge.md)). A vila em ruínas volta com o nome em 64 de 90 mundos, contra 51 |
 | 31/12/2026 | Base de comparação | 🟢 sem mudança | — | `Replay`, `partida.txt` e `fotografia.txt`: a mesma partida em duas versões. Achou e corrigiu a lenha perdida ao salvar no primeiro segundo. Passo com 3.000 pessoas de 0,95 para cerca de 0,65 ms |
+| 31/12/2026 | 11, 12 e 96 — A água tem dono | 🟢 e 🟡 sem mudança; 12: ⚪ planejado → 🟡 parcial | — | Rio em rede com vazão que se conserva, barragem com prévia e comporta, moinho de roda ([decisão 0028](decisoes/0028-a-agua-tem-dono.md)). Save na versão 16; as antigas abrem |
+| 31/12/2026 | Vilas — a ruína volta com o nome | 🟢 sem mudança | — | 78 de 90 mundos, contra 64: recomeça-se onde a ruína cabe, e quem nasce ao lado dela herda o nome. Corrigido também o save que seguia outro rumo quando um povo reformava a casa de outro |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

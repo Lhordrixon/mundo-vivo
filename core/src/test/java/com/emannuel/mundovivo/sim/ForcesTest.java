@@ -292,6 +292,9 @@ class ForcesTest {
                     sim.villages().destroyHouse(tile, Chronicle.Cause.LIGHTNING);
                 }
             }
+            for (int i = 0; i < 8; i++) { // às vezes a vila toda está longe, na guerra: aqui alguém se junta
+                new PlayerPowers(sim).createAt(center % width, center / width, Species.EARED);
+            }
             run(sim, 30f);
             for (int v = 0; v < Villages.CAPACITY; v++) {
                 again += sim.villages().exists(v) && sim.villages().nameSeedOf(v) == name ? 1 : 0;
@@ -303,7 +306,45 @@ class ForcesTest {
                 }
             }
         }
-        assertTrue(again >= 2, "só " + again + " vilas voltaram em três mundos");
+        assertEquals(3, again, "vilas que voltaram em três mundos");
+    }
+
+    /**
+     * Em 90 mundos voltaram 65 das 66 vilas com oito pessoas ou mais por perto.
+     * Antes, quem estava entre as ruínas mas perto demais de outra vila não
+     * podia recomeçar, e a vila que nascia ao lado delas perdia o nome.
+     */
+    @Test
+    @DisplayName("com oito ou mais entre as ruínas, a vila volta quase sempre")
+    void enoughPeopleRaiseTheRuins() {
+        int gathered = 0;
+        int again = 0;
+        for (long seed = 1; seed <= 16; seed++) {
+            Simulation sim = played(seed, 500f);
+            int center = biggestVillage(sim);
+            int width = sim.world().width();
+            int village = sim.villages().villageAt(center);
+            int name = sim.villages().nameSeedOf(village);
+            int near = 0;
+            for (int i = 0; i < sim.population(); i++) {
+                Creature c = sim.creatures().activeAt(i);
+                near += Math.hypot(c.x - center % width, c.y - center / width) < 12 ? 1 : 0;
+            }
+            if (near < 8) {
+                continue;
+            }
+            gathered++;
+            for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+                if (sim.villages().villageAt(tile) == village) {
+                    sim.villages().destroyHouse(tile, Chronicle.Cause.LIGHTNING);
+                }
+            }
+            run(sim, 30f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                again += sim.villages().exists(v) && sim.villages().nameSeedOf(v) == name ? 1 : 0;
+            }
+        }
+        assertTrue(gathered >= 8 && again >= gathered - 1, again + " de " + gathered);
     }
 
     @ParameterizedTest

@@ -28,6 +28,15 @@ forca QUAKE 48 48
 forca VOLCANO 70 20
 andar 120
 foto
+# a água: uma barragem, a comporta pela metade, e depois o rio de volta
+barragem 94 37
+andar 40
+foto
+comporta 94 37
+comporta 94 37
+andar 30
+foto
+derrubar 94 37
 lei WAR
 lei HUNGER
 andar 120

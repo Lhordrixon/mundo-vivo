@@ -1,6 +1,8 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
@@ -306,5 +308,47 @@ class ChronicleTextTest {
                 text.sentence(fire));
         fire.otherAmount = 0;
         assertTrue(text.sentence(fire).contains("queima 33 árvores, "), text.sentence(fire));
+    }
+
+    @Test
+    @DisplayName("moinho, barragem e rio têm página, e a do moinho separa a força da farinha")
+    void waterPagesReadWell() {
+        Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.medium(205L)), new CreatureConfig());
+        for (int i = 0; i < 30 * 600; i++) {
+            world.step(1f / 30f);
+        }
+        ChronicleText words = new ChronicleText(world);
+        int mill = Waters.NONE;
+        for (int v = 0; v < 64 && mill == Waters.NONE; v++) {
+            mill = world.villages().exists(v) ? world.works().waterMillOf(v) : Waters.NONE;
+        }
+        assertTrue(mill >= 0, "nenhuma vila fez moinho de roda");
+        String page = all(words.waterPage(mill));
+        assertTrue(page.contains("Força") && page.contains("Farinha") && page.contains("a roda gira."), page);
+
+        int width = world.world().width();
+        int river = Waters.NONE;
+        for (int tile = 0; tile < world.world().tileCount() && river == Waters.NONE; tile++) {
+            if (world.waters().flowAt(tile) >= 40 && world.waters().plan(tile).routeCount > 0) {
+                river = world.waters().plan(tile).tile;
+            }
+        }
+        assertTrue(all(words.waterPage(river)).contains("Água que passa"));
+        String plan = ChronicleText.planSentence(world.waters().plan(river));
+        assertTrue(plan.startsWith("A água abre um leito novo"), plan);
+        assertTrue(new PlayerPowers(world).raiseDamAt(river % width, river / width));
+        ChronicleText.Page dam = words.waterPage(river);
+        assertEquals("Barragem", dam.title);
+        for (String state : new String[] {"Fechada", "Um fio", "Metade", "Aberta", "Fechada"}) {
+            ChronicleText.Line gate = null;
+            for (ChronicleText.Line line : words.waterPage(river).lines) {
+                gate = line.text.equals("Comporta") ? line : gate;
+            }
+            assertEquals(state, gate.value);
+            gate.tap.run();
+        }
+        assertEquals("Aqui já há uma barragem ou a represa dela",
+                ChronicleText.planSentence(world.waters().plan(river)));
+        assertEquals("Só num rio com água", ChronicleText.planSentence(world.waters().plan(0)));
     }
 }

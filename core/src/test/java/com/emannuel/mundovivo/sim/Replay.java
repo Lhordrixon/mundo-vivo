@@ -82,6 +82,9 @@ final class Replay {
             case "gente": powers.createAt(at(c, 1), at(c, 2), Species.valueOf(c[3])); break;
             case "bicho": powers.createAnimalAt(at(c, 1), at(c, 2), Species.valueOf(c[3])); break;
             case "forca": powers.unleash(Forces.Kind.valueOf(c[1]), at(c, 2), at(c, 3)); break;
+            case "barragem": powers.raiseDamAt(at(c, 1), at(c, 2)); break;
+            case "comporta": powers.turnGate(sim.waters().damNear(at(c, 2) * sim.world().width() + at(c, 1))); break;
+            case "derrubar": powers.breakDam(sim.waters().damNear(at(c, 2) * sim.world().width() + at(c, 1))); break;
             case "guerra": powers.declareWar(at(c, 1), at(c, 2)); break;
             case "paz": powers.makePeace(at(c, 1), at(c, 2)); break;
             case "lei": powers.changeLaw(Laws.Law.valueOf(c[1])); break;
@@ -121,6 +124,13 @@ final class Replay {
             Chronicle.Entry e = chronicle.history(i);
             told.append(' ').append(e.kind).append('/').append(e.cause);
         }
+        Waters water = sim.waters();
+        int dams = 0;
+        int dry = 0;
+        for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+            dams += water.damAt(tile) != Waters.NONE ? 1 : 0;
+            dry += water.isDry(tile) ? 1 : 0;
+        }
         byte[] save = WorldSave.toBytes(sim);
         return Arrays.asList(
                 at + "terreno " + sum(sim.world().rawTiles()),
@@ -131,6 +141,9 @@ final class Replay {
                         + houses + " casas",
                 at + "leis " + laws,
                 at + "crônica: " + chronicle.historyCount() + " fatos;" + told,
+                at + "água: " + water.entered() + " das nascentes = " + water.toSea() + " no mar + "
+                        + water.drunk() + " nas vilas + " + water.soaked() + " na terra + " + water.held()
+                        + " guardada; " + dams + " barragens, " + dry + " tiles secos",
                 at + "save: " + save.length + " bytes, soma " + sum(save));
     }
 
