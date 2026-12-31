@@ -19,6 +19,8 @@ public class AndroidLauncher extends AndroidApplication {
         config.useAccelerometer = false;
         config.useCompass = false;
         config.useGyroscope = false;
+        // Os sons do lugar não param; sobra vaga para o machado e a luta por cima.
+        config.maxSimultaneousSounds = 24;
 
         initialize(new MundoVivoGame(), config);
     }

@@ -21,6 +21,7 @@ de uma semente: o mesmo número gera sempre o mesmo mundo.
 | Desenho e entrada | `core/.../render/` | sim, menos `TileMapping`, `ChronicleText` e `WorldNumbers` | só esses três e parte da câmera |
 | Cola | `core/.../MundoVivoGame.java` | sim | não |
 | Arquivo do mundo | `core/.../WorldStorage.java` | não | sim |
+| Som | `core/.../Synth.java`, `Ear.java` e `SoundPlayer.java` | só o `SoundPlayer` | os dois primeiros |
 | Lançadores | `android/`, `desktop/` | sim | não; o `ScreenTest`, em `desktop/`, abre uma tela e confere o desenho |
 | Ferramentas | `tools/` | não | sim, só com o JDK |
 

@@ -31,6 +31,7 @@ isso custa e se ainda vale.
 | [0023](0023-forca-da-natureza.md) | Força da natureza e ruínas | em vigor |
 | [0024](0024-mao-do-jogador.md) | A mão do jogador: pincel, borracha, guerra, leis e mundos salvos | em vigor |
 | [0025](0025-povos-diferentes.md) | Povos diferentes: casa, arco, ferro e estranhamento | em vigor |
+| [0026](0026-som.md) | Som feito por código, e só do que está na tela | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".
