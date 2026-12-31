@@ -1,6 +1,6 @@
 package com.emannuel.mundovivo.render;
 
-import java.io.ByteArrayInputStream;
+import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -81,8 +81,8 @@ final class SpriteBook {
                 if (file == null) {
                     throw new IllegalStateException("faltam os desenhos: " + FILE);
                 }
-                loaded = new SpriteBook(new DataInputStream(new InflaterInputStream(
-                        new ByteArrayInputStream(file.readAllBytes()))));
+                // Sem readAllBytes: o Android só o tem da versão 13 em diante.
+                loaded = new SpriteBook(new DataInputStream(new BufferedInputStream(new InflaterInputStream(file))));
             } catch (IOException e) {
                 throw new UncheckedIOException("não consegui ler " + FILE, e);
             }
