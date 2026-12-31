@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.creature.Tool;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Territory;
@@ -279,7 +280,7 @@ class WorldSaveTest {
         assertEquals(0, world.arrows().count());
         assertTrue(world.laws().isOn(Laws.Law.WARINESS));
         for (int i = 0; i < world.population(); i++) {
-            assertFalse(world.creatures().activeAt(i).iron);
+            assertFalse(world.creatures().activeAt(i).hasIron());
         }
         for (int tile = 0; tile < world.world().tileCount(); tile++) {
             int v = world.villages().villageAt(tile);
@@ -410,6 +411,30 @@ class WorldSaveTest {
             assertSame(entry, chronicle.find(entry.id));
         }
         Simulation again = reload(world);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+    }
+
+    @Test
+    @DisplayName("um mundo da versão 17 abre: quem tinha ferro o tem inteiro, e ninguém sabe o ofício ainda")
+    void seventeenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-17.save.gz");
+        assertEquals(205, world.population());
+        int iron = 0;
+        for (int i = 0; i < world.population(); i++) {
+            Creature c = world.creatures().activeAt(i);
+            iron += c.hasIron() ? 1 : 0;
+            assertEquals(c.hasIron() ? Tool.IRON.edge : 0f, c.edge);
+            assertEquals(0f, c.craft);
+        }
+        assertEquals(18, iron);
+        int forges = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            forges += world.villages().exists(v) && world.works().forgeOf(v) != Villages.NONE ? 1 : 0;
+        }
+        assertEquals(5, forges);
+        Simulation again = reload(world);
+        run(world, 60f);
+        run(again, 60f);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
     }
 

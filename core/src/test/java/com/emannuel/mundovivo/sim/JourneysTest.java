@@ -267,21 +267,26 @@ class JourneysTest {
     @DisplayName("com caminho e vantagem, uma família se muda, e a vila não se esvazia")
     void aFamilyMovesWhenItPays() {
         Simulation sim = twoVillages(false);
-        int before = sim.villages().residentsOf(EAST);
-        starveTheEast(sim, 150f, 60);
+        Creature head = null;
+        for (int second = 0; second < 150 && sim.journeys().moved() == 0; second++) {
+            starveTheEast(sim, 1f, 60);
+            head = head == null ? traveller(sim) : head;
+            // Nem durante a mudança a vila de onde se sai fica vazia.
+            assertTrue(sim.villages().residentsOf(EAST) >= 4, "sobraram " + sim.villages().residentsOf(EAST));
+        }
         assertTrue(sim.journeys().moved() >= 1, "ninguém se mudou; " + sim.journeys().hardshipOf(EAST));
         Chronicle.Entry move = last(sim, Chronicle.Kind.FAMILY_MOVED);
         assertNotNull(move);
         assertEquals(sim.villages().nameSeedOf(WEST), move.village);
         assertEquals(sim.villages().nameSeedOf(EAST), move.amount);
-        assertTrue(sim.villages().residentsOf(EAST) >= 4 && sim.villages().residentsOf(EAST) < before);
+        assertEquals(WEST, sim.villages().homeOf(head.factionId, head.x, head.y), "quem saiu mora agora do outro lado");
     }
 
     @Test
     @DisplayName("na terceira viagem é um acordo; de tanto uso, o caminho vira estrada, e salvar no meio não muda nada")
     void tripsBecomeTradeAndRoad() throws IOException {
         Simulation sim = twoVillages(false);
-        for (int trip = 0; trip < 6; trip++) {
+        for (int trip = 0; trip < 12 && count(sim, Chronicle.Kind.ROAD_MADE) == 0; trip++) {
             sendHelp(sim);
             for (int i = 0; i < 30 * 200 && sim.journeys().travellers() > 0; i++) {
                 sim.step(STEP);

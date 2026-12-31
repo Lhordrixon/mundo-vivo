@@ -356,12 +356,12 @@ public final class CreatureRenderer {
             return;
         }
         batch.setColor(hurt ? HURT : Color.WHITE);
-        place(batch, sprites.body(c.species, child, pose, c.iron), x, y, scale, facesLeft[slot]);
+        place(batch, sprites.body(c.species, child, pose, c.hasIron()), x, y, scale, facesLeft[slot]);
         batch.setColor(hurt ? HURT : c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
         place(batch, sprites.clothes(c.species, child, pose), x, y, scale, facesLeft[slot]);
         batch.setColor(Color.WHITE);
         if (labour.isAtWork(c)) {
-            place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B, c.iron), x, y, scale, facesLeft[slot]);
+            place(batch, sprites.tool(labour.jobOf(c), pose == Pose.WORK_B, c.hasIron()), x, y, scale, facesLeft[slot]);
         } else if (c.cargo != Works.Good.NONE) {
             place(batch, sprites.cargo(c.cargo), x, y, scale, facesLeft[slot]);
         }
@@ -389,7 +389,7 @@ public final class CreatureRenderer {
             // A corda puxada é o que vem antes do tiro; logo depois dele, o arco descansa.
             return c.reload < BOW_DRAWN_SECONDS ? Pose.SHOOT_B : Pose.SHOOT_A;
         }
-        if (labour.isAtWork(c)) {
+        if (labour.isAtWork(c) && labour.jobOf(c) != Labour.Job.LEARN) {
             return alternate(now + slot * 0.11f, WORK_SECONDS) ? Pose.WORK_B : Pose.WORK_A;
         }
         if (now - movedAt[slot] < STILL_SECONDS) {
@@ -456,6 +456,8 @@ public final class CreatureRenderer {
             case SOW:   return WorkArt.SPROUT;
             case REAP:  return WorkArt.WHEAT;
             case BUILD: return WorkArt.HAMMER;
+            case FORGE: return WorkArt.ANVIL;
+            case LEARN: return WorkArt.EYE;
             case CARRY: return WorkArt.LOAD;
             default:    return null;
         }

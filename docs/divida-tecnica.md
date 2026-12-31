@@ -65,8 +65,19 @@ Nenhum em aberto que a gente conheça.
   Funciona porque é raro: vizinhos tendem a ser parentes. Com guerra de
   verdade, talvez esse casal nem devesse existir.
 - **Ferro é raro, e a pedra perto da vila acaba.** Só um terço das vilas tem
-  minério perto, e 5% dos adultos levam ferro. Sem pedra, as casas dos
-  chifrudos param na de madeira. Falta ir buscar longe, ou uma mina.
+  minério perto, e 7% dos adultos levam ferro. Sem pedra, as casas dos
+  chifrudos param na de madeira, e a oficina para. Falta ir buscar longe, ou
+  uma mina.
+- **A ferramenta devolvida volta nova.** O depósito conta quantas há, e não
+  quanto cada uma já gastou. Só volta a que ainda aguenta metade ou mais; a
+  outra vai fora.
+- **Uma falha de teste sem explicação.** Em 31/12/2026,
+  `ChronicleTextTest.numbersAddUp` contou 520 pessoas onde havia 661, uma vez,
+  no computador da medição. A conta passa por cada pessoa e só tem dois
+  caminhos: pela lógica do código, não teria como errar. Repeti o teste 24
+  vezes, e a conta 16 mil, e não voltou. Causa desconhecida.
+- **Só há um ofício.** Quem faz ferramenta aprende e ensina; lavrador,
+  pedreiro e lenhador continuam sem mestre.
 - **Ninguém caça cervo.** Só o lobo.
 - **O raio não acende a mata.** Nem o do jogador nem um natural: tempestade
   não solta raio.

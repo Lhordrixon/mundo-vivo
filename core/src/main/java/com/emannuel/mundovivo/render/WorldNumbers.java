@@ -76,7 +76,7 @@ public final class WorldNumbers {
         for (int i = 0, n = simulation.population(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
             adults += c.isAdult(simulation.config()) ? 1 : 0;
-            ironBearers += c.iron ? 1 : 0;
+            ironBearers += c.hasIron() ? 1 : 0;
             if (c.species == Species.EARED) {
                 eared++;
             } else {

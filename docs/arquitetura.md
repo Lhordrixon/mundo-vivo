@@ -32,6 +32,7 @@ core/
     WorldSave.java  transforma a simulação em bytes, e de volta
     Labour.java     o trabalho da gente nas vilas
     Journeys.java   quem viaja de uma vila a outra, com Paths.java para achar o caminho
+    Crafts.java     a oficina: quem faz ferramenta e quem aprende
     Tales.java      a marca da cheia e o que cada vila conta
     Arrows.java     as flechas no ar
     creature/       criatura, estados, espécie, pool, parâmetros

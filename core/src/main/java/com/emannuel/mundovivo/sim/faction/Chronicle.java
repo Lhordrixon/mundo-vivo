@@ -80,7 +80,11 @@ public final class Chronicle {
         /** Uma família chega à vila nova. A de onde saiu em {@code amount}, e quantos são em {@code otherAmount}. */
         FAMILY_MOVED,
         /** Falta comida e não há para onde ir: a vila trabalha só no que se come. */
-        VILLAGE_SPARES;
+        VILLAGE_SPARES,
+        /** Alguém passa a saber fazer ferramentas. Quem ensinou em {@code second}. */
+        CRAFT_LEARNED,
+        /** Quem sabia, em {@code person}, era o último da vila. */
+        CRAFT_LOST;
 
         static final Kind[] VALUES = values();
 
@@ -154,7 +158,9 @@ public final class Chronicle {
         /** Nenhum caminho até outra vila; ou o caminho custa mais do que ela oferece. */
         NO_PATH, NOT_WORTH,
         /** Uma vila bebeu do rio o que faltou aqui. */
-        THIRST;
+        THIRST,
+        /** Acompanhando quem sabe; ou errando até acertar. */
+        TAUGHT, ALONE;
 
         public static final Cause[] VALUES = values();
     }
@@ -342,6 +348,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_12 = 31;
     private static final int CAUSES_IN_VERSION_14 = 36;
     private static final int CAUSES_IN_VERSION_16 = 38;
+    private static final int CAUSES_IN_VERSION_17 = 42;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -826,7 +833,8 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 17 ? Cause.VALUES.length : version >= 15 ? CAUSES_IN_VERSION_16
+        int causes = version >= 18 ? Cause.VALUES.length : version == 17 ? CAUSES_IN_VERSION_17
+                : version >= 15 ? CAUSES_IN_VERSION_16
                 : version >= 13 ? CAUSES_IN_VERSION_14 : version >= 11 ? CAUSES_IN_VERSION_12
                 : version == 10 ? CAUSES_IN_VERSION_10
                 : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7

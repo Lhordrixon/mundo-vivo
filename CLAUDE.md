@@ -21,7 +21,8 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/Arrows` | as flechas no ar: voam até onde o alvo estava, e só na guerra |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
-| `sim/Labour` | o trabalho: cortar, quebrar pedra e minério, plantar, colher, construir, carregar e pegar ferro |
+| `sim/Labour` | o trabalho: cortar, quebrar pedra e minério, plantar, colher, construir, carregar e pegar ferramenta |
+| `sim/Crafts` | o ofício: a oficina, a peça na bancada, quem sabe fazer ferramenta e quem aprende |
 | `sim/world` | tipos de tile, configuração, grade, gerador e rios (`Rivers`) |
 | `sim/noise` | ruído fractal determinístico |
 | `sim/Wildlife` | cervos e lobos: pastar, fugir, caçar, nascer |

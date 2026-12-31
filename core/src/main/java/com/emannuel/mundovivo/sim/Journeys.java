@@ -451,15 +451,24 @@ public final class Journeys {
         return NONE;
     }
 
-    /** O adulto à toa mais perto do depósito, com caminho reto até ele. */
+    /**
+     * O adulto à toa mais perto do depósito, com caminho reto até ele. Sem
+     * ninguém à toa, vai quem ainda está só a caminho do serviço: a fome do
+     * vizinho não espera a vila ficar sem o que fazer.
+     */
     private Creature carrierNear(int v) {
         int depot = works.depotOf(v);
         Creature best = null;
-        float nearest = FETCH_TILES * FETCH_TILES;
+        float nearest = 2f * FETCH_TILES * FETCH_TILES;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
+            boolean idle = c.state == CreatureState.WANDERING;
             float away = squared(c, depot);
-            if (away < nearest && isFree(c, villages.factionOf(v)) && c.isAdult(simulation.config())
+            if (away >= FETCH_TILES * FETCH_TILES || !idle && (c.state != CreatureState.WORKING || c.work > 0f)) {
+                continue;
+            }
+            away += idle ? 0f : FETCH_TILES * FETCH_TILES;
+            if (away < nearest && isFit(c, villages.factionOf(v)) && c.isAdult(simulation.config())
                     && simulation.labour().isClear(c.tileX(), c.tileY(), depot)) {
                 nearest = away;
                 best = c;
@@ -471,10 +480,6 @@ public final class Journeys {
     /** Quem se muda larga o serviço: numa vila que trabalha, esperar alguém à toa era não sair nunca. */
     private boolean mayLeave(Creature c, int faction) {
         return isFit(c, faction) && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING);
-    }
-
-    private boolean isFree(Creature c, int faction) {
-        return isFit(c, faction) && c.state == CreatureState.WANDERING;
     }
 
     private boolean isFit(Creature c, int faction) {

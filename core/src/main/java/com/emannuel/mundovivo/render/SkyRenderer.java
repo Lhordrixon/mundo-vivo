@@ -349,7 +349,7 @@ public final class SkyRenderer implements Disposable {
             if (villages.exists(v) && works.isLit(v)) {
                 light(batch, view, works.fireOf(v), 0.62f * strength, 3.4f * scale, 2f);
             }
-            if (villages.exists(v) && works.isForging(v)) {
+            if (villages.exists(v) && simulation.crafts().isForging(v)) {
                 light(batch, view, works.forgeOf(v), 0.55f * strength, 2.2f * scale, 1f);
             }
         }

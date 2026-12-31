@@ -247,6 +247,25 @@ class ChronicleTextTest {
         assertTrue(text.sentence(again).contains(" das ruínas: "), text.sentence(again));
     }
 
+    @Test
+    @DisplayName("quem aprendeu, com quem, e como a vila perdeu o ofício: cada um tem a sua frase")
+    void craftsReadWell() {
+        Entry learned = new Chronicle().write(Kind.CRAFT_LEARNED, Cause.TAUGHT, 0, sim.villages().centerOf(0));
+        learned.person = 5;
+        learned.second = 6;
+        assertTrue(text.sentence(learned).startsWith(text.nameOf(5) + " aprende a fazer ferramentas com "
+                + text.nameOf(6) + ". "), text.sentence(learned));
+        learned.cause = Cause.ALONE;
+        assertTrue(text.sentence(learned).contains(" por conta própria. "), text.sentence(learned));
+
+        Entry lost = new Chronicle().write(Kind.CRAFT_LOST, Cause.DEPARTURE, 0, sim.villages().centerOf(0));
+        lost.person = 5;
+        lost.because = Chronicle.NONE;
+        assertTrue(text.sentence(lost).contains(text.nameOf(5) + " foi morar em outra vila"), text.sentence(lost));
+        lost.cause = Cause.OLD_AGE;
+        assertTrue(text.sentence(lost).contains(text.nameOf(5) + " morreu"), text.sentence(lost));
+    }
+
     private static String number(ChronicleText.Page page, String name) {
         for (ChronicleText.Line line : page.lines) {
             if (line.value != null && line.text.equals(name)) {

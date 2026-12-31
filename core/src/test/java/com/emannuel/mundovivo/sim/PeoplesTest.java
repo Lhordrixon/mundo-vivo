@@ -12,6 +12,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.creature.Tool;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.WarAtOnce;
@@ -108,7 +109,7 @@ class PeoplesTest {
         assertTrue(eared.health < horned.health, eared.health + " e " + horned.health);
         eared.health = 1f;
         horned.health = 1f;
-        eared.iron = true;
+        eared.hold(Tool.IRON, Tool.IRON.edge);
         hold(sim, eared, horned, 20.5f, 21.2f, 1f);
         assertTrue(eared.health > horned.health, eared.health + " e " + horned.health);
     }
@@ -175,11 +176,11 @@ class PeoplesTest {
         Simulation sim = meadow();
         Creature a = stranger(sim, Species.HORNED, 20.5f, 20.5f);
         Creature b = stranger(sim, Species.EARED, 21.2f, 20.5f);
-        b.iron = true;
+        b.hold(Tool.IRON, Tool.IRON.edge);
         b.health = 0.001f;
         hold(sim, a, b, 20.5f, 21.2f, 0.2f);
         assertEquals(1, sim.population());
-        assertTrue(a.iron);
+        assertTrue(a.hasIron());
     }
 
     @Test
@@ -242,7 +243,7 @@ class PeoplesTest {
         run(sim, 60f);
         int bearers = 0;
         for (int i = 0; i < sim.population(); i++) {
-            bearers += sim.creatures().activeAt(i).iron ? 1 : 0;
+            bearers += sim.creatures().activeAt(i).hasIron() ? 1 : 0;
         }
         assertTrue(bearers > 0, "o ferro ficou no depósito");
 

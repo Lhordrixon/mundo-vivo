@@ -83,7 +83,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **14. Crescimento e propagação de vegetação** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A planta brota de semente vizinha e cresce de broto a adulta: um corte se fecha da borda para o meio. A comida rebrota à parte. Evidência: `FloraMap.update()`, `FoodMap.regrow()`; `FloraMapTest.aClearedForestGrowsBackFromItsEdge`.
 
-**15. Recursos de terreno** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* A gente quebra a pedra e a usa nas casas; ela não volta. O minério vira ferro na forja, e o ferro vira ferramenta e elmo. Evidência: `Labour`, `Works.isForging()`; `PeoplesTest.ironGoesFromTheRockToSomeone`.
+**15. Recursos de terreno** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* A gente quebra a pedra e a usa nas casas e nas ferramentas; ela não volta. O minério e a lenha viram ferro na oficina, na mão de quem sabe. Evidência: `Labour`, `Crafts`; `PeoplesTest.ironGoesFromTheRockToSomeone`, `CraftsTest`.
 
 **16. Estradas** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* Caminhos nascem onde passa muita gente e somem sem uso. O que muita viagem com carga usa, de uma vila a outra, vira estrada calçada e fica; no rio, quem leva a carga ergue uma ponte. Evidência: `TrailMap.carry()`, `Journeys.raiseBridge()`, `TerrainPainter.isOnRoad()`; `JourneysTest`, `TrailMapTest`, `TerrainPainterTest.aRoadIsOneUnbrokenBand`.
 
@@ -243,7 +243,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **84. Treinamento militar por conhecimento** — ⚪ planejado.
 
-**85. Equipamento e materiais** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* De madeira e pedra lascada ao ferro: quem o leva trabalha mais depressa, bate mais e aguenta mais, e usa elmo. Quem mata toma o ferro do morto. Faltam outros materiais e peças separadas. Evidência: `Creature.iron`, `Works.takeIron()`; `PeoplesTest.ironIsTakenFromTheFallen`.
+**85. Equipamento e materiais** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Ferramenta de pedra e de ferro, feitas na oficina: quem leva trabalha mais depressa, e ela gasta até quebrar. O ferro também bate mais, aguenta mais e dá elmo; quem mata o toma. Faltam outros materiais e peças separadas. Evidência: `Tool`, `Crafts`, `Labour.takeTool()`; `CraftsTest.oneBladeServesOneTask`, `PeoplesTest.ironIsTakenFromTheFallen`.
 
 **86. Moral e lealdade em batalha** — 🟡 parcial. Com mais de 60% dos soldados mortos, o exército recua. Com o cerco apertando há 4 segundos, quem mora na vila foge em vez de morrer ali. Falta a moral de cada um. Evidência: `Wars.advance()`, `Simulation.isLosingHome()`; `WarsTest.heavyLossesTurnTheMarchBack`, `WarsTest.theBeatenRunAndLive`.
 
@@ -574,8 +574,8 @@ entram, mesmo quando são boas decisões. Elas estão em
 3. **Espécies** (73 a 80): há dois povos com jeito próprio, cervos e lobos.
    Faltam monstros, dietas diferentes e espécies criadas pelo jogador.
 4. **Assentamentos** (89 a 101): parcial. As vilas guardam, produzem e levam
-   comida umas às outras, mas não têm ofícios nem preço. Isso segura
-   economia e colonização.
+   comida umas às outras, e têm ofício de ferramenta, mas não têm preço. Isso
+   segura economia e colonização.
 
 **Pronto e sem uso na tela:**
 
@@ -691,6 +691,7 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | 11, 12 e 96 — A água tem dono | 🟢 e 🟡 sem mudança; 12: ⚪ planejado → 🟡 parcial | — | Rio em rede com vazão que se conserva, barragem com prévia e comporta, moinho de roda ([decisão 0028](decisoes/0028-a-agua-tem-dono.md)). Save na versão 16; as antigas abrem |
 | 31/12/2026 | Vilas — a ruína volta com o nome | 🟢 sem mudança | — | 78 de 90 mundos, contra 64: recomeça-se onde a ruína cabe, e quem nasce ao lado dela herda o nome. Corrigido também o save que seguia outro rumo quando um povo reformava a casa de outro |
 | 31/12/2026 | 16 e 191 — A consequência que fica | 🟡 parcial → 🟢 implementado e testado | — | Viagens entre vilas, ponte, estrada, família que se muda ou vila que poupa, marca da cheia e o que cada vila conta ([decisão 0029](decisoes/0029-a-consequencia-que-fica.md)). Save na versão 17; as antigas abrem |
+| 31/12/2026 | 15 e 85 — O ofício e a ferramenta que gasta | sem mudança de estado | — | Oficina com mestre e aprendiz, ferramenta de pedra e de ferro que gasta, e ofício que se perde com quem sabia ([decisão 0030](decisoes/0030-oficio-e-ferramenta.md)). Save na versão 18; as antigas abrem |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

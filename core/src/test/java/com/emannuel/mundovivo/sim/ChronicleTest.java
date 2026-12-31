@@ -278,6 +278,10 @@ class ChronicleTest {
                     assertEquals(e.other, reason.other);
                     break;
                 }
+                if (reason.kind == Kind.DISASTER) {
+                    assertEquals(e.cause, reason.cause); // o desastre que esvaziou a vila não tem reino
+                    break;
+                }
                 assertEquals(e.village, reason.village);
                 assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
                 break;
@@ -319,6 +323,11 @@ class ChronicleTest {
                 } else {
                     assertEquals(Kind.KINGDOM_FELL, reason.kind);
                 }
+                break;
+            case CRAFT_LOST:
+                assertEquals(Kind.DEATH, reason.kind);
+                assertEquals(e.person, reason.person);
+                assertEquals(e.cause, reason.cause);
                 break;
             default:
                 throw new AssertionError(e.kind + " não deveria ter causa anterior");

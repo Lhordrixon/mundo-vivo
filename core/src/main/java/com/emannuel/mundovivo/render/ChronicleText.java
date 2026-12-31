@@ -3,6 +3,7 @@ package com.emannuel.mundovivo.render;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Laws;
 import com.emannuel.mundovivo.sim.PlayerPowers;
+import com.emannuel.mundovivo.sim.Crafts;
 import com.emannuel.mundovivo.sim.Journeys;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.Tales;
@@ -11,6 +12,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.creature.Tool;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.faction.Politics;
@@ -83,6 +85,11 @@ public final class ChronicleText {
         /** Uma nota de 1 a 10, com barra. */
         private void grade(String name, int value) {
             lines.add(new Line(name, value + " de 10", value / 10f, true, Chronicle.NONE));
+        }
+
+        /** Uma parte de um inteiro, com barra. */
+        private void share(String name, float value) {
+            lines.add(new Line(name, ChronicleText.percent(value), value, true, Chronicle.NONE));
         }
 
         /** Um número que é parte de um todo: ganha uma barra. */
@@ -183,11 +190,7 @@ public final class ChronicleText {
             page.say((c.isAdult(simulation.config()) ? "Adulto" : "Criança") + ", " + duration((int) c.age));
             page.say("Agora: " + doing(c) + (c.soldier && c.state != CreatureState.MARCHING
                     ? ", chamado para a guerra" : ""));
-            if (c.iron) {
-                page.say("Leva ferro: trabalha mais depressa, fere mais e aguenta mais.");
-            } else if (c.isAdult(simulation.config())) {
-                page.say("Não tem ferro: usa madeira e pedra lascada.");
-            }
+            addTool(page, c);
             page.say("Fome: " + percent(c.hunger) + ". Saúde: " + percent(c.health));
             addCrown(page, c);
         }
@@ -245,6 +248,29 @@ public final class ChronicleText {
         }
         addWitnessed(page, c, death, events);
         return page;
+    }
+
+    /** O que tem na mão, quanto ainda dura, e o que sabe fazer com ela. */
+    private void addTool(Page page, Creature c) {
+        if (!c.isAdult(simulation.config())) {
+            return;
+        }
+        if (c.tool == Tool.NONE) {
+            page.say("Não tem ferramenta: usa galho e pedra do chão.");
+        } else {
+            page.say(c.hasIron() ? "Ferramenta de ferro: trabalha bem mais depressa, fere mais e aguenta mais."
+                    : "Ferramenta de pedra: trabalha um pouco mais depressa.");
+            page.share("Quanto ainda dura", c.edge / c.tool.edge);
+        }
+        if (c.craft <= 0f) {
+            return;
+        }
+        String learned = c.taughtBy == Chronicle.NONE ? "sem ninguém que ensinasse" : "com " + nameOf(c.taughtBy);
+        if (c.craft >= 1f) {
+            page.say("Sabe fazer ferramentas. Aprendeu " + learned + ".");
+        } else {
+            page.share("Aprende a fazer ferramentas, " + learned, c.craft);
+        }
     }
 
     /** Se reina ou se é quem vem depois, e do que é capaz. */
@@ -485,11 +511,61 @@ public final class ChronicleText {
         if (works.millOf(v) != Villages.NONE) {
             page.say("Moinho. " + millSentence(works.millStateOf(v)));
         }
+        addWorkshop(page, v);
         addTravellers(page, villages.nameSeedOf(v));
         addTrades(page, villages.nameSeedOf(v));
         addMarks(page, v);
         addTales(page, v);
         return page;
+    }
+
+    /** Quem faz ferramentas, o que está na bancada, e por que ela parou. */
+    private void addWorkshop(Page page, int v) {
+        Works works = simulation.works();
+        Crafts crafts = simulation.crafts();
+        if (works.forgeOf(v) == Villages.NONE) {
+            return;
+        }
+        page.heading("Na oficina");
+        page.say("Guardadas: " + count(works.stockOf(v, Works.Good.IRON), "ferramenta", "ferramentas") + " de ferro e "
+                + works.stockOf(v, Works.Good.FLINT) + " de pedra.");
+        page.say(bench(v));
+        Creature master = crafts.masterAt(v);
+        Creature pupil = master == null ? null : crafts.apprenticeAt(v);
+        if (master != null) {
+            page.link(nameOf(master.id) + " está na bancada", master.id);
+        }
+        if (pupil != null) {
+            page.link(nameOf(pupil.id) + " acompanha e aprende", pupil.id);
+        }
+        CreaturePool pool = simulation.creatures();
+        boolean any = false;
+        for (int i = 0; i < pool.activeCount(); i++) {
+            Creature c = pool.activeAt(i);
+            if (c.craft >= 1f && c.factionId == simulation.villages().factionOf(v)
+                    && simulation.villages().homeOf(c.factionId, c.x, c.y) == v) {
+                any = true;
+                if (c != master) {
+                    page.link(nameOf(c.id) + " sabe fazer ferramentas", c.id);
+                }
+            }
+        }
+        if (!any) {
+            page.say("Ninguém aqui sabe o ofício inteiro. Quem tenta sozinho erra mais e demora mais.");
+        }
+    }
+
+    private String bench(int v) {
+        Crafts crafts = simulation.crafts();
+        String piece = crafts.pieceOf(v) == Works.Good.NONE ? "" : (crafts.pieceOf(v) == Works.Good.IRON
+                ? "uma ferramenta de ferro, " : "uma ferramenta de pedra, ") + percent(crafts.progressOf(v)) + " pronta";
+        switch (crafts.stateOf(v)) {
+            case WORKING:     return piece.isEmpty() ? "Tem gente na bancada." : "Na bancada, " + piece + ".";
+            case ENOUGH:      return "A bancada para: há ferramentas de sobra.";
+            case NO_MATERIAL: return "A bancada para: falta pedra; ou, para o ferro, minério e lenha.";
+            default:          return piece.isEmpty() ? "A bancada espera por quem a use."
+                    : "Na bancada, " + piece + ", à espera de quem a termine.";
+        }
     }
 
     private static String hardship(Journeys.Hardship why) {
@@ -766,7 +842,7 @@ public final class ChronicleText {
         int bearers = 0;
         for (int i = 0; i < simulation.population(); i++) {
             Creature c = simulation.creatures().activeAt(i);
-            bearers += c.iron && c.factionId == kingdom ? 1 : 0;
+            bearers += c.hasIron() && c.factionId == kingdom ? 1 : 0;
         }
         return wood + stone + food + iron + bearers == 0 ? null
                 : "Guardado nas vilas: " + wood + " de madeira, " + stone + " de pedra e " + food + " de comida"
@@ -864,7 +940,7 @@ public final class ChronicleText {
         page.number("Casas altas de madeira", numbers.tallHouses);
         page.number("Casas de pedra", numbers.stoneHouses);
         page.number("Moinhos", numbers.mills);
-        page.number("Forjas", numbers.forges);
+        page.number("Oficinas", numbers.forges);
         page.number("Lavouras, em pedaços de chão", numbers.fields);
 
         page.heading("Natureza");
@@ -961,14 +1037,18 @@ public final class ChronicleText {
         return page;
     }
 
+    /** O que na história do mundo não é novidade: coroa que passa na família, e ofício que vai e vem. */
+    private static boolean isOrdinary(Entry e) {
+        return e.kind == Chronicle.Kind.KING_CROWNED && e.cause != Cause.CHOSEN
+                || e.kind == Chronicle.Kind.CRAFT_LEARNED || e.kind == Chronicle.Kind.CRAFT_LOST;
+    }
+
     /** As linhas do caderno da história; de um reino, ou de todos. */
     private void addHistory(Page page, int kingdom) {
         int shown = 0;
         for (int i = 0; i < chronicle.historyCount() && shown < MAX_HISTORY_LINES; i++) {
             Entry entry = chronicle.history(i);
-            // Na história do mundo, coroa que passa na família não é novidade.
-            if (kingdom == Chronicle.NONE ? entry.kind != Chronicle.Kind.KING_CROWNED
-                    || entry.cause == Cause.CHOSEN : entry.involvesKingdom(kingdom)) {
+            if (kingdom == Chronicle.NONE ? !isOrdinary(entry) : entry.involvesKingdom(kingdom)) {
                 page.say(dated(entry));
                 shown++;
             }
@@ -1080,6 +1160,14 @@ public final class ChronicleText {
             case FIRST_IRON:
                 return kingdom(e.kingdom) + " forja o primeiro ferro dele, em " + village(e)
                         + ". Quem o leva trabalha mais depressa e luta melhor.";
+            case CRAFT_LEARNED:
+                return nameOf(e.person) + " aprende a fazer ferramentas" + (e.cause == Cause.TAUGHT ? " com " + nameOf(e.second)
+                        : " por conta própria") + ". Em " + village(e) + ", ninguém mais sabia.";
+            case CRAFT_LOST:
+                return village(e) + " não tem mais quem saiba fazer ferramentas: " + nameOf(e.person)
+                        + (e.cause == Cause.DEPARTURE ? " foi morar em outra vila"
+                        : chronicle.find(e.because) == null ? " morreu"
+                        : " morreu " + deathCause(chronicle.find(e.because))) + " sem ter ensinado tudo a ninguém.";
             case LAW_CHANGED:
                 return lawChange(e);
             case KING_CROWNED:
@@ -1512,7 +1600,9 @@ public final class ChronicleText {
             case CHOP:  return "corta lenha para a vila";
             case MINE:  return "quebra pedra para a vila";
             case SOW:   return "planta na lavoura";
-            case ARM:   return "vai pegar ferro no depósito";
+            case ARM:   return "vai pegar uma ferramenta no depósito";
+            case FORGE: return "faz uma ferramenta na oficina";
+            case LEARN: return "acompanha quem faz ferramentas, e aprende";
             case REAP:  return "colhe a lavoura";
             case BUILD: return "ergue uma construção";
             case CARRY: return "leva " + goods(c.cargo) + " para o depósito";
