@@ -56,7 +56,11 @@ public final class Chronicle {
         /** A capital passa para outra vila. O nome da antiga, em número, em {@code amount}. */
         CAPITAL_MOVED,
         /** Uma força da natureza. Mortos até agora em {@code amount}, e casas em {@code otherAmount}. */
-        DISASTER;
+        DISASTER,
+        /** O jogador impõe trégua a dois reinos que não estavam em guerra. */
+        TRUCE_IMPOSED,
+        /** O jogador muda uma lei do mundo: a lei em {@code amount}, e o ponto dela em {@code otherAmount}. */
+        LAW_CHANGED;
 
         static final Kind[] VALUES = values();
 
@@ -291,6 +295,9 @@ public final class Chronicle {
 
     public static final int NONE = -1;
 
+    /** Em {@code second} de um {@link Kind#DISASTER}: foi o jogador que o soltou. */
+    public static final long BY_PLAYER = -2L;
+
     static final int LIFE_CAPACITY = 6000;
     static final int HISTORY_CAPACITY = 2000;
     private static final int MAX_WARS = 32;
@@ -479,6 +486,26 @@ public final class Chronicle {
             war.b = NONE;
             war.declared = false;
         }
+    }
+
+    void endAllWars(Cause cause) {
+        for (War war : wars) {
+            if (war.declared) {
+                endWar(war.a, war.b, cause, NONE);
+            }
+        }
+    }
+
+    /** Mexer várias vezes seguidas na mesma lei fica numa linha só. */
+    public void lawChanged(int law, int level) {
+        Entry last = history.size == 0 ? null : history.recent(0);
+        if (last == null || last.kind != Kind.LAW_CHANGED || last.amount != law) {
+            last = write(Kind.LAW_CHANGED, Cause.PLAYER, NONE, 0);
+        }
+        last.amount = law;
+        last.otherAmount = level;
+        last.time = now;
+        version++;
     }
 
     /** A linha da vila tomada neste segundo, ou {@code null}. */

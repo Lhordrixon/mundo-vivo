@@ -268,10 +268,16 @@ public final class Wildlife {
     }
 
     private void stepAnimal(Creature c, float dt) {
-        c.age += dt;
+        if (simulation.grows(c)) {
+            c.age += dt;
+        }
         c.reproductionCooldown -= dt;
-        c.hunger = Math.min(1f, c.hunger + c.metabolicRate * dt);
-        if (c.hunger >= 1f) {
+        if (simulation.hungerOn()) {
+            c.hunger = Math.min(1f, c.hunger + c.metabolicRate * dt);
+        } else {
+            c.hunger = simulation.sated(c.hunger, dt);
+        }
+        if (c.hunger >= 1f && simulation.hungerOn()) {
             c.applyDamage(config.starvationDamagePerSecond * 0.4f * dt, Creature.CAUSE_STARVATION);
         } else if (c.health < 1f) {
             c.health = Math.min(1f, c.health + config.healthRegenPerSecond * dt);
@@ -468,7 +474,8 @@ public final class Wildlife {
 
     /** Um filhote, se há par por perto e o lugar não está cheio. */
     private void breed(Creature c, float reach, int most, float cooldown) {
-        if (c.reproductionCooldown > 0f || c.age < config.adultAgeSeconds || c.health < 0.6f) {
+        if (c.reproductionCooldown > 0f || c.age < config.adultAgeSeconds || c.health < 0.6f
+                || !simulation.laws().isOn(Laws.Law.ANIMAL_BIRTHS)) {
             return;
         }
         int around = 0;

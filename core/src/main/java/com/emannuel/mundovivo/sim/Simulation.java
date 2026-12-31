@@ -126,6 +126,10 @@ public final class Simulation {
     private final Fire fire;
     private final Climate climate;
     private final Forces forces;
+    private final Laws laws = new Laws();
+    /** As duas leis que o passo de cada um consulta. */
+    private boolean hungerOn = true;
+    private boolean ageingOn = true;
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final Rng rng;
@@ -209,6 +213,7 @@ public final class Simulation {
         this.climate = new Climate(world, foodMap);
         climate.begin(elapsedSeconds);
         this.forces = new Forces(this);
+        world.rememberGround();
         bringNature();
     }
 
@@ -287,6 +292,11 @@ public final class Simulation {
     /** Meteoro, tornado, terremoto, vulcão, lava e chuva de cura. */
     public Forces forces() {
         return forces;
+    }
+
+    /** O que vale neste mundo. Quem muda é {@link PlayerPowers#changeLaw}. */
+    public Laws laws() {
+        return laws;
     }
 
     /** Os caminhos que surgem de tanto passarem. */
@@ -394,7 +404,7 @@ public final class Simulation {
         politics.setTime(elapsedSeconds);
         climate.setTime(elapsedSeconds);
 
-        foodMap.regrow(dt);
+        foodMap.regrow(dt * laws.growthPace());
 
         grid.rebuild(pool);
 
@@ -422,13 +432,58 @@ public final class Simulation {
             chronicle.closeWars(factions);
             clearYards();
             villages.ruins().update(flora, villages);
-            flora.update(rng, climate);
+            growFlora();
             trails.update();
             // Subtrai em vez de zerar: um dt levemente maior que o
             // intervalo não faz o próximo recálculo esperar um intervalo
             // inteiro de novo, só o que sobrou.
             timeSinceTerritoryRecompute -= TERRITORY_RECOMPUTE_INTERVAL_SECONDS;
         }
+    }
+
+    /** Uma volta da mata por segundo no ritmo normal; na metade dele, uma a cada dois. */
+    private void growFlora() {
+        float pace = laws.growthPace();
+        int rounds = pace >= 1f ? (int) pace : pace > 0f && (int) elapsedSeconds % 2 == 0 ? 1 : 0;
+        for (int i = 0; i < rounds; i++) {
+            flora.update(rng, climate);
+        }
+    }
+
+    /** Leva as leis a quem as consulta por conta própria. */
+    private void applyLaws() {
+        hungerOn = laws.isOn(Laws.Law.HUNGER);
+        ageingOn = laws.isOn(Laws.Law.AGEING);
+        relations.allowWar(laws.isOn(Laws.Law.WAR));
+        villages.allowExpansion(laws.isOn(Laws.Law.EXPANSION));
+        politics.allow(laws.isOn(Laws.Law.REVOLT), laws.isOn(Laws.Law.ALLIANCE));
+    }
+
+    void setLaw(Laws.Law law, int level) {
+        laws.set(law, level);
+        applyLaws();
+        chronicle.lawChanged(law.ordinal(), level);
+        if (law == Laws.Law.WAR && level == 0) {
+            wars.standDown();
+        }
+    }
+
+    /** Criança cresce mesmo com a velhice desligada; o adulto para na idade que tem. */
+    boolean grows(Creature c) {
+        return ageingOn || c.age < config.adultAgeSeconds;
+    }
+
+    /**
+     * Sem a lei, a fome que já havia passa. Se só parasse de subir, quem
+     * nasceu com fome demais para ter filhos ficaria assim para sempre, e o
+     * povo se acabaria.
+     */
+    float sated(float hunger, float dt) {
+        return Math.max(0f, hunger - config.hungerPerSecond * dt);
+    }
+
+    boolean hungerOn() {
+        return hungerOn;
     }
 
     /** Os quintais de um tile de casa: ele, os dos lados e dois à frente, que a tapariam. */
@@ -463,17 +518,23 @@ public final class Simulation {
     }
 
     private void stepCreature(Creature c, float dt) {
-        c.age += dt;
+        if (grows(c)) {
+            c.age += dt;
+        }
         c.reproductionCooldown -= dt;
         // Traço, não constante: o metabolismo desta criatura veio do genoma
         // dela. Cai para config.hungerPerSecond quando o fenótipo ainda não
         // foi calculado, que é o caso de quem nasce por spawn direto nos
         // testes.
         boolean asleep = c.state == CreatureState.SLEEPING;
-        c.hunger += (c.metabolicRate > 0f ? c.metabolicRate : config.hungerPerSecond)
-                * (asleep ? SLEEPING_HUNGER : 1f) * dt;
+        if (hungerOn) {
+            c.hunger += (c.metabolicRate > 0f ? c.metabolicRate : config.hungerPerSecond)
+                    * (asleep ? SLEEPING_HUNGER : 1f) * dt;
+        } else {
+            c.hunger = sated(c.hunger, dt);
+        }
 
-        if (c.hunger >= 1f) {
+        if (hungerOn && c.hunger >= 1f) {
             c.hunger = 1f;
             c.applyDamage(config.starvationDamagePerSecond * dt, Creature.CAUSE_STARVATION);
         } else if (c.hunger <= config.hungerFullThreshold && c.health < 1f && c.health > 0f) {
@@ -927,6 +988,20 @@ public final class Simulation {
         forces.retile(tile, before);
     }
 
+    /** O tile volta a ser como nasceu, sem marca do que houve ali. */
+    void eraseGround(int tile) {
+        forces.calmAt(tile);
+        world.rawElevation()[tile] = world.bornElevationAt(tile);
+        TileType born = world.bornTypeAt(tile);
+        if (born != world.tileAtUnsafe(tile % world.width(), tile / world.width())) {
+            changeGround(tile, born);
+            return;
+        }
+        trails.clear(tile);
+        fire.retile(tile);
+        villages.ruins().clear(tile);
+    }
+
     /** O vento leva a criatura, se ali dá para pôr o pé. */
     void carry(Creature c, float x, float y) {
         if (!world.inBounds((int) Math.floor(x), (int) Math.floor(y))
@@ -1022,6 +1097,7 @@ public final class Simulation {
             case Creature.CAUSE_TORNADO:           return Chronicle.Cause.TORNADO;
             case Creature.CAUSE_QUAKE:             return Chronicle.Cause.QUAKE;
             case Creature.CAUSE_LAVA:              return Chronicle.Cause.LAVA;
+            case Creature.CAUSE_PLAYER:            return Chronicle.Cause.PLAYER;
             default:                               return Chronicle.Cause.UNKNOWN;
         }
     }
@@ -1656,6 +1732,41 @@ public final class Simulation {
         fire.writeTo(out);
         climate.writeTo(out);
         forces.writeTo(out);
+        laws.writeTo(out);
+        writeBornGround(out);
+    }
+
+    /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
+    private void writeBornGround(java.io.DataOutput out) throws java.io.IOException {
+        int changed = 0;
+        for (int tile = 0; tile < world.tileCount(); tile++) {
+            changed += isAsBorn(tile) ? 0 : 1;
+        }
+        out.writeInt(changed);
+        for (int tile = 0; tile < world.tileCount(); tile++) {
+            if (!isAsBorn(tile)) {
+                out.writeInt(tile);
+                out.writeByte(world.bornTypeAt(tile).ordinal());
+                out.writeFloat(world.bornElevationAt(tile));
+            }
+        }
+    }
+
+    private boolean isAsBorn(int tile) {
+        return world.bornTypeAt(tile) == world.tileAtUnsafe(tile % world.width(), tile / world.width())
+                && world.bornElevationAt(tile) == world.rawElevation()[tile];
+    }
+
+    private void readBornGround(java.io.DataInput in) throws java.io.IOException {
+        for (int left = in.readInt(); left > 0; left--) {
+            int tile = in.readInt();
+            TileType type = TileType.byId(in.readByte());
+            float height = in.readFloat();
+            if (tile < 0 || tile >= world.tileCount() || type == TileType.LAVA || Float.isNaN(height)) {
+                throw new java.io.IOException("chão do começo impossível no save: tile " + tile);
+            }
+            world.setBorn(tile, type, height);
+        }
     }
 
     /**
@@ -1733,8 +1844,14 @@ public final class Simulation {
         }
         this.forces = new Forces(this);
         if (version >= 13) {
-            forces.readFrom(in);
+            forces.readFrom(in, version);
         }
+        world.rememberGround();
+        if (version >= 14) {
+            laws.readFrom(in);
+            readBornGround(in);
+        }
+        applyLaws();
     }
 
     private void readKingdoms(java.io.DataInput in, int version) throws java.io.IOException {
@@ -1745,7 +1862,7 @@ public final class Simulation {
                 chronicle.readFrom(in, version, elapsedSeconds, world.tileCount(), factions.factionCount());
                 if (version >= 6) {
                     relations.readFrom(in, version, elapsedSeconds, factions.factionCount());
-                    wars.readFrom(in, elapsedSeconds);
+                    wars.readFrom(in, version, elapsedSeconds);
                 }
                 if (version >= 7) {
                     politics.readFrom(in, version);

@@ -198,7 +198,7 @@ class LabourTest {
 
         int field = works.plotOf(0, 0);
         assertEquals(Works.Place.FIELD, works.placeAt(field));
-        powers.paintAt(field % 60, field / 60, PlayerPowers.Brush.SEA);
+        powers.paintAt(field % 60, field / 60, PlayerPowers.Brush.SEA, PlayerPowers.Size.MEDIUM);
         assertEquals(Works.Place.NONE, works.placeAt(field));
         run(sim, 30f);
         assertEquals(Works.Place.NONE, works.placeAt(field), "lavoura dentro da água");

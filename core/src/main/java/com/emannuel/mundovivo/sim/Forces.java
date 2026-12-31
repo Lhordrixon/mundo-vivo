@@ -90,6 +90,15 @@ public final class Forces {
     private static final float HEALING_PER_SECOND = 0.12f;
     private static final float RESTING = 0.02f;
 
+    /** Sozinha, a natureza solta uma força a cada tanto, em média, e nenhuma no começo do mundo. */
+    static final float SECONDS_BETWEEN = 600f;
+    static final float QUIET_SECONDS = 300f;
+    private static final Kind[] NATURAL = {Kind.METEOR, Kind.METEOR, Kind.METEOR,
+        Kind.TORNADO, Kind.TORNADO, Kind.TORNADO, Kind.QUAKE, Kind.QUAKE, Kind.QUAKE, Kind.VOLCANO};
+    private static final int NATURAL_VOLCANOES = 2;
+    private static final int PLACES_TRIED = 80;
+    private static final int FAULT_TILES = 8;
+
     /** De quão longe se foge. */
     private static final float FEAR_OF_METEOR = 5.5f;
     private static final float FEAR_OF_TORNADO = 5f;
@@ -105,6 +114,8 @@ public final class Forces {
     private final float[] left = new float[CAPACITY];
     private final float[] heading = new float[CAPACITY];
     private final int[] line = new int[CAPACITY];
+    /** Foi o jogador que a soltou, e não a natureza. */
+    private final boolean[] byPlayer = new boolean[CAPACITY];
 
     /** Lava: segundos até esfriar. Pedra nova: segundos até virar terra, em negativo. */
     private final byte[] heat;
@@ -174,7 +185,7 @@ public final class Forces {
     // --------------------------------------------------------------- começar
 
     /** @return a vaga, ou -1 se não cabe mais nada */
-    int start(Kind what, float atX, float atY) {
+    int start(Kind what, float atX, float atY, boolean player) {
         for (int slot = 0; slot < CAPACITY; slot++) {
             if (kind[slot] == Kind.NONE) {
                 kind[slot] = what;
@@ -182,6 +193,7 @@ public final class Forces {
                 y[slot] = atY;
                 heading[slot] = simulation.rng().nextFloat() * 6.2832f;
                 line[slot] = Chronicle.NONE;
+                byPlayer[slot] = player;
                 begin(slot);
                 return slot;
             }
@@ -205,7 +217,7 @@ public final class Forces {
                 break;
             case VOLCANO:
                 raiseCone(slot);
-                erupt(slot);
+                erupt(slot, byPlayer[slot]);
                 break;
             default:
                 left[slot] = HEALING_SECONDS;
@@ -224,7 +236,8 @@ public final class Forces {
         return -1;
     }
 
-    void erupt(int slot) {
+    void erupt(int slot, boolean player) {
+        byPlayer[slot] = player;
         if (left[slot] <= 0f) {
             tell(slot, Chronicle.Cause.LAVA);
         }
@@ -235,6 +248,7 @@ public final class Forces {
         Chronicle.Entry entry = simulation.chronicle().write(
                 Chronicle.Kind.DISASTER, cause, Chronicle.NONE, tileOf(slot));
         entry.village = simulation.villages().nameSeedNear(x[slot], y[slot]);
+        entry.second = byPlayer[slot] ? Chronicle.BY_PLAYER : Chronicle.NONE;
         line[slot] = entry.id;
     }
 
@@ -285,6 +299,10 @@ public final class Forces {
     /** Um segundo: o que cai, o que escorre e o que esfria. */
     void update() {
         cool();
+        if (simulation.laws().isOn(Laws.Law.DISASTERS) && simulation.elapsedSeconds() >= QUIET_SECONDS
+                && simulation.rng().chance(1f / SECONDS_BETWEEN)) {
+            happenByItself();
+        }
         for (int slot = 0; slot < CAPACITY; slot++) {
             switch (kind[slot]) {
                 case TORNADO: wreck(slot); break;
@@ -293,6 +311,63 @@ public final class Forces {
                 default:      break;
             }
         }
+    }
+
+    // ------------------------------------------------------- por conta própria
+
+    /**
+     * Uma força que ninguém pediu. O lugar tem razão de ser: o vulcão nasce
+     * em montanha longe de vila, a terra treme perto de montanha e o tornado
+     * se forma em campo aberto, na primavera e no verão. O meteoro cai em
+     * qualquer terra.
+     */
+    private void happenByItself() {
+        Rng rng = simulation.rng();
+        Kind what = NATURAL[rng.nextInt(NATURAL.length)];
+        for (int attempt = 0; attempt < PLACES_TRIED; attempt++) {
+            int column = rng.nextInt(world.width());
+            int row = rng.nextInt(world.height());
+            if (couldHappen(what, column, row)) {
+                start(what, column + 0.5f, row + 0.5f, false);
+                return;
+            }
+        }
+    }
+
+    private boolean couldHappen(Kind what, int column, int row) {
+        TileType type = world.tileAtUnsafe(column, row);
+        switch (what) {
+            case TORNADO:
+                Climate.Season season = simulation.climate().season();
+                return (type == TileType.GRASSLAND || type == TileType.SAVANNA || type == TileType.DESERT)
+                        && (season == Climate.Season.SPRING || season == Climate.Season.SUMMER);
+            case QUAKE:
+                return type.isFirm() && isNearMountain(column, row);
+            case VOLCANO:
+                return type == TileType.MOUNTAIN && count(Kind.VOLCANO) < NATURAL_VOLCANOES
+                        && simulation.villages().nameSeedNear(column, row) == 0;
+            default:
+                return type.isLand();
+        }
+    }
+
+    private boolean isNearMountain(int column, int row) {
+        for (int y = Math.max(0, row - FAULT_TILES); y <= Math.min(world.height() - 1, row + FAULT_TILES); y++) {
+            for (int x = Math.max(0, column - FAULT_TILES); x <= Math.min(world.width() - 1, column + FAULT_TILES); x++) {
+                if (world.tileAtUnsafe(x, y) == TileType.MOUNTAIN) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private int count(Kind what) {
+        int total = 0;
+        for (Kind each : kind) {
+            total += each == what ? 1 : 0;
+        }
+        return total;
     }
 
     // --------------------------------------------------------------- meteoro
@@ -528,9 +603,12 @@ public final class Forces {
             return;
         }
         if (left[slot] <= 0f) {
+            if (!simulation.laws().isOn(Laws.Law.DISASTERS)) {
+                return;
+            }
             left[slot] = Math.min(0f, left[slot] + 1f);
             if (left[slot] == 0f) {
-                erupt(slot);
+                erupt(slot, false);
             }
             return;
         }
@@ -603,6 +681,16 @@ public final class Forces {
             lavaCount--;
         }
         heat[tile] = 0;
+    }
+
+    /** A borracha passou: o vulcão que nasceu neste tile deixa de existir. */
+    void calmAt(int tile) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (kind[slot] == Kind.VOLCANO && tileOf(slot) == tile) {
+                kind[slot] = Kind.NONE;
+                left[slot] = 0f;
+            }
+        }
     }
 
     /** A chuva esfria a lava. */
@@ -763,12 +851,14 @@ public final class Forces {
                 out.writeFloat(left[slot]);
                 out.writeFloat(heading[slot]);
                 out.writeInt(line[slot]);
+                out.writeBoolean(byPlayer[slot]);
             }
         }
         out.write(heat);
     }
 
-    void readFrom(DataInput in) throws IOException {
+    /** @param version a do save: até a 13 toda força era do jogador */
+    void readFrom(DataInput in, int version) throws IOException {
         for (int slot = 0; slot < CAPACITY; slot++) {
             kind[slot] = Kind.VALUES[in.readByte()];
             if (kind[slot] != Kind.NONE) {
@@ -777,6 +867,7 @@ public final class Forces {
                 left[slot] = in.readFloat();
                 heading[slot] = in.readFloat();
                 line[slot] = in.readInt();
+                byPlayer[slot] = version < 14 || in.readBoolean();
                 if (!(x[slot] >= 0f && x[slot] < world.width() && y[slot] >= 0f && y[slot] < world.height())) {
                     throw new IOException("força da natureza fora do mapa no save");
                 }

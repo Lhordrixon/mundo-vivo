@@ -1,10 +1,12 @@
 package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.emannuel.mundovivo.sim.PlayerPowers;
 
 /**
  * Os botões: no alto, à direita, os do jogo; embaixo, os grupos de poder. Um
- * grupo aberto mostra os poderes dele numa fileira a mais, logo acima.
+ * grupo aberto mostra os poderes dele numa fileira a mais, logo acima. Com um
+ * poder de arrastar na mão aparece ainda, à direita, o tamanho do pincel.
  *
  * <p>Só desenha e diz qual botão está sob o dedo; o que cada um faz é
  * decisão do {@code MundoVivoGame}. Todo botão tem desenho e nome escrito, e
@@ -14,24 +16,27 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
  */
 public final class ControlBar {
 
-    private enum Row { GAME, GROUPS, POWERS }
+    private enum Row { GAME, GROUPS, POWERS, TOOL }
 
     /** Os botões de cada fileira, da esquerda para a direita. */
     public enum Button {
         PAUSE(Row.GAME, null, "Continuar"),
         SPEED(Row.GAME, null, "Vel. 5x"),
         KINGDOMS(Row.GAME, null, "Reinos"),
-        NEW_WORLD(Row.GAME, null, "Novo"),
+        MENU(Row.GAME, null, "Menu"),
 
         PEOPLE(Row.GROUPS, null, "Gente"),
         NATURE(Row.GROUPS, null, "Natureza"),
         TERRAIN(Row.GROUPS, null, "Terreno"),
         DANGER(Row.GROUPS, null, "Perigo"),
+        ERASE(Row.GROUPS, null, "Apagar"),
 
         EARED(Row.POWERS, PEOPLE, "Orelhudo"),
         HORNED(Row.POWERS, PEOPLE, "Chifrudo"),
         HEAL(Row.POWERS, PEOPLE, "Curar"),
         HEALING_RAIN(Row.POWERS, PEOPLE, "Chuva de cura"),
+        WAR(Row.POWERS, PEOPLE, "Guerra"),
+        PEACE(Row.POWERS, PEOPLE, "Paz"),
 
         DEER(Row.POWERS, NATURE, "Cervo"),
         WOLF(Row.POWERS, NATURE, "Lobo"),
@@ -51,7 +56,13 @@ public final class ControlBar {
         METEOR(Row.POWERS, DANGER, "Meteoro"),
         TORNADO(Row.POWERS, DANGER, "Tornado"),
         QUAKE(Row.POWERS, DANGER, "Terremoto"),
-        VOLCANO(Row.POWERS, DANGER, "Vulcão");
+        VOLCANO(Row.POWERS, DANGER, "Vulcão"),
+
+        ERASE_GROUND(Row.POWERS, ERASE, "Borracha"),
+        DEMOLISH(Row.POWERS, ERASE, "Construção"),
+        ERASE_LIFE(Row.POWERS, ERASE, "Vida"),
+
+        SIZE(Row.TOOL, null, "Pincel 15");
 
         private final Row row;
 
@@ -89,7 +100,7 @@ public final class ControlBar {
 
         /** Usa-se arrastando o dedo, e não só tocando. */
         public boolean isDragged() {
-            return isBrush() || this == PLANT;
+            return isBrush() || this == PLANT || group == ERASE;
         }
     }
 
@@ -112,6 +123,9 @@ public final class ControlBar {
     /** O grupo aberto, ou nulo. */
     private Button open;
 
+    /** O tamanho do pincel, ou nulo se o que está na mão não tem. */
+    private PlayerPowers.Size size;
+
     public ControlBar() {
         for (Button button : BUTTONS) {
             texts[button.ordinal()] = button.widest;
@@ -132,6 +146,14 @@ public final class ControlBar {
         open = group;
     }
 
+    /** @param size o tamanho do pincel na mão; nulo esconde o botão dele */
+    public void showSize(PlayerPowers.Size size) {
+        this.size = size;
+        if (size != null) {
+            setText(Button.SIZE, "Pincel " + size.width());
+        }
+    }
+
     /**
      * Refaz as posições. Chamar quando a tela muda de tamanho, depois de
      * {@link LabelRenderer#resize}.
@@ -149,6 +171,7 @@ public final class ControlBar {
 
         layoutRow(labels, Row.GAME, null, screenHeight - gap - height);
         layoutRow(labels, Row.GROUPS, null, gap);
+        layoutRow(labels, Row.TOOL, null, 2f * height + 3f * gap);
         for (Button button : BUTTONS) {
             if (button.isGroup()) {
                 layoutRow(labels, Row.POWERS, button, height + 2f * gap);
@@ -165,7 +188,7 @@ public final class ControlBar {
                 total += widths[i] + gap;
             }
         }
-        float left = row == Row.GAME ? screenWidth - total - gap : (screenWidth - total) / 2f;
+        float left = row == Row.GAME || row == Row.TOOL ? screenWidth - total - gap : (screenWidth - total) / 2f;
         for (int i = 0; i < BUTTONS.length; i++) {
             if (BUTTONS[i].row == row && BUTTONS[i].group == group) {
                 lefts[i] = left;
@@ -175,7 +198,7 @@ public final class ControlBar {
     }
 
     public boolean isVisible(Button button) {
-        return !button.isPower() || button.group == open;
+        return button == Button.SIZE ? size != null : !button.isPower() || button.group == open;
     }
 
     /** O botão sob o ponto, ou {@code null} se não há nenhum ali. */
@@ -220,9 +243,13 @@ public final class ControlBar {
             labels.drawPlate(batch, lefts[i], bottoms[i], widths[i], height, on[i]);
             float content = iconSize + gap + labelHeight;
             float base = bottoms[i] + (height - content) / 2f;
-            icons.draw(batch, BUTTONS[i], on[i],
-                    (float) Math.floor(lefts[i] + (widths[i] - iconSize) / 2f),
-                    (float) Math.floor(base + labelHeight + gap), iconSize);
+            float iconLeft = (float) Math.floor(lefts[i] + (widths[i] - iconSize) / 2f);
+            float iconBottom = (float) Math.floor(base + labelHeight + gap);
+            if (BUTTONS[i] == Button.SIZE) {
+                icons.drawSize(batch, size, iconLeft, iconBottom, iconSize);
+            } else {
+                icons.draw(batch, BUTTONS[i], on[i], iconLeft, iconBottom, iconSize);
+            }
             labels.drawPlain(batch, texts[i], LABEL_SCALE,
                     lefts[i] + widths[i] / 2f, base + labelHeight);
         }

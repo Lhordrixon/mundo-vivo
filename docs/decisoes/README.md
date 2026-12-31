@@ -29,6 +29,7 @@ isso custa e se ainda vale.
 | [0021](0021-gente-com-historia.md) | Gente com história: família, rei, lealdade e bandeira | em vigor |
 | [0022](0022-mundo-que-muda.md) | Um mundo que muda: rios, estações, chuva, neve e noite | em vigor |
 | [0023](0023-forca-da-natureza.md) | Força da natureza e ruínas | em vigor |
+| [0024](0024-mao-do-jogador.md) | A mão do jogador: pincel, borracha, guerra, leis e mundos salvos | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

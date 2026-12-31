@@ -252,7 +252,7 @@ class ForcesTest {
             woke = sim.forces().isActive(0);
         }
         assertTrue(woke, "o vulcão nunca acordou sozinho");
-        new PlayerPowers(sim).paintAt(MIDDLE, MIDDLE, PlayerPowers.Brush.FIELD);
+        new PlayerPowers(sim).paintAt(MIDDLE, MIDDLE, PlayerPowers.Brush.FIELD, PlayerPowers.Size.MEDIUM);
         run(sim, 2f);
         assertEquals(Forces.Kind.NONE, sim.forces().kindOf(0), "a montanha se foi, e o vulcão ficou");
     }

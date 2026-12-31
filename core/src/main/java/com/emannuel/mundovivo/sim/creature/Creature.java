@@ -150,6 +150,9 @@ public final class Creature {
     public static final String CAUSE_QUAKE = "terremoto";
     public static final String CAUSE_LAVA = "lava";
 
+    /** A mão do jogador, que tira do mundo sem raio nem fogo. */
+    public static final String CAUSE_PLAYER = "jogador";
+
     Creature(int slot) {
         this.slot = slot;
     }

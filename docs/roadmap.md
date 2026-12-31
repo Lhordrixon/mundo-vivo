@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 85 | 39,2% |
+| 🟢 implementado e testado | 102 | 47,0% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
-| 🟡 parcial | 24 | 11,1% |
-| ⚪ planejado | 108 | 49,8% |
+| 🟡 parcial | 22 | 10,1% |
+| ⚪ planejado | 93 | 42,9% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~44,7%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(85 + 0 + 12) ÷ 217.
+**Progresso: ~52,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(102 + 0 + 11) ÷ 217.
 
 ---
 
@@ -375,17 +375,17 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **140. Ferramenta de embaralhar terreno** — ⚪ planejado.
 
-**141. Borracha** — ⚪ planejado.
+**141. Borracha** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Arrastar devolve o chão que o mundo tinha quando nasceu, sem cinza, caminho nem ruína. Mundo salvo antes da versão 14 volta ao chão de quando foi aberto pela primeira vez. Evidência: `PlayerPowers.eraseGroundAt()`, `World.rememberGround()`; `PlayerPowersTest.theEraserBringsTheFirstGroundBack`.
 
 **142. Remoção de água e lava** — ⚪ planejado.
 
 **143. Ferramentas de corte e escavação** — ⚪ planejado.
 
-**144. Demolidor de construções** — ⚪ planejado.
+**144. Demolidor de construções** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Arrastar tira casas, moinhos, depósitos, lavouras e ruínas, sem ferir ninguém. Evidência: `PlayerPowers.demolishAt()`; `PlayerPowersTest.demolishingHurtsNobody`.
 
-**145. Apagador de vida** — ⚪ planejado. Apagar criaturas numa área, com pincel. O raio (item 157) mata uma por vez.
+**145. Apagador de vida** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Arrastar tira gente e bicho que estão embaixo do pincel. A crônica diz que foi por sua mão. Evidência: `PlayerPowers.removeLifeAt()`; `PlayerPowersTest.removingLifeTakesOnlyWhoIsUnder`.
 
-**146. Tamanho de pincel ajustável** — ⚪ planejado.
+**146. Tamanho de pincel ajustável** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Quatro tamanhos: 1, 5, 9 e 15 tiles, num botão que só aparece com um pincel na mão. Vale para pintar, plantar e apagar. Evidência: `PlayerPowers.Size`, `ControlBar.showSize()`; `PlayerPowersTest.theBrushIsAsWideAsItSays`.
 
 **147. Conversão toque para tile** — 🟢 implementado e testado. *Entregue em 17/09/2026, commit `5b03519`. Antes: classificação incerta.* A conversão foi extraída para `TileMapping.tileX():42` e `TileMapping.tileY():53`, que já compensam a inversão vertical do desenho, e agora é chamada em todo toque: `CameraController.tap()` → `MundoVivoGame.usePower()` → `PlayerPowers`. Testado em `TileMappingTest`, incluindo a ida e volta: onde a criatura é desenhada é onde o toque a encontra.
 
@@ -457,11 +457,11 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **173. Spawn de criatura pelo jogador** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Dois botões, um por povo. Quem é criado entra no reino dono da terra; sem dono, no do vizinho mais próximo; sem ninguém por perto, funda um reino. Evidência: `PlayerPowers.createAt()`; `PlayerPowersTest`.
 
-**174. Remoção de unidade** — ⚪ planejado.
+**174. Remoção de unidade** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Com o pincel de 1, o apagador de vida tira só a pessoa ou o bicho tocado. Evidência: `PlayerPowers.remove()`, `MundoVivoGame.eraseOne()`; `PlayerPowersTest.removingLifeTakesOnlyWhoIsUnder`.
 
-**175. Declarar guerra** — ⚪ planejado.
+**175. Declarar guerra** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Tocar num reino e depois no outro. O primeiro junta um exército ou, sem gente livre, marcha assim que puder. Evidência: `PlayerPowers.declareWar()`, `Wars.order()`; `WarsTest.thePlayerSendsAnArmy`, `WarsTest.anOrderWithoutAPath`.
 
-**176. Forçar paz** — ⚪ planejado.
+**176. Forçar paz** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Acaba a guerra na hora, manda o exército voltar e põe os dois em trégua por 150 anos do mundo. Evidência: `PlayerPowers.makePeace()`, `Wars.imposePeace()`; `WarsTest.thePlayerImposesPeace`.
 
 **177. Separar reino** — ⚪ planejado.
 
@@ -475,25 +475,25 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## ⚙️ 16. Leis do mundo
 
-**181. Painel de leis do mundo** — ⚪ planejado. Chaves liga/desliga para as regras do mundo. Hoje há `CreatureConfig`, que é configuração de código ajustada em teste, não painel de jogo.
+**181. Painel de leis do mundo** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Nove leis no menu, cada uma com a chave, a palavra e uma frase que diz o que acontece agora. Valem só naquele mundo e vão no save. Evidência: `Laws`, `ChronicleText.lawsPage()`; `LawsTest.lawsAreSaved`.
 
-**182. Desligar fome** — ⚪ planejado.
+**182. Desligar fome** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Ninguém fica com mais fome, nem morre dela. Evidência: `Laws.Law.HUNGER`; `LawsTest.withoutHungerNobodyStarves`.
 
-**183. Desligar envelhecimento** — ⚪ planejado.
+**183. Desligar envelhecimento** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Adulto para na idade que tem, e criança ainda cresce. Evidência: `Laws.Law.AGEING`; `LawsTest.withoutAgeingChildrenStillGrow`.
 
-**184. Desligar diplomacia, rebelião e expansão** — ⚪ planejado. Os sistemas nem existem.
+**184. Desligar diplomacia, rebelião e expansão** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Quatro chaves: guerra, revoltas e divisões, alianças e vilas novas. Evidência: `Laws.Law.WAR`, `REVOLT`, `ALLIANCE` e `EXPANSION`; `LawsTest.withoutWarNobodyFights`, `LawsTest.withoutExpansionKingdomsStayPut`.
 
-**185. Ligar e desligar desastres** — ⚪ planejado.
+**185. Ligar e desligar desastres** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Com a lei ligada, a natureza solta uma força de vez em quando, em média uma a cada dez minutos. Desligada, só acontece o que o jogador soltar. Evidência: `Forces.happenByItself()`; `LawsTest.disastersComeOnTheirOwn`.
 
-**186. Ligar e desligar spawn de animais** — ⚪ planejado.
+**186. Ligar e desligar spawn de animais** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Desligada, nenhum cervo ou lobo nasce. Evidência: `Laws.Law.ANIMAL_BIRTHS`; `LawsTest.withoutAnimalBirths`.
 
-**187. Regras de crescimento da natureza** — ⚪ planejado. A rebrota é fixa em código, mas existe um setter sem interface que o chame: `FoodMap.regrowthPerSecond(float):56`.
+**187. Regras de crescimento da natureza** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Capim e mata parados, na metade, no ritmo de sempre ou no dobro. Evidência: `Laws.growthPace()`; `LawsTest.growthHasFourPaces`.
 
 ---
 
 ## 🎨 17. Interface, inspeção e estatísticas
 
-**188. Interface de usuário** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Há botões com desenho e nome, avisos, dicas, nomes no mapa, a placa do mundo e as páginas da crônica e dos números. Falta um menu. Evidência: `ControlBar`, `WorldPlate`, `ChroniclePanel`, `LabelRenderer`; `ScreenTest.buttonsFitAndAreFound`.
+**188. Interface de usuário** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* Botões com desenho e nome, avisos, dicas, nomes no mapa, a placa do mundo, as páginas da crônica e dos números, e o menu, com os mundos e as leis. Evidência: `ControlBar`, `WorldPlate`, `ChroniclePanel`, `WorldMenu`; `ScreenTest.buttonsFitAndAreFound`.
 
 **189. Barra de poderes com categorias** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Quatro grupos: gente, natureza, terreno e perigo. Tocar num deles abre os poderes numa fileira acima. Evidência: `ControlBar.Button.group()`, `MundoVivoGame.onTap()`; `ScreenTest.buttonsFitAndAreFound`.
 
@@ -527,9 +527,9 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **202. Fundação para serialização** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Os acessos brutos que esperavam uso (`World.rawTiles()`, `FoodMap.rawAmount()`, `Rng.state()`) agora são lidos pelo salvamento, num formato com versão e soma de verificação. Evidência: `WorldSave`.
 
-**203. Múltiplos slots de save** — ⚪ planejado.
+**203. Múltiplos slots de save** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Cabem seis mundos. Criar outro não apaga nenhum, e o último apagado pode voltar. Evidência: `WorldStorage`, `WorldMenu`; `WorldStorageTest.eachWorldHasItsPlace`, `WorldStorageTest.aDeletedWorldComesBack`.
 
-**204. Autosave** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* O jogo salva sozinho ao sair da frente (`MundoVivoGame.pause()`). Falta salvar de tempos em tempos, para o caso de o jogo travar.
+**204. Autosave** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* O jogo salva ao sair da frente, ao trocar de mundo e de tempos em tempos: depois de 90 segundos, na primeira pausa ou página aberta, e com 5 minutos de qualquer jeito. Evidência: `MundoVivoGame.saveFromTimeToTime()`.
 
 **205. Editor de mapa** — ⚪ planejado.
 
@@ -539,7 +539,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **208. Mods** — ⚪ planejado.
 
-**209. Regenerar mundo** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Botão "Mundo novo", com confirmação: há um mundo salvo a perder. Evidência: `MundoVivoGame.askToRegenerate()`.
+**209. Regenerar mundo** — 🟢 implementado e testado. "Criar um mundo novo", no menu. O mundo aberto fica salvo no lugar dele. Evidência: `MundoVivoGame.startAnotherWorld()`.
 
 ---
 
@@ -567,10 +567,10 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## O que falta de mais importante?
 
-1. **Interação do jogador** (itens 137 a 180): há criar, pintar terreno,
-   raio e chuva. Faltam os outros poderes, de destruir e de abençoar.
-2. **Interface** (188): há botões, nomes no mapa e páginas de pessoa, reino
-   e mundo; faltam gráficos, menus e a página de cada vila.
+1. **Interação do jogador** (itens 137 a 180): há criar, pintar, apagar,
+   destruir, curar, guerra, paz e leis. Faltam bênção, maldição e possessão.
+2. **Interface** (188): há botões, menu, nomes no mapa e páginas de pessoa,
+   reino e mundo; faltam gráficos e a página de cada vila.
 3. **Espécies** (69): parcial. As duas espécies não cruzam entre si, mas
    são idênticas em todo o resto. Isso segura raças, monstros, dieta,
    predação e civilizações diferentes.
@@ -580,12 +580,8 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **Pronto e sem uso na tela:**
 
-- **Taxa de rebrota ajustável** (187): um setter sem nada que o ajuste.
 - **Genética** (56, 59, 65, 66): muda velocidade, visão, metabolismo e
   longevidade, sem nenhuma forma de o jogador ver.
-
-Hoje o projeto é quase todo simulação e quase nada de interface. Isso
-descreve a forma do projeto, não a qualidade.
 
 ---
 
@@ -687,6 +683,8 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 31/12/2026 | Desempenho — abertura | 🟢 sem mudança | — | medido no emulador depois da entrega anterior: 60 quadros por segundo, e o mais lento em 23 ms, contra 1.249 |
 | 31/12/2026 | 100, 158 a 161 e 166 — Força da natureza e ruínas | ⚪ planejado → 🟢 implementado e testado | — | `Forces`, `Ruins` e `ForceRenderer` ([decisão 0023](decisoes/0023-forca-da-natureza.md)). Save na versão 13, que ainda abre as antigas; população média de 447 para 440 em 16 sementes |
 | 31/12/2026 | Desempenho — abertura | 🟡 a conferir | — | emulador depois da entrega do clima: 44 quadros por segundo, o mais lento em 51 ms e a simulação em 0,97 ms por quadro, contra 60, 23 e 0,46. No PC a simulação custou só 10% a mais, então parte pode ser a máquina do emulador; a próxima medida diz |
+| 31/12/2026 | 141, 144 a 146, 174 a 176, 181 a 188, 203 e 204 — A mão do jogador | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado | — | `PlayerPowers`, `Laws`, `WorldMenu` e `WorldStorage` ([decisão 0024](decisoes/0024-mao-do-jogador.md)). Save na versão 14, que ainda abre as antigas; com desastres sozinhos, a população média foi de 440 para 436 em 16 sementes |
+| 31/12/2026 | Desempenho — abertura | 🟡 a conferir → 🟢 conferido | — | a medida seguinte do emulador voltou a 53 quadros por segundo e 0,8 ms de simulação, com o mais lento em 52 ms. A queda para 44 não se repetiu; a causa dela não foi encontrada |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

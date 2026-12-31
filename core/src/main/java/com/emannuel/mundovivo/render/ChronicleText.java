@@ -1,6 +1,8 @@
 package com.emannuel.mundovivo.render;
 
 import com.emannuel.mundovivo.sim.Climate;
+import com.emannuel.mundovivo.sim.Laws;
+import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
@@ -20,6 +22,7 @@ import com.emannuel.mundovivo.sim.world.World;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Transforma a {@link Chronicle} em frases: a página de uma pessoa, de um
@@ -35,15 +38,15 @@ public final class ChronicleText {
         public final String title;
         public final List<Line> lines = new ArrayList<>();
 
-        Page(String title) {
+        public Page(String title) {
             this.title = title;
         }
 
-        private void say(String text) {
+        public void say(String text) {
             lines.add(new Line(text, false));
         }
 
-        private void heading(String text) {
+        public void heading(String text) {
             lines.add(new Line(text, true));
         }
 
@@ -58,6 +61,20 @@ public final class ChronicleText {
         /** Uma linha que abre a página de alguém. */
         private void link(String text, long person) {
             lines.add(new Line(text, person));
+        }
+
+        /**
+         * Um botão da largura da página.
+         *
+         * @param detail uma linha menor embaixo; nula, sem ela
+         */
+        public void button(String text, String detail, Runnable tap) {
+            lines.add(new Line(text, detail, null, 0f, tap));
+        }
+
+        /** Um botão com uma chave: {@code position} de 0, desligada, a 1. */
+        private void toggle(String text, String detail, String state, float position, Runnable tap) {
+            lines.add(new Line(text, detail, state, position, tap));
         }
 
         /** Uma nota de 1 a 10, com barra. */
@@ -91,6 +108,10 @@ public final class ChronicleText {
         /** De quem é a página que o toque abre, ou {@link Chronicle#NONE}. */
         public final long person;
 
+        /** O que o toque faz, se a linha é um botão; e a linha menor embaixo do nome dele. */
+        public final Runnable tap;
+        final String detail;
+
         Line(String text, boolean heading) {
             this(text, heading, null, 0f, false, Chronicle.NONE, Chronicle.NONE);
         }
@@ -112,6 +133,20 @@ public final class ChronicleText {
             this.share = share;
             this.isPart = isPart;
             this.kingdom = kingdom;
+            this.tap = null;
+            this.detail = null;
+        }
+
+        private Line(String text, String detail, String state, float position, Runnable tap) {
+            this.text = text;
+            this.detail = detail;
+            this.value = state;
+            this.share = position;
+            this.tap = tap;
+            this.heading = false;
+            this.isPart = false;
+            this.kingdom = Chronicle.NONE;
+            this.person = Chronicle.NONE;
         }
     }
 
@@ -427,7 +462,8 @@ public final class ChronicleText {
             }
         }
         page.say("Cai com fome, soldado que não volta, distância da capital em reino grande e coroa que mudou há pouco."
-                + (unhappy ? " Com " + (int) Politics.BREAKING_POINT + " ou menos a vila rompe, se tem gente para isso,"
+                + (!simulation.laws().isOn(Laws.Law.REVOLT) ? " A lei das revoltas está desligada: nenhuma rompe."
+                : unhappy ? " Com " + (int) Politics.BREAKING_POINT + " ou menos a vila rompe, se tem gente para isso,"
                 + " o reino não marcha e já se passaram 450 anos da última divisão." : ""));
     }
 
@@ -518,7 +554,7 @@ public final class ChronicleText {
         page.part("em luta", simulation.deathsByCombat(), dead, Chronicle.NONE);
         page.part("por lobos", simulation.deathsByWolf(), dead, Chronicle.NONE);
         page.part("no fogo", simulation.deathsByFire(), dead, Chronicle.NONE);
-        page.part("por desastre, raio ou água", simulation.deathsByExternalDamage(), dead, Chronicle.NONE);
+        page.part("por desastre, água ou sua mão", simulation.deathsByExternalDamage(), dead, Chronicle.NONE);
 
         page.heading("Reinos");
         FactionRegistry factions = simulation.factions();
@@ -547,6 +583,73 @@ public final class ChronicleText {
             page.say(note);
         }
         return page;
+    }
+
+    /** As leis do mundo, cada uma com a sua chave. */
+    public Page lawsPage() {
+        Page page = new Page("Leis deste mundo");
+        page.say("Toque para mudar. Vale na hora, só neste mundo, e dá para voltar atrás.");
+        PlayerPowers powers = new PlayerPowers(simulation);
+        for (Laws.Law law : LAW_ORDER) {
+            int level = simulation.laws().levelOf(law);
+            page.toggle(lawName(law), lawMeans(law, level), lawState(law, level),
+                    (float) level / (Laws.levelsOf(law) - 1), () -> powers.changeLaw(law));
+        }
+        return page;
+    }
+
+    /** Primeiro as que mexem com cada pessoa, depois os reinos e a natureza. */
+    private static final Laws.Law[] LAW_ORDER = {
+        Laws.Law.HUNGER, Laws.Law.AGEING, Laws.Law.WAR, Laws.Law.REVOLT, Laws.Law.ALLIANCE, Laws.Law.EXPANSION,
+        Laws.Law.DISASTERS, Laws.Law.ANIMAL_BIRTHS, Laws.Law.GROWTH,
+    };
+
+    private static final String[] GROWTH_STATES = {"Parada", "Devagar", "Normal", "Depressa"};
+
+    private static String lawState(Laws.Law law, int level) {
+        return law == Laws.Law.GROWTH ? GROWTH_STATES[level] : level == 0 ? "Desligada" : "Ligada";
+    }
+
+    private static String lawName(Laws.Law law) {
+        switch (law) {
+            case HUNGER:        return "Fome";
+            case AGEING:        return "Velhice";
+            case WAR:           return "Guerra";
+            case REVOLT:        return "Revoltas e divisões";
+            case ALLIANCE:      return "Alianças";
+            case EXPANSION:     return "Vilas novas";
+            case DISASTERS:     return "Desastres sozinhos";
+            case ANIMAL_BIRTHS: return "Filhotes de bicho";
+            default:            return "Capim e mata";
+        }
+    }
+
+    /** O que acontece no mundo com a lei como está. */
+    private static String lawMeans(Laws.Law law, int level) {
+        boolean on = level != 0;
+        switch (law) {
+            case HUNGER:
+                return on ? "Gente e bicho precisam comer." : "Todos vivem satisfeitos, e ninguém morre de fome.";
+            case AGEING:
+                return on ? "Adulto envelhece e um dia morre." : "Adulto para na idade que tem. Criança ainda cresce.";
+            case WAR:
+                return on ? "Reinos marcham, lutam e tomam vilas." : "Os exércitos voltaram para casa. Ninguém luta.";
+            case REVOLT:
+                return on ? "Vila infeliz ou longe demais deixa o reino." : "Nenhuma vila deixa o reino dela.";
+            case ALLIANCE:
+                return on ? "Reinos feridos pelo mesmo vizinho se unem." : "Nenhuma aliança nova. As que existem duram.";
+            case EXPANSION:
+                return on ? "Um reino funda vila onde a gente dele se junta." : "Só funda vila o reino que não tem nenhuma.";
+            case DISASTERS:
+                return on ? "Às vezes a natureza age sem você, e vulcão que dorme acorda."
+                        : "Só acontece o que você soltar. Vulcão que dorme não acorda.";
+            case ANIMAL_BIRTHS:
+                return on ? "Cervos e lobos têm filhotes." : "Nenhum cervo ou lobo nasce mais.";
+            default:
+                return level == 0 ? "Nada cresce: a comida do chão acaba e não volta."
+                        : level == 1 ? "Crescem na metade do ritmo." : level == 2 ? "Crescem no ritmo de sempre."
+                        : "Crescem no dobro do ritmo.";
+        }
     }
 
     private static String playedTime(float seconds) {
@@ -634,7 +737,8 @@ public final class ChronicleText {
                 return "Acaba a aliança entre " + sides(e) + " contra " + kingdom(e.amount) + ": "
                         + allianceEnd(e) + ".";
             case ANIMALS_GONE:
-                return "Morre " + (e.cause == Cause.WOLF ? "caçado " : e.cause == Cause.HUNGER ? "de fome " : "")
+                return "Morre " + (e.cause == Cause.WOLF ? "caçado " : e.cause == Cause.HUNGER ? "de fome "
+                        : e.cause == Cause.PLAYER ? "por sua mão " : "")
                         + "o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo")
                         + " do mundo, " + place(e) + ".";
             case WILDFIRE:
@@ -642,6 +746,10 @@ public final class ChronicleText {
                         + " acendeu queima " + burnt(e) + ", " + place(e) + ".";
             case DISASTER:
                 return disaster(e) + " " + place(e) + ": " + toll(e) + ".";
+            case TRUCE_IMPOSED:
+                return "Você põe " + sides(e) + " em trégua por " + IMPOSED_YEARS + " anos.";
+            case LAW_CHANGED:
+                return lawChange(e);
             case KING_CROWNED:
                 return coronation(e);
             case CAPITAL_MOVED:
@@ -679,7 +787,25 @@ public final class ChronicleText {
                 + ", herda a coroa de " + kingdom(e.kingdom) + ". " + end + ".";
     }
 
+    private static final int IMPOSED_YEARS = WorldNumbers.year(Wars.IMPOSED_TRUCE_SECONDS);
+
+    private static String lawChange(Entry e) {
+        Laws.Law law = Laws.Law.VALUES[e.amount];
+        String name = lawName(law).toLowerCase(Locale.ROOT);
+        return law == Laws.Law.GROWTH
+                ? "Você muda o ritmo de " + name + " para: " + GROWTH_STATES[e.otherAmount].toLowerCase(Locale.ROOT) + "."
+                : (e.otherAmount == 0 ? "Você desliga a lei: " : "Você liga a lei: ") + name + ".";
+    }
+
     private static String disaster(Entry e) {
+        if (e.second == Chronicle.BY_PLAYER) {
+            switch (e.cause) {
+                case METEOR:  return "Um meteoro seu cai";
+                case TORNADO: return "Um tornado seu passa";
+                case QUAKE:   return "A terra treme por sua mão";
+                default:      return "Um vulcão entra em erupção por sua mão";
+            }
+        }
         switch (e.cause) {
             case METEOR:  return "Um meteoro cai";
             case TORNADO: return "Um tornado passa";
@@ -724,6 +850,9 @@ public final class ChronicleText {
     }
 
     private String allianceEnd(Entry e) {
+        if (e.cause == Cause.PLAYER) {
+            return "você pôs um contra o outro";
+        }
         if (e.cause == Cause.THREAT_OVER) {
             return "juntos, os dois já têm bem mais gente que ele";
         }
@@ -755,8 +884,8 @@ public final class ChronicleText {
                 case WILDFIRE:
                     return "O fogo se apagou. Queimou " + burnt(e);
                 case DISASTER:
-                    if (e.cause == Cause.LAVA) {
-                        return "Um vulcão entra em erupção " + place(e);
+                    if (e.second != Chronicle.BY_PLAYER) {
+                        return disaster(e) + " " + place(e);
                     }
                     break;
                 case KING_CROWNED:
@@ -789,6 +918,8 @@ public final class ChronicleText {
                 return "a fome matou gente sua há pouco";
             case STRENGTH:
                 return "tem " + count(e.amount, "pessoa", "pessoas") + ", e o vizinho, " + e.otherAmount;
+            case PLAYER:
+                return "você mandou";
             case REVENGE:
                 Entry harm = chronicle.find(e.because);
                 if (harm == null) {
@@ -808,6 +939,7 @@ public final class ChronicleText {
             case HUNGER:   return "há fome no reino";
             case STRENGTH: return "têm muito mais gente";
             case REVENGE:  return "querem vingança";
+            case PLAYER:   return "você mandou";
             default:       return "causa desconhecida";
         }
     }
@@ -821,6 +953,7 @@ public final class ChronicleText {
                     + (end == null ? "a vila que queria" : village(end));
             case LOSSES:      return kingdom(e.kingdom) + " perdeu gente demais e recuou";
             case DELAY:       return "a marcha de " + kingdom(e.kingdom) + " demorou demais e voltou";
+            case PLAYER:      return "você quis assim";
             case LOST_TARGET: return "a vila que " + kingdom(e.kingdom) + " queria já não existe ou mudou de dono";
             default:          return "causa desconhecida";
         }
@@ -831,6 +964,7 @@ public final class ChronicleText {
             case LOSSES:      return "de " + e.otherAmount + " que partiram, "
                     + (e.amount == 0 ? "ninguém seguiu de pé" : e.amount + " seguiam de pé");
             case DELAY:       return "demorou demais";
+            case PLAYER:      return "você mandou parar";
             case LOST_TARGET: return "a vila acabou ou mudou de dono antes";
             default:          return "causa desconhecida";
         }
@@ -846,6 +980,7 @@ public final class ChronicleText {
             case OLD_AGE:   return "de velhice";
             case LIGHTNING: return "por um raio seu";
             case DROWNING:  return "na água funda";
+            case PLAYER:    return "por sua mão";
             case WOLF:      return "em ataque de lobos";
             case FIRE:      return "no fogo";
             case METEOR:    return "por um meteoro";
@@ -876,6 +1011,7 @@ public final class ChronicleText {
             case SIEGE:     return village(e) + " foi tomada";
             case EMPTINESS: return village(e) + " ficou vazia e perdeu casas";
             case LIGHTNING: return "um raio seu derrubou uma casa de " + village(e);
+            case PLAYER:    return "você derrubou uma casa de " + village(e);
             case FIRE:      return "o fogo queimou uma casa de " + village(e);
             case METEOR:
             case TORNADO:
@@ -912,6 +1048,7 @@ public final class ChronicleText {
                         ? "ninguém voltou desde o ano " + WorldNumbers.year(reason.time)
                         : e.person == Chronicle.NONE ? "não morava mais ninguém lá" : lastResident(e);
             case LIGHTNING: return "um raio seu derrubou a última casa";
+            case PLAYER:    return "você derrubou a última casa";
             case FIRE:      return "o fogo queimou a última casa";
             case METEOR:
             case TORNADO:
@@ -948,7 +1085,7 @@ public final class ChronicleText {
         }
         int rest = total - hunger - age - combat - wolf - fire - nature;
         if (rest > 0) {
-            text.append(", ").append(rest).append(" por raio ou água");
+            text.append(", ").append(rest).append(" por raio, na água ou por sua mão");
         }
         return text.append('.').toString();
     }
