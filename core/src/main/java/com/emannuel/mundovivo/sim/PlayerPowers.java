@@ -357,7 +357,8 @@ public final class PlayerPowers {
         simulation.dieOf(c, Chronicle.NONE);
     }
 
-    private static boolean isUnder(Size size, int dx, int dy) {
+    /** O tile a essa distância do meio leva a pincelada? */
+    public static boolean isUnder(Size size, int dx, int dy) {
         return dx * dx + dy * dy <= size.disc;
     }
 

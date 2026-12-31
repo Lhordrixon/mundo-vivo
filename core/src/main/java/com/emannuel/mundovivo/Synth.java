@@ -29,7 +29,7 @@ final class Synth {
         CHOP(false), PICK(false), HAMMER(false), ANVIL(false), SCYTHE(false),
         BOW(false), CLASH(false), HORN(false),
         THUNDER(false), BOOM(false), SHOWER(false),
-        CREATE(false), HEAL(false), BRUSH(false), CLICK(false);
+        CREATE(false), HEAL(false), BRUSH(false), CLICK(false), FALL(false);
 
         static final Voice[] VALUES = values();
 
@@ -215,6 +215,11 @@ final class Synth {
                 start(0.12f);
                 whoosh(0.12f, 1500f, 700f);
                 peak(0.18f);
+                break;
+            case FALL:
+                start(0.24f);
+                sweep(0f, 0.22f, 420f, 105f, 1f);
+                peak(0.42f);
                 break;
             case CLICK:
                 start(0.05f);

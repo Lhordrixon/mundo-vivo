@@ -44,6 +44,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.world.World;
@@ -315,6 +316,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
         forces = new ForceRenderer(simulation);
+        shownLife = newestLife();
     }
 
     /** Pixels de tela por pixel de boneco, no mínimo: 1 no PC, 2 num celular. */
@@ -687,11 +689,87 @@ public final class MundoVivoGame extends ApplicationAdapter {
         apply(x, y);
     }
 
-    /** O poder da mão, num tile. Fora do mapa não faz nada. */
+    /** A cor do anel e dos torrões: a do que o dedo faz. */
+    private static final Color GOOD = new Color(1f, 0.93f, 0.55f, 1f);
+    private static final Color HARM = new Color(1f, 0.36f, 0.30f, 1f);
+    private static final Color LEAF = new Color(0.45f, 0.80f, 0.35f, 1f);
+    private static final Color EARTH = new Color(0.62f, 0.47f, 0.33f, 1f);
+    /** Na ordem de {@link #BRUSHES}. */
+    private static final Color[] SPLASHES = {
+            new Color(0.70f, 0.90f, 1f, 1f), new Color(0.96f, 0.87f, 0.60f, 1f), LEAF,
+            new Color(0.25f, 0.60f, 0.28f, 1f), new Color(0.66f, 0.62f, 0.60f, 1f), new Color(1f, 1f, 1f, 1f)};
+
+    /** O poder da mão, num tile, com o anel de onde caiu. Fora do mapa não faz nada. */
     private void apply(int x, int y) {
         if (!simulation.world().inBounds(x, y)) {
             return;
         }
+        boolean harms = power.group() == ControlBar.Button.DANGER || power.group() == ControlBar.Button.ERASE
+                || power == ControlBar.Button.WAR;
+        if (power != ControlBar.Button.DAM && power != ControlBar.Button.ERASE_LIFE) {
+            effects.start(EffectRenderer.Effect.MARK, x, y, power.isDragged() ? size.reach : 0, harms ? HARM : GOOD);
+        }
+        long before = simulation.deaths();
+        use(x, y);
+        mourn(before);
+    }
+
+    /** Conta de quem o dedo acabou de matar: com nome, se foi um só. */
+    private void mourn(long deathsBefore) {
+        long dead = simulation.deaths() - deathsBefore;
+        if (dead <= 0) {
+            return;
+        }
+        sounds.play(Voice.FALL);
+        say(dead > 1 ? "Morreram " + dead : "Morre "
+                + FactionRegistry.personName(simulation.world().seed(), simulation.chronicle().life(0).person));
+        Gdx.app.log("MundoVivo", "mortos pelo dedo: " + dead);
+    }
+
+    /** O número da última linha do caderno das vidas já mostrada no mapa. */
+    private int shownLife;
+
+    private int newestLife() {
+        return simulation.chronicle().lifeCount() == 0 ? 0 : simulation.chronicle().life(0).id;
+    }
+
+    /** Fumaça onde alguém morreu desde o quadro passado, qualquer que seja a causa. */
+    private void showDeaths() {
+        int width = simulation.world().width();
+        for (int i = 0; i < simulation.chronicle().lifeCount(); i++) {
+            Chronicle.Entry entry = simulation.chronicle().life(i);
+            if (entry.id <= shownLife) {
+                break;
+            }
+            if (entry.kind == Chronicle.Kind.DEATH) {
+                effects.start(EffectRenderer.Effect.PUFF, entry.tile % width, entry.tile / width);
+            }
+        }
+        shownLife = newestLife();
+    }
+
+    private int ringX;
+    private int ringY;
+
+    /** Bicho não entra no caderno das vidas: a fumaça dele sai daqui. */
+    private int removeLife(int x, int y, boolean tapped) {
+        // Num arraste, um anel de cada vez: empilhados, tapam quem está embaixo.
+        if (tapped || Math.hypot(x - ringX, y - ringY) > size.reach + 1) {
+            effects.start(EffectRenderer.Effect.MARK, x, y, size.reach, HARM);
+            ringX = x;
+            ringY = y;
+        }
+        CreaturePool animals = simulation.wildlife().animals();
+        for (int i = 0; i < animals.activeCount(); i++) {
+            Creature c = animals.activeAt(i);
+            if (PlayerPowers.isUnder(size, c.tileX() - x, c.tileY() - y)) {
+                effects.start(EffectRenderer.Effect.PUFF, c.tileX(), c.tileY());
+            }
+        }
+        return powers.removeLifeAt(x, y, size);
+    }
+
+    private void use(int x, int y) {
         switch (power) {
             case EARED:
                 create(x, y, Species.EARED);
@@ -761,7 +839,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case ERASE_LIFE:
                 if (size == PlayerPowers.Size.ONE) {
                     eraseOne();
-                } else if (powers.removeLifeAt(x, y, size) == 0) {
+                } else if (removeLife(x, y, true) == 0) {
                     say("Não há ninguém aqui");
                 } else {
                     sounds.play(Voice.BRUSH);
@@ -787,6 +865,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (found == null) {
             say("Não há ninguém aqui");
         } else {
+            effects.start(EffectRenderer.Effect.MARK, found.tileX(), found.tileY(), 0, HARM);
+            if (!found.species.isPerson()) {
+                effects.start(EffectRenderer.Effect.PUFF, found.tileX(), found.tileY());
+            }
             powers.remove(found);
             sounds.play(Voice.BRUSH);
         }
@@ -796,6 +878,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int gone = powers.demolishAt(x, y, size);
         if (gone > 0) {
             worldRenderer.terrainChanged(x, y, size.reach + 1);
+            effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, EARTH);
             sounds.play(Voice.BRUSH);
         }
         return gone;
@@ -1084,6 +1167,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int planted = powers.plantAt(x, y, size);
         if (planted > 0) {
             worldRenderer.terrainChanged(x, y, size.reach);
+            effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, LEAF);
             sounds.play(Voice.BRUSH);
         }
         return planted;
@@ -1099,17 +1183,20 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 demolish(x, y);
                 break;
             case ERASE_LIFE:
-                if (powers.removeLifeAt(x, y, size) > 0) {
+                if (removeLife(x, y, false) > 0) {
                     sounds.play(Voice.BRUSH);
                 }
                 break;
             case ERASE_GROUND:
                 powers.eraseGroundAt(x, y, size);
+                effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, EARTH);
                 worldRenderer.terrainChanged(x, y, size.reach + 1);
                 sounds.play(Voice.BRUSH);
                 break;
             default:
-                powers.paintAt(x, y, BRUSHES[power.ordinal() - ControlBar.Button.SEA.ordinal()], size);
+                int brush = power.ordinal() - ControlBar.Button.SEA.ordinal();
+                powers.paintAt(x, y, BRUSHES[brush], size);
+                effects.start(EffectRenderer.Effect.DUST, x, y, size.reach, SPLASHES[brush]);
                 worldRenderer.terrainChanged(x, y, size.reach);
                 sounds.play(Voice.BRUSH);
                 break;
@@ -1138,10 +1225,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
         float dx = touchPoint.x - x;
         float dy = touchPoint.y - y;
         float step = Math.max(SMALLEST_STEP_TILES, size.reach * STEP_PER_REACH);
+        long before = simulation.deaths();
         int strokes = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / step));
         for (int i = 1; i <= strokes; i++) {
             stroke((int) Math.floor(x + dx * i / strokes), (int) Math.floor(y + dy * i / strokes));
         }
+        mourn(before);
         return true;
     }
 
@@ -1257,6 +1346,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         villageRenderer.renderArrows(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         forces.render(batch, view, camera.zoom * creaturePixelSize(), delta);
+        showDeaths();
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
         damHand.render();
