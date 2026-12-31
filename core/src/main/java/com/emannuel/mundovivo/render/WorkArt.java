@@ -49,6 +49,22 @@ final class WorkArt {
         return letters(FLAME[frame], 4, 6, 0);
     }
 
+    /** As labaredas de um incêndio, do tamanho de um arbusto. */
+    private static final String[][] BLAZE = {
+            {"......o.....", ".....oo.....", "..o..oyo....", ".oo.oyyo..o.", ".oyooyyoo.o.", "ooyyyyyyooo.",
+             "oyyyyYYyyyoo", "oyyYYYYYyyyo", ".oyYYYYYYyo.", "..oyYYYYyo.."},
+            {".....o......", "....oo...o..", "....oyo..o..", ".o.oyyo.oo..", ".oooyyyooyo.", ".oyyyyyyyyo.",
+             "ooyyYYYyyyoo", "oyyYYYYYYyyo", ".oyYYYYYYyo.", "..oyYYYYyo.."},
+            {"...o........", "...oo....o..", "..oyo...oo..", "..oyyo.oyo..", "o.oyyyooyyo.", "ooyyyyyyyyo.",
+             "oyyyYYYyyyoo", "oyyYYYYYYyyo", ".oyYYYYYYyo.", "..oyYYYYyo.."},
+            {".......o....", "..o...oo....", "..oo..oyo...", ".oyo.oyyo...", ".oyyooyyyoo.", ".oyyyyyyyyo.",
+             "ooyyyYYYyyoo", "oyyYYYYYyyyo", ".oyYYYYYYyo.", "..oyYYYYyo.."},
+    };
+
+    static Drawing blaze(int frame) {
+        return letters(BLAZE[frame], 6, 9, 0);
+    }
+
     // --------------------------------------------------------------- depósito
 
     /** Quantas alturas tem cada pilha, além de nenhuma. */

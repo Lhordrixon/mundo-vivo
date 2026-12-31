@@ -18,7 +18,7 @@ de uma semente: o mesmo número gera sempre o mesmo mundo.
 | Camada | Onde | Usa libGDX? | Testável sem tela? |
 |---|---|---|---|
 | Simulação | `core/.../sim/` | não | sim |
-| Desenho e entrada | `core/.../render/` | sim, menos `TileMapping` e `ChronicleText` | só esses dois e parte da câmera |
+| Desenho e entrada | `core/.../render/` | sim, menos `TileMapping`, `ChronicleText` e `WorldNumbers` | só esses três e parte da câmera |
 | Cola | `core/.../MundoVivoGame.java` | sim | não |
 | Arquivo do mundo | `core/.../WorldStorage.java` | não | sim |
 | Lançadores | `android/`, `desktop/` | sim | não; o `ScreenTest`, em `desktop/`, abre uma tela e confere o desenho |
@@ -215,7 +215,9 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 5. Salvar e carregar | pronto e testado |
 | 5a. Crônica: quem, onde, o que houve e por quê | pronto e testado |
 | 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
-| 6. Poderes de deus: criar, terreno, raio e chuva | pronto e testado |
+| 6. Poderes de deus, em quatro grupos: gente, natureza, terreno e perigo | pronto e testado |
+| 6a. Fogo que se espalha, fere, queima e se apaga | pronto e testado |
+| 6b. Placa e página com os números do mundo | pronto e testado |
 | 7. Reinos que marcham para a guerra, se partem e se aliam, sempre com causa | pronto e testado |
 | 8. Desempenho com o mundo cheio, e medição no próprio aparelho | pronto e testado; falta o número de um celular |
 | 9. Dano externo e terreno perigoso | pronto e testado |

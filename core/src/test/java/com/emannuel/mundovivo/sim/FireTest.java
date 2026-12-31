@@ -1,0 +1,194 @@
+package com.emannuel.mundovivo.sim;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+import com.emannuel.mundovivo.sim.world.WorldConfig;
+import com.emannuel.mundovivo.sim.world.WorldGenerator;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class FireTest {
+
+    private static final float STEP = 0.05f;
+
+    private static void run(Simulation sim, float seconds) {
+        for (int i = 0; i < seconds / STEP; i++) {
+            sim.step(STEP);
+        }
+    }
+
+    private static Simulation empty(TileType type, long seed) {
+        World world = new World(40, 40, seed);
+        for (int i = 0; i < world.tileCount(); i++) {
+            world.setTile(i % 40, i / 40, type);
+        }
+        CreatureConfig config = new CreatureConfig();
+        config.initialPopulation = 0;
+        config.maxAnimals = 0;
+        return new Simulation(world, config);
+    }
+
+    /** Acende a primeira árvore que achar. */
+    private static int ignite(Simulation sim) {
+        for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+            if (sim.flora().kindAt(tile) == FloraMap.Kind.TREE
+                    && new PlayerPowers(sim).igniteAt(tile % sim.world().width(), tile / sim.world().width())) {
+                return tile;
+            }
+        }
+        throw new AssertionError("nenhuma árvore");
+    }
+
+    @Test
+    @DisplayName("água, areia nua e pedra não pegam fogo")
+    void bareGroundDoesNotBurn() {
+        for (TileType type : new TileType[] {TileType.OCEAN, TileType.MOUNTAIN, TileType.SNOW_PEAK}) {
+            Simulation sim = empty(type, 3L);
+            assertFalse(new PlayerPowers(sim).igniteAt(20, 20), type.name());
+            assertEquals(0, sim.fire().count());
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {1L, 2L, 3L, 4L})
+    @DisplayName("o incêndio leva a árvore, deixa cinza, se apaga sozinho e entra na crônica uma vez")
+    void aFireEndsAndIsTold(long seed) {
+        Simulation sim = empty(TileType.FOREST, seed);
+        int tile = ignite(sim);
+        for (int i = 0; i < 600 && sim.fire().count() > 0; i++) {
+            run(sim, 1f);
+        }
+        assertEquals(0, sim.fire().count(), "continua queimando depois de dez minutos");
+        assertEquals(FloraMap.Kind.NONE, sim.flora().kindAt(tile));
+        Chronicle.Entry told = sim.chronicle().history(0);
+        assertEquals(Chronicle.Kind.WILDFIRE, told.kind);
+        assertTrue(told.amount >= 1);
+        assertEquals(1, sim.chronicle().historyCount());
+        run(sim, 200f);
+        assertEquals(0, sim.fire().ashAt(tile), "a cinza não some");
+    }
+
+    @Test
+    @DisplayName("em vinte minutos, a maior parte da mata queimada voltou")
+    void theForestGrowsBack() {
+        int burnt = 0;
+        int back = 0;
+        for (long seed = 1L; seed <= 5L; seed++) { // um incêndio só pode ser de duas árvores
+            Simulation sim = empty(TileType.FOREST, seed);
+            boolean[] lost = trees(sim);
+            ignite(sim);
+            while (sim.fire().count() > 0) {
+                run(sim, 1f);
+            }
+            boolean[] after = trees(sim);
+            run(sim, 1200f);
+            boolean[] later = trees(sim);
+            for (int tile = 0; tile < lost.length; tile++) {
+                lost[tile] &= !after[tile];
+                burnt += lost[tile] ? 1 : 0;
+                back += lost[tile] && later[tile] ? 1 : 0;
+            }
+        }
+        assertTrue(burnt > 50, "queimou só " + burnt);
+        assertTrue(back > burnt * 6 / 10, back + " de " + burnt);
+    }
+
+    private static boolean[] trees(Simulation sim) {
+        boolean[] trees = new boolean[sim.world().tileCount()];
+        for (int tile = 0; tile < trees.length; tile++) {
+            trees[tile] = sim.flora().kindAt(tile) == FloraMap.Kind.TREE;
+        }
+        return trees;
+    }
+
+    @Test
+    @DisplayName("a chuva apaga, e o que não acabou de queimar fica de pé")
+    void rainPutsItOut() {
+        Simulation sim = empty(TileType.FOREST, 2L);
+        int tile = ignite(sim);
+        new PlayerPowers(sim).rainAt(tile % 40, tile / 40);
+        assertEquals(0, sim.fire().count());
+        assertEquals(FloraMap.Kind.TREE, sim.flora().kindAt(tile));
+        run(sim, 30f);
+        assertEquals(0, sim.fire().count());
+    }
+
+    @Test
+    @DisplayName("quem está no fogo se fere e corre; quem não consegue sair morre no fogo")
+    void fireHurtsAndIsFled() {
+        Simulation sim = empty(TileType.FOREST, 2L);
+        int tile = ignite(sim);
+        Creature c = new PlayerPowers(sim).createAt(tile % 40, tile / 40, Species.EARED);
+        assertNotNull(c);
+        run(sim, 0.2f);
+        assertEquals(Creature.CAUSE_FIRE, c.lastDamageCause);
+        float x = c.x;
+        float y = c.y;
+        run(sim, 1f);
+        assertTrue(Math.hypot(c.x - x, c.y - y) > 0.5f, "não fugiu");
+        assertTrue(c.health > 0.3f);
+
+        c.applyDamage(c.health - 1e-4f, Creature.CAUSE_WOLF);
+        c.x = tile % 40 + 0.5f;
+        c.y = tile / 40 + 0.5f;
+        assertTrue(sim.fire().isBurning(tile));
+        run(sim, STEP);
+        assertEquals(0, sim.population());
+        assertEquals(1L, sim.deathsByFire());
+        assertEquals(1L, sim.deaths());
+        assertEquals(Chronicle.Cause.FIRE, sim.chronicle().life(0).cause);
+    }
+
+    @Test
+    @DisplayName("casa de madeira queima e a vila anota; casa de pedra, não")
+    void stoneHousesStand() {
+        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig());
+        run(sim, 500f);
+        PlayerPowers powers = new PlayerPowers(sim);
+        int stone = 0;
+        int wood = 0;
+        for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+            if (sim.villages().villageAt(tile) == Villages.NONE) {
+                continue;
+            }
+            if (sim.villages().levelOf(tile) == Villages.STONE_HOUSE) {
+                assertFalse(sim.fire().ignite(tile));
+                stone++;
+            } else if (wood == 0) {
+                assertTrue(powers.igniteAt(tile % sim.world().width(), tile / sim.world().width()));
+                run(sim, 20f);
+                assertEquals(Villages.NONE, sim.villages().villageAt(tile));
+                wood++;
+            }
+        }
+        assertTrue(stone > 0 && wood > 0, stone + " de pedra, " + wood + " de madeira");
+    }
+
+    @Test
+    @DisplayName("salvar no meio do incêndio não muda o fim dele")
+    void savingInTheMiddleChangesNothing() throws Exception {
+        Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig());
+        run(sim, 100f);
+        ignite(sim);
+        run(sim, 5f);
+        assertTrue(sim.fire().count() > 0);
+        Simulation other = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+        run(sim, 60f);
+        run(other, 60f);
+        assertArrayEquals(WorldSave.toBytes(sim), WorldSave.toBytes(other));
+    }
+}

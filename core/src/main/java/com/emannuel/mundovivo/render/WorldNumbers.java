@@ -1,0 +1,110 @@
+package com.emannuel.mundovivo.render;
+
+import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Works;
+
+/**
+ * Conta o que há no mundo, para a placa e para a página de números. Só lê:
+ * nada aqui muda a simulação.
+ */
+final class WorldNumbers {
+
+    /**
+     * Quantos segundos de mundo valem um ano. Com dois, quem morre de velho
+     * passa dos oitenta, e se é adulto aos onze.
+     */
+    static final float YEAR_SECONDS = 2f;
+
+    private final Simulation simulation;
+
+    int eared;
+    int horned;
+    int kingdoms;
+    int villages;
+    int tents;
+    int woodHouses;
+    int stoneHouses;
+    int mills;
+    int fields;
+    int trees;
+
+    WorldNumbers(Simulation simulation) {
+        this.simulation = simulation;
+        count();
+    }
+
+    static int year(float seconds) {
+        return (int) (seconds / YEAR_SECONDS);
+    }
+
+    int year() {
+        return year(simulation.elapsedSeconds());
+    }
+
+    int people() {
+        return simulation.population();
+    }
+
+    /** Refaz a conta. Percorre o mapa: uma vez por segundo basta. */
+    void count() {
+        eared = 0;
+        horned = 0;
+        for (int i = 0, n = simulation.population(); i < n; i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            if (c.species == Species.EARED) {
+                eared++;
+            } else {
+                horned++;
+            }
+        }
+        kingdoms = 0;
+        for (int f = 0; f < simulation.factions().factionCount(); f++) {
+            kingdoms += simulation.factions().isExtinct(f) ? 0 : 1;
+        }
+        Villages places = simulation.villages();
+        villages = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            villages += places.exists(v) ? 1 : 0;
+        }
+        tents = 0;
+        woodHouses = 0;
+        stoneHouses = 0;
+        mills = 0;
+        fields = 0;
+        trees = 0;
+        for (int tile = 0, n = simulation.world().tileCount(); tile < n; tile++) {
+            if (places.villageAt(tile) != Villages.NONE) {
+                switch (places.levelOf(tile)) {
+                    case Villages.TENT:       tents++; break;
+                    case Villages.WOOD_HOUSE: woodHouses++; break;
+                    default:                  stoneHouses++; break;
+                }
+            }
+            Works.Place place = simulation.works().placeAt(tile);
+            mills += place == Works.Place.MILL && simulation.works().villageOfSite(tile) == Villages.NONE ? 1 : 0;
+            fields += place == Works.Place.FIELD ? 1 : 0;
+            trees += simulation.flora().kindAt(tile) == FloraMap.Kind.TREE ? 1 : 0;
+        }
+    }
+
+    /**
+     * A era sai do que está de pé, e não do relógio: vale o material de pelo
+     * menos metade das casas. Se um incêndio ou uma guerra levam as de pedra,
+     * o mundo volta atrás.
+     */
+    String era() {
+        int houses = tents + woodHouses + stoneHouses;
+        if (people() == 0) {
+            return "Mundo sem gente";
+        }
+        if (houses == 0) {
+            return "Era dos Andarilhos";
+        }
+        return 2 * stoneHouses >= houses ? "Era da Pedra"
+                : 2 * (stoneHouses + woodHouses) >= houses ? "Era da Madeira" : "Era das Tendas";
+    }
+}

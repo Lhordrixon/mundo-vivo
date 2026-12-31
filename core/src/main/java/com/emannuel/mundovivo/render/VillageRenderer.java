@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -95,6 +96,7 @@ public final class VillageRenderer implements Disposable {
     private final Sheet.Piece[] cloth;
     private final Sheet.Piece[] hearth = new Sheet.Piece[2];
     private final Sheet.Piece[] flames = new Sheet.Piece[WorkArt.FLAMES];
+    private final Sheet.Piece[] blaze = new Sheet.Piece[WorkArt.FLAMES];
     private final Sheet.Piece store;
     private final Sheet.Piece[] heaps = new Sheet.Piece[3 * WorkArt.HEAPS];
     private final Sheet.Piece[] crops = new Sheet.Piece[WorkArt.CROP_STAGES * WorkArt.CROP_VARIANTS];
@@ -150,6 +152,7 @@ public final class VillageRenderer implements Disposable {
         hearth[1] = sheet.add(WorkArt.hearth(true));
         for (int i = 0; i < flames.length; i++) {
             flames[i] = sheet.add(WorkArt.flame(i));
+            blaze[i] = sheet.add(WorkArt.blaze(i));
         }
         store = sheet.add(WorkArt.store());
         for (int i = 0; i < heaps.length; i++) {
@@ -394,6 +397,32 @@ public final class VillageRenderer implements Disposable {
     }
 
     // -------------------------------------------------------- cercos e nomes
+
+    /** As labaredas do que queima e a fumaça acima delas. Chamar depois das criaturas. */
+    public void renderFire(SpriteBatch batch, View view, float minScale) {
+        Fire fire = simulation.fire();
+        float scale = Math.max(1f, minScale * FAR);
+        float now = simulation.elapsedSeconds();
+        for (int i = 0; i < fire.count(); i++) {
+            int tile = fire.burningAt(i);
+            float x = centerX(tile);
+            float y = centerY(tile);
+            if (!view.shows(x, y, OVERHANG * scale)) {
+                continue;
+            }
+            batch.setColor(Color.WHITE);
+            blaze[(int) (now / FLAME_SECONDS + tile * 0.618f) % blaze.length].draw(batch, x, y - 3f, scale);
+            float time = now * 0.4f + tile * 0.37f;
+            for (int puff = 0; puff < 2; puff++) {
+                float rise = (time + puff / 2f) % 1f;
+                float size = (2f + rise * 4f) * scale;
+                batch.setColor(0.25f, 0.24f, 0.25f, 0.55f * (1f - rise));
+                white.draw(batch, x + (float) Math.floor(rise * 6f * scale),
+                        y + (float) Math.floor((8f + rise * 22f) * scale), size);
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
 
     /** Espadas sobre a vila cercada. Chamar depois das criaturas. */
     public void renderSieges(SpriteBatch batch, float minScale) {

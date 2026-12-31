@@ -151,6 +151,23 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de haver fogo abre igual, sem nada queimando, e as mortes seguem certas")
+    void ninthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-9.save.gz");
+        assertEquals(69, world.population());
+        assertEquals(127, world.wildlife().count(Species.DEER));
+        assertEquals(0, world.fire().count());
+        assertEquals(0L, world.deathsByFire());
+        long byKingdom = 0;
+        for (int f = 0; f < world.factions().factionCount(); f++) {
+            byKingdom += world.chronicle().deathsOf(f);
+        }
+        assertEquals(world.deaths(), byKingdom, "a tabela de causas saiu do lugar");
+        run(world, 120f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de haver trabalho abre com as casas como eram, e a vila começa a trabalhar")
     void eighthVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-8.save.gz");

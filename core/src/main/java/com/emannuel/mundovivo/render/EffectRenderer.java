@@ -21,7 +21,8 @@ public final class EffectRenderer implements Disposable {
     public enum Effect {
         LIGHTNING(0.7f),
         RAIN(2.6f),
-        CREATION(0.6f);
+        CREATION(0.6f),
+        HEALING(1.1f);
 
         private final float seconds;
 
@@ -36,6 +37,7 @@ public final class EffectRenderer implements Disposable {
     private static final int DROPS = 26;
     private static final Color DROP = new Color(0.55f, 0.80f, 1f, 0.9f);
     private static final Color SPARK = new Color(1f, 0.93f, 0.55f, 1f);
+    private static final Color CURE = new Color(0.55f, 1f, 0.60f, 1f);
     private static final Color EMBER = new Color(1f, 0.55f, 0.20f, 1f);
 
     private static final String[] BOLT = {
@@ -126,6 +128,7 @@ public final class EffectRenderer implements Disposable {
             switch (effects[i]) {
                 case LIGHTNING: drawLightning(batch, xs[i], ys[i], scale, progress); break;
                 case RAIN:      drawRain(batch, xs[i], ys[i], progress); break;
+                case HEALING:   drawCure(batch, xs[i], ys[i], scale, progress); break;
                 default:        drawSparks(batch, xs[i], ys[i], scale, progress, SPARK); break;
             }
         }
@@ -149,6 +152,19 @@ public final class EffectRenderer implements Disposable {
             float dx = Math.round(Math.cos(angle) * reach);
             float dy = Math.round(Math.sin(angle) * reach * 0.6f + progress * 6f * scale);
             batch.draw(pixel, x + dx - scale, y + dy - scale, 2f * scale, 2f * scale);
+        }
+    }
+
+    /** Cruzes verdes que sobem de onde a cura alcança. */
+    private void drawCure(SpriteBatch batch, float x, float y, float scale, float progress) {
+        batch.setColor(CURE.r, CURE.g, CURE.b, Math.min(1f, 2f * (1f - progress)));
+        for (int i = 0; i < 9; i++) {
+            double angle = i * 2.4d;
+            float away = (0.4f + (i * 0.618034f) % 1f * 2.4f) * TileMapping.TILE_SIZE;
+            float cx = (float) Math.floor(x + Math.cos(angle) * away);
+            float cy = (float) Math.floor(y + Math.sin(angle) * away + progress * 12f * scale);
+            batch.draw(pixel, cx - 2f * scale, cy - scale / 2f, 5f * scale, 1.5f * scale);
+            batch.draw(pixel, cx - scale / 4f, cy - 2.25f * scale, 1.5f * scale, 5f * scale);
         }
     }
 

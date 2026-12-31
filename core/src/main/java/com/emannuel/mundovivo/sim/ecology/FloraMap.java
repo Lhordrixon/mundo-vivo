@@ -56,6 +56,9 @@ public final class FloraMap {
     /** Até onde uma planta conta como vizinha. */
     private static final int NEAR = 2;
 
+    /** Fertilidade do chão que segura uma muda plantada. */
+    private static final float SOIL_FOR_TREES = 0.15f;
+
     /** O que a chuva adianta no crescimento. */
     private static final int RAIN_GROWTH = 15;
 
@@ -164,6 +167,16 @@ public final class FloraMap {
         if (!yard[tile]) {
             settle(tile, rng, rng.range(5, YOUNG));
         }
+    }
+
+    /** Alguém planta uma muda, mesmo onde ela não nasceria sozinha. @return se coube */
+    public boolean plant(int tile, int age) {
+        TileType type = typeAt(tile);
+        if (kind[tile] != 0 || yard[tile] || !type.walkable() || type.fertility() < SOIL_FOR_TREES) {
+            return false;
+        }
+        put(tile, Kind.TREE, age);
+        return true;
     }
 
     public void water(int tile) {

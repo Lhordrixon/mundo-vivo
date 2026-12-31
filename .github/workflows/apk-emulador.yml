@@ -63,6 +63,7 @@ jobs:
             logcat.txt
             tela-cronica.png
             tela-poder.png
+            tela-pincel.png
             tela-volta.png
             logcat-volta.txt
           if-no-files-found: warn

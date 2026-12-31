@@ -12,6 +12,7 @@ import com.emannuel.mundovivo.sim.PlayerPowers.Brush;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -276,6 +277,71 @@ class PlayerPowersTest {
     }
 
     @Test
+    @DisplayName("curar fecha a ferida de gente e de bicho por perto, e não a de quem está longe nem a fome")
+    void healingReachesOnlyTheWoundedNearby() {
+        Simulation sim = emptyField(24);
+        PlayerPowers powers = new PlayerPowers(sim);
+        Creature near = powers.createAt(12, 12, Species.EARED);
+        Creature away = powers.createAt(18, 12, Species.EARED);
+        Creature deer = powers.createAnimalAt(13, 12, Species.DEER);
+        assertEquals(0, powers.healAt(12, 12));
+        near.applyDamage(0.6f, Creature.CAUSE_WOLF);
+        away.applyDamage(0.6f, Creature.CAUSE_WOLF);
+        deer.applyDamage(0.6f, Creature.CAUSE_WOLF);
+        float hunger = near.hunger;
+
+        assertEquals(2, powers.healAt(12, 12));
+
+        assertEquals(1f, near.health, 0f);
+        assertEquals(1f, deer.health, 0f);
+        assertEquals(0.4f, away.health, 1e-6f);
+        assertEquals(hunger, near.hunger, 0f);
+    }
+
+    @Test
+    @DisplayName("bicho criado entra na conta, nasce adulto, e o limite de bichos vale para ele")
+    void createdAnimalsObeyTheLimit() {
+        Simulation sim = emptyField(24);
+        PlayerPowers powers = new PlayerPowers(sim);
+        sim.config().maxAnimals = sim.wildlife().count(Species.DEER) + sim.wildlife().count(Species.WOLF) + 1;
+        int wolves = sim.wildlife().count(Species.WOLF);
+        Creature wolf = powers.createAnimalAt(12, 12, Species.WOLF);
+        assertTrue(wolf.isAdult(sim.config()));
+        assertEquals(wolves + 1, sim.wildlife().count(Species.WOLF));
+        assertNull(powers.createAnimalAt(12, 12, Species.DEER));
+        assertNull(powers.createAnimalAt(12, 12, Species.EARED), "gente não entra por esta porta");
+        assertEquals(0, sim.population());
+    }
+
+    @Test
+    @DisplayName("muda pega em campo e cresce; na areia, na montanha e no quintal da vila, não")
+    void saplingsTakeOnlyInSoil() {
+        Simulation sim = emptyField(24);
+        PlayerPowers powers = new PlayerPowers(sim);
+        int planted = powers.plantAt(12, 12);
+        assertTrue(planted > 0);
+        int tile = -1;
+        for (int i = 0; i < sim.world().tileCount(); i++) {
+            if (sim.flora().kindAt(i) == FloraMap.Kind.TREE && sim.flora().growthAt(i) < FloraMap.YOUNG) {
+                tile = i;
+            }
+        }
+        assertNotEquals(-1, tile);
+        int before = sim.flora().growthAt(tile);
+        run(sim, 60f);
+        assertTrue(sim.flora().growthAt(tile) > before);
+
+        for (Brush brush : new Brush[] {Brush.SAND, Brush.MOUNTAIN, Brush.SEA}) {
+            powers.paintAt(4, 4, brush);
+            for (int i = 0; i < 5; i++) {
+                sim.flora().clear(sim.world().index(4, 4));
+                powers.plantAt(4, 4);
+                assertEquals(FloraMap.Kind.NONE, sim.flora().kindAt(sim.world().index(4, 4)), brush.name());
+            }
+        }
+    }
+
+    @Test
     @DisplayName("tocar fora do mapa não faz nada, em nenhum poder")
     void outsideTheMapNothingHappens() {
         Simulation sim = emptyField(8);
@@ -286,6 +352,10 @@ class PlayerPowersTest {
             powers.lightningAt(point[0], point[1]);
             powers.rainAt(point[0], point[1]);
             powers.paintAt(point[0], point[1], Brush.SEA);
+            assertFalse(powers.igniteAt(point[0], point[1]));
+            assertEquals(0, powers.plantAt(point[0], point[1]));
+            assertEquals(0, powers.healAt(point[0], point[1]));
+            assertNull(powers.createAnimalAt(point[0], point[1], Species.DEER));
         }
         assertArrayEquals(before, sim.world().rawTiles());
     }
@@ -308,6 +378,10 @@ class PlayerPowersTest {
             powers.createAt(x + 3, y, Species.VALUES[i % 2]);
             powers.rainAt(x - 4, y);
             powers.lightningAt(x, y + 3);
+            powers.plantAt(x, y - 5);
+            powers.igniteAt(x + 1, y - 6);
+            powers.createAnimalAt(x + 3, y, Species.WOLF);
+            powers.healAt(x + 3, y);
             run(sim, 1f);
             if (reopenInTheMiddle && i == 20) {
                 sim = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());

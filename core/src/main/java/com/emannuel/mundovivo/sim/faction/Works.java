@@ -270,6 +270,15 @@ public final class Works {
         take(tile);
     }
 
+    /** O fogo passou: a lavoura volta a ser terra nua, e o que é de madeira some. */
+    public void burn(int tile) {
+        if (place[tile] == Place.FIELD.ordinal()) {
+            grown[tile] = 0;
+        } else if (place[tile] != Place.FIRE.ordinal()) {
+            strike(tile);
+        }
+    }
+
     /** O tipo do chão mudou. */
     public void retile(int tile) {
         TileType type = world.tileAtUnsafe(tile % world.width(), tile / world.width());
@@ -380,6 +389,11 @@ public final class Works {
     }
 
     private void planPlot(int v) {
+        for (int i = 0; i < MAX_PLOTS; i++) {
+            if (!hasField(v, plots[v * MAX_PLOTS + i])) {
+                plots[v * MAX_PLOTS + i] = Villages.NONE;
+            }
+        }
         int wanted = villages.housesOf(v) < FIRST_PLOT_HOUSES ? 0
                 : Math.min(MAX_PLOTS, 1 + (villages.housesOf(v) - FIRST_PLOT_HOUSES) / HOUSES_PER_PLOT);
         for (int i = 0; i < wanted; i++) {
@@ -393,6 +407,16 @@ public final class Works {
             }
             return;
         }
+    }
+
+    /** Sobrou algum tile da lavoura deste canto? O jogador pode ter levado todos. */
+    private boolean hasField(int v, int corner) {
+        for (int t = 0; corner != Villages.NONE && t < PLOT_TILES; t++) {
+            if (isFieldOf(v, plotTile(corner, t))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

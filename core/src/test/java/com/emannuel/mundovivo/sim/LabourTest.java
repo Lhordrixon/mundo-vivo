@@ -48,6 +48,25 @@ class LabourTest {
         return sim;
     }
 
+    @Test
+    @DisplayName("a vila que perde a lavoura inteira para o mar planta outra em outro lugar")
+    void aDrownedFieldIsPlantedElsewhere() {
+        Simulation sim = village(TileType.FOREST, 8, longLived());
+        while (sim.works().plotOf(0, 0) == Villages.NONE) {
+            sim.step(STEP);
+        }
+        int old = sim.works().plotOf(0, 0);
+        for (int t = 0; t < Works.PLOT_TILES; t++) {
+            int tile = sim.works().plotTile(old, t);
+            sim.world().setTile(tile % 60, tile / 60, TileType.SHALLOW_WATER);
+            sim.works().retile(tile);
+        }
+        run(sim, 60f);
+        int next = sim.works().plotOf(0, 0);
+        assertTrue(next != Villages.NONE && next != old, "sem lavoura nova");
+        assertTrue(sim.works().isFieldOf(0, sim.works().plotTile(next, 0)));
+    }
+
     private static CreatureConfig longLived() {
         CreatureConfig config = new CreatureConfig();
         config.maxAgeSeconds = 100_000f;

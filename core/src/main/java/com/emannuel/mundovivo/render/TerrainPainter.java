@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.TrailMap;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -49,6 +50,7 @@ final class TerrainPainter {
     private static final int FOAM = 0xBFE0DFFF;
     private static final int WET_EDGE = 0x4A3F33FF;
     private static final int SOIL = 0x9A7F55FF;
+    private static final int CHAR = 0x2E2A29FF;
     private static final int PATH = 0xB8996AFF;
     private static final int[] CLIFF_TONES = {0xA49C90FF, 0x847D75FF, 0x6B655FFF, 0x55504DFF, 0x413E3EFF};
     private static final int[] SNOW_CLIFF = {0xCBD5DEFF, 0x98A0A9FF, 0x757A82FF, 0x5C5F67FF, 0x474A52FF};
@@ -71,42 +73,56 @@ final class TerrainPainter {
     /** Quanto o gasto precisa passar do limite para o desenho mudar, senão pisca. */
     private static final int TRAIL_SLACK = 4;
 
+    /** Onde queimou; nulo não pinta cinza. E o quanto cada tile está pintado: 0, 1 ou 2. */
+    private final Fire fire;
+    private final byte[] burnt;
+
+    /** Cinza que ainda se vê, e a que deixa o chão preto. */
+    private static final int THIN_ASH = 10;
+    private static final int THICK_ASH = 55;
+
     /** Tipo e degrau de cada tile, com a volta do mapa: cada pixel consulta quatro. */
     private final byte[] types;
     private final byte[] levels;
 
     TerrainPainter(World world) {
-        this(world, null, null);
+        this(world, null, null, null);
     }
 
     /** @param trails os caminhos; nulo, sem eles */
-    TerrainPainter(World world, FloraMap flora, TrailMap trails) {
+    TerrainPainter(World world, FloraMap flora, TrailMap trails, Fire fire) {
         this.world = world;
         this.seed = (int) (world.seed() ^ (world.seed() >>> 32));
         this.flora = flora;
         this.trails = trails;
         this.trail = new byte[world.tileCount()];
+        this.fire = fire;
+        this.burnt = new byte[world.tileCount()];
         for (int tile = 0; tile < trail.length; tile++) {
-            followTrail(tile);
+            followGround(tile);
         }
         this.types = new byte[(world.width() + 2 * RIM) * (world.height() + 2 * RIM)];
         this.levels = new byte[types.length];
         lookAt(-RIM, -RIM, world.width() + RIM, world.height() + RIM);
     }
 
-    /** O número de tudo que um tile mostra e que muda sozinho: a planta e o caminho. */
+    /** O número de tudo que um tile mostra e que muda sozinho: a planta, o caminho e a cinza. */
     int lookOf(int x, int y) {
         int tile = world.index(x, y);
-        followTrail(tile);
-        return thingIndexAt(x, y) + 1 + trail[tile] * (FloraArt.COUNT + 1);
+        followGround(tile);
+        return thingIndexAt(x, y) + 1 + (trail[tile] + 3 * burnt[tile]) * (FloraArt.COUNT + 1);
     }
 
-    /** Se de um número de {@link #lookOf} para outro só o caminho mudou, e não a planta. */
+    /** Se de um número de {@link #lookOf} para outro só o chão mudou, e não a planta. */
     static boolean sameThing(int look, int other) {
         return look % (FloraArt.COUNT + 1) == other % (FloraArt.COUNT + 1);
     }
 
-    private void followTrail(int tile) {
+    private void followGround(int tile) {
+        if (fire != null) {
+            int ash = fire.ashAt(tile);
+            burnt[tile] = (byte) (ash >= THICK_ASH ? 2 : ash >= THIN_ASH ? 1 : 0);
+        }
         if (trails == null) {
             return;
         }
@@ -115,20 +131,20 @@ final class TerrainPainter {
         trail[tile] = (byte) Math.max(up, Math.min(down, trail[tile]));
     }
 
-    /** De 0 a 1, o quanto o chão deste pixel é batido: liso de um tile ao outro. */
-    private float trailAt(int px, int py) {
+    /** De 0 a 1, o quanto um nível de 0 a 2 pesa neste pixel: liso de um tile ao outro. */
+    private float smoothLevel(byte[] levels, int px, int py) {
         float x = (px + 0.5f) / PIXELS - 0.5f;
         float y = (py + 0.5f) / PIXELS - 0.5f;
         int x0 = (int) Math.floor(x);
         int y0 = (int) Math.floor(y);
         float fx = x - x0;
         float fy = y - y0;
-        return ((trailLevel(x0, y0) * (1f - fx) + trailLevel(x0 + 1, y0) * fx) * (1f - fy)
-                + (trailLevel(x0, y0 + 1) * (1f - fx) + trailLevel(x0 + 1, y0 + 1) * fx) * fy) / 2f;
+        return ((levelAt(levels, x0, y0) * (1f - fx) + levelAt(levels, x0 + 1, y0) * fx) * (1f - fy)
+                + (levelAt(levels, x0, y0 + 1) * (1f - fx) + levelAt(levels, x0 + 1, y0 + 1) * fx) * fy) / 2f;
     }
 
-    private int trailLevel(int x, int y) {
-        return world.inBounds(x, y) ? trail[world.index(x, y)] : 0;
+    private int levelAt(byte[] levels, int x, int y) {
+        return world.inBounds(x, y) ? levels[world.index(x, y)] : 0;
     }
 
     /** Relê do mundo os tiles de um retângulo; os de fora do desenho não contam. */
@@ -446,7 +462,7 @@ final class TerrainPainter {
             default:
                 break;
         }
-        float worn = trailAt(px, py);
+        float worn = smoothLevel(trail, px, py);
         if (worn > 0f) {
             worn += ((dot >> 13 & 15) - 7.5f) * 0.018f;
             boolean pale = type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH;
@@ -455,6 +471,14 @@ final class TerrainPainter {
                 amount = (dot >> 18 & 15) == 0 ? -12 : 0;
             } else if (worn > 0.36f) {
                 color = mix(color, pale ? WET_EDGE : PATH, pale ? 0.10f : 0.42f);
+            }
+        }
+        float ash = smoothLevel(burnt, px, py);
+        if (ash > 0f) {
+            ash += ((dot >> 22 & 15) - 7.5f) * 0.03f;
+            if (ash > 0.25f) {
+                color = mix(color, CHAR, ash > 0.6f ? 0.78f : 0.42f);
+                amount = (dot >> 18 & 15) == 0 ? 30 : 0; // farelo de cinza clara
             }
         }
         int grain = dot & 15;

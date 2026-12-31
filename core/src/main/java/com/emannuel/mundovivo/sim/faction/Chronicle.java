@@ -42,7 +42,9 @@ public final class Chronicle {
         /** Dois reinos se juntam contra um terceiro, que fica em {@code amount}. */
         ALLIANCE_MADE, ALLIANCE_ENDED,
         /** Morre o último bicho de uma espécie, que fica em {@code amount}. */
-        ANIMALS_GONE;
+        ANIMALS_GONE,
+        /** Um incêndio se apaga. Árvores queimadas em {@code amount}, e casas em {@code otherAmount}. */
+        WILDFIRE;
 
         static final Kind[] VALUES = values();
 
@@ -95,7 +97,9 @@ public final class Chronicle {
         /** Os aliados juntos já são bem mais fortes que o inimigo. */
         THREAT_OVER,
         /** Um lobo faminto. */
-        WOLF;
+        WOLF,
+        /** Um incêndio. */
+        FIRE;
 
         static final Cause[] VALUES = values();
     }
@@ -275,6 +279,7 @@ public final class Chronicle {
     private static final int CAUSES_IN_VERSION_5 = 16;
     private static final int CAUSES_IN_VERSION_6 = 23;
     private static final int CAUSES_IN_VERSION_7 = 26;
+    private static final int CAUSES_IN_VERSION_8 = 27;
 
     /** Fatos da mesma volta de um segundo das vilas, com folga. */
     private static final float SAME_SECOND = 1.5f;
@@ -707,7 +712,7 @@ public final class Chronicle {
         readBook(in, version, lives, tileCount, factionCount);
         // Uma causa nova entra no fim da lista e muda o tamanho desta tabela:
         // é preciso subir WorldSave.VERSION.
-        int causes = version >= 8 ? Cause.VALUES.length : version == 7 ? CAUSES_IN_VERSION_7
+        int causes = version >= 10 ? Cause.VALUES.length : version >= 8 ? CAUSES_IN_VERSION_8 : version == 7 ? CAUSES_IN_VERSION_7
                 : version == 6 ? CAUSES_IN_VERSION_6
                 : version == 5 ? CAUSES_IN_VERSION_5 : CAUSES_IN_VERSION_4;
         if (factionCount > 0) {

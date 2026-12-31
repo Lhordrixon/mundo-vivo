@@ -23,7 +23,7 @@ public final class Icons implements Disposable {
     static final int SIZE = 16;
 
     /** Os desenhos soltos, na ordem de {@link #DRAWINGS}. */
-    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN }
+    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -188,6 +188,78 @@ public final class Icons implements Disposable {
             "...c....c....c..",
             "................",
         },
+        { // FIRE
+            "................",
+            ".......f........",
+            "......ff........",
+            "......fff...f...",
+            "...f..ffff.ff...",
+            "...ff.ffff.ff...",
+            "..fff.fyyfffff..",
+            "..ffffyyyyffff..",
+            ".fffyyyyyyyyfff.",
+            ".ffyyyywwyyyyff.",
+            ".ffyyywwwwyyyff.",
+            ".ffyyywwwwyyyff.",
+            "..ffyyywwyyyff..",
+            "...ffyyyyyyff...",
+            ".ootttttttttoo..",
+            "..oo.ootoo.oo...",
+        },
+        { // HEAL
+            "................",
+            "...rrr...rrr....",
+            "..rrrrr.rrrrr...",
+            ".rrwwrrrrrrrrr..",
+            ".rwwrrrrrrrrrr..",
+            ".rwrrrwwwrrrrr..",
+            ".rrrrrwwwrrrrR..",
+            "..rrwwwwwwwrR...",
+            "..rrwwwwwwwRR...",
+            "...rrrwwwrRR....",
+            "....rrwwwRR.....",
+            ".....rrrRR......",
+            "......rRR.......",
+            ".......R........",
+            "................",
+            "................",
+        },
+        { // PLANT
+            "................",
+            "..........LLL...",
+            "........LLLLLL..",
+            "..LLL...LLLLee..",
+            ".LLLLLL.LLLee...",
+            ".eLLLLL.Lee.....",
+            "..eeLLLLe.......",
+            "....eeeLe.......",
+            ".......e........",
+            ".......e........",
+            ".......e........",
+            ".....tttttt.....",
+            "...tttttttttt...",
+            "..oooooooooooo..",
+            "................",
+            "................",
+        },
+        { // WORLD
+            "................",
+            ".....bbbbb......",
+            "...bbLLbbbbb....",
+            "..bbLLLLbbLbb...",
+            ".bbLLLLbbLLLbb..",
+            ".bLLLLbbbLLLLb..",
+            "bbLLLbbbbbLLLbb.",
+            "bbbLbbbbbbbLbbb.",
+            "bbbbbLLbbbbbbbb.",
+            "bbbbLLLLbbbbbbb.",
+            "bbbbLLLLLbbbbLb.",
+            ".bbbbLLLLbbbLb..",
+            ".bbbbLLLbbbbbb..",
+            "..bbbbLbbbbbb...",
+            "...bbbbbbbbb....",
+            ".....bbbbb......",
+        },
     };
 
     private static final TileType[] TERRAINS = {
@@ -200,6 +272,8 @@ public final class Icons implements Disposable {
     private final TextureRegion[] terrains = new TextureRegion[TERRAINS.length];
     private final Sheet sheet = new Sheet();
     private final CreatureSprites sprites = new CreatureSprites(sheet);
+    private final AnimalSprites animals = new AnimalSprites(sheet);
+    private final Sheet.Piece tree = sheet.add(FloraArt.all()[FloraArt.adult(FloraArt.Kind.BROADLEAF, 0)]);
 
     public Icons() {
         sheet.build();
@@ -242,7 +316,7 @@ public final class Icons implements Disposable {
         int[] colors = new int[SIZE * SIZE];
         FloraMap flora = new FloraMap(patch);
         flora.populate(new Rng(5L));
-        new TerrainPainter(patch, flora, null).paint(1, 1, tiles, tiles, colors);
+        new TerrainPainter(patch, flora, null, null).paint(1, 1, tiles, tiles, colors);
         return colors;
     }
 
@@ -261,6 +335,7 @@ public final class Icons implements Disposable {
             case 'L': return 0x6DB04CFF; // terra
             case 'e': return 0x3F7A34FF; // terra na sombra
             case 'y': return 0xFFD84AFF; // raio
+            case 'f': return 0xEE6C2BFF; // chama
             case 'c': return 0x6FC3F0FF; // gota
             default: throw new IllegalArgumentException("ícone sem cor: " + letter);
         }
@@ -275,7 +350,15 @@ public final class Icons implements Disposable {
             case NEW_WORLD: draw(batch, Icon.NEW_WORLD, left, bottom, size); break;
             case EARED:     drawPerson(batch, Species.EARED, left, bottom, size); break;
             case HORNED:    drawPerson(batch, Species.HORNED, left, bottom, size); break;
+            case PEOPLE:    drawCouple(batch, left, bottom, size); break;
+            case NATURE:    drawFitting(batch, tree.region(), left, bottom, size); break;
             case TERRAIN:   draw(batch, Icon.BRUSH, left, bottom, size); break;
+            case DANGER:    draw(batch, Icon.LIGHTNING, left, bottom, size); break;
+            case HEAL:      draw(batch, Icon.HEAL, left, bottom, size); break;
+            case DEER:      drawAnimal(batch, Species.DEER, left, bottom, size); break;
+            case WOLF:      drawAnimal(batch, Species.WOLF, left, bottom, size); break;
+            case PLANT:     draw(batch, Icon.PLANT, left, bottom, size); break;
+            case FIRE:      draw(batch, Icon.FIRE, left, bottom, size); break;
             case LIGHTNING: draw(batch, Icon.LIGHTNING, left, bottom, size); break;
             case RAIN:      draw(batch, Icon.RAIN, left, bottom, size); break;
             default:
@@ -287,6 +370,32 @@ public final class Icons implements Disposable {
 
     private void draw(SpriteBatch batch, Icon icon, float left, float bottom, float size) {
         batch.draw(drawings[icon.ordinal()], left, bottom, size, size);
+    }
+
+    void drawWorld(SpriteBatch batch, float left, float bottom, float size) {
+        batch.setColor(Color.WHITE);
+        draw(batch, Icon.WORLD, left, bottom, size);
+    }
+
+    /** Um de cada povo, um pouco sobrepostos. */
+    private void drawCouple(SpriteBatch batch, float left, float bottom, float size) {
+        drawPerson(batch, Species.HORNED, left + size * 0.36f, bottom, size);
+        drawPerson(batch, Species.EARED, left - size * 0.18f, bottom, size);
+    }
+
+    /** O bicho do mapa, ampliado o quanto couber sem quebrar os pixels. */
+    private void drawAnimal(SpriteBatch batch, Species species, float left, float bottom, float size) {
+        TextureRegion region = animals.piece(species, false, species == Species.DEER, AnimalSprites.Pose.STAND)
+                .region();
+        drawFitting(batch, region, left, bottom, size);
+    }
+
+    private static void drawFitting(SpriteBatch batch, TextureRegion region, float left, float bottom, float size) {
+        int longest = Math.max(region.getRegionWidth(), region.getRegionHeight());
+        float pixel = Math.max(1f, Math.round(1.15f * size / longest));
+        float width = region.getRegionWidth() * pixel;
+        batch.draw(region, (float) Math.floor(left + (size - width) / 2f), bottom,
+                width, region.getRegionHeight() * pixel);
     }
 
     private void drawPerson(SpriteBatch batch, Species species, float left, float bottom, float size) {

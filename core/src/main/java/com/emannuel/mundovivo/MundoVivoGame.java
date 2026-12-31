@@ -21,6 +21,7 @@ import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
+import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
@@ -66,6 +67,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private PlayerPowers powers;
     private LabelRenderer labels;
     private ChroniclePanel chronicle;
+    private WorldPlate plate;
     private WorldStorage storage;
 
     /** Quanto tempo um aviso fica na tela, e quanto vale a confirmação. */
@@ -93,11 +95,17 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** O poder escolhido, ou {@code null} para só olhar e mover o mapa. */
     private ControlBar.Button power;
-    private ControlBar.Button brush = ControlBar.Button.FOREST;
+
+    /** O grupo de poderes aberto, ou {@code null}. */
+    private ControlBar.Button group;
 
     private static final String HINT_READ = "Mundo novo. Toque numa pessoa ou num reino para ler a história";
+    private static final String HINT_CHOOSE = "Escolha um poder, ou toque de novo para fechar";
     private static final String HINT_CREATE = "Toque em terra firme para criar";
     private static final String HINT_PAINT = "Arraste um dedo para pintar. Dois dedos movem o mapa";
+    private static final String HINT_HEAL = "Toque em quem está ferido para curar";
+    private static final String HINT_PLANT = "Arraste um dedo para plantar mudas. Dois dedos movem o mapa";
+    private static final String HINT_FIRE = "Toque em mata, capim ou casa. A chuva apaga";
     private static final String HINT_LIGHTNING = "Toque no mapa para soltar um raio";
     private static final String HINT_RAIN = "Toque no mapa para fazer chover";
 
@@ -136,6 +144,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         labels = new LabelRenderer();
         icons = new Icons();
         chronicle = new ChroniclePanel();
+        plate = new WorldPlate();
         storage = new WorldStorage(Gdx.files.local("").file());
 
         openWorld();
@@ -195,6 +204,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         simulation = next;
         powers = new PlayerPowers(next);
         chronicle.show(next);
+        plate.show(next);
         World world = next.world();
         buildRenderers();
 
@@ -265,21 +275,38 @@ public final class MundoVivoGame extends ApplicationAdapter {
             chronicle.tap(screenX, Gdx.graphics.getHeight() - screenY);
             return;
         }
+        if (!chronicle.isOpen() && plate.contains(screenX, Gdx.graphics.getHeight() - screenY)) {
+            messageSecondsLeft = 0f;
+            letGo();
+            chronicle.openNumbers();
+            Gdx.app.log("MundoVivo", "crônica aberta: números");
+            return;
+        }
         ControlBar.Button button = buttonAt(screenX, screenY);
         if (button == null) {
             usePower(screenX, screenY);
             return;
         }
-        if (button.isBrush()) {
-            brush = button;
+        if (button.isGroup()) {
+            group = button == group ? null : button; // tocar de novo fecha
+            power = null;
+            Gdx.app.log("MundoVivo", "grupo aberto: " + group);
+            chronicle.close();
+            messageSecondsLeft = 0f; // a dica vale mais que o aviso
         } else if (button.isPower()) {
             power = button == power ? null : button; // tocar de novo solta
             Gdx.app.log("MundoVivo", "poder na mão: " + power);
-            chronicle.close();
-            messageSecondsLeft = 0f; // a dica do poder novo vale mais que o aviso
+            messageSecondsLeft = 0f;
         } else {
             pressGameButton(button);
         }
+        refreshControls();
+    }
+
+    /** Fecha o grupo e solta o poder: a página vai ocupar o lugar deles. */
+    private void letGo() {
+        group = null;
+        power = null;
         refreshControls();
     }
 
@@ -313,24 +340,29 @@ public final class MundoVivoGame extends ApplicationAdapter {
         controls.setOn(ControlBar.Button.PAUSE, speed.paused());
         controls.setOn(ControlBar.Button.KINGDOMS, showKingdoms);
         for (ControlBar.Button button : ControlBar.Button.values()) {
-            if (button.isPower() || button.isBrush()) {
-                controls.setOn(button, button == power || button == brush);
+            if (button.isPower() || button.isGroup()) {
+                controls.setOn(button, button == power || button == group);
             }
         }
-        controls.showBrushes(power == ControlBar.Button.TERRAIN);
+        controls.open(group);
     }
 
     /** O que o dedo faz agora, escrito acima da barra; nulo sem poder. */
     private String hint() {
         if (power == null) {
-            return null;
+            return group == null ? null : HINT_CHOOSE;
         }
         switch (power) {
             case EARED:
-            case HORNED:    return HINT_CREATE;
-            case TERRAIN:   return HINT_PAINT;
+            case HORNED:
+            case DEER:
+            case WOLF:      return HINT_CREATE;
+            case HEAL:      return HINT_HEAL;
+            case PLANT:     return HINT_PLANT;
+            case RAIN:      return HINT_RAIN;
             case LIGHTNING: return HINT_LIGHTNING;
-            default:        return HINT_RAIN;
+            case FIRE:      return HINT_FIRE;
+            default:        return HINT_PAINT;
         }
     }
 
@@ -371,8 +403,28 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case HORNED:
                 create(x, y, Species.HORNED);
                 break;
-            case TERRAIN:
-                paint(x, y);
+            case DEER:
+                createAnimal(x, y, Species.DEER);
+                break;
+            case WOLF:
+                createAnimal(x, y, Species.WOLF);
+                break;
+            case HEAL:
+                int healed = powers.healAt(x, y);
+                say(healed == 0 ? "Ninguém ferido aqui" : healed == 1 ? "1 ferido curado" : healed + " feridos curados");
+                effects.start(EffectRenderer.Effect.HEALING, x, y);
+                break;
+            case PLANT:
+                if (plant(x, y) == 0) {
+                    say("Aqui não pega muda: procure chão livre, fora da areia, da pedra e da vila");
+                }
+                break;
+            case FIRE:
+                if (powers.igniteAt(x, y)) {
+                    effects.start(EffectRenderer.Effect.CREATION, x, y);
+                } else {
+                    say("Aqui não há o que queimar");
+                }
                 break;
             case LIGHTNING:
                 powers.lightningAt(x, y);
@@ -385,7 +437,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 effects.start(EffectRenderer.Effect.RAIN, x, y);
                 break;
             default:
-                throw new IllegalStateException("poder desconhecido: " + power);
+                paint(x, y);
+                break;
         }
     }
 
@@ -395,6 +448,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
      */
     private void inspect(int x, int y) {
         messageSecondsLeft = 0f; // o aviso cairia em cima da página
+        letGo();
         Creature person = personAt(touchPoint.x, touchPoint.y);
         if (person != null) {
             chronicle.openPerson(person);
@@ -439,18 +493,36 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
     }
 
+    private void createAnimal(int x, int y, Species species) {
+        if (powers.createAnimalAt(x, y, species) != null) {
+            effects.start(EffectRenderer.Effect.CREATION, x, y);
+        } else if (simulation.world().tileAt(x, y).walkable()) {
+            say("Já há bichos demais no mundo");
+        } else {
+            say("Aqui nenhum bicho fica de pé: toque em terra firme");
+        }
+    }
+
+    private int plant(int x, int y) {
+        int planted = powers.plantAt(x, y);
+        if (planted > 0) {
+            worldRenderer.terrainChanged(x, y, PlayerPowers.PLANT_REACH);
+        }
+        return planted;
+    }
+
     private void paint(int x, int y) {
-        powers.paintAt(x, y, BRUSHES[brush.ordinal() - ControlBar.Button.SEA.ordinal()]);
+        powers.paintAt(x, y, BRUSHES[power.ordinal() - ControlBar.Button.SEA.ordinal()]);
         worldRenderer.terrainChanged(x, y, PlayerPowers.BRUSH_REACH);
     }
 
-    /** A crônica rola; com o terreno na mão, um dedo pinta; dois movem o mapa. */
+    /** A crônica rola; com terreno ou muda na mão, um dedo pinta; dois movem o mapa. */
     private boolean onDrag(float startX, float startY, float fromX, float fromY, float toX, float toY) {
         if (chronicle.contains(startX, Gdx.graphics.getHeight() - startY)) {
             chronicle.scroll(fromY - toY);
             return true;
         }
-        if (power != ControlBar.Button.TERRAIN || buttonAt(startX, startY) != null) {
+        if (power == null || !power.isDragged() || buttonAt(startX, startY) != null) {
             return false;
         }
         toTile(fromX, fromY);
@@ -461,7 +533,13 @@ public final class MundoVivoGame extends ApplicationAdapter {
         float dy = touchPoint.y - y;
         int strokes = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / BRUSH_STEP_TILES));
         for (int i = 1; i <= strokes; i++) {
-            paint((int) Math.floor(x + dx * i / strokes), (int) Math.floor(y + dy * i / strokes));
+            int tileX = (int) Math.floor(x + dx * i / strokes);
+            int tileY = (int) Math.floor(y + dy * i / strokes);
+            if (power == ControlBar.Button.PLANT) {
+                plant(tileX, tileY);
+            } else {
+                paint(tileX, tileY);
+            }
         }
         return true;
     }
@@ -495,6 +573,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         labels.resize(height);
         controls.layout(labels, width, height, BUTTON_DP * Gdx.graphics.getDensity());
         chronicle.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
+        plate.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
         if (!framed) {
             controller.fillScreen();
             framed = true;
@@ -531,6 +610,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             territoryRenderer.render(batch, view, camera.zoom * creaturePixelSize());
         }
         creatureRenderer.render(batch, view, camera.zoom * creaturePixelSize());
+        villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderArmies(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
@@ -542,6 +622,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (showKingdoms) {
             villageRenderer.renderNames(batch, camera, labels, camera.zoom * creaturePixelSize());
             territoryRenderer.renderNames(batch, camera, labels, delta);
+        }
+        if (!chronicle.isOpen()) {
+            plate.render(batch, labels, icons);
         }
         chronicle.render(batch, labels);
         controls.render(batch, labels, icons);

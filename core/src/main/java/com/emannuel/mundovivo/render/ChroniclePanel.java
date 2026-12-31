@@ -13,7 +13,8 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
  * A crônica na tela: uma página à esquerda, sobre uma pessoa, um reino ou o
  * mundo, que rola com o dedo.
  *
- * <p>Quatro botões no alto trocam de página e fecham. As frases vêm de
+ * <p>Os botões no alto trocam de página e fecham; o de pessoa e o de reino só
+ * aparecem depois de tocar em um. As frases vêm de
  * {@link ChronicleText} e são refeitas uma vez por segundo de jogo, porque
  * o mundo segue enquanto a pessoa lê.
  */
@@ -21,7 +22,7 @@ public final class ChroniclePanel {
 
     /** Os botões do alto, da esquerda para a direita. */
     public enum Tab {
-        PERSON("Pessoa"), KINGDOM("Reino"), WORLD("Mundo"), CLOSE("Fechar");
+        PERSON("Pessoa"), KINGDOM("Reino"), WORLD("História"), NUMBERS("Números"), CLOSE("Fechar");
 
         private final String label;
 
@@ -33,8 +34,11 @@ public final class ChroniclePanel {
     private static final Tab[] TABS = Tab.values();
 
     private static final Color PAPER = new Color(0.07f, 0.08f, 0.12f, 0.94f);
-    private static final Color INK = new Color(0.93f, 0.93f, 0.90f, 1f);
-    private static final Color HEADING = new Color(1f, 0.85f, 0.35f, 1f);
+    static final Color INK = new Color(0.93f, 0.93f, 0.90f, 1f);
+    static final Color HEADING = new Color(1f, 0.85f, 0.35f, 1f);
+
+    private static final Color BAR = new Color(0.55f, 0.62f, 0.72f, 1f);
+    private static final Color BAR_ROOM = new Color(1f, 1f, 1f, 0.12f);
 
     private static final float TITLE_SIZE = 1.25f;
     private static final float TEXT_SIZE = 0.95f;
@@ -101,6 +105,12 @@ public final class ChroniclePanel {
         turnTo(Tab.WORLD);
     }
 
+    public void openNumbers() {
+        personId = Chronicle.NONE;
+        kingdomId = Chronicle.NONE;
+        turnTo(Tab.NUMBERS);
+    }
+
     /** O que houve de grande entre os reinos desde a última pergunta, ou nulo. */
     public String news() {
         if (seenVersion == simulation.chronicle().version()) {
@@ -131,8 +141,28 @@ public final class ChroniclePanel {
         scroll = 0f;
     }
 
+    /** Quantos botões aparecem agora, e o que cabe a cada um. */
+    private float tabWidth() {
+        int shown = 0;
+        for (Tab each : TABS) {
+            shown += isUsable(each) ? 1 : 0;
+        }
+        return width / shown;
+    }
+
+    private float tabLeft(Tab which) {
+        float x = left;
+        for (Tab each : TABS) {
+            if (each == which) {
+                break;
+            }
+            x += isUsable(each) ? tabWidth() : 0f;
+        }
+        return x;
+    }
+
     /** Só há página de pessoa depois de tocar numa, e assim por diante. */
-    boolean isUsable(Tab which) {
+    public boolean isUsable(Tab which) {
         return which == Tab.PERSON ? personId != Chronicle.NONE
                 : which != Tab.KINGDOM || kingdomId != Chronicle.NONE;
     }
@@ -159,16 +189,21 @@ public final class ChroniclePanel {
         if (y < bottom + height - tabHeight) {
             return;
         }
-        Tab touched = TABS[Math.min(TABS.length - 1, (int) ((x - left) / (width / TABS.length)))];
+        Tab touched = tab;
+        for (Tab each : TABS) {
+            if (isUsable(each) && x >= tabLeft(each)) {
+                touched = each;
+            }
+        }
         if (touched == Tab.CLOSE) {
             close();
-        } else if (isUsable(touched) && touched != tab) {
+        } else if (touched != tab) {
             turnTo(touched);
         }
     }
 
     public float tabCenterX(Tab which) {
-        return left + width / TABS.length * (which.ordinal() + 0.5f);
+        return tabLeft(which) + tabWidth() / 2f;
     }
 
     public float tabCenterY() {
@@ -215,12 +250,15 @@ public final class ChroniclePanel {
         }
         refresh(labels);
         labels.fill(batch, PAPER, left, bottom, width, height);
-        float tabWidth = width / TABS.length;
+        float tabWidth = tabWidth();
         for (Tab each : TABS) {
-            float tabLeft = left + tabWidth * each.ordinal();
+            if (!isUsable(each)) {
+                continue;
+            }
+            float tabLeft = tabLeft(each);
             labels.drawPlate(batch, tabLeft, bottom + height - tabHeight, tabWidth, tabHeight, each == tab);
             batch.setColor(Color.WHITE);
-            labels.drawPlain(batch, isUsable(each) ? each.label : "-", TAB_SIZE, tabLeft + tabWidth / 2f,
+            labels.drawPlain(batch, each.label, TAB_SIZE, tabLeft + tabWidth / 2f,
                     bottom + height - tabHeight / 2f + labels.capHeight(TAB_SIZE) / 2f);
         }
 
@@ -234,8 +272,12 @@ public final class ChroniclePanel {
         top -= heights[0];
         for (int i = 0; i < page.lines.size(); i++) {
             ChronicleText.Line line = page.lines.get(i);
-            drawIfVisible(batch, labels, line.text, line.heading ? HEADING : INK, TEXT_SIZE,
-                    line.heading ? top - gap : top, heights[i + 1]);
+            if (line.value != null) {
+                drawNumber(batch, labels, line, top, heights[i + 1]);
+            } else {
+                drawIfVisible(batch, labels, line.text, line.heading ? HEADING : INK, TEXT_SIZE,
+                        line.heading ? top - gap : top, heights[i + 1]);
+            }
             top -= heights[i + 1];
         }
         batch.flush();
@@ -247,6 +289,26 @@ public final class ChroniclePanel {
                                float size, float top, float lineHeight) {
         if (top >= bottom && top - lineHeight <= bottom + height) {
             labels.drawWrapped(batch, line, color, size, left + 2f * gap, top, width - 5f * gap);
+        }
+    }
+
+    /** O nome à esquerda, o número à direita e, se for parte de um todo, a barra embaixo. */
+    private void drawNumber(SpriteBatch batch, LabelRenderer labels, ChronicleText.Line line,
+                            float top, float lineHeight) {
+        if (top < bottom || top - lineHeight > bottom + height) {
+            return;
+        }
+        float room = width - 5f * gap;
+        float from = left + 2f * gap;
+        labels.drawLeft(batch, line.text, INK, TEXT_SIZE, line.isPart ? from + 2f * gap : from, top);
+        labels.drawLeft(batch, line.value, INK, TEXT_SIZE,
+                from + room - labels.widthOf(line.value, TEXT_SIZE), top);
+        if (line.share > 0f) {
+            float barTop = top - labels.capHeight(TEXT_SIZE) - 0.9f * gap;
+            labels.fill(batch, BAR_ROOM, from, barTop - 0.7f * gap, room, 0.7f * gap);
+            labels.fill(batch, line.kingdom == Chronicle.NONE ? BAR
+                            : KingdomColor.of(simulation.factions(), line.kingdom),
+                    from, barTop - 0.7f * gap, Math.max(gap * 0.5f, room * line.share), 0.7f * gap);
         }
     }
 
@@ -269,14 +331,15 @@ public final class ChroniclePanel {
         }
         builtAt = now;
         page = tab == Tab.PERSON ? text.personPage(personId)
-                : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId) : text.worldPage(deviceNote);
+                : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId)
+                : tab == Tab.NUMBERS ? text.numbersPage(deviceNote) : text.worldPage();
         heights = new float[page.lines.size() + 1];
         heights[0] = labels.heightOf(page.title, TITLE_SIZE, width - 5f * gap) + 2f * gap;
         contentHeight = heights[0];
         for (int i = 0; i < page.lines.size(); i++) {
             ChronicleText.Line line = page.lines.get(i);
             heights[i + 1] = labels.heightOf(line.text, TEXT_SIZE, width - 5f * gap)
-                    + (line.heading ? 2.5f : 1.3f) * gap;
+                    + (line.heading ? 2.5f : line.share > 0f ? 2.4f : 1.3f) * gap;
             contentHeight += heights[i + 1];
         }
         scroll(0f);

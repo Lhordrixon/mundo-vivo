@@ -71,7 +71,7 @@ class ChronicleTextTest {
 
         assertTrue(sentence.startsWith("Morre " + text.nameOf(5) + " em luta com " + text.nameOf(6)
                 + ", de " + sim.factions().nameOf(1)), sentence);
-        assertTrue(sentence.endsWith("com 1 min 15 s."), sentence);
+        assertTrue(sentence.endsWith("com 37 anos."), sentence);
     }
 
     @Test
@@ -101,7 +101,7 @@ class ChronicleTextTest {
     @Test
     @DisplayName("a página do reino bate com o reino, e a do mundo tem todos")
     void kingdomAndWorldPages() {
-        String world = all(text.worldPage(null));
+        String world = all(text.numbersPage(null));
         for (int f = 0; f < sim.factions().factionCount(); f++) {
             String name = sim.factions().nameOf(f);
             String page = all(text.kingdomPage(f));
@@ -112,13 +112,13 @@ class ChronicleTextTest {
     }
 
     @Test
-    @DisplayName("o relógio e as durações")
+    @DisplayName("o ano e as idades")
     void clocks() {
-        assertEquals("00:05", ChronicleText.clock(5.9f));
-        assertEquals("12:05", ChronicleText.clock(725f));
-        assertEquals("1:02:05", ChronicleText.clock(3725f));
-        assertEquals("59 s", ChronicleText.duration(59));
-        assertEquals("2 min 0 s", ChronicleText.duration(120));
+        assertEquals("Ano 0", ChronicleText.date(1.9f));
+        assertEquals("Ano 362", ChronicleText.date(725f));
+        assertEquals("menos de 1 ano", ChronicleText.duration(1));
+        assertEquals("1 ano", ChronicleText.duration(3));
+        assertEquals("60 anos", ChronicleText.duration(120));
     }
 
     @Test
@@ -178,7 +178,63 @@ class ChronicleTextTest {
         gone.amount = Species.WOLF.ordinal();
         assertTrue(text.sentence(gone).startsWith("Morre de fome o último lobo do mundo, "), text.sentence(gone));
 
-        String page = all(text.worldPage(null));
-        assertTrue(page.contains(sim.wildlife().count(Species.DEER) + " cervo"), page);
+        assertEquals(Integer.toString(sim.wildlife().count(Species.DEER)), number(text.numbersPage(null), "Cervos"));
+    }
+
+    private static String number(ChronicleText.Page page, String name) {
+        for (ChronicleText.Line line : page.lines) {
+            if (line.value != null && line.text.equals(name)) {
+                return line.value;
+            }
+        }
+        throw new AssertionError("a página não fala de " + name);
+    }
+
+    @Test
+    @DisplayName("as causas de morte somam as mortes, e os povos somam as pessoas")
+    void numbersAddUp() {
+        ChronicleText.Page page = text.numbersPage(null);
+        long causes = 0;
+        for (String cause : new String[] {"de velhice", "de fome", "em luta", "por lobos", "no fogo",
+                "por raio ou água"}) {
+            causes += Long.parseLong(number(page, cause));
+        }
+        assertTrue(causes > 0);
+        assertEquals(Long.parseLong(number(page, "Morreram")), causes);
+        assertEquals(sim.population(), Integer.parseInt(number(page, "Orelhudos"))
+                + Integer.parseInt(number(page, "Chifrudos")));
+        for (ChronicleText.Line line : page.lines) {
+            assertTrue(line.share >= 0f && line.share <= 1f, line.text);
+        }
+    }
+
+    @Test
+    @DisplayName("a era sai do que está de pé")
+    void eraFollowsTheHouses() {
+        WorldNumbers numbers = new WorldNumbers(sim);
+        numbers.tents = 3;
+        numbers.woodHouses = 2;
+        numbers.stoneHouses = 0;
+        assertEquals("Era das Tendas", numbers.era());
+        numbers.woodHouses = 3;
+        assertEquals("Era da Madeira", numbers.era());
+        numbers.stoneHouses = 6;
+        assertEquals("Era da Pedra", numbers.era());
+        numbers.tents = 0;
+        numbers.woodHouses = 0;
+        numbers.stoneHouses = 0;
+        assertEquals("Era dos Andarilhos", numbers.era());
+    }
+
+    @Test
+    @DisplayName("o incêndio conta o que levou, na história e no aviso")
+    void wildfireReadsWell() {
+        Entry fire = new Chronicle().write(Kind.WILDFIRE, Cause.PLAYER, Chronicle.NONE, 0);
+        fire.amount = 33;
+        fire.otherAmount = 1;
+        assertTrue(text.sentence(fire).startsWith("Um incêndio que você acendeu queima 33 árvores e 1 casa, "),
+                text.sentence(fire));
+        fire.otherAmount = 0;
+        assertTrue(text.sentence(fire).contains("queima 33 árvores, "), text.sentence(fire));
     }
 }

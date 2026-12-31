@@ -137,6 +137,9 @@ public final class Creature {
     /** Um lobo com fome a mordeu. Vale para cervo e para gente. */
     public static final String CAUSE_WOLF = "lobo";
 
+    /** Um incêndio. */
+    public static final String CAUSE_FIRE = "fogo";
+
     Creature(int slot) {
         this.slot = slot;
     }

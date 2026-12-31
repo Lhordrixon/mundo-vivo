@@ -101,6 +101,14 @@ public final class LabelRenderer implements Disposable {
         font.getData().setScale(scale);
     }
 
+    /** Uma linha a partir da esquerda, sem placa. */
+    void drawLeft(SpriteBatch batch, String text, Color color, float size, float left, float top) {
+        font.getData().setScale(scale * size);
+        layout.setText(font, text, color, 0f, Align.left, false);
+        font.draw(batch, layout, Math.round(left), Math.round(top));
+        font.getData().setScale(scale);
+    }
+
     /** Altura que o texto ocupa quebrado em linhas dessa largura. */
     float heightOf(String text, float size, float width) {
         font.getData().setScale(scale * size);

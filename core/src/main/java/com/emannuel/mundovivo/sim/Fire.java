@@ -1,0 +1,353 @@
+package com.emannuel.mundovivo.sim;
+
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.ecology.FoodMap;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Works;
+import com.emannuel.mundovivo.sim.world.TileType;
+import com.emannuel.mundovivo.sim.world.World;
+
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+
+/**
+ * O fogo que passa de tile em tile.
+ *
+ * <p>Só queima o que existe: árvore, arbusto, capim alto, lavoura crescida,
+ * tenda, casa de madeira, depósito e moinho. Casa de pedra não pega. Onde
+ * queimou fica cinza, que não pega fogo de novo até sumir; é ela, a água e o
+ * chão pelado que fazem um incêndio parar. Medições:
+ * docs/decisoes/0020-interface-e-poderes.md.
+ */
+public final class Fire {
+
+    /** O que há no tile para queimar; zero é nada. */
+    private static final int GRASS = 1;
+    private static final int LOW = 2;
+    private static final int TREE = 3;
+    private static final int BUILDING = 4;
+
+    /** Por segundo, a chance de o fogo passar para um vizinho, e quanto cada coisa queima. */
+    private static final float[] CATCHES = {0f, 0.02f, 0.06f, 0.09f, 0.10f};
+    private static final int[] BURN_SECONDS = {2, 3, 6, 10, 14};
+
+    /** Fagulha alcança telhado a esta distância; o resto só pega encostado. */
+    private static final int SPARK_TILES = 3;
+    private static final float SPARK_CHANCE = 0.03f;
+
+    /** Capim só pega com isto do que cabe no tile. */
+    private static final float TALL_GRASS = 0.6f;
+    private static final int CROP_BURNS = 30;
+
+    static final float BURN_PER_SECOND = 0.25f;
+
+    /** A cinza some em uns dois minutos; acima de {@link #SAFE_ASH}, não há o que queimar. */
+    public static final int FRESH_ASH = 100;
+    private static final int SAFE_ASH = 30;
+    private static final int ROUND_SECONDS = 8;
+    private static final int ASH_PER_ROUND = 6;
+
+    /** De quantos tiles se foge do fogo. */
+    private static final int FEAR_TILES = 2;
+
+    private final Simulation simulation;
+    private final World world;
+    private final byte[] left;
+    private final byte[] ash;
+
+    /** Os tiles acesos, sem ordem. */
+    private final int[] burning;
+    private int count;
+    private int cursor;
+
+    /** O incêndio de agora, para a crônica: onde começou e o que levou. */
+    private int origin;
+    private int trees;
+    private int houses;
+
+    private float awayX;
+    private float awayY;
+
+    Fire(Simulation simulation) {
+        this.simulation = simulation;
+        this.world = simulation.world();
+        this.left = new byte[world.tileCount()];
+        this.ash = new byte[world.tileCount()];
+        this.burning = new int[world.tileCount()];
+    }
+
+    // --------------------------------------------------------------- consultas
+
+    public int count() {
+        return count;
+    }
+
+    /** O tile aceso de número {@code index}, de 0 a {@link #count()} menos um. */
+    public int burningAt(int index) {
+        return burning[index];
+    }
+
+    public boolean isBurning(int tile) {
+        return left[tile] > 0;
+    }
+
+    /** Quanto resta de cinza, de 0 a {@link #FRESH_ASH}. */
+    public int ashAt(int tile) {
+        return ash[tile];
+    }
+
+    private int fuelAt(int tile) {
+        int x = tile % world.width();
+        int y = tile / world.width();
+        TileType type = world.tileAtUnsafe(x, y);
+        if (type.isWater() || ash[tile] > SAFE_ASH) {
+            return 0;
+        }
+        if (simulation.villages().villageAt(tile) != Villages.NONE) {
+            return simulation.villages().levelOf(tile) == Villages.STONE_HOUSE ? 0 : BUILDING;
+        }
+        Works works = simulation.works();
+        switch (works.placeAt(tile)) {
+            case DEPOT:
+            case MILL:  return BUILDING;
+            case FIELD: return works.growthAt(tile) >= CROP_BURNS ? LOW : 0;
+            case FIRE:  return 0; // a roda de pedras segura o fogo dela
+            default:    break;
+        }
+        FloraMap flora = simulation.flora();
+        switch (flora.kindAt(tile)) {
+            case TREE: return flora.growthAt(tile) >= FloraMap.YOUNG ? TREE : LOW;
+            case BUSH: return LOW;
+            case NONE: break;
+            default:   return 0;
+        }
+        FoodMap food = simulation.foodMap();
+        return type.walkable() && food.capacityAt(tile) > 0f
+                && food.amountAt(tile) >= TALL_GRASS * food.capacityAt(tile) ? GRASS : 0;
+    }
+
+    // ---------------------------------------------------------------- mudanças
+
+    /** @return se havia o que queimar */
+    boolean ignite(int tile) {
+        if (left[tile] > 0) {
+            return true;
+        }
+        int fuel = fuelAt(tile);
+        if (fuel == 0) {
+            return false;
+        }
+        if (count == 0) {
+            origin = tile;
+            trees = 0;
+            houses = 0;
+        }
+        left[tile] = (byte) (BURN_SECONDS[fuel] + simulation.rng().nextInt(3));
+        burning[count++] = tile;
+        return true;
+    }
+
+    /** A chuva apaga; o que queimava fica chamuscado, mas de pé. */
+    void water(int tile) {
+        if (left[tile] > 0) {
+            for (int i = 0; i < count; i++) {
+                if (burning[i] == tile) {
+                    putOut(i);
+                    break;
+                }
+            }
+            if (count == 0) {
+                tellTheEnd();
+            }
+        }
+    }
+
+    /** O chão do tile mudou. */
+    void retile(int tile) {
+        water(tile);
+        ash[tile] = 0;
+    }
+
+    private void putOut(int index) {
+        left[burning[index]] = 0;
+        burning[index] = burning[--count];
+    }
+
+    // --------------------------------------------------------------- um segundo
+
+    void update() {
+        fadeAsh();
+        if (count == 0) {
+            return;
+        }
+        // De trás para frente: quem acende agora entra no fim e só queima no próximo segundo.
+        for (int i = count - 1; i >= 0; i--) {
+            int tile = burning[i];
+            spreadFrom(tile);
+            if (--left[tile] == 0) {
+                putOut(i);
+                consume(tile);
+            }
+        }
+        if (count == 0) {
+            tellTheEnd();
+        }
+    }
+
+    private void spreadFrom(int tile) {
+        int x = tile % world.width();
+        int y = tile / world.width();
+        for (int row = Math.max(0, y - SPARK_TILES); row <= Math.min(world.height() - 1, y + SPARK_TILES); row++) {
+            for (int column = Math.max(0, x - SPARK_TILES); column <= Math.min(world.width() - 1, x + SPARK_TILES); column++) {
+                int next = world.index(column, row);
+                if (left[next] > 0) {
+                    continue;
+                }
+                int fuel = fuelAt(next);
+                boolean touching = Math.abs(row - y) <= 1 && Math.abs(column - x) <= 1;
+                float chance = touching ? CATCHES[fuel] : fuel == BUILDING ? SPARK_CHANCE : 0f;
+                if (chance > 0f && simulation.rng().chance(chance)) {
+                    ignite(next);
+                }
+            }
+        }
+    }
+
+    /** O tile acabou de queimar: o que havia nele se foi, e o chão fica preto. */
+    private void consume(int tile) {
+        ash[tile] = FRESH_ASH;
+        simulation.foodMap().consume(tile, Float.MAX_VALUE);
+        if (simulation.flora().kindAt(tile) == FloraMap.Kind.TREE) {
+            trees++;
+        }
+        switch (simulation.flora().kindAt(tile)) {
+            case TREE:
+            case BUSH: simulation.flora().clear(tile); break;
+            default:   break;
+        }
+        if (simulation.villages().villageAt(tile) != Villages.NONE
+                && simulation.villages().levelOf(tile) != Villages.STONE_HOUSE
+                && simulation.villages().destroyHouse(tile, Chronicle.Cause.FIRE)) {
+            houses++;
+        }
+        simulation.works().burn(tile);
+    }
+
+    private void tellTheEnd() {
+        if (trees + houses > 0) {
+            Chronicle.Entry entry = simulation.chronicle().write(
+                    Chronicle.Kind.WILDFIRE, Chronicle.Cause.PLAYER, Chronicle.NONE, origin);
+            entry.village = simulation.villages().nameSeedNear(
+                    origin % world.width() + 0.5f, origin / world.width() + 0.5f);
+            entry.amount = trees;
+            entry.otherAmount = houses;
+        }
+    }
+
+    private void fadeAsh() {
+        int slice = (ash.length + ROUND_SECONDS - 1) / ROUND_SECONDS;
+        for (int i = 0; i < slice; i++) {
+            ash[cursor] = (byte) Math.max(0, ash[cursor] - ASH_PER_ROUND);
+            cursor = cursor + 1 == ash.length ? 0 : cursor + 1;
+        }
+    }
+
+    // --------------------------------------------------------- quem está perto
+
+    /** Fere quem está dentro do fogo. */
+    void scorch(Creature c, float dt) {
+        if (count > 0 && left[world.index(c.tileX(), c.tileY())] > 0) {
+            c.applyDamage(BURN_PER_SECOND * dt, Creature.CAUSE_FIRE);
+        }
+    }
+
+    /**
+     * Para onde fugir, em {@link #awayX()} e {@link #awayY()}.
+     *
+     * @return se há fogo perto de {@code c}
+     */
+    public boolean threatens(Creature c) {
+        if (count == 0) {
+            return false;
+        }
+        awayX = 0f;
+        awayY = 0f;
+        boolean near = false;
+        for (int y = Math.max(0, c.tileY() - FEAR_TILES);
+                y <= Math.min(world.height() - 1, c.tileY() + FEAR_TILES); y++) {
+            for (int x = Math.max(0, c.tileX() - FEAR_TILES);
+                    x <= Math.min(world.width() - 1, c.tileX() + FEAR_TILES); x++) {
+                if (left[world.index(x, y)] > 0) {
+                    float dx = c.x - x - 0.5f;
+                    float dy = c.y - y - 0.5f;
+                    float weight = 1f / Math.max(0.1f, dx * dx + dy * dy);
+                    awayX += dx * weight;
+                    awayY += dy * weight;
+                    near = true;
+                }
+            }
+        }
+        float length = (float) Math.sqrt(awayX * awayX + awayY * awayY);
+        if (near && length < 0.01f) {
+            awayX = (c.id & 1L) == 0L ? 1f : -1f; // cercado por igual: sai por um lado
+            length = 1f;
+        }
+        awayX /= Math.max(length, 0.01f);
+        awayY /= Math.max(length, 0.01f);
+        return near;
+    }
+
+    float awayX() {
+        return awayX;
+    }
+
+    float awayY() {
+        return awayY;
+    }
+
+    // ------------------------------------------------------ salvar e carregar
+
+    void writeTo(DataOutput out) throws IOException {
+        out.writeInt(count);
+        for (int i = 0; i < count; i++) {
+            out.writeInt(burning[i]);
+            out.writeByte(left[burning[i]]);
+        }
+        out.writeInt(origin);
+        out.writeInt(trees);
+        out.writeInt(houses);
+        out.writeInt(cursor);
+        out.write(ash);
+    }
+
+    void readFrom(DataInput in) throws IOException {
+        int saved = in.readInt();
+        require(saved >= 0 && saved <= burning.length);
+        for (int i = 0; i < saved; i++) {
+            int tile = in.readInt();
+            byte seconds = in.readByte();
+            require(tile >= 0 && tile < left.length && seconds > 0 && left[tile] == 0);
+            left[tile] = seconds;
+            burning[count++] = tile;
+        }
+        origin = in.readInt();
+        trees = in.readInt();
+        houses = in.readInt();
+        cursor = in.readInt();
+        require(origin >= 0 && origin < left.length && trees >= 0 && houses >= 0
+                && cursor >= 0 && cursor < ash.length);
+        in.readFully(ash);
+        for (byte a : ash) {
+            require(a >= 0 && a <= FRESH_ASH);
+        }
+    }
+
+    private static void require(boolean valid) throws IOException {
+        if (!valid) {
+            throw new IOException("fogo impossível no save");
+        }
+    }
+}
