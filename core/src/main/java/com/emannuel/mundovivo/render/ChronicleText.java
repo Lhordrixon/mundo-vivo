@@ -6,6 +6,9 @@ import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Crowns;
+import com.emannuel.mundovivo.sim.faction.Politics;
+import com.emannuel.mundovivo.sim.genetics.Phenotype;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Cause;
 import com.emannuel.mundovivo.sim.faction.Chronicle.Entry;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
@@ -51,6 +54,16 @@ public final class ChronicleText {
             number(name, Integer.toString(value));
         }
 
+        /** Uma linha que abre a página de alguém. */
+        private void link(String text, long person) {
+            lines.add(new Line(text, person));
+        }
+
+        /** Uma nota de 1 a 10, com barra. */
+        private void grade(String name, int value) {
+            lines.add(new Line(name, value + " de 10", value / 10f, true, Chronicle.NONE));
+        }
+
         /** Um número que é parte de um todo: ganha uma barra. */
         private void part(String name, long value, long whole, int kingdom) {
             lines.add(new Line(name, Long.toString(value), whole == 0L ? 0f : (float) value / whole,
@@ -74,18 +87,26 @@ public final class ChronicleText {
         /** De que reino é a cor da barra, ou {@link Chronicle#NONE}. */
         final int kingdom;
 
+        /** De quem é a página que o toque abre, ou {@link Chronicle#NONE}. */
+        public final long person;
+
         Line(String text, boolean heading) {
-            this.text = text;
-            this.heading = heading;
-            this.value = null;
-            this.share = 0f;
-            this.isPart = false;
-            this.kingdom = Chronicle.NONE;
+            this(text, heading, null, 0f, false, Chronicle.NONE, Chronicle.NONE);
+        }
+
+        Line(String text, long person) {
+            this(text, false, null, 0f, false, Chronicle.NONE, person);
         }
 
         Line(String text, String value, float share, boolean isPart, int kingdom) {
+            this(text, false, value, share, isPart, kingdom, Chronicle.NONE);
+        }
+
+        private Line(String text, boolean heading, String value, float share, boolean isPart, int kingdom,
+                     long person) {
             this.text = text;
-            this.heading = false;
+            this.heading = heading;
+            this.person = person;
             this.value = value;
             this.share = share;
             this.isPart = isPart;
@@ -96,6 +117,9 @@ public final class ChronicleText {
     /** Linhas demais ninguém lê, e cada uma custa medir e desenhar. */
     static final int MAX_HISTORY_LINES = 80;
     static final int MAX_LIFE_LINES = 20;
+    private static final int MAX_CHILDREN = 12;
+    private static final int MAX_WITNESSED = 14;
+    private static final int MAX_KINGS = 6;
 
     private final Simulation simulation;
     private final Chronicle chronicle;
@@ -121,11 +145,13 @@ public final class ChronicleText {
             page.say("Agora: " + doing(c) + (c.soldier && c.state != CreatureState.MARCHING
                     ? ", chamado para a guerra" : ""));
             page.say("Fome: " + percent(c.hunger) + ". Saúde: " + percent(c.health));
+            addCrown(page, c);
         }
 
-        int children = 0;
+        List<Long> children = new ArrayList<>();
         int victims = 0;
         Entry birth = null;
+        Entry death = null;
         List<Entry> events = new ArrayList<>();
         for (int i = 0; i < chronicle.lifeCount(); i++) {
             Entry entry = chronicle.life(i);
@@ -136,27 +162,35 @@ public final class ChronicleText {
                 if (entry.person == id) {
                     birth = entry;
                 } else {
-                    children++;
+                    children.add(entry.person);
                 }
-            } else if (entry.person != id) {
+            } else if (entry.person == id) {
+                death = entry;
+            } else {
                 victims++;
             }
             events.add(entry);
         }
         for (int i = 0; i < chronicle.historyCount(); i++) {
-            if (chronicle.history(i).involves(id)) {
-                events.add(chronicle.history(i));
+            Entry entry = chronicle.history(i);
+            // Quem começou a casa está em toda coroação dela, mas não a viveu.
+            if (entry.kind == Chronicle.Kind.KING_CROWNED ? entry.person == id || entry.second == id
+                    : entry.involves(id)) {
+                events.add(entry);
             }
         }
         events.sort((a, b) -> Float.compare(b.time, a.time)); // a mais nova primeiro
 
-        if (children > 0) {
-            page.say("Filhos: " + children);
+        if (c == null && death != null) {
+            page.say("Viveu " + duration(death.amount)
+                    + (death.kingdom >= 0 ? " em " + kingdom(death.kingdom) : "") + " e morreu "
+                    + deathCause(death) + " no ano " + WorldNumbers.year(death.time) + ".");
         }
+        addFamily(page, id, c, birth, children);
+        page.heading("O que viveu");
         if (victims > 0) {
             page.say("Mortes que causou em luta: " + victims);
         }
-        page.heading("O que houve");
         for (Entry event : events) {
             page.say(dated(event));
         }
@@ -165,7 +199,132 @@ public final class ChronicleText {
                     ? "A crônica já esqueceu o nascimento."
                     : "Já estava aqui quando a crônica começou.");
         }
+        addWitnessed(page, c, death, events);
         return page;
+    }
+
+    /** Se reina ou se é quem vem depois, e do que é capaz. */
+    private void addCrown(Page page, Creature c) {
+        Crowns crowns = simulation.crowns();
+        if (c.factionId < 0) {
+            return;
+        }
+        if (crowns.isKing(c)) {
+            page.say("Reina em " + kingdom(c.factionId) + " há "
+                    + duration((int) (simulation.elapsedSeconds() - crowns.reignsSince(c.factionId)))
+                    + ". É da casa de " + nameOf(crowns.houseOf(c.factionId)) + ".");
+            addSkills(page, c.factionId);
+        } else if (crowns.heirOf(c.factionId, simulation.creatures(), simulation.config()) == c) {
+            page.say("Se quem reina em " + kingdom(c.factionId) + " morrer agora, herda a coroa.");
+        }
+    }
+
+    private void addSkills(Page page, int kingdom) {
+        Crowns crowns = simulation.crowns();
+        page.grade("Liderança: as vilas são mais leais", (int) crowns.skillOf(kingdom, Phenotype.LEADERSHIP));
+        page.grade("Diplomacia: mais paciência, mais aliados", (int) crowns.skillOf(kingdom, Phenotype.DIPLOMACY));
+        page.grade("Guerra: o reino apanha menos", (int) crowns.skillOf(kingdom, Phenotype.WAR));
+    }
+
+    /** De quem nasceu e quem nasceu dela, cada um com a sua página. */
+    private void addFamily(Page page, long id, Creature c, Entry birth, List<Long> children) {
+        long first = c != null ? c.firstParent : birth != null ? birth.second : Chronicle.NONE;
+        long second = c != null ? c.secondParent : birth != null ? birth.third : Chronicle.NONE;
+        if (first == Chronicle.NONE && second == Chronicle.NONE && children.isEmpty()) {
+            return;
+        }
+        page.heading("Família");
+        addParent(page, first);
+        addParent(page, second);
+        int siblings = 0;
+        for (int i = 0; i < simulation.population(); i++) {
+            Creature other = simulation.creatures().activeAt(i);
+            siblings += other.id != id && (first != Chronicle.NONE && isParent(first, other)
+                    || second != Chronicle.NONE && isParent(second, other)) ? 1 : 0;
+        }
+        if (siblings > 0) {
+            page.say(count(siblings, "irmão vivo", "irmãos vivos"));
+        }
+        if (!children.isEmpty()) {
+            page.say("Teve " + count(children.size(), "filho", "filhos")
+                    + (children.size() > MAX_CHILDREN ? ". Os mais novos:" : ":"));
+        }
+        for (int i = 0; i < children.size() && i < MAX_CHILDREN; i++) {
+            page.link(nameOf(children.get(i)) + ", " + fate(children.get(i)), children.get(i));
+        }
+    }
+
+    private static boolean isParent(long parent, Creature c) {
+        return c.firstParent == parent || c.secondParent == parent;
+    }
+
+    private void addParent(Page page, long parent) {
+        if (parent == Chronicle.NONE) {
+            return;
+        }
+        page.link("Nasceu de " + nameOf(parent) + ", " + fate(parent), parent);
+        Creature alive = livingCreature(parent);
+        Entry birth = alive != null ? null : chronicle.find(chronicle.birthOf(parent));
+        long first = alive != null ? alive.firstParent : birth != null ? birth.second : Chronicle.NONE;
+        long second = alive != null ? alive.secondParent : birth != null ? birth.third : Chronicle.NONE;
+        if (first != Chronicle.NONE && second != Chronicle.NONE) {
+            page.say("    que nasceu de " + nameOf(first) + " e " + nameOf(second));
+        }
+    }
+
+    /** Se vive, e onde reina; ou quando e de que morreu. */
+    private String fate(long id) {
+        Creature alive = livingCreature(id);
+        if (alive != null) {
+            return simulation.crowns().isKing(alive) ? "que reina em " + kingdom(alive.factionId)
+                    : alive.isAdult(simulation.config()) ? "que vive" : "ainda criança";
+        }
+        for (int i = 0; i < chronicle.lifeCount(); i++) {
+            Entry entry = chronicle.life(i);
+            if (entry.kind == Chronicle.Kind.DEATH && entry.person == id) {
+                return "que morreu " + deathCause(entry) + " no ano " + WorldNumbers.year(entry.time);
+            }
+        }
+        return "que já morreu";
+    }
+
+    /** O que o reino passou enquanto a pessoa vivia: a vida dela tem um tempo e um lugar. */
+    private void addWitnessed(Page page, Creature c, Entry death, List<Entry> already) {
+        int kingdom = c != null ? c.factionId : death != null ? death.kingdom : Chronicle.NONE;
+        if (kingdom < 0) {
+            return;
+        }
+        float until = c != null ? simulation.elapsedSeconds() : death.time;
+        float from = until - (c != null ? c.age : death.amount);
+        int shown = 0;
+        for (int i = 0; i < chronicle.historyCount() && shown < MAX_WITNESSED; i++) {
+            Entry entry = chronicle.history(i);
+            if (entry.time >= from && entry.time <= until && entry.involvesKingdom(kingdom)
+                    && isWorthTelling(entry.kind) && !already.contains(entry)) {
+                if (shown++ == 0) {
+                    page.heading("No tempo dela, em " + kingdom(kingdom));
+                }
+                page.say(dated(entry));
+            }
+        }
+    }
+
+    private static boolean isWorthTelling(Chronicle.Kind kind) {
+        switch (kind) {
+            case KINGDOM_FOUNDED:
+            case KINGDOM_FELL:
+            case VILLAGE_TAKEN:
+            case VILLAGE_ENDED:
+            case WAR_BEGAN:
+            case WAR_ENDED:
+            case ALLIANCE_MADE:
+            case KING_CROWNED:
+            case CAPITAL_MOVED:
+            case WILDFIRE:
+                return true;
+            default:
+                return false;
+        }
     }
 
     public Page kingdomPage(int id) {
@@ -195,6 +354,8 @@ public final class ChronicleText {
             page.say(stock);
         }
         page.say("Nasceram " + chronicle.birthsOf(id) + ". " + deathsOf(id));
+        addKings(page, id);
+        addLoyalty(page, id);
 
         page.heading("História");
         addHistory(page, id);
@@ -211,6 +372,61 @@ public final class ChronicleText {
             page.say("Nada ainda.");
         }
         return page;
+    }
+
+    /** Quem reina, do que é capaz, quem vem depois e quem já reinou. */
+    private void addKings(Page page, int id) {
+        Crowns crowns = simulation.crowns();
+        long king = crowns.kingOf(id);
+        page.heading("Coroa");
+        if (king != Chronicle.NONE) {
+            page.link(nameOf(king) + " reina há "
+                    + duration((int) (simulation.elapsedSeconds() - crowns.reignsSince(id)))
+                    + ", da casa de " + nameOf(crowns.houseOf(id)), king);
+            addSkills(page, id);
+            Creature heir = crowns.heirOf(id, simulation.creatures(), simulation.config());
+            if (heir != null) {
+                page.link("Herdaria agora: " + nameOf(heir.id), heir.id);
+            } else {
+                page.say("Sem herdeiro: se morrer agora, reina quem melhor lidera, e começa outra casa.");
+            }
+        } else {
+            page.say("Ninguém reina agora.");
+        }
+        int shown = 0;
+        for (int i = 0; i < chronicle.historyCount() && shown < MAX_KINGS; i++) {
+            Entry entry = chronicle.history(i);
+            if (entry.kind == Chronicle.Kind.KING_CROWNED && entry.kingdom == id && entry.second != Chronicle.NONE) {
+                if (shown++ == 0) {
+                    page.say("Já reinaram:");
+                }
+                page.link(nameOf(entry.second) + ", por " + duration(entry.amount) + ", até o ano "
+                        + WorldNumbers.year(entry.time), entry.second);
+            }
+        }
+    }
+
+    private void addLoyalty(Page page, int id) {
+        Villages villages = simulation.villages();
+        int capital = villages.capitalOf(id);
+        if (capital == Villages.NONE) {
+            return;
+        }
+        page.heading("Lealdade das vilas");
+        page.part(villages.nameOf(capital) + ", a capital", Math.round(simulation.politics().loyaltyOf(capital)),
+                100, id);
+        boolean unhappy = false;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (v != capital && villages.exists(v) && villages.factionOf(v) == id) {
+                int loyalty = Math.round(simulation.politics().loyaltyOf(v));
+                boolean low = loyalty <= Politics.BREAKING_POINT;
+                unhappy |= low;
+                page.part(villages.nameOf(v) + (low ? ", por um fio" : ""), loyalty, 100, id);
+            }
+        }
+        page.say("Cai com fome, soldado que não volta, distância da capital em reino grande e coroa que mudou há pouco."
+                + (unhappy ? " Com " + (int) Politics.BREAKING_POINT + " ou menos a vila rompe, se tem gente para isso,"
+                + " o reino não marcha e já se passaram 450 anos da última divisão." : ""));
     }
 
     /** O que está guardado nos depósitos do reino, ou nulo se não há nada. */
@@ -320,7 +536,9 @@ public final class ChronicleText {
         int shown = 0;
         for (int i = 0; i < chronicle.historyCount() && shown < MAX_HISTORY_LINES; i++) {
             Entry entry = chronicle.history(i);
-            if (kingdom == Chronicle.NONE || entry.involvesKingdom(kingdom)) {
+            // Na história do mundo, coroa que passa na família não é novidade.
+            if (kingdom == Chronicle.NONE ? entry.kind != Chronicle.Kind.KING_CROWNED
+                    || entry.cause == Cause.CHOSEN : entry.involvesKingdom(kingdom)) {
                 page.say(dated(entry));
                 shown++;
             }
@@ -391,6 +609,13 @@ public final class ChronicleText {
                         + " do mundo, " + place(e) + ".";
             case WILDFIRE:
                 return "Um incêndio que você acendeu queima " + burnt(e) + ", " + place(e) + ".";
+            case KING_CROWNED:
+                return coronation(e);
+            case CAPITAL_MOVED:
+                Entry loss = chronicle.find(e.because);
+                return village(e) + " passa a ser a capital de " + kingdom(e.kingdom) + ": "
+                        + FactionRegistry.villageName(e.amount) + (e.cause != Cause.SIEGE ? " acabou"
+                        : " foi tomada" + (loss == null ? "" : " por " + kingdom(loss.kingdom))) + ".";
             case BIRTH:
                 return e.cause == Cause.PLAYER
                         ? "Você cria " + nameOf(e.person) + " " + place(e) + "."
@@ -402,6 +627,23 @@ public final class ChronicleText {
             default:
                 throw new IllegalStateException("fato sem frase: " + e.kind);
         }
+    }
+
+    /** Quem passa a reinar, no lugar de quem, e por que foi essa pessoa. */
+    private String coronation(Entry e) {
+        String who = nameOf(e.person);
+        if (e.second == Chronicle.NONE) {
+            return who + " passa a reinar em " + kingdom(e.kingdom) + ": é quem melhor lidera ali.";
+        }
+        Entry death = chronicle.find(e.because);
+        String end = nameOf(e.second) + (death == null ? " morreu" : " morreu " + deathCause(death))
+                + ", depois de reinar por " + duration(e.amount);
+        if (e.cause == Cause.CHOSEN) {
+            return who + ", quem melhor lidera em " + kingdom(e.kingdom) + ", passa a reinar e começa outra casa. "
+                    + end + ", sem família que herdasse.";
+        }
+        return who + ", " + (e.cause == Cause.CHILD ? "filho" : "irmão") + " de " + nameOf(e.second)
+                + ", herda a coroa de " + kingdom(e.kingdom) + ". " + end + ".";
     }
 
     private static String burnt(Entry e) {
@@ -462,6 +704,13 @@ public final class ChronicleText {
                     return "Morreu o último " + (e.amount == Species.WOLF.ordinal() ? "lobo" : "cervo");
                 case WILDFIRE:
                     return "O fogo se apagou. Queimou " + burnt(e);
+                case KING_CROWNED:
+                    if (e.cause == Cause.CHOSEN && e.second != Chronicle.NONE) {
+                        return "Nova casa em " + kingdom(e.kingdom) + ": " + nameOf(e.person) + " reina";
+                    }
+                    break;
+                case CAPITAL_MOVED:
+                    return kingdom(e.kingdom) + " perde a capital. Agora é " + village(e);
                 case ALLIANCE_MADE:
                     return "Aliança: " + sides(e) + " contra " + kingdom(e.amount);
                 default:

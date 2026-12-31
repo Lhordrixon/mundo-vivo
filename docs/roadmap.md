@@ -7,7 +7,7 @@ Este é o **único lugar** com números de progresso do projeto. Os outros
 documentos apontam para cá.
 
 **Levantamento inicial:** 17/09/2026, commit `093b09a`.
-**Atualizado até:** 30/12/2026. Veja o [histórico de entregas](#histórico-de-entregas).
+**Atualizado até:** 31/12/2026. Veja o [histórico de entregas](#histórico-de-entregas).
 **Referências de linha:** conferidas contra `e35143b`; as entregas de
 dezembro de 2026 em diante citam o método, que não muda de lugar. O histórico mantém as
 linhas da época em que cada registro foi escrito.
@@ -41,15 +41,15 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 | Estado | Itens | Parcela |
 |---|---|---|
-| 🟢 implementado e testado | 68 | 31,3% |
+| 🟢 implementado e testado | 75 | 34,6% |
 | 🔵 implementado, sem consumidor na tela | 0 | 0,0% |
 | 🟡 parcial | 24 | 11,1% |
-| ⚪ planejado | 125 | 57,6% |
+| ⚪ planejado | 118 | 54,4% |
 | 🔴 problema conhecido | 0 | 0,0% |
 | **Total** | **217** | |
 
-**Progresso: ~36,9%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
-(68 + 0 + 12) ÷ 217.
+**Progresso: ~40,1%**, contando 🟢 e 🔵 inteiros e 🟡 pela metade:
+(75 + 0 + 12) ÷ 217.
 
 ---
 
@@ -199,7 +199,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **66. Variação individual** — 🟢 implementado e testado. *Entregue em 19/09/2026, commit `e35143b`. Antes: ⚪ planejado.* Cada criatura tem velocidade, visão, metabolismo e idade máxima próprios (`Creature.speedTilesPerSecond:96` a `Creature.maxAgeSeconds:105`), entre 0,7× e 1,3× da base do `CreatureConfig`. Os quatro são lidos pela simulação: velocidade em `Simulation:592`, visão em `Simulation.visionOf():654`, metabolismo em `Simulation:221`, idade máxima em `Simulation:257`. **Ressalva:** a variação existe e muda comportamento, mas não é exibida. `Creature.size` é calculado e ainda não é lido por nada.
 
-**67. Nomes individuais** — ⚪ planejado. Cada criatura com nome próprio. Hoje há só `Creature.id:26`, um inteiro incremental.
+**67. Nomes individuais** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Cada pessoa tem nome, que sai da semente e do número dela e vale também depois da morte. Evidência: `FactionRegistry.personName()`; `ChronicleTextTest.everyLivingPersonHasAPage`.
 
 **68. Favoritar criatura** — ⚪ planejado. Marcar uma criatura como favorita para acompanhá-la.
 
@@ -259,7 +259,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **90. Cidades** — ⚪ planejado.
 
-**91. Capitais** — ⚪ planejado. Capital permanente, que dá lealdade ao reino. Hoje a capital só existe durante a fundação (ver item 102).
+**91. Capitais** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* A capital não muda porque outra vila cresceu: só quando é tomada ou acaba. Ela nunca se revolta, e perdê-la abala as outras. Evidência: `Villages.capitalOf()`, `Crowns.noticeCapital()`; `CrownsTest.theCapitalStays`.
 
 **92. Fundação de assentamento por colonos** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Gente do reino que se junta longe das vilas funda outra. Falta a intenção: ninguém parte para colonizar. Evidência: `Villages.foundWherePeopleGather()`; `VillagesTest.gatheringFoundsOneVillage`.
 
@@ -285,27 +285,27 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 ## 👑 8. Reinos e governo
 
-**102. Grupos/facções como entidade** — 🟡 parcial. A facção tem nome e cor próprios, visíveis no mapa (itens 104 e 106), e o mundo funda `CreatureConfig.initialFactions` (quatro) reinos contíguos em torno de capitais espaçadas (`Simulation.placeFactionCentres()`). Criaturas de reinos diferentes lutam (item 81). **Falta:** a capital é usada só na fundação e não fica guardada; e não há líder.
+**102. Grupos/facções como entidade** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: 🟡 parcial.* O reino tem nome, cor, bandeira, terra, capital guardada e quem reine. Evidência: `FactionRegistry`, `Territory`, `Villages.capitalOf()`, `Crowns`; `CrownsTest`.
 
 **103. Território de facção** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A terra de um reino é a que cerca as vilas dele, e só muda de dono quando uma vila muda. Desenhada com a divisa na cor do reino. Evidência: `Territory.update()`, `TerritoryRenderer.render()`. Testes: `TerritoryTest`, `SimulationTest.landOnlyMovesWhenVillagesDo`, `ScreenTest.territoryTintsExactlyTheOwnedLand`.
 
 **104. Nomes de reino gerados** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* Cada reino recebe um nome sorteado da semente (`FactionRegistry.create()`), escrito no meio da terra dele com a população ao lado: `TerritoryRenderer.renderNames()`, `Territory.centralTileOf()`.
 
-**105. Bandeiras e símbolos** — ⚪ planejado. Bandeiras e símbolos de reino, personalizáveis.
+**105. Bandeiras e símbolos** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Faixa, tinta e emblema, com 480 combinações. Um toque na bandeira, na página do reino, troca por outra. Aparece no nome do reino, na capital e no exército. Evidência: `FactionRegistry.flagOf()`, `Flags`; `FlagsTest`.
 
 **106. Cor de reino** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🔵 sem consumidor na tela.* A cor de `FactionRegistry.colorOf()` pinta a terra, a fronteira e a faixa embaixo do nome, em `TerritoryRenderer`. A roupa da criatura também tem essa cor.
 
-**107. Reis e líderes** — ⚪ planejado. Líderes com atributos de diplomacia, liderança e guerra. Busca por "king/leader/líder": nada.
+**107. Reis e líderes** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Cada reino tem um rei com liderança, diplomacia e guerra, de 1 a 10, tiradas do genoma. Cada nota muda uma regra. Evidência: `Crowns`, `Phenotype.skill()`; `CrownsTest.theAblestIsChosen`, `CrownsTest.skillsRunInTheFamily`.
 
-**108. Sucessão** — ⚪ planejado.
+**108. Sucessão** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* Herda o filho adulto mais novo, depois o irmão, depois a criança; sem família, quem melhor lidera. A troca abala a lealdade por um tempo. Evidência: `Crowns.succeed()`; `CrownsTest.theOrderOfSuccession`, `CrownsTest.theCrownShakesLoyalty`.
 
-**109. Famílias e árvore genealógica** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* A crônica guarda os dois pais de quem nasce, e a página da pessoa mostra pais e filhos. Falta a árvore, e nascimentos antigos são esquecidos. Evidência: `Chronicle.Entry`, `ChronicleText.personPage()`.
+**109. Famílias e árvore genealógica** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* A pessoa guarda os pais, e a página leva de parente em parente com um toque. Falta o desenho da árvore inteira, e nascimentos muito antigos são esquecidos. Evidência: `Creature.firstParent`, `ChronicleText.addFamily()`; `ChronicleTextTest.familyAndCrown`.
 
-**110. Linhagem e dinastia** — ⚪ planejado.
+**110. Linhagem e dinastia** — 🟢 implementado e testado. *Entregue em 31/12/2026. Antes: ⚪ planejado.* A coroa que passa na família segue na mesma casa, com o nome de quem a começou; um estranho começa outra. Evidência: `Crowns.houseOf()`; `CrownsTest.theOrderOfSuccession`.
 
 **111. Federação de vilas em reino** — ⚪ planejado.
 
-**112. Lealdade de assentamento** — ⚪ planejado. Lealdade calculada a partir de capital, proximidade, cultura, qualidade do líder e distância.
+**112. Lealdade de assentamento** — 🟡 parcial. *Entregue em 31/12/2026. Antes: ⚪ planejado.* De 0 a 100 por vila, com barra na página do reino. Entram fome, soldados perdidos, distância da capital, liderança do rei e coroa recente. Falta a cultura, que ainda não existe. Evidência: `Politics.weighLoyalty()`; `CrownsTest.theCrownShakesLoyalty`, `PoliticsTest`.
 
 **113. Expansão territorial ativa** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: 🟡 parcial.* Reinos crescem com casas e vilas novas, e marcham para tomar terra quando falta. Evidência: `Villages.update()`, `Wars.consider()`; `WarsTest`.
 
@@ -347,7 +347,7 @@ entram, mesmo quando são boas decisões. Elas estão em
 
 **128. Guerras de conquista** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Um reino ataca por vingança, fome, falta de terra ou força, e a crônica diz qual. Em oito sementes, 12,1 vilas tomadas por hora de mundo. Evidência: `Wars`; `WarsTest.theStrongMarchAndTakeTheVillage`, `WarsTest.warsComeToAnEnd`.
 
-**129. Rebeliões** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Uma vila se revolta pela fome ou pelos soldados que não voltaram, e funda um reino com as vizinhas; e um reino grande se divide pela distância. Em 16 sementes, 4,5 reinos nascem por hora de mundo. Evidência: `Politics.revolt()`, `Politics.divide()`; `PoliticsTest.hungerMakesAVillageRevolt`, `PoliticsTest.largeKingdomsDivide`.
+**129. Rebeliões** — 🟢 implementado e testado. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Uma vila se revolta pela fome ou pelos soldados que não voltaram, e funda um reino com as vizinhas; e um reino grande se divide pela distância. Em 16 sementes, 5,2 reinos nascem por hora de mundo. Evidência: `Politics.weighLoyalty()`, `Politics.breakAway()`; `PoliticsTest.hungerMakesAVillageRevolt`, `PoliticsTest.largeKingdomsDivide`.
 
 **130. Tréguas e tratados de paz** — 🟡 parcial. *Entregue em 30/12/2026. Antes: ⚪ planejado.* Toda marcha acaba em paz com causa e numa trégua de 90 segundos. Faltam tratados com termos. Evidência: `Relations`, `Wars.makePeace()`; `WarsTest.truceStopsTheFighting`.
 
@@ -680,6 +680,9 @@ nova acrescenta uma linha aqui e atualiza o item e a contagem acima.
 | 30/12/2026 | 189, 192 — Grupos de poderes e números do mundo | 🟡 parcial → 🟢 implementado e testado | — | `ControlBar`, `WorldPlate` e `WorldNumbers`; anos no lugar do relógio, e abas sem uso escondidas ([decisão 0020](decisoes/0020-interface-e-poderes.md)) |
 | 30/12/2026 | 163 — Fogo que alastra | ⚪ planejado → 🟢 implementado e testado | — | `Fire`: metade dos incêndios de mata queima até 62 tiles, e o maior de 36, 633. Save na versão 10, que ainda abre as antigas. Também entram três poderes: curar, plantar e criar bichos |
 | 30/12/2026 | 19 — Propagação ambiental | ⚪ planejado → 🟡 parcial | — | o fogo se espalha; faltam lava e ácido |
+| 31/12/2026 | 67, 91, 102, 105, 107, 108 e 110 — Gente com nome e história | ⚪ planejado e 🟡 parcial → 🟢 implementado e testado | — | `Crowns` e `Flags`: reis com notas herdadas, sucessão, casas, capital fixa e bandeira ([decisão 0021](decisoes/0021-gente-com-historia.md)). Save na versão 11, que ainda abre as antigas |
+| 31/12/2026 | 112 — Lealdade de assentamento | ⚪ planejado → 🟡 parcial | — | a conta que decidia as revoltas virou uma nota por vila, à vista; falta a cultura |
+| 31/12/2026 | Salvar — um conserto | 🟢 sem mudança | — | o reino criado pelo jogador no instante de salvar entrava um passo adiantado (`Politics.writeTo()`); `WorldSaveTest.aKingdomBornBetweenSecondsIsSaved` |
 
 **Reclassificação de 22/09/2026.** As linhas de 18 e 19/09 foram
 registradas numa revisão única, item a item, depois das entregas. A mesma

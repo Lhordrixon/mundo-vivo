@@ -87,6 +87,46 @@ class ChronicleTextTest {
     }
 
     @Test
+    @DisplayName("a família leva de filho a pai e de pai a filho, e o rei e o herdeiro se reconhecem")
+    void familyAndCrown() {
+        int linked = 0;
+        for (int i = 0; i < sim.population(); i++) {
+            Creature c = sim.creatures().activeAt(i);
+            if (c.firstParent < 0) {
+                continue;
+            }
+            assertTrue(leadsTo(text.personPage(c.id), c.firstParent), "sem caminho até quem gerou");
+            if (sim.chronicle().find(sim.chronicle().birthOf(c.id)) != null) {
+                assertTrue(all(text.personPage(c.firstParent)).contains("Teve "));
+                linked++;
+            }
+        }
+        assertTrue(linked > 20, "o teste não provou nada: " + linked);
+        for (int f = 0; f < sim.factions().factionCount(); f++) {
+            if (sim.factions().isExtinct(f)) {
+                continue;
+            }
+            long king = sim.crowns().kingOf(f);
+            assertTrue(all(text.personPage(king)).contains("Reina em " + sim.factions().nameOf(f)));
+            assertTrue(leadsTo(text.kingdomPage(f), king));
+            Creature heir = sim.crowns().heirOf(f, sim.creatures(), sim.config());
+            if (heir != null) {
+                assertTrue(all(text.personPage(heir.id)).contains("herda a coroa"));
+                assertTrue(leadsTo(text.kingdomPage(f), heir.id));
+            }
+        }
+    }
+
+    private static boolean leadsTo(ChronicleText.Page page, long person) {
+        for (ChronicleText.Line line : page.lines) {
+            if (line.person == person) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
     @DisplayName("quem morreu continua com página")
     void theDeadHaveAPage() {
         int back = 0;

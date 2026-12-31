@@ -27,8 +27,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
   parceiro, se reproduzem, envelhecem e morrem.
 - 🧬 **Genética** — 🟢 implementado e testado. Filhos herdam dos pais a
   velocidade, a visão, o metabolismo e a longevidade.
-- 👑 **Facções** — 🟡 parcial. Toda criatura nasce num reino. O mapa mostra
-  a terra, o nome e a população de cada um. Ainda não há líderes.
+- 👑 **Reinos** — 🟢 implementado e testado. Cada um tem terra, capital,
+  bandeira e um rei, que passa a coroa e o talento aos filhos. Vila longe,
+  com fome ou de luto perde a lealdade e rompe.
 - 🏠 **Vilas** — 🟡 parcial. Nascem onde a gente se junta e seguram a terra do
   reino. A gente corta, carrega, planta e constrói: a tenda só vira casa com
   madeira e trabalho. Ainda não há ofícios nem comércio.
@@ -37,8 +38,9 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - 🚩 **Guerra** — 🟡 parcial. Um reino marcha por vingança, fome, terra ou
   força, cerca uma vila e a toma ou recua. Reinos também se revoltam, se
   dividem e se aliam. Falta aliado marchar junto.
-- 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa ou num reino
-  e leia quem nasceu, morreu, lutou ou fundou, onde e por qual causa.
+- 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa e veja de quem
+  ela nasceu e o que viveu; toque num reino e leia a história dele. Tudo diz
+  quem, onde e por quê.
 - ✋ **Jogador** — 🟡 parcial. Quatro grupos de poderes: criar gente e
   bichos, curar, plantar, fazer chover, pintar o terreno com o dedo, soltar
   raio e pôr fogo. Também pausa e acelera até 5 vezes.
@@ -65,6 +67,10 @@ formam o azul. Um aviso conta na hora, e a crônica guarda o porquê.</sub>
 ![Duas páginas: os números do mundo, com barras para cada causa de morte, e a história, com a causa de cada fato](docs/img/cronica.png)
 <sub>Os números do mundo e a crônica, abertos com um toque. Cada fato diz
 quem, onde e por quê.</sub>
+
+![Duas páginas: a de um rei, com as três notas e os pais dele, e a do reino, com bandeira e herdeiro](docs/img/familia.png)
+<sub>Um toque num nome abre a página dele, de parente em parente. A bandeira se
+troca com um toque.</sub>
 
 ![Um incêndio passa da mata para as casas de uma vila e deixa o chão preto](docs/img/incendio.png)
 <sub>O fogo passa de árvore em árvore e chega às casas. Quem está perto foge, a

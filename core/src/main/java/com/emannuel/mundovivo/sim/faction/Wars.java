@@ -138,6 +138,7 @@ public final class Wars {
     private final Villages villages;
     private final FactionRegistry factions;
     private final Territory territory;
+    private final Crowns crowns;
 
     private final March[] marches = new March[CAPACITY];
     private final Grudge[] grudges = new Grudge[MAX_GRUDGES];
@@ -155,13 +156,14 @@ public final class Wars {
     private float now;
 
     public Wars(World world, Chronicle chronicle, Relations relations, Villages villages,
-                FactionRegistry factions, Territory territory) {
+                FactionRegistry factions, Territory territory, Crowns crowns) {
         this.world = world;
         this.chronicle = chronicle;
         this.relations = relations;
         this.villages = villages;
         this.factions = factions;
         this.territory = territory;
+        this.crowns = crowns;
         this.queue = new int[world.tileCount()];
         this.reach = new short[world.tileCount()];
         this.reachedFrom = new byte[world.tileCount()];
@@ -557,7 +559,7 @@ public final class Wars {
             if (g.by == NONE) {
                 float enough = Math.max(STARVED_FOR_WAR, STARVED_FRACTION * factions.memberCountOf(f));
                 hunger = weightNow(g) >= enough ? g : hunger;
-            } else if (weightNow(g) >= GRUDGE_FOR_WAR && !factions.isExtinct(g.by)
+            } else if (weightNow(g) >= GRUDGE_FOR_WAR * crowns.patienceOf(f) && !factions.isExtinct(g.by)
                     && (worst == null || weightNow(g) > weightNow(worst))) {
                 worst = g;
             }

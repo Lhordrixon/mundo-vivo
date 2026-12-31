@@ -65,7 +65,29 @@ public final class Phenotype {
     private static final int GENE_BASE_METABOLISMO = 300;
     private static final int GENE_BASE_LONGEVIDADE = 400;
 
+    // Habilidades de quem reina. Não mudam o corpo: só valem para o rei.
+    public static final int LEADERSHIP = 0;
+    public static final int DIPLOMACY = 1;
+    public static final int WAR = 2;
+    public static final int SKILLS = 3;
+
+    private static final int[][] BLOCOS_HABILIDADE = {
+        {Genome.BLOCK_NEURAL, Genome.BLOCK_BEHAVIOUR, Genome.BLOCK_PERCEPTION, Genome.BLOCK_LONGEVITY},
+        {Genome.BLOCK_BEHAVIOUR, Genome.BLOCK_NEURAL, Genome.BLOCK_REPRODUCTION, Genome.BLOCK_PERCEPTION},
+        {Genome.BLOCK_STRUCTURE, Genome.BLOCK_BEHAVIOUR, Genome.BLOCK_IMMUNITY, Genome.BLOCK_METABOLISM},
+    };
+    private static final int GENE_BASE_HABILIDADE = 500;
+
+    /** Uma média de doze genes quase não sai do meio: isto espalha de 1 a 10. */
+    private static final float ALCANCE_HABILIDADE = 26f;
+
     private Phenotype() {
+    }
+
+    /** De 1 a 10. A maioria fica perto do meio, e filho puxa aos pais. */
+    public static int skill(int[] genoma, int which) {
+        float media = traco(genoma, BLOCOS_HABILIDADE[which], GENE_BASE_HABILIDADE + 100 * which);
+        return Math.max(1, Math.min(10, Math.round(5.5f + (media - 0.5f) * ALCANCE_HABILIDADE)));
     }
 
     /** Recalcula todos os traços da criatura a partir do genoma dela. */

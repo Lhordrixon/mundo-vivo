@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.sim.faction;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.genetics.Phenotype;
 import com.emannuel.mundovivo.sim.util.Rng;
 
 import java.io.DataInput;
@@ -10,11 +11,12 @@ import java.io.IOException;
 import java.util.Arrays;
 
 /**
- * Como reinos nascem de outros, e como se juntam.
+ * A lealdade das vilas, como reinos nascem de outros, e como se juntam.
  *
- * <p>Uma vila onde a fome matou, ou de onde saiu um exército que não voltou,
- * se revolta e leva as vizinhas. Um reino grande se divide quando há vilas
- * longe demais da capital. E dois reinos feridos pelo mesmo vizinho mais
+ * <p>Tiram lealdade de uma vila os mortos de fome, os que não voltaram da
+ * guerra, a distância da capital num reino grande e a coroa que mudou há
+ * pouco; rei que lidera bem devolve. A vila que chega ao fundo rompe e leva
+ * as vizinhas. E dois reinos feridos pelo mesmo vizinho mais
  * forte se aliam, até a ameaça passar.
  *
  * <p>Nada aqui sorteia, a não ser o nome e a cor do reino novo. Os prazos e
@@ -58,11 +60,24 @@ public final class Politics {
 
     private static final int LOOK_EVERY_SECONDS = 5;
 
+    /** Com esta lealdade ou menos, a vila rompe; o que a tira de 100 é uma falta inteira. */
+    public static final float BREAKING_POINT = 30f;
+    private static final float FULL_STRAIN = 100f - BREAKING_POINT;
+    /** Quanto cada ponto de liderança do rei, acima ou abaixo do meio, vale de lealdade. */
+    private static final float LOYALTY_PER_POINT = 3f;
+    private static final float MIDDLE_LEADERSHIP = 6.5f;
+    /** Nem a pior distância pesa mais que isto. */
+    private static final float MAX_DISTANCE_STRAIN = 1.3f;
+
     private final Villages villages;
     private final Wars wars;
     private final Relations relations;
     private final FactionRegistry factions;
     private final Chronicle chronicle;
+    private final Crowns crowns;
+
+    /** A lealdade de cada vila ao reino dela, de 0 a 100, na última conta. */
+    private final float[] loyalty = new float[Villages.CAPACITY];
 
     /** Por vila: mortos de fome e na guerra, quando se contou e a linha do último. */
     private final int[] angerName = new int[Villages.CAPACITY];
@@ -81,12 +96,18 @@ public final class Politics {
     private float now;
 
     public Politics(Villages villages, Wars wars, Relations relations, FactionRegistry factions,
-                    Chronicle chronicle) {
+                    Chronicle chronicle, Crowns crowns) {
         this.villages = villages;
         this.wars = wars;
         this.relations = relations;
         this.factions = factions;
         this.chronicle = chronicle;
+        this.crowns = crowns;
+    }
+
+    /** De 0 a 100; com {@link #BREAKING_POINT} ou menos, a vila rompe se tiver gente para isso. */
+    public float loyaltyOf(int village) {
+        return angerName[village] == villages.nameSeedOf(village) ? loyalty[village] : 100f;
     }
 
     public void setTime(float seconds) {
@@ -124,6 +145,7 @@ public final class Politics {
             angerName[v] = villages.nameSeedOf(v);
             starved[v] = 0f;
             fallen[v] = 0f;
+            loyalty[v] = 100f;
         }
         float passed = (now - angerAt[v]) / ANGER_FADES_SECONDS;
         starved[v] = Math.max(0f, starved[v] - passed);
@@ -139,16 +161,13 @@ public final class Politics {
         makeRoom(factions.factionCount());
         mournSoldiers();
         endAlliances();
-        if (tick % LOOK_EVERY_SECONDS != 0) {
-            return;
+        if (tick % LOOK_EVERY_SECONDS == 0) {
+            makeAlliances();
         }
-        makeAlliances();
-        for (int f = 0, n = factions.factionCount(); f < n; f++) {
-            // Com gente marchando o reino não se parte: o exército ficaria sem casa.
-            if (!factions.isExtinct(f) && now - wholeSince[f] >= WHOLE_SECONDS
-                    && wars.marchOf(f) == Wars.NONE && villages.countOf(f) >= 2
-                    && !revolt(f, pool, rng)) {
-                divide(f, pool, rng);
+        // Um reino em cada cinco por segundo: medir as distâncias de todos juntos pesaria.
+        for (int f = tick % LOOK_EVERY_SECONDS, n = factions.factionCount(); f < n; f += LOOK_EVERY_SECONDS) {
+            if (!factions.isExtinct(f) && villages.countOf(f) > 0) {
+                weighLoyalty(f, pool, rng);
             }
         }
     }
@@ -165,42 +184,43 @@ public final class Politics {
 
     // ------------------------------------------------------- revolta e divisão
 
-    private boolean revolt(int f, CreaturePool pool, Rng rng) {
+    /**
+     * Refaz a lealdade das vilas do reino e deixa romper a que não aguenta
+     * mais. A causa do rompimento é a falta que mais pesa: gente morta na
+     * guerra, fome, ou a distância da capital num reino grande.
+     */
+    private void weighLoyalty(int f, CreaturePool pool, Rng rng) {
         int capital = villages.capitalOf(f);
+        int count = villages.countOf(f);
+        short[] steps = count < 2 ? null : wars.stepsFrom(villages.centerOf(capital));
+        // Com gente marchando o reino não se parte: o exército ficaria sem casa.
+        boolean mayBreak = count >= 2 && now - wholeSince[f] >= WHOLE_SECONDS && wars.marchOf(f) == Wars.NONE;
+        float mood = 100f + (crowns.skillOf(f, Phenotype.LEADERSHIP) - MIDDLE_LEADERSHIP) * LOYALTY_PER_POINT
+                - crowns.unrestOf(f);
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (!villages.exists(v) || villages.factionOf(v) != f || v == capital) {
+            if (!villages.exists(v) || villages.factionOf(v) != f) {
                 continue;
             }
             fade(v);
             int residents = villages.residentsOf(v);
-            if (fallen[v] >= Math.max(FALLEN_FOR_REVOLT, FALLEN_FRACTION * residents)
-                    && breakAway(f, v, capital, MIN_PEOPLE, Chronicle.Cause.LOSSES, fallenLine[v], 0, pool, rng)
-                    || starved[v] >= Math.max(STARVED_FOR_REVOLT, STARVED_FRACTION * residents)
-                    && breakAway(f, v, capital, MIN_PEOPLE, Chronicle.Cause.HUNGER, starvedLine[v], 0, pool, rng)) {
-                return true;
+            float war = fallen[v] / Math.max(FALLEN_FOR_REVOLT, FALLEN_FRACTION * residents);
+            float hunger = starved[v] / Math.max(STARVED_FOR_REVOLT, STARVED_FRACTION * residents);
+            int walk = v == capital ? 0 : steps[villages.centerOf(v)];
+            float distance = Math.min(MAX_DISTANCE_STRAIN,
+                    (float) walk / FAR_STEPS * Math.min(MAX_DISTANCE_STRAIN, (float) count / LARGE_VILLAGES));
+            float strain = (float) Math.sqrt(war * war + hunger * hunger + distance * distance);
+            loyalty[v] = Math.max(0f, Math.min(100f, mood - FULL_STRAIN * strain));
+            if (!mayBreak || v == capital || loyalty[v] > BREAKING_POINT || residents == 0) {
+                continue;
             }
-        }
-        return false;
-    }
-
-    private void divide(int f, CreaturePool pool, Rng rng) {
-        if (villages.countOf(f) < LARGE_VILLAGES) {
-            return;
-        }
-        int capital = villages.capitalOf(f);
-        short[] steps = wars.stepsFrom(villages.centerOf(capital));
-        int farthest = NONE;
-        for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (villages.exists(v) && villages.factionOf(v) == f && villages.residentsOf(v) > 0
-                    && steps[villages.centerOf(v)] >= FAR_STEPS && (farthest == NONE
-                    || steps[villages.centerOf(v)] > steps[villages.centerOf(farthest)])) {
-                farthest = v;
+            Chronicle.Cause cause = war >= hunger && war >= distance ? Chronicle.Cause.LOSSES
+                    : hunger >= distance ? Chronicle.Cause.HUNGER : Chronicle.Cause.DISTANCE;
+            int because = cause == Chronicle.Cause.LOSSES ? fallenLine[v]
+                    : cause == Chronicle.Cause.HUNGER ? starvedLine[v] : NONE;
+            if (breakAway(f, v, capital, cause == Chronicle.Cause.DISTANCE ? MIN_PEOPLE_AFAR : MIN_PEOPLE,
+                    cause, because, walk == Wars.UNREACHABLE ? 0 : walk, pool, rng)) {
+                return;
             }
-        }
-        if (farthest != NONE) {
-            int distance = steps[villages.centerOf(farthest)];
-            breakAway(f, farthest, capital, MIN_PEOPLE_AFAR, Chronicle.Cause.DISTANCE, NONE,
-                    distance == Wars.UNREACHABLE ? 0 : distance, pool, rng);
         }
     }
 
@@ -258,9 +278,12 @@ public final class Politics {
         entry.otherAmount = cause == Chronicle.Cause.DISTANCE ? distance : count;
         entry.because = because;
         int line = entry.id;
+        villages.secede(first, born, cause, line); // a primeira: é a capital do reino novo
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (leaves[v]) {
-                villages.secede(v, born, cause, line);
+                if (v != first) {
+                    villages.secede(v, born, cause, line);
+                }
                 fade(v);
                 starved[v] = 0f;
                 fallen[v] = 0f;
@@ -276,8 +299,8 @@ public final class Politics {
 
     /** Vai com as vilas que partem quem mora nelas, ou mais perto delas que das outras. */
     private boolean follows(Creature c, int old) {
-        if (c.factionId != old) {
-            return false;
+        if (c.factionId != old || crowns.isKing(c)) {
+            return false; // o rei não vai com quem rompe com ele
         }
         int home = villages.nearestOf(old, c.x, c.y);
         return home != NONE && leaves[home];
@@ -315,7 +338,8 @@ public final class Politics {
         return f != enemy && !factions.isExtinct(f) && villages.countOf(f) > 0
                 && relations.allyOf(f) == NONE && relations.allyOf(enemy) != f
                 && factions.memberCountOf(enemy) >= THREAT * factions.memberCountOf(f)
-                && wars.grudgeWeight(f, enemy) >= GRUDGE_FOR_ALLIANCE;
+                // Rei que sabe negociar acha aliado com menos mágoa.
+                && wars.grudgeWeight(f, enemy) * crowns.patienceOf(f) >= GRUDGE_FOR_ALLIANCE;
     }
 
     private void endAlliances() {
@@ -356,14 +380,17 @@ public final class Politics {
             out.writeFloat(angerAt[v]);
             out.writeInt(starvedLine[v]);
             out.writeInt(fallenLine[v]);
+            out.writeFloat(loyalty[v]);
         }
-        for (int f = 0; f < factions.factionCount(); f++) {
-            out.writeFloat(f < known ? wholeSince[f] : now);
+        // O reino que o jogador acabou de criar só entra na conta no próximo segundo.
+        out.writeInt(known);
+        for (int f = 0; f < known; f++) {
+            out.writeFloat(wholeSince[f]);
         }
     }
 
     /** Depois de {@link #startNow}. */
-    public void readFrom(DataInput in) throws IOException {
+    public void readFrom(DataInput in, int version) throws IOException {
         tick = in.readInt();
         for (int v = 0; v < Villages.CAPACITY; v++) {
             angerName[v] = in.readInt();
@@ -372,10 +399,16 @@ public final class Politics {
             angerAt[v] = in.readFloat();
             starvedLine[v] = in.readInt();
             fallenLine[v] = in.readInt();
+            loyalty[v] = version >= 11 ? in.readFloat() : 100f;
         }
-        for (int f = 0; f < factions.factionCount(); f++) {
+        int saved = version >= 11 ? in.readInt() : factions.factionCount();
+        if (saved < 0 || saved > factions.factionCount()) {
+            throw new IOException("reinos impossíveis no save: " + saved);
+        }
+        for (int f = 0; f < saved; f++) {
             wholeSince[f] = in.readFloat();
         }
+        known = saved;
     }
 
     /** Um mundo aberto, talvez salvo antes disto: ninguém se parte logo que ele abre. */

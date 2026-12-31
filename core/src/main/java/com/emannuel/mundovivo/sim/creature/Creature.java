@@ -26,6 +26,10 @@ public final class Creature {
     /** Identificador único e crescente, atribuído a cada nascimento. */
     public long id;
 
+    /** Os números dos pais, ou -1 de quem nasceu sem eles. */
+    public long firstParent = -1L;
+    public long secondParent = -1L;
+
     /** Posição contínua em tiles — não em pixels. */
     public float x;
     public float y;
@@ -168,6 +172,8 @@ public final class Creature {
         this.targetTile = -1;
         this.targetMateSlot = -1;
         this.reproductionCooldown = cooldown;
+        this.firstParent = -1L;
+        this.secondParent = -1L;
         this.factionId = -1;
         this.soldier = false;
         this.work = 0f;

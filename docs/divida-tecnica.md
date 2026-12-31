@@ -50,6 +50,8 @@ Nenhum em aberto que a gente conheça.
 
 ## O que é simplificação provisória?
 
+- **A lealdade não olha cultura.** Ela ainda não existe no jogo. Entram fome,
+  guerra, distância, rei e coroa recente.
 - **Quem não está em marcha anda em linha reta.** Só o exército segue um
   caminho. Se o próximo passo cairia na água, a criatura escolhe outro
   destino. Contornar

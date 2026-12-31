@@ -79,6 +79,7 @@ final class CreatureSprites {
     private final Sheet.Piece[] bodies = new Sheet.Piece[Species.PEOPLE.length * 2 * Pose.values().length];
     private final Sheet.Piece[] clothes = new Sheet.Piece[bodies.length];
     private final Sheet.Piece shadow;
+    private final Sheet.Piece crown;
     private final Sheet.Piece[] tools = new Sheet.Piece[Labour.Job.values().length * 2];
     private final Sheet.Piece[] balloons = new Sheet.Piece[WorkArt.THOUGHTS.length];
     private final Sheet.Piece[] cargo = new Sheet.Piece[Works.Good.VALUES.length];
@@ -111,6 +112,25 @@ final class CreatureSprites {
             cargo[good.ordinal()] = sheet.add(paint(cell, false));
         }
         shadow = sheet.add(shadow(7));
+        crown = sheet.add(crownDrawing());
+    }
+
+    /** Três pontas de ouro e uma pedra, com contorno. O pé é a base dela. */
+    private static Drawing crownDrawing() {
+        String[] letters = {"y.y.y", "yyyyy", "yyryy"};
+        Drawing d = new Drawing(7, 5, 3, 4);
+        for (int i = 0; i < 15; i++) {
+            char letter = letters[i / 5].charAt(i % 5);
+            if (letter != '.') {
+                d.set(1 + i % 5, 1 + i / 5, letter == 'r' ? 0xD2453FFF : i < 5 ? 0xFFE88AFF : 0xF2BC3AFF);
+            }
+        }
+        d.addHalo(HALO);
+        return d;
+    }
+
+    Sheet.Piece crown() {
+        return crown;
     }
 
     /** Uma mancha deitada, para a direita do pé, como a das árvores. */

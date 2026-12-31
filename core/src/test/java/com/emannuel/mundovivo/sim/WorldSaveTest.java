@@ -11,6 +11,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
+import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.faction.Works;
@@ -164,6 +165,55 @@ class WorldSaveTest {
         }
         assertEquals(world.deaths(), byKingdom, "a tabela de causas saiu do lugar");
         run(world, 120f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
+    @DisplayName("salvar no instante em que o jogador cria um reino não muda o que vem depois")
+    void aKingdomBornBetweenSecondsIsSaved() throws IOException {
+        CreatureConfig config = new CreatureConfig();
+        config.initialPopulation = 20; // sobra terra sem ninguém por perto
+        Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.medium(7L)), config);
+        run(world, 10.4f);
+        int before = world.factions().factionCount();
+        PlayerPowers powers = new PlayerPowers(world);
+        for (int tile = 0; tile < world.world().tileCount() && world.factions().factionCount() == before; tile++) {
+            int x = tile % world.world().width();
+            int y = tile / world.world().width();
+            if (world.territory().ownerAt(x, y) == Territory.UNCLAIMED) {
+                powers.createAt(x, y, Species.EARED);
+            }
+        }
+        assertEquals(before + 1, world.factions().factionCount(), "nenhum reino novo: o teste não prova nada");
+        Simulation copy = reload(world);
+        run(world, 3f);
+        run(copy, 3f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(copy));
+    }
+
+    @Test
+    @DisplayName("um mundo gravado antes de haver reis abre, os pais voltam da crônica e a coroa logo tem dono")
+    void tenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-10.save.gz");
+        assertEquals(103, world.population());
+        assertEquals(86, world.wildlife().count(Species.DEER));
+        assertEquals(5, world.fire().count());
+        int withParents = 0;
+        for (int i = 0; i < world.population(); i++) {
+            withParents += world.creatures().activeAt(i).firstParent >= 0 ? 1 : 0;
+        }
+        assertTrue(withParents > 90, "só " + withParents + " sabem de quem nasceram");
+        long byKingdom = 0;
+        for (int f = 0; f < world.factions().factionCount(); f++) {
+            byKingdom += world.chronicle().deathsOf(f);
+            assertTrue(world.villages().countOf(f) == 0 || world.villages().capitalOf(f) != Villages.NONE);
+        }
+        assertEquals(world.deaths(), byKingdom, "a tabela de causas saiu do lugar");
+        run(world, 2f);
+        for (int f = 0; f < world.factions().factionCount(); f++) {
+            assertEquals(world.factions().isExtinct(f), world.crowns().kingOf(f) < 0);
+        }
+        run(world, 118f);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
     }
 

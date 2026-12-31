@@ -26,6 +26,7 @@ isso custa e se ainda vale.
 | [0018](0018-natureza-viva.md) | Natureza viva | em vigor |
 | [0019](0019-vila-que-trabalha.md) | Vila que trabalha | em vigor |
 | [0020](0020-interface-e-poderes.md) | Interface e mais poderes | em vigor |
+| [0021](0021-gente-com-historia.md) | Gente com história: família, rei, lealdade e bandeira | em vigor |
 
 Uma decisão nova ganha o próximo número. Uma decisão substituída não é
 apagada: muda o estado para "substituída por NNNN".

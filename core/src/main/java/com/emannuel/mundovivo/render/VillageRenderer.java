@@ -59,21 +59,6 @@ public final class VillageRenderer implements Disposable {
             "tt...tt",
     };
 
-    /** O estandarte de um exército: haste, pano na cor do reino e ponta. */
-    private static final String[] BANNER = {
-            "m.........",
-            "p.........",
-            "prrrrrrr..",
-            "prrrrrr...",
-            "prrrrr....",
-            "prrrrrr...",
-            "prrrrrrr..",
-            "p.........",
-            "p.........",
-            "p.........",
-            "p.........",
-    };
-
     private static final String[] SPEAR = {
             "m",
             "m",
@@ -105,8 +90,7 @@ public final class VillageRenderer implements Disposable {
     private final Sheet.Piece scaffold;
     private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
     private final Sheet.Piece swords;
-    private final Sheet.Piece bannerPole;
-    private final Sheet.Piece bannerCloth;
+    private final Flags flags;
     private final Sheet.Piece spear;
     private final Sheet.Piece white;
     private final Creature[] leader = new Creature[Wars.CAPACITY];
@@ -166,10 +150,9 @@ public final class VillageRenderer implements Disposable {
             sails[i] = sheet.add(WorkArt.sails(i));
         }
         scaffold = sheet.add(WorkArt.scaffold());
-        swords = sheet.add(stamp(SWORDS, false));
-        bannerPole = sheet.add(stamp(BANNER, false));
-        bannerCloth = sheet.add(stamp(BANNER, true));
-        spear = sheet.add(stamp(SPEAR, false));
+        swords = sheet.add(stamp(SWORDS));
+        flags = new Flags(sheet, simulation.factions());
+        spear = sheet.add(stamp(SPEAR));
         Drawing dot = new Drawing(1, 1, 0, 0);
         dot.set(0, 0, 0xFFFFFFFF);
         white = sheet.add(dot);
@@ -179,15 +162,14 @@ public final class VillageRenderer implements Disposable {
     }
 
     /** As letras viram desenho, com um halo escuro em volta e o pé no canto de baixo. */
-    private static Drawing stamp(String[] letters, boolean onlyCloth) {
+    private static Drawing stamp(String[] letters) {
         Drawing d = new Drawing(letters[0].length() + 2, letters.length + 2, 1, letters.length);
         for (int y = 0; y < d.height; y++) {
             for (int x = 0; x < d.width; x++) {
                 char letter = at(letters, x - 1, y - 1);
-                boolean tinted = letter == 'r';
-                if (tinted == onlyCloth && letter != '.') {
+                if (letter != '.') {
                     d.set(x, y, colorOf(letter));
-                } else if (!onlyCloth && letter == '.' && touchesDrawing(letters, x - 1, y - 1)) {
+                } else if (touchesDrawing(letters, x - 1, y - 1)) {
                     d.set(x, y, 0x1E161CA0);
                 }
             }
@@ -207,10 +189,8 @@ public final class VillageRenderer implements Disposable {
 
     private static int colorOf(char letter) {
         switch (letter) {
-            case 'p': return 0x5B4632FF; // mastro
             case 'm': return 0xE6ECF2FF; // lâmina
             case 't': return 0xC98B4AFF; // cabo
-            case 'r': return 0xFFFFFFFF; // pano: a cor vem do reino
             default: throw new IllegalArgumentException("desenho sem cor: " + letter);
         }
     }
@@ -256,6 +236,11 @@ public final class VillageRenderer implements Disposable {
     /** Os bonecos, que moram na mesma folha das casas. */
     CreatureSprites people() {
         return people;
+    }
+
+    /** As bandeiras, que também aparecem no nome do reino e na página dele. */
+    public Flags flags() {
+        return flags;
     }
 
     AnimalSprites animals() {
@@ -364,6 +349,9 @@ public final class VillageRenderer implements Disposable {
             if (works.villageOfSite(tile) != Villages.NONE) {
                 scaffold.draw(batch, x, y, scale);
             }
+            if (hall && capital[villages.factionOf(v)] == v) {
+                flags.drawOnPole(batch, villages.factionOf(v), x - 17f * scale, y - 2f * scale, scale);
+            }
             if (villages.residentsOf(v) > 0 && villages.levelOf(tile) > Villages.TENT && minScale <= 1f) {
                 drawSmoke(batch, tile, x + (hall ? 7f : 4f), y + (hall ? 20f : 15f));
             }
@@ -465,10 +453,7 @@ public final class VillageRenderer implements Disposable {
             if (c != null) {
                 float left = screenX(c);
                 float bottom = screenY(c) + 8f * Math.max(1f, minScale * FAR);
-                bannerPole.draw(batch, left, bottom, scale);
-                batch.setColor(kingdomColor[c.factionId]);
-                bannerCloth.draw(batch, left, bottom, scale);
-                batch.setColor(Color.WHITE);
+                flags.drawOnPole(batch, c.factionId, left, bottom, scale);
             }
         }
     }

@@ -209,6 +209,8 @@ public final class CreaturePool {
             out.writeFloat(c.work);
             out.writeByte(c.cargo.ordinal());
             out.writeByte(c.cargoAmount);
+            out.writeLong(c.firstParent);
+            out.writeLong(c.secondParent);
             for (int block : c.genome) {
                 out.writeInt(block);
             }
@@ -222,7 +224,7 @@ public final class CreaturePool {
      * Refaz o pool salvo com {@link #writeTo}. Os traços não vêm no arquivo:
      * quem chama os recalcula do genoma com {@code Phenotype}.
      *
-     * @param version      a do save: antes da 6 não havia soldados, e antes da 9, trabalho
+     * @param version      a do save: antes da 6 não havia soldados, antes da 9, trabalho, e antes da 11, pais
      * @param tileCount    tiles do mundo, para recusar destino fora dele
      * @param factionCount reinos do mundo, para recusar reino que não existe
      */
@@ -257,6 +259,10 @@ public final class CreaturePool {
                 c.work = in.readFloat();
                 c.cargo = Works.Good.VALUES[in.readByte()];
                 c.cargoAmount = in.readByte();
+            }
+            if (version >= 11) {
+                c.firstParent = in.readLong();
+                c.secondParent = in.readLong();
             }
             for (int b = 0; b < c.genome.length; b++) {
                 c.genome[b] = in.readInt();
