@@ -129,6 +129,13 @@ public final class CameraController extends InputAdapter implements GestureDetec
         update();
     }
 
+    /** Chega perto de um ponto do mundo, com tantos pixels dele de altura na tela. */
+    public void closeUp(float x, float y, float height) {
+        camera.zoom = MathUtils.clamp(height / camera.viewportHeight, MIN_ZOOM, maxZoom);
+        camera.position.set(x, y, 0f);
+        clampPosition();
+    }
+
     /**
      * Impede que a câmera saia do mundo. Quando o mundo é menor que a
      * viewport em um eixo, ele é centralizado nesse eixo em vez de grudar

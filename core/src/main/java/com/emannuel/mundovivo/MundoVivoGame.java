@@ -43,6 +43,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -140,10 +141,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** A última gravação com o jogo aberto, que pode ainda estar em curso. */
     private Thread writing;
 
-    private static final String HINT_READ = "Mundo novo. Toque numa pessoa ou num reino para ler a história";
+    private static final String HINT_READ = "Mundo novo. Toque ou arraste no chão, e alguém nasce ali";
     private static final String HINT_EMPTY = "Ninguém vive mais aqui. Crie gente, ou abra outro mundo no menu";
     private static final String HINT_CHOOSE = "Escolha um poder, ou toque de novo para fechar";
-    private static final String HINT_CREATE = "Toque em terra firme para criar";
+    private static final String HINT_CREATE = "Toque ou arraste no chão para criar. Dois dedos movem o mapa";
+    private static final String HINT_FREE = "Mão livre: arraste para andar pelo mapa, toque em alguém para conhecer";
     private static final String HINT_PAINT = "Arraste um dedo para pintar. Dois dedos movem o mapa";
     private static final String HINT_HEAL = "Toque em quem está ferido para curar";
     private static final String HINT_PLANT = "Arraste um dedo para plantar mudas. Dois dedos movem o mapa";
@@ -252,7 +254,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (storage.exists()) {
             try {
                 show(storage.load(new CreatureConfig()), "mundo carregado");
-                say(simulation.population() > 0 ? "Seu mundo voltou de onde parou" : HINT_EMPTY);
+                say(simulation.population() > 0 ? "Seu mundo voltou. Toque ou arraste no chão, e alguém nasce ali" : HINT_EMPTY);
                 return;
             } catch (IOException e) {
                 Gdx.app.error("MundoVivo", "não consegui abrir o mundo salvo", e);
@@ -354,7 +356,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             storage.choose(slot);
             show(other, "mundo carregado");
             say(simulation.population() > 0 ? "Aberto: " + WorldNumbers.worldName(other.world().seed()) : HINT_EMPTY);
-            letGo();
+            arrive();
         } catch (IOException e) {
             Gdx.app.error("MundoVivo", "não consegui abrir o mundo do lugar " + slot, e);
             say("Não consegui abrir esse mundo. Ele continua guardado");
@@ -374,7 +376,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             return;
         }
         createWorld(System.nanoTime());
-        letGo();
+        arrive();
         save(); // já ocupa o lugar dele, mesmo se o jogo cair
         say(HINT_READ);
     }
@@ -466,18 +468,64 @@ public final class MundoVivoGame extends ApplicationAdapter {
             Gdx.app.log("MundoVivo", "pincel de " + size.width());
         } else if (button.isGroup()) {
             group = button == group ? null : button; // tocar de novo fecha
-            power = null;
+            power = group == null ? null : group.first();
             Gdx.app.log("MundoVivo", "grupo aberto: " + group);
             chronicle.close();
             messageSecondsLeft = 0f; // a dica vale mais que o aviso
+            if (group == null) {
+                say(HINT_FREE);
+            }
         } else if (button.isPower()) {
             power = button == power ? null : button; // tocar de novo solta
             Gdx.app.log("MundoVivo", "poder na mão: " + power);
             messageSecondsLeft = 0f;
+            if (power == null) {
+                say(HINT_FREE);
+            }
         } else {
             pressGameButton(button);
         }
         refreshControls();
+    }
+
+    /** Quanto do mundo se vê ao chegar, em tiles de altura: a gente ainda é grande na tela. */
+    private static final float ARRIVAL_TILES = 27f;
+    /** Até onde se conta quem está junto. */
+    private static final float CROWD_TILES = 8f;
+
+    /**
+     * Quem abre um mundo cai no meio de onde há mais gente, com um poder já na
+     * mão: o primeiro toque faz alguém nascer, e dá para ver.
+     */
+    private void arrive() {
+        chronicle.close();
+        group = ControlBar.Button.PEOPLE;
+        power = ControlBar.Button.EARED;
+        refreshControls();
+        CreaturePool people = simulation.creatures();
+        Creature middle = null;
+        int most = 0;
+        for (int i = 0; i < people.activeCount(); i++) {
+            Creature c = people.activeAt(i);
+            if (!simulation.world().tileAt(c.tileX(), c.tileY()).walkable()) {
+                continue;
+            }
+            int crowd = 0;
+            for (int j = 0; j < people.activeCount(); j++) {
+                Creature other = people.activeAt(j);
+                crowd += Math.abs(other.x - c.x) <= CROWD_TILES && Math.abs(other.y - c.y) <= CROWD_TILES ? 1 : 0;
+            }
+            if (crowd > most) {
+                most = crowd;
+                middle = c;
+            }
+        }
+        if (middle == null) {
+            controller.fillScreen();
+        } else {
+            controller.closeUp(middle.x * WorldRenderer.TILE_SIZE,
+                    (simulation.world().height() - middle.y) * WorldRenderer.TILE_SIZE, ARRIVAL_TILES * WorldRenderer.TILE_SIZE);
+        }
     }
 
     /** Fecha o grupo e solta o poder: a página vai ocupar o lugar deles. */
@@ -609,6 +657,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
             inspect(x, y);
             return;
         }
+        apply(x, y);
+    }
+
+    /** O poder da mão, num tile. Fora do mapa não faz nada. */
+    private void apply(int x, int y) {
         if (!simulation.world().inBounds(x, y)) {
             return;
         }
@@ -957,8 +1010,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     private void create(int x, int y, Species species) {
-        if (powers.createAt(x, y, species) != null) {
-            effects.start(EffectRenderer.Effect.CREATION, x, y);
+        Creature born = powers.createAt(x, y, species);
+        if (born != null) {
+            say("Nasce " + FactionRegistry.personName(simulation.world().seed(), born.id) + ", de "
+                    + simulation.factions().nameOf(born.factionId));
+            Gdx.app.log("MundoVivo", "nasceu pessoa " + born.id);
+            effects.start(EffectRenderer.Effect.BIRTH, x, y);
             sounds.play(Voice.CREATE);
         } else if (simulation.creatures().isFull()) {
             say("O mundo está cheio: não cabe mais ninguém");
@@ -969,7 +1026,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     private void createAnimal(int x, int y, Species species) {
         if (powers.createAnimalAt(x, y, species) != null) {
-            effects.start(EffectRenderer.Effect.CREATION, x, y);
+            effects.start(EffectRenderer.Effect.BIRTH, x, y);
             sounds.play(Voice.CREATE);
         } else if (simulation.world().tileAt(x, y).walkable()) {
             say("Já há bichos demais no mundo");
@@ -1023,8 +1080,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (damHand.isHeld()) {
             return true;
         }
-        if (power == null || !power.isDragged() || buttonAt(startX, startY) != null) {
+        if (power == null || buttonAt(startX, startY) != null) {
             return false;
+        }
+        if (!power.isDragged()) {
+            return power.spacing() > 0f && scatter(startX, startY, toX, toY);
         }
         toTile(fromX, fromY);
         float x = touchPoint.x;
@@ -1036,6 +1096,35 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int strokes = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / step));
         for (int i = 1; i <= strokes; i++) {
             stroke((int) Math.floor(x + dx * i / strokes), (int) Math.floor(y + dy * i / strokes));
+        }
+        return true;
+    }
+
+    /** De onde veio o último arraste e onde o poder caiu por último, em tiles. */
+    private float dragStartX;
+    private float dragStartY;
+    private float lastDropX;
+    private float lastDropY;
+
+    /** Solta o poder da mão ao longo do arraste, um a cada tantos tiles, a começar de onde o dedo desceu. */
+    private boolean scatter(float startX, float startY, float toX, float toY) {
+        if (startX != dragStartX || startY != dragStartY) {
+            dragStartX = startX;
+            dragStartY = startY;
+            toTile(startX, startY);
+            lastDropX = touchPoint.x;
+            lastDropY = touchPoint.y;
+            apply((int) Math.floor(lastDropX), (int) Math.floor(lastDropY));
+        }
+        toTile(toX, toY);
+        float dx = touchPoint.x - lastDropX;
+        float dy = touchPoint.y - lastDropY;
+        float distance = (float) Math.sqrt(dx * dx + dy * dy);
+        float step = power.spacing();
+        for (float gone = step; gone <= distance; gone += step) {
+            lastDropX += dx * step / distance;
+            lastDropY += dy * step / distance;
+            apply((int) Math.floor(lastDropX), (int) Math.floor(lastDropY));
         }
         return true;
     }
@@ -1062,8 +1151,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         chronicle.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
         plate.layout(labels, controls, height, BUTTON_DP * Gdx.graphics.getDensity());
         if (!framed) {
-            controller.fillScreen();
             framed = true;
+            arrive();
         }
     }
 

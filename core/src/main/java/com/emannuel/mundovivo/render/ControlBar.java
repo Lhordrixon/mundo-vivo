@@ -104,6 +104,40 @@ public final class ControlBar {
         public boolean isDragged() {
             return isBrush() || this == PLANT || group == ERASE;
         }
+
+        /** O poder que vem para a mão assim que o grupo abre: um toque a menos. */
+        public Button first() {
+            switch (this) {
+                case PEOPLE:  return EARED;
+                case NATURE:  return DEER;
+                case TERRAIN: return SEA;
+                case DANGER:  return LIGHTNING;
+                case ERASE:   return ERASE_LIFE;
+                default:      return null;
+            }
+        }
+
+        /**
+         * De quantos em quantos tiles o poder se repete num arraste, quando
+         * não é o pincel que decide. Zero para os que só fazem sentido num
+         * toque: escolher reinos e erguer barragem.
+         */
+        public float spacing() {
+            switch (this) {
+                case EARED: case HORNED: case DEER: case WOLF: case FIRE:
+                    return 2f;
+                case HEAL:
+                    return 3f;
+                case LIGHTNING:
+                    return 5f;
+                case RAIN: case HEALING_RAIN:
+                    return 8f;
+                case METEOR: case TORNADO: case QUAKE: case VOLCANO:
+                    return 14f;
+                default:
+                    return 0f;
+            }
+        }
     }
 
     private static final Button[] BUTTONS = Button.values();
