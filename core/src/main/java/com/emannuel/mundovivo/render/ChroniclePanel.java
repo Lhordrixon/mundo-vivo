@@ -394,6 +394,11 @@ public final class ChroniclePanel {
         renderRoute(batch, labels, person, scale);
         float x = person.x * TileMapping.TILE_SIZE;
         float y = (simulation.world().height() - person.y) * TileMapping.TILE_SIZE + 19f * scale;
+        arrow(batch, labels, x, y, scale);
+    }
+
+    /** Uma seta para baixo, com a ponta no ponto dado: quem está embaixo é quem se olha. */
+    static void arrow(SpriteBatch batch, LabelRenderer labels, float x, float y, float scale) {
         for (int row = 0; row < 5; row++) {
             labels.fill(batch, Color.BLACK, x - (row + 2f) * scale, y + (row - 1f) * scale,
                     (2f * row + 4f) * scale, 2f * scale);

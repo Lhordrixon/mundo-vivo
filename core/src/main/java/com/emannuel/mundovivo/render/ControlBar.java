@@ -261,6 +261,11 @@ public final class ControlBar {
         return screenWidth;
     }
 
+    /** Onde acaba a segunda fileira do alto; abaixo dela a direita é livre. */
+    float gameRowBottom() {
+        return bottoms[Button.MENU.ordinal()];
+    }
+
     /** Onde começa a fileira do alto; à esquerda dela o canto é livre. */
     public float gameRowLeft() {
         return lefts[Button.PAUSE.ordinal()];
