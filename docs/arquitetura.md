@@ -214,11 +214,13 @@ o `build.gradle` da raiz carrega o plugin do Android para todos os módulos.
 | 4d. Genoma de blocos, herdável | pronto e testado |
 | 5. Salvar e carregar | pronto e testado |
 | 5a. Crônica: quem, onde, o que houve e por quê | pronto e testado |
-| 5b. Botões: pausa, velocidade, reinos e mundo novo | pronto e testado |
-| 6. Poderes de deus, em quatro grupos: gente, natureza, terreno e perigo | pronto e testado |
+| 5b. Botões: pausa, velocidade, reinos e menu | pronto e testado |
+| 5c. Seis mundos salvos, e o salvamento de tempos em tempos | pronto e testado |
+| 6. Poderes de deus, em cinco grupos: gente, natureza, terreno, perigo e apagar | pronto e testado |
 | 6a. Fogo que se espalha, fere, queima e se apaga | pronto e testado |
 | 6c. Meteoro, tornado, terremoto, vulcão, chuva de cura e ruínas | pronto e testado |
 | 6b. Placa e página com os números do mundo | pronto e testado |
+| 6d. Leis do mundo, com chaves que o jogador liga e desliga | pronto e testado |
 | 7. Reinos que marcham para a guerra, se partem e se aliam, sempre com causa | pronto e testado |
 | 8. Desempenho com o mundo cheio, e medição no próprio aparelho | pronto e testado; falta o número de um celular |
 | 9. Dano externo e terreno perigoso | pronto e testado |

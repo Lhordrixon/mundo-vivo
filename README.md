@@ -44,16 +44,22 @@ criaturas vivem nele sozinhas, comem, têm filhos e brigam entre reinos.
 - 📜 **Crônica** — 🟢 implementado e testado. Toque numa pessoa e veja de quem
   ela nasceu e o que viveu; toque num reino e leia a história dele. Tudo diz
   quem, onde e por quê.
-- ✋ **Jogador** — 🟡 parcial. Quatro grupos de poderes: criar gente e
+- ✋ **Jogador** — 🟡 parcial. Cinco grupos de poderes: criar gente e
   bichos, curar, plantar, fazer chover, pintar o terreno com o dedo e soltar
-  raio, fogo, meteoro, tornado, terremoto e vulcão. Também pausa e acelera até 5 vezes.
+  raio, fogo, meteoro, tornado, terremoto e vulcão. Dá para mandar um reino
+  atacar outro, impor a paz e apagar chão, construção ou vida, com pincel de
+  quatro tamanhos. Também pausa e acelera até 5 vezes.
+- ⚖️ **Leis do mundo** — 🟢 implementado e testado. Nove chaves no menu: fome,
+  velhice, guerra, revoltas, alianças, vilas novas, desastres, filhotes de
+  bicho e o ritmo da mata.
 - 📊 **Números** — 🟢 implementado e testado. A placa do alto diz o ano, a era
   e quanta gente há; um toque nela abre mortes por causa, reinos,
   construções e bichos.
 - 🎨 **Desenho** — 🟡 parcial. Reinos, botões e dois povos em pixel
   art, que andam, comem e lutam. O terreno tem mata, montanha em degraus,
   sombra e mar com ondas. Faltam mais efeitos.
-- ⚙️ **Salvar e carregar** — 🟢 pronto: o mundo volta de onde parou.
+- ⚙️ **Salvar e carregar** — 🟢 pronto: cabem seis mundos, e cada um volta de
+  onde parou. O jogo salva sozinho.
 
 ![Uma vila de perto: casas em volta de um castelo com bandeira, e gente pequena entre as árvores da mata](docs/img/criaturas.png)
 <sub>De perto. Há dois povos, os orelhudos e os chifrudos. A roupa e as
@@ -85,6 +91,9 @@ chuva apaga, casa de pedra não pega, e a mata volta aos poucos.</sub>
 ![Um meteoro cai, um tornado cruza a vila, um vulcão solta lava e um terremoto deixa casas em ruínas](docs/img/forcas.png)
 <sub>Meteoro, tornado, vulcão e terremoto. A lava vira pedra, e a pedra vira
 terra boa. A vila reergue as casas por cima das ruínas.</sub>
+
+![Quatro telas: a página das leis com chaves, a dos mundos salvos, o pincel grande pintando mar e a guerra pedida pelo jogador](docs/img/mao.png)
+<sub>As leis do mundo, os mundos salvos, o pincel e a guerra que você manda.</sub>
 
 ![Cervos pastam em bando na beira da mata, e uma alcateia persegue um deles](docs/img/natureza.png)
 <sub>O mato tem vida própria. Os cervos fogem dos lobos, e os mais rápidos

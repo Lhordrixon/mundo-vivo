@@ -92,6 +92,8 @@ public final class Politics {
     private int known;
 
     private final boolean[] leaves = new boolean[Villages.CAPACITY];
+    private boolean mayRevolt = true;
+    private boolean mayAlly = true;
     private int tick;
     private float now;
 
@@ -155,13 +157,41 @@ public final class Politics {
 
     // --------------------------------------------------------------- um segundo
 
+    /** As duas leis da política. Sem elas a lealdade segue contada e a aliança feita dura, mas nada novo acontece. */
+    public void allow(boolean revolts, boolean alliances) {
+        mayRevolt = revolts;
+        mayAlly = alliances;
+    }
+
+    /**
+     * O jogador desfaz a aliança entre os dois, se há uma.
+     *
+     * @return se havia
+     */
+    public boolean breakAlliance(int a, int b) {
+        for (int i = 0; i < Relations.MAX_ALLIANCES; i++) {
+            if (relations.firstAlly(i) == a && relations.secondAlly(i) == b
+                    || relations.firstAlly(i) == b && relations.secondAlly(i) == a) {
+                int home = villages.capitalOf(a);
+                Chronicle.Entry entry = chronicle.write(Chronicle.Kind.ALLIANCE_ENDED, Chronicle.Cause.PLAYER, a,
+                        home == NONE ? 0 : villages.centerOf(home));
+                entry.other = b;
+                entry.amount = relations.againstWhom(i);
+                entry.because = relations.lineOfAlliance(i);
+                relations.part(i, 0f);
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Chamar uma vez por segundo, depois das guerras. */
     public void update(CreaturePool pool, Rng rng) {
         tick++;
         makeRoom(factions.factionCount());
         mournSoldiers();
         endAlliances();
-        if (tick % LOOK_EVERY_SECONDS == 0) {
+        if (mayAlly && tick % LOOK_EVERY_SECONDS == 0) {
             makeAlliances();
         }
         // Um reino em cada cinco por segundo: medir as distâncias de todos juntos pesaria.
@@ -194,7 +224,7 @@ public final class Politics {
         int count = villages.countOf(f);
         short[] steps = count < 2 ? null : wars.stepsFrom(villages.centerOf(capital));
         // Com gente marchando o reino não se parte: o exército ficaria sem casa.
-        boolean mayBreak = count >= 2 && now - wholeSince[f] >= WHOLE_SECONDS && wars.marchOf(f) == Wars.NONE;
+        boolean mayBreak = mayRevolt && count >= 2 && now - wholeSince[f] >= WHOLE_SECONDS && wars.marchOf(f) == Wars.NONE;
         float mood = 100f + (crowns.skillOf(f, Phenotype.LEADERSHIP) - MIDDLE_LEADERSHIP) * LOYALTY_PER_POINT
                 - crowns.unrestOf(f);
         for (int v = 0; v < Villages.CAPACITY; v++) {

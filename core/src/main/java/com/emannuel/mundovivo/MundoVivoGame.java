@@ -23,13 +23,16 @@ import com.emannuel.mundovivo.render.TerritoryRenderer;
 import com.emannuel.mundovivo.render.View;
 import com.emannuel.mundovivo.render.VillageRenderer;
 import com.emannuel.mundovivo.render.WaterRenderer;
+import com.emannuel.mundovivo.render.WorldNumbers;
 import com.emannuel.mundovivo.render.WorldPlate;
 import com.emannuel.mundovivo.render.WorldRenderer;
 import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.WorldSave;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Territory;
 import com.emannuel.mundovivo.sim.world.World;
@@ -49,10 +52,10 @@ import java.io.IOException;
  * janela fecha (no PC), e volta na próxima abertura. Ver {@link WorldStorage}.
  *
  * <p>A {@link ControlBar} pausa, muda a velocidade, mostra ou esconde os
- * reinos e cria outro mundo. Este último pede confirmação: há um mundo
- * salvo a perder. Embaixo ficam os poderes: a pessoa escolhe um e toca no
- * mapa. O que cada poder faz com o mundo está em {@link PlayerPowers}; aqui
- * mora o caminho do dedo até o tile.
+ * reinos e abre o menu, com os mundos salvos ({@link WorldMenu}) e as leis
+ * deste. Embaixo ficam os poderes: a pessoa escolhe um e toca no mapa. O que
+ * cada poder faz com o mundo está em {@link PlayerPowers}; aqui mora o caminho
+ * do dedo até o tile.
  */
 public final class MundoVivoGame extends ApplicationAdapter {
 
@@ -78,8 +81,13 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** Quanto tempo um aviso fica na tela, e quanto vale a confirmação. */
     private static final float MESSAGE_SECONDS = 4f;
 
-    /** Tempo mínimo entre pedir e confirmar um mundo novo. */
-    private static final float READING_SECONDS = 0.6f;
+    /**
+     * De quanto em quanto se salva com o jogo aberto. Passado o primeiro
+     * tempo, espera uma hora em que o tranco não se note (pausa ou página
+     * aberta); passado o segundo, salva de qualquer jeito.
+     */
+    private static final float SAVE_WHEN_QUIET_SECONDS = 90f;
+    private static final float SAVE_ANYWAY_SECONDS = 300f;
 
     /** Quanto de um quadro de 16,6 ms a simulação pode usar antes de parar. */
     private static final long SIMULATION_BUDGET_NANOS = 10_000_000L;
@@ -88,7 +96,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final float BUTTON_DP = 54f;
 
     /** De quanto em quanto o arraste dá uma pincelada: menos que o pincel, sem vãos. */
-    private static final float BRUSH_STEP_TILES = 1.5f;
+    private static final float SMALLEST_STEP_TILES = 0.7f;
+    private static final float STEP_PER_REACH = 0.75f;
 
     /** Folga para acertar uma pessoa com o dedo, sem engolir a terra em volta. */
     private static final float FINGER_DP = 20f;
@@ -104,7 +113,20 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** O grupo de poderes aberto, ou {@code null}. */
     private ControlBar.Button group;
 
+    /** O pincel, que continua do mesmo tamanho de um poder para o outro. */
+    private PlayerPowers.Size size = PlayerPowers.Size.MEDIUM;
+
+    /** Guerra e paz pedem dois reinos: o primeiro já tocado, ou nenhum. */
+    private int firstKingdom = Territory.UNCLAIMED;
+
+    private WorldMenu menu;
+    private float sinceSave;
+
+    /** A última gravação com o jogo aberto, que pode ainda estar em curso. */
+    private Thread writing;
+
     private static final String HINT_READ = "Mundo novo. Toque numa pessoa ou num reino para ler a história";
+    private static final String HINT_EMPTY = "Ninguém vive mais aqui. Crie gente, ou abra outro mundo no menu";
     private static final String HINT_CHOOSE = "Escolha um poder, ou toque de novo para fechar";
     private static final String HINT_CREATE = "Toque em terra firme para criar";
     private static final String HINT_PAINT = "Arraste um dedo para pintar. Dois dedos movem o mapa";
@@ -118,13 +140,18 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final String HINT_TORNADO = "Toque para soltar. Depois ele anda sozinho";
     private static final String HINT_QUAKE = "Toque no centro. Casa de pedra cai mais";
     private static final String HINT_VOLCANO = "Toque para erguer um, ou para acordar o que dorme";
+    private static final String HINT_ERASE_GROUND = "Arraste: o chão volta a ser o do começo do mundo";
+    private static final String HINT_DEMOLISH = "Arraste sobre casas e lavouras. Não fere ninguém";
+    private static final String HINT_ERASE_ONE = "Toque em quem vai sumir. Com o pincel maior, some quem estiver embaixo";
+    private static final String HINT_ERASE_LIFE = "Some toda gente e todo bicho embaixo do dedo. Pincel 1 tira um só";
+    private static final String HINT_WAR = "Toque no reino que vai atacar";
+    private static final String HINT_PEACE = "Toque em um dos dois reinos";
 
     /** Os pincéis, na ordem dos botões de terreno. */
     private static final PlayerPowers.Brush[] BRUSHES = PlayerPowers.Brush.values();
 
     private String message;
     private float messageSecondsLeft;
-    private float confirmSecondsLeft;
 
     /** Em volta do mapa também é mar. */
     private static final Color SEA = new Color(WorldRenderer.seaColor());
@@ -160,6 +187,28 @@ public final class MundoVivoGame extends ApplicationAdapter {
         chronicle = new ChroniclePanel();
         plate = new WorldPlate();
         storage = new WorldStorage(Gdx.files.local("").file());
+        menu = new WorldMenu(storage, new WorldMenu.Actions() {
+            @Override
+            public void open(int slot) {
+                switchTo(slot);
+            }
+
+            @Override
+            public void create() {
+                startAnotherWorld();
+            }
+
+            @Override
+            public void delete(int slot) {
+                changeFiles(() -> storage.delete(slot));
+            }
+
+            @Override
+            public void restoreDeleted() {
+                changeFiles(storage::restoreDeleted);
+            }
+        });
+        chronicle.setWorlds(() -> menu.page(simulation));
 
         openWorld();
 
@@ -181,14 +230,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void openWorld() {
         if (storage.exists()) {
             try {
-                Simulation saved = storage.load(new CreatureConfig());
-                if (saved.population() > 0) {
-                    show(saved, "mundo carregado");
-                    say("Seu mundo voltou de onde parou");
-                    return;
-                }
-                // Todos morreram: não há mais o que acontecer nele.
-                Gdx.app.log("MundoVivo", "mundo salvo sem ninguém vivo; criando outro");
+                show(storage.load(new CreatureConfig()), "mundo carregado");
+                say(simulation.population() > 0 ? "Seu mundo voltou de onde parou" : HINT_EMPTY);
+                return;
             } catch (IOException e) {
                 Gdx.app.error("MundoVivo", "não consegui abrir o mundo salvo", e);
                 say("Não consegui abrir o mundo salvo. Criei outro");
@@ -271,19 +315,106 @@ public final class MundoVivoGame extends ApplicationAdapter {
         messageSecondsLeft = MESSAGE_SECONDS;
     }
 
-    /**
-     * O primeiro toque em "Mundo novo" avisa; o segundo, com o aviso na
-     * tela, confirma. Um toque duplo sem querer não vale: o segundo precisa
-     * de tempo para a pessoa ter lido.
-     */
-    private void askToRegenerate() {
-        if (confirmSecondsLeft <= 0f) {
-            confirmSecondsLeft = MESSAGE_SECONDS;
-            say("Toque de novo em Mundo novo para apagar este");
-        } else if (confirmSecondsLeft < MESSAGE_SECONDS - READING_SECONDS) {
-            confirmSecondsLeft = 0f;
-            regenerate();
-            say(HINT_READ);
+    // ------------------------------------------------------------- os mundos
+
+    private interface FileWork {
+        void run() throws IOException;
+    }
+
+    /** Guarda o mundo aberto e traz o do lugar escolhido. Se algo falha, fica tudo como estava. */
+    private void switchTo(int slot) {
+        if (!save()) {
+            return;
+        }
+        try {
+            Simulation other = storage.load(slot, new CreatureConfig());
+            storage.choose(slot);
+            show(other, "mundo carregado");
+            say(simulation.population() > 0 ? "Aberto: " + WorldNumbers.worldName(other.world().seed()) : HINT_EMPTY);
+            letGo();
+        } catch (IOException e) {
+            Gdx.app.error("MundoVivo", "não consegui abrir o mundo do lugar " + slot, e);
+            say("Não consegui abrir esse mundo. Ele continua guardado");
+        }
+    }
+
+    /** O mundo aberto fica salvo no lugar dele, e o novo vai para um vazio. */
+    private void startAnotherWorld() {
+        if (!save()) {
+            return;
+        }
+        try {
+            storage.choose(storage.freeSlot());
+        } catch (IOException e) {
+            Gdx.app.error("MundoVivo", "não consegui anotar o mundo novo", e);
+            say("Não consegui criar outro mundo");
+            return;
+        }
+        createWorld(System.nanoTime());
+        letGo();
+        save(); // já ocupa o lugar dele, mesmo se o jogo cair
+        say(HINT_READ);
+    }
+
+    private void changeFiles(FileWork work) {
+        try {
+            work.run();
+        } catch (IOException e) {
+            Gdx.app.error("MundoVivo", "não consegui mexer nos mundos salvos", e);
+            say("Não consegui. Os mundos continuam como estavam");
+        }
+        menu.refresh();
+    }
+
+    /** @return se deu certo; se não, a pessoa já foi avisada */
+    private boolean save() {
+        sinceSave = 0f;
+        waitForWriting();
+        try {
+            storage.save(simulation);
+            Gdx.app.log("MundoVivo", "mundo salvo: seed=" + simulation.world().seed()
+                    + " populacao=" + simulation.population());
+            return true;
+        } catch (IOException e) {
+            Gdx.app.error("MundoVivo", "não consegui salvar o mundo", e);
+            say("Não consegui salvar o mundo");
+            return false;
+        } finally {
+            menu.refresh();
+        }
+    }
+
+    /** Copia o mundo agora, entre dois passos, e grava a cópia sem segurar o jogo. */
+    private void saveFromTimeToTime(float delta) {
+        sinceSave += delta;
+        boolean quiet = speed.paused() || chronicle.isOpen();
+        if (sinceSave < (quiet ? SAVE_WHEN_QUIET_SECONDS : SAVE_ANYWAY_SECONDS)) {
+            return;
+        }
+        sinceSave = 0f;
+        byte[] world = WorldSave.toBytes(simulation);
+        int slot = storage.current();
+        writing = new Thread(() -> {
+            try {
+                storage.write(slot, world);
+                Gdx.app.log("MundoVivo", "mundo salvo com o jogo aberto: " + world.length + " bytes");
+            } catch (IOException e) {
+                Gdx.app.error("MundoVivo", "não consegui salvar com o jogo aberto", e);
+            }
+        }, "salvar o mundo");
+        writing.start();
+    }
+
+    /** Uma cópia de antes não pode cair por cima de um save de agora. */
+    private void waitForWriting() {
+        if (writing == null) {
+            return;
+        }
+        try {
+            writing.join();
+            writing = null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -305,7 +436,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
             usePower(screenX, screenY);
             return;
         }
-        if (button.isGroup()) {
+        firstKingdom = Territory.UNCLAIMED;
+        if (button == ControlBar.Button.SIZE) {
+            size = size.next();
+            Gdx.app.log("MundoVivo", "pincel de " + size.width());
+        } else if (button.isGroup()) {
             group = button == group ? null : button; // tocar de novo fecha
             power = null;
             Gdx.app.log("MundoVivo", "grupo aberto: " + group);
@@ -339,8 +474,16 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case KINGDOMS:
                 showKingdoms = !showKingdoms;
                 break;
-            case NEW_WORLD:
-                askToRegenerate();
+            case MENU:
+                if (chronicle.isMenuOpen()) {
+                    chronicle.close();
+                } else {
+                    letGo();
+                    messageSecondsLeft = 0f;
+                    menu.refresh();
+                    chronicle.openMenu();
+                }
+                Gdx.app.log("MundoVivo", "menu aberto: " + chronicle.isMenuOpen());
                 break;
             default:
                 throw new IllegalStateException("botão desconhecido: " + button);
@@ -363,6 +506,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             }
         }
         controls.open(group);
+        controls.showSize(power != null && power.isDragged() ? size : null);
     }
 
     /** O que o dedo faz agora, escrito acima da barra; nulo sem poder. */
@@ -385,6 +529,13 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case TORNADO:   return HINT_TORNADO;
             case QUAKE:     return HINT_QUAKE;
             case VOLCANO:   return HINT_VOLCANO;
+            case ERASE_GROUND: return HINT_ERASE_GROUND;
+            case DEMOLISH:  return HINT_DEMOLISH;
+            case ERASE_LIFE: return size == PlayerPowers.Size.ONE ? HINT_ERASE_ONE : HINT_ERASE_LIFE;
+            case WAR:       return firstKingdom < 0 ? HINT_WAR
+                    : "Agora toque em quem " + simulation.factions().nameOf(firstKingdom) + " vai atacar";
+            case PEACE:     return firstKingdom < 0 ? HINT_PEACE
+                    : "Agora toque em quem fará as pazes com " + simulation.factions().nameOf(firstKingdom);
             default:        return HINT_PAINT;
         }
     }
@@ -474,9 +625,88 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case VOLCANO:
                 unleash(Forces.Kind.VOLCANO, x, y, Forces.CONE_TILES + 1);
                 break;
-            default:
-                paint(x, y);
+            case WAR:
+            case PEACE:
+                pickKingdom(x, y);
                 break;
+            case ERASE_LIFE:
+                if (size == PlayerPowers.Size.ONE) {
+                    eraseOne();
+                } else if (powers.removeLifeAt(x, y, size) == 0) {
+                    say("Não há ninguém aqui");
+                }
+                break;
+            case DEMOLISH:
+                if (demolish(x, y) == 0) {
+                    say("Não há construção aqui");
+                }
+                break;
+            default:
+                stroke(x, y);
+                break;
+        }
+    }
+
+    /** Quem está embaixo do dedo sai do mundo: gente, ou, se não há, bicho. */
+    private void eraseOne() {
+        Creature found = personAt(touchPoint.x, touchPoint.y);
+        if (found == null) {
+            found = nearestIn(simulation.wildlife().animals(), touchPoint.x, touchPoint.y);
+        }
+        if (found == null) {
+            say("Não há ninguém aqui");
+        } else {
+            powers.remove(found);
+        }
+    }
+
+    private int demolish(int x, int y) {
+        int gone = powers.demolishAt(x, y, size);
+        if (gone > 0) {
+            worldRenderer.terrainChanged(x, y, size.reach + 1);
+        }
+        return gone;
+    }
+
+    /** O primeiro toque escolhe um reino; o segundo, o outro, e então acontece. */
+    private void pickKingdom(int x, int y) {
+        Creature person = personAt(touchPoint.x, touchPoint.y);
+        int kingdom = person != null ? person.factionId : simulation.territory().ownerAt(x, y);
+        messageSecondsLeft = 0f;
+        if (kingdom < 0 || simulation.factions().isExtinct(kingdom)) {
+            say("Aqui não é terra de nenhum reino");
+            return;
+        }
+        if (firstKingdom < 0 || simulation.factions().isExtinct(firstKingdom)) {
+            firstKingdom = kingdom;
+            return;
+        }
+        String first = simulation.factions().nameOf(firstKingdom);
+        if (kingdom == firstKingdom) {
+            say("Esse é o mesmo reino: " + first);
+            return;
+        }
+        String second = simulation.factions().nameOf(kingdom);
+        say(power == ControlBar.Button.WAR ? declareWar(firstKingdom, kingdom, first, second)
+                : makePeace(firstKingdom, kingdom, first, second));
+        Gdx.app.log("MundoVivo", power + " entre " + firstKingdom + " e " + kingdom + ": " + message);
+        firstKingdom = Territory.UNCLAIMED;
+    }
+
+    private String declareWar(int attacker, int defender, String first, String second) {
+        switch (powers.declareWar(attacker, defender)) {
+            case MARCHES: return first + " junta um exército contra " + second;
+            case WAITS:   return "Guerra. " + first + " marcha quando tiver gente livre";
+            case NO_PATH: return "Guerra, mas " + first + " não chega a pé até " + second;
+            default:      return "A lei da guerra está desligada: ligue no menu, em Leis";
+        }
+    }
+
+    private String makePeace(int a, int b, String first, String second) {
+        switch (powers.makePeace(a, b)) {
+            case WAR_ENDED: return "Acabou a guerra entre " + first + " e " + second;
+            case TRUCE:     return first + " e " + second + " estão em trégua por 150 anos";
+            default:        return first + " e " + second + " já são aliados";
         }
     }
 
@@ -515,11 +745,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** A pessoa sob o dedo, ou {@code null}. O ponto vem em tiles. */
     private Creature personAt(float x, float y) {
+        return nearestIn(simulation.creatures(), x, y);
+    }
+
+    private Creature nearestIn(CreaturePool pool, float x, float y) {
         float reach = FINGER_DP * Gdx.graphics.getDensity() * camera.zoom / WorldRenderer.TILE_SIZE;
         float best = Math.max(0.8f, Math.min(MAX_FINGER_TILES, reach));
         Creature found = null;
-        for (int i = 0; i < simulation.population(); i++) {
-            Creature c = simulation.creatures().activeAt(i);
+        for (int i = 0; i < pool.activeCount(); i++) {
+            Creature c = pool.activeAt(i);
             // O ponto da criatura é o pé; o dedo mira o corpo, logo acima.
             float distance = (float) Math.hypot(c.x - x, c.y - 0.6f - y);
             if (distance < best) {
@@ -551,19 +785,37 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     private int plant(int x, int y) {
-        int planted = powers.plantAt(x, y);
+        int planted = powers.plantAt(x, y, size);
         if (planted > 0) {
-            worldRenderer.terrainChanged(x, y, PlayerPowers.PLANT_REACH);
+            worldRenderer.terrainChanged(x, y, size.reach);
         }
         return planted;
     }
 
-    private void paint(int x, int y) {
-        powers.paintAt(x, y, BRUSHES[power.ordinal() - ControlBar.Button.SEA.ordinal()]);
-        worldRenderer.terrainChanged(x, y, PlayerPowers.BRUSH_REACH);
+    /** Uma pincelada do que está na mão, num toque ou no meio de um arraste. */
+    private void stroke(int x, int y) {
+        switch (power) {
+            case PLANT:
+                plant(x, y);
+                break;
+            case DEMOLISH:
+                demolish(x, y);
+                break;
+            case ERASE_LIFE:
+                powers.removeLifeAt(x, y, size);
+                break;
+            case ERASE_GROUND:
+                powers.eraseGroundAt(x, y, size);
+                worldRenderer.terrainChanged(x, y, size.reach + 1);
+                break;
+            default:
+                powers.paintAt(x, y, BRUSHES[power.ordinal() - ControlBar.Button.SEA.ordinal()], size);
+                worldRenderer.terrainChanged(x, y, size.reach);
+                break;
+        }
     }
 
-    /** A crônica rola; com terreno ou muda na mão, um dedo pinta; dois movem o mapa. */
+    /** A página rola; com um pincel na mão, um dedo pinta; dois movem o mapa. */
     private boolean onDrag(float startX, float startY, float fromX, float fromY, float toX, float toY) {
         if (chronicle.contains(startX, Gdx.graphics.getHeight() - startY)) {
             chronicle.scroll(fromY - toY);
@@ -578,15 +830,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         toTile(toX, toY);
         float dx = touchPoint.x - x;
         float dy = touchPoint.y - y;
-        int strokes = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / BRUSH_STEP_TILES));
+        float step = Math.max(SMALLEST_STEP_TILES, size.reach * STEP_PER_REACH);
+        int strokes = Math.max(1, (int) Math.ceil(Math.sqrt(dx * dx + dy * dy) / step));
         for (int i = 1; i <= strokes; i++) {
-            int tileX = (int) Math.floor(x + dx * i / strokes);
-            int tileY = (int) Math.floor(y + dy * i / strokes);
-            if (power == ControlBar.Button.PLANT) {
-                plant(tileX, tileY);
-            } else {
-                paint(tileX, tileY);
-            }
+            stroke((int) Math.floor(x + dx * i / strokes), (int) Math.floor(y + dy * i / strokes));
         }
         return true;
     }
@@ -600,15 +847,6 @@ public final class MundoVivoGame extends ApplicationAdapter {
         camera.unproject(touchPoint.set(screenX, screenY, 0f));
         touchPoint.x /= WorldRenderer.TILE_SIZE;
         touchPoint.y = simulation.world().height() - touchPoint.y / WorldRenderer.TILE_SIZE;
-    }
-
-    /** Descarta o mundo atual e gera outro com uma semente nova. */
-    public void regenerate() {
-        createWorld(System.nanoTime());
-
-        // A câmera é reaproveitada porque o tamanho do mundo não muda entre
-        // gerações. Se um dia o jogador puder escolher o tamanho do mapa,
-        // este é o ponto que precisa recriar o CameraController.
     }
 
     @Override
@@ -637,7 +875,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             Gdx.app.log("MundoVivo", meter.record() + ", " + simulation.population() + " pessoas");
         }
         messageSecondsLeft -= delta;
-        confirmSecondsLeft -= delta;
+        saveFromTimeToTime(delta);
         String news = chronicle.news();
         // Com a página aberta, a notícia já entra na história dela.
         if (news != null && !chronicle.isOpen() && messageSecondsLeft <= 0f) {
@@ -713,14 +951,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** O app saiu da frente, ou a janela está fechando: é a hora de salvar. */
     @Override
     public void pause() {
-        try {
-            storage.save(simulation);
-            Gdx.app.log("MundoVivo", "mundo salvo: seed=" + simulation.world().seed()
-                    + " populacao=" + simulation.population());
-        } catch (IOException e) {
-            Gdx.app.error("MundoVivo", "não consegui salvar o mundo", e);
-            say("Não consegui salvar o mundo");
-        }
+        save();
     }
 
     /** O Android pode ter jogado as texturas fora enquanto o app dormia. */

@@ -60,4 +60,64 @@ class WorldStorageTest {
         assertTrue(kept.exists());
         assertArrayEquals(garbage, Files.readAllBytes(kept.toPath()));
     }
+
+    @Test
+    @DisplayName("cada mundo tem o seu lugar, e o jogo reabre no último escolhido")
+    void eachWorldHasItsPlace() throws IOException {
+        WorldStorage storage = new WorldStorage(folder);
+        storage.save(world(1L));
+        assertEquals(1, storage.freeSlot());
+        storage.choose(storage.freeSlot());
+        storage.save(world(2L));
+
+        WorldStorage later = new WorldStorage(folder);
+        assertEquals(1, later.current());
+        assertEquals(2L, later.load(new CreatureConfig()).world().seed());
+        assertEquals(1L, later.load(0, new CreatureConfig()).world().seed());
+        assertEquals(1L, later.summaryOf(0).seed);
+        assertEquals(world(1L).population(), later.summaryOf(0).population);
+    }
+
+    @Test
+    @DisplayName("sem saber qual estava aberto, abre um que exista")
+    void aLostNoteDoesNotLoseTheWorld() throws IOException {
+        WorldStorage storage = new WorldStorage(folder);
+        storage.choose(3);
+        storage.save(world(4L));
+        for (String note : new String[] {"", "abc", "99", "-1", "2"}) {
+            Files.write(new File(folder, WorldStorage.CURRENT_NAME).toPath(), note.getBytes());
+            assertEquals(3, new WorldStorage(folder).current(), "com '" + note + "' anotado");
+        }
+    }
+
+    @Test
+    @DisplayName("o mundo apagado volta inteiro, e o aberto não se apaga")
+    void aDeletedWorldComesBack() throws IOException {
+        WorldStorage storage = new WorldStorage(folder);
+        Simulation first = world(1L);
+        storage.save(first);
+        assertThrows(IllegalArgumentException.class, () -> storage.delete(0));
+        storage.choose(1);
+        storage.save(world(2L));
+
+        storage.delete(0);
+        assertFalse(storage.exists(0));
+        assertEquals(1L, storage.deleted().seed);
+        storage.restoreDeleted();
+        assertArrayEquals(WorldSave.toBytes(first), WorldSave.toBytes(storage.load(0, new CreatureConfig())));
+        assertEquals(null, storage.deleted());
+    }
+
+    @Test
+    @DisplayName("com todos os lugares cheios não sobra nenhum, e um arquivo estragado não derruba a lista")
+    void placesRunOut() throws IOException {
+        WorldStorage storage = new WorldStorage(folder);
+        byte[] small = WorldSave.toBytes(world(1L));
+        for (int slot = 0; slot < WorldStorage.SLOTS; slot++) {
+            storage.write(slot, slot == 2 ? new byte[] {7} : small);
+        }
+        assertEquals(WorldStorage.NONE, storage.freeSlot());
+        assertEquals(null, storage.summaryOf(2));
+        assertThrows(IOException.class, () -> storage.load(2, new CreatureConfig()));
+    }
 }

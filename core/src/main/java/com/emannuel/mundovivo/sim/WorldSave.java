@@ -9,6 +9,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.zip.CRC32;
 
 /**
@@ -30,11 +31,11 @@ public final class WorldSave {
     /** Primeiros bytes de todo save: "MVSM", de Mundo Vivo Save do Mundo. */
     private static final int MAGIC = 0x4D56534D;
 
-    static final int VERSION = 13;
+    static final int VERSION = 14;
 
     /** A mais antiga que ainda abre. A 1 não tinha posse da terra; a 2, vilas; a 3, crônica;
      *  a 7, árvores e bichos; a 8, obras, trabalho e caminhos;
-     *  a 11, o clima; a 12, ruínas e forças da natureza. */
+     *  a 11, o clima; a 12, ruínas e forças da natureza; a 13, leis, ordens de guerra e o chão do começo. */
     private static final int OLDEST_VERSION = 1;
 
     private static final int CHECKSUM_BYTES = Long.BYTES;
@@ -55,6 +56,8 @@ public final class WorldSave {
             out.writeInt(world.width());
             out.writeInt(world.height());
             out.writeLong(world.seed());
+            out.writeFloat(simulation.elapsedSeconds());
+            out.writeInt(simulation.population());
             out.write(world.rawTiles());
             for (float elevation : world.rawElevation()) {
                 out.writeFloat(elevation);
@@ -92,9 +95,16 @@ public final class WorldSave {
         }
 
         try {
-            Simulation simulation = new Simulation(readWorld(in), config, in, version);
+            Simulation simulation = new Simulation(readWorld(in, version), config, in, version);
             if (in.available() != CHECKSUM_BYTES) {
                 throw new IOException("save com sobra de " + in.available() + " bytes");
+            }
+            if (version >= 14) {
+                Summary summary = peek(new ByteArrayInputStream(bytes));
+                if (summary.elapsedSeconds != simulation.elapsedSeconds()
+                        || summary.population != simulation.population()) {
+                    throw new IOException("o resumo do save não bate com o mundo dele");
+                }
             }
             return simulation;
         } catch (RuntimeException e) {
@@ -104,13 +114,60 @@ public final class WorldSave {
         }
     }
 
-    private static World readWorld(DataInputStream in) throws IOException {
+    /** O que se sabe de um mundo salvo sem abri-lo. */
+    public static final class Summary {
+        public final long seed;
+        public final float elapsedSeconds;
+        /** Quanta gente, ou -1 num save de antes de isso ser anotado no começo. */
+        public final int population;
+
+        private Summary(long seed, float elapsedSeconds, int population) {
+            this.seed = seed;
+            this.elapsedSeconds = elapsedSeconds;
+            this.population = population;
+        }
+    }
+
+    /** Lê só o começo do save, sem conferir o resto: serve para uma lista, não para jogar. */
+    public static Summary peek(InputStream bytes) throws IOException {
+        DataInputStream in = new DataInputStream(bytes);
+        if (in.readInt() != MAGIC) {
+            throw new IOException("não é um save do Mundo Vivo");
+        }
+        int version = in.readInt();
+        if (version < OLDEST_VERSION || version > VERSION) {
+            throw new IOException("versão " + version + " do save; esta lê até a " + VERSION);
+        }
+        long tiles = (long) in.readInt() * in.readInt();
+        long seed = in.readLong();
+        if (version >= 14) {
+            return new Summary(seed, in.readFloat(), in.readInt());
+        }
+        if (tiles <= 0 || tiles > MAX_TILES) {
+            throw new IOException("tamanho de mundo impossível");
+        }
+        // Tipo e altura de cada tile, e então o relógio.
+        for (long left = tiles * (1 + Float.BYTES); left > 0; ) {
+            int skipped = in.skipBytes((int) left);
+            if (skipped == 0) {
+                throw new IOException("save curto demais");
+            }
+            left -= skipped;
+        }
+        return new Summary(seed, in.readFloat(), -1);
+    }
+
+    private static World readWorld(DataInputStream in, int version) throws IOException {
         int width = in.readInt();
         int height = in.readInt();
         if (width <= 0 || height <= 0 || (long) width * height > MAX_TILES) {
             throw new IOException("tamanho de mundo impossível: " + width + "x" + height);
         }
         World world = new World(width, height, in.readLong());
+        if (version >= 14) {
+            in.readFloat(); // o resumo, conferido no fim
+            in.readInt();
+        }
         byte[] tiles = world.rawTiles();
         in.readFully(tiles);
         for (byte tile : tiles) {

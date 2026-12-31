@@ -22,6 +22,9 @@ public final class World {
 
     private final byte[] tiles;
     private final float[] elevation;
+    /** O chão como era no começo: é para ele que a borracha volta. */
+    private byte[] bornTiles;
+    private float[] bornElevation;
     private int version;
 
     public World(int width, int height, long seed) {
@@ -75,6 +78,31 @@ public final class World {
         checkBounds(x, y);
         tiles[index(x, y)] = (byte) type.ordinal();
         version++;
+    }
+
+    /** O chão de agora passa a ser o do começo. Lava não conta: fica a pedra que ela deixa. */
+    public void rememberGround() {
+        bornTiles = tiles.clone();
+        bornElevation = elevation.clone();
+        for (int i = 0; i < bornTiles.length; i++) {
+            if (bornTiles[i] == TileType.LAVA.ordinal()) {
+                bornTiles[i] = (byte) TileType.ROCK.ordinal();
+            }
+        }
+    }
+
+    public TileType bornTypeAt(int index) {
+        return TileType.VALUES[bornTiles[index]];
+    }
+
+    public float bornElevationAt(int index) {
+        return bornElevation[index];
+    }
+
+    /** Só para quem carrega um save. */
+    public void setBorn(int index, TileType type, float height) {
+        bornTiles[index] = (byte) type.ordinal();
+        bornElevation[index] = height;
     }
 
     /** Muda a cada tile trocado: é como quem guarda caminhos sabe que envelheceram. */

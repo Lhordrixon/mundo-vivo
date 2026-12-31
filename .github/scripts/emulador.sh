@@ -54,8 +54,8 @@ if [ "${cores:-0}" -lt 100 ] || [ "${dominante:-100}" -gt 90 ]; then
 fi
 echo "::notice title=Emulador::tela de ${largura}x$altura com $cores cores; a mais comum cobre $dominante%"
 
-# Um toque de verdade no meio do mapa abre a crônica; outro, logo à direita
-# do meio da fileira de baixo, abre o grupo do terreno; e o seguinte, na
+# Um toque de verdade no meio do mapa abre a crônica; outro, no meio
+# da fileira de baixo, abre o grupo do terreno; e o seguinte, na
 # fileira que apareceu, põe um pincel na mão.
 dp=$(adb shell wm density | tail -n 1 | tr -dc '0-9')
 # O texto procurado não tem acento: o logcat pode trocá-los.
@@ -70,7 +70,7 @@ toca() { # x, y, o que o jogo precisa responder, nome da captura
   echo "::notice title=Emulador::toque em $1,$2 respondeu: $3"
 }
 toca $((largura / 2)) $((altura / 2)) "nica aberta" tela-cronica.png
-toca $((largura / 2 + 36 * dp / 160)) $((altura - 30 * dp / 160)) "aberto: TERRAIN" tela-poder.png
+toca $((largura / 2)) $((altura - 30 * dp / 160)) "aberto: TERRAIN" tela-poder.png
 toca $((largura / 2 + 36 * dp / 160)) $((altura - 90 * dp / 160)) "o: FOREST" tela-pincel.png
 if [ -z "$(adb shell pidof "$PACOTE" | tr -d '\r')" ]; then
   echo "::error title=Emulador::o jogo caiu depois dos toques"

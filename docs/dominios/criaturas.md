@@ -184,6 +184,8 @@ Escolher um poder na barra de baixo e tocar no mapa:
 | Terreno | pinta o chão com o dedo, em seis tipos | `PlayerPowers.paintAt` |
 | Raio | mata no ponto, fere em volta, queima a mata | `PlayerPowers.lightningAt` |
 | Chuva | enche a comida e esverdeia a terra seca | `PlayerPowers.rainAt` |
+| Vida | tira gente e bicho embaixo do pincel | `PlayerPowers.removeLifeAt` |
+| Guerra, Paz | põe dois reinos em guerra ou em trégua | `PlayerPowers.declareWar`, `makePeace` |
 
 - O raio usa a mesma `applyDamage`, com a causa `CAUSE_LIGHTNING`, e a
   morte sai pelo mesmo `die()`.

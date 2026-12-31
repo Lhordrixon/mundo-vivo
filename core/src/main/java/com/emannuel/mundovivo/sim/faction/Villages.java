@@ -130,6 +130,7 @@ public final class Villages {
     private final int[] foeLeader = new int[CAPACITY];
 
     private int founded;
+    private boolean mayExpand = true;
     private int version;
 
     public Villages(World world, Chronicle chronicle, Relations relations) {
@@ -383,6 +384,11 @@ public final class Villages {
 
     // --------------------------------------------------------------- um segundo
 
+    /** Sem expansão, só funda vila quem não tem nenhuma. */
+    public void allowExpansion(boolean allowed) {
+        mayExpand = allowed;
+    }
+
     /** Avança as vilas em um segundo. */
     public void update(CreaturePool pool, CreatureConfig config, Territory territory, float now) {
         dropLostHouses();
@@ -540,6 +546,9 @@ public final class Villages {
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
             if (c.factionId < 0 || !c.isAdult(config) || !roomAround(c.x, c.y)) {
+                continue;
+            }
+            if (!mayExpand && countOf(c.factionId) > 0) {
                 continue;
             }
             if (!world.tileAtUnsafe(c.tileX(), c.tileY()).isFirm()) {

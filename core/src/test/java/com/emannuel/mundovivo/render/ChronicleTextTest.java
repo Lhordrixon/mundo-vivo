@@ -258,7 +258,7 @@ class ChronicleTextTest {
         ChronicleText.Page page = text.numbersPage(null);
         long causes = 0;
         for (String cause : new String[] {"de velhice", "de fome", "em luta", "por lobos", "no fogo",
-                "por desastre, raio ou água"}) {
+                "por desastre, água ou sua mão"}) {
             causes += Long.parseLong(number(page, cause));
         }
         assertTrue(causes > 0);

@@ -90,8 +90,22 @@ public final class Wars {
     /** Quantas vezes mais gente que o vizinho é força de sobra. */
     static final float STRONGER = 2.5f;
 
+    /** Mandado pelo jogador, o reino vai mesmo em desvantagem, desde que haja esta gente. */
+    private static final int MIN_ORDERED_ARMY = 3;
+    /** A trégua que o jogador impõe: 150 anos. */
+    public static final float IMPOSED_TRUCE_SECONDS = 300f;
+
     private static final int DECIDE_EVERY_SECONDS = 5;
     static final short UNREACHABLE = Short.MAX_VALUE;
+
+    /** O que um reino fez da ordem do jogador para atacar outro. */
+    public enum Order {
+        MARCHES,
+        /** Falta gente por perto, ou ele já marcha contra um terceiro. */
+        WAITS,
+        /** Não há caminho a pé até nenhuma vila do outro. */
+        NO_PATH
+    }
 
     /** Uma marcha. Reaproveitada; livre quando {@code attacker} é {@link #NONE}. */
     private static final class March {
@@ -143,6 +157,8 @@ public final class Wars {
     private final March[] marches = new March[CAPACITY];
     private final Grudge[] grudges = new Grudge[MAX_GRUDGES];
     private float[] restUntil = new float[16];
+    /** Quem o jogador mandou cada reino atacar, ou {@link #NONE}. */
+    private int[] ordered = new int[16];
     private int[] adults = new int[16];
 
     /** De quem era cada vila no segundo anterior. */
@@ -174,6 +190,7 @@ public final class Wars {
             grudges[i] = new Grudge();
         }
         Arrays.fill(seenOwner, NONE);
+        Arrays.fill(ordered, NONE);
     }
 
     // --------------------------------------------------------------- consultas
@@ -378,8 +395,14 @@ public final class Wars {
                 advance(m, pool);
             }
         }
-        for (int f = tick % DECIDE_EVERY_SECONDS; f < factions.factionCount(); f += DECIDE_EVERY_SECONDS) {
-            if (now >= FIRST_WAR_SECONDS && now >= restUntil[f] && marchOf(f) == NONE
+        for (int f = tick % DECIDE_EVERY_SECONDS; f < factions.factionCount() && relations.warAllowed();
+                f += DECIDE_EVERY_SECONDS) {
+            if (ordered[f] != NONE && !chronicle.atWar(f, ordered[f])) {
+                ordered[f] = NONE; // sem conseguir marchar, a guerra acabou por sossego
+            }
+            if (ordered[f] != NONE && marchOf(f) == NONE && !factions.isExtinct(f) && villages.countOf(f) > 0) {
+                obey(f, pool, config);
+            } else if (now >= FIRST_WAR_SECONDS && now >= restUntil[f] && marchOf(f) == NONE
                     && !factions.isExtinct(f) && villages.countOf(f) > 0) {
                 consider(f, pool, config);
             }
@@ -390,7 +413,10 @@ public final class Wars {
     /** Só aloca quando aparece um reino novo, como o registro de reinos. */
     private void makeRoom(int count) {
         if (count > restUntil.length) {
+            int before = ordered.length;
             restUntil = Arrays.copyOf(restUntil, 2 * count);
+            ordered = Arrays.copyOf(ordered, 2 * count);
+            Arrays.fill(ordered, before, ordered.length, NONE);
             adults = Arrays.copyOf(adults, 2 * count);
         }
     }
@@ -496,6 +522,7 @@ public final class Wars {
     // ----------------------------------------------------------- fim da marcha
 
     private void win(March m, int captureLine) {
+        fulfil(m);
         rest(m.attacker, REST_AFTER_VICTORY);
         forgive(m.attacker, m.defender);
         int attacker = m.attacker;
@@ -507,7 +534,20 @@ public final class Wars {
         restUntil[faction] = now + seconds + REST_PER_VILLAGE * villages.countOf(faction);
     }
 
+    /** A ordem do jogador foi cumprida, dando certo ou não. */
+    private void fulfil(March m) {
+        if (ordered[m.attacker] == m.defender) {
+            ordered[m.attacker] = NONE;
+        }
+    }
+
     private void giveUp(March m, Chronicle.Cause cause) {
+        turnBack(m, cause);
+        makePeace(m.attacker, m.defender, cause, m.retreatLine);
+    }
+
+    private void turnBack(March m, Chronicle.Cause cause) {
+        fulfil(m);
         Chronicle.Entry entry = chronicle.write(Chronicle.Kind.MARCH_ENDED, cause, m.attacker, m.goal);
         entry.other = m.defender;
         entry.village = m.targetName;
@@ -522,7 +562,6 @@ public final class Wars {
         if (villages.exists(m.home) && villages.factionOf(m.home) == m.attacker) {
             m.goal = villages.centerOf(m.home);
         }
-        makePeace(m.attacker, m.defender, cause, entry.id);
     }
 
     /** Trégua, a não ser que o outro lado também esteja marchando contra este. */
@@ -536,17 +575,72 @@ public final class Wars {
         relations.makeTruce(attacker, defender, TRUCE_SECONDS);
     }
 
+    // ------------------------------------------------------ a mão do jogador
+
+    /** O jogador manda {@code f} atacar {@code enemy}. Não há trégua nem descanso que segure. */
+    public Order order(int f, int enemy, CreaturePool pool, CreatureConfig config) {
+        makeRoom(factions.factionCount());
+        relations.endTruce(f, enemy);
+        int capital = villages.capitalOf(f);
+        chronicle.beginWar(f, enemy, Chronicle.Cause.PLAYER, NONE,
+                capital == NONE ? 0 : villages.centerOf(capital), 0, 0);
+        ordered[f] = enemy;
+        if (marchOf(f) != NONE) {
+            return marches[marchOf(f)].defender == enemy
+                    && marches[marchOf(f)].phase != Phase.RETURNING ? Order.MARCHES : Order.WAITS;
+        }
+        reachFrom(f);
+        if (targetFor(f, enemy, 0f) == NONE) {
+            return Order.NO_PATH;
+        }
+        return obey(f, pool, config) ? Order.MARCHES : Order.WAITS;
+    }
+
+    private boolean obey(int f, CreaturePool pool, CreatureConfig config) {
+        March free = freeMarch();
+        if (free == null) {
+            return false;
+        }
+        reachFrom(f);
+        return depart(free, f, targetFor(f, ordered[f], 0f), Chronicle.Cause.PLAYER, NONE, 0, 0, pool, config);
+    }
+
+    /** O jogador põe os dois em trégua. @return se havia guerra entre eles */
+    public boolean imposePeace(int a, int b) {
+        makeRoom(factions.factionCount());
+        boolean atWar = chronicle.atWar(a, b);
+        for (March m : marches) {
+            if (m.phase != Phase.RETURNING && (m.attacker == a && m.defender == b
+                    || m.attacker == b && m.defender == a)) {
+                turnBack(m, Chronicle.Cause.PLAYER);
+            }
+        }
+        ordered[a] = ordered[a] == b ? NONE : ordered[a];
+        ordered[b] = ordered[b] == a ? NONE : ordered[b];
+        forgive(a, b);
+        forgive(b, a);
+        chronicle.endWar(a, b, Chronicle.Cause.PLAYER, NONE);
+        relations.endTruce(a, b);
+        relations.makeTruce(a, b, IMPOSED_TRUCE_SECONDS);
+        return atWar;
+    }
+
+    /** A lei da guerra foi desligada: todo exército volta, e toda guerra acaba. */
+    public void standDown() {
+        for (March m : marches) {
+            if (m.attacker != NONE && m.phase != Phase.RETURNING) {
+                turnBack(m, Chronicle.Cause.PLAYER);
+            }
+        }
+        Arrays.fill(ordered, NONE);
+        chronicle.endAllWars(Chronicle.Cause.PLAYER);
+    }
+
     // -------------------------------------------------------- decidir e partir
 
     /** Há motivo, alvo e gente? Então o reino marcha. */
     private void consider(int f, CreaturePool pool, CreatureConfig config) {
-        March free = null;
-        for (March m : marches) {
-            if (m.attacker == NONE) {
-                free = m;
-                break;
-            }
-        }
+        March free = freeMarch();
         if (free == null || adults[f] * MAX_ARMY_FRACTION < MIN_ARMY) {
             return;
         }
@@ -584,6 +678,15 @@ public final class Wars {
             depart(free, f, weak, Chronicle.Cause.STRENGTH, NONE, factions.memberCountOf(f),
                     factions.memberCountOf(villages.factionOf(weak)), pool, config);
         }
+    }
+
+    private March freeMarch() {
+        for (March m : marches) {
+            if (m.attacker == NONE) {
+                return m;
+            }
+        }
+        return null;
     }
 
     /** Passos a pé da vila mais próxima do reino até cada tile. */
@@ -635,14 +738,18 @@ public final class Wars {
             return false;
         }
         int wanted = Math.max(MIN_ARMY, villages.guardsOf(target) + ARMY_MARGIN);
-        if (wanted > MAX_ARMY || wanted > adults[f] * MAX_ARMY_FRACTION) {
+        boolean isOrder = cause == Chronicle.Cause.PLAYER;
+        if (isOrder) {
+            wanted = Math.min(wanted, Math.max(MIN_ORDERED_ARMY,
+                    Math.min(MAX_ARMY, (int) (adults[f] * MAX_ARMY_FRACTION))));
+        } else if (wanted > MAX_ARMY || wanted > adults[f] * MAX_ARMY_FRACTION) {
             return false; // defendida demais para a gente que tem
         }
         int defender = villages.factionOf(target);
         m.home = reachedFrom[villages.centerOf(target)];
         m.goal = villages.centerOf(m.home);
         refreshField(m);
-        if (countCallable(m, f, CALL_TILES, pool, config) < wanted) {
+        if (countCallable(m, f, CALL_TILES, pool, config) < (isOrder ? MIN_ORDERED_ARMY : wanted)) {
             return false;
         }
         m.attacker = f;
@@ -772,10 +879,12 @@ public final class Wars {
         }
         for (int f = 0; f < factions.factionCount(); f++) {
             out.writeFloat(f < restUntil.length ? restUntil[f] : 0f);
+            out.writeShort(f < ordered.length ? ordered[f] : NONE);
         }
     }
 
-    public void readFrom(DataInput in, float seconds) throws IOException {
+    /** @param version a do save: antes da 14 o jogador não mandava reino nenhum atacar */
+    public void readFrom(DataInput in, int version, float seconds) throws IOException {
         now = seconds;
         int count = factions.factionCount();
         makeRoom(count);
@@ -814,6 +923,8 @@ public final class Wars {
         }
         for (int f = 0; f < count; f++) {
             restUntil[f] = in.readFloat();
+            ordered[f] = version >= 14 ? in.readShort() : NONE;
+            require(ordered[f] >= NONE && ordered[f] < count, "ordem de atacar " + ordered[f]);
         }
         rememberVillages();
     }

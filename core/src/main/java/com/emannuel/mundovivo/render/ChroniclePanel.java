@@ -11,10 +11,11 @@ import com.emannuel.mundovivo.sim.faction.Chronicle;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
- * A crônica na tela: uma página à esquerda, sobre uma pessoa, um reino ou o
- * mundo, que rola com o dedo.
+ * A página à esquerda, que rola com o dedo: a crônica de uma pessoa, de um
+ * reino ou do mundo, ou o menu, com os mundos salvos e as leis deste.
  *
  * <p>Os botões no alto trocam de página e fecham; o de pessoa e o de reino só
  * aparecem depois de tocar em um. As frases vêm de
@@ -25,12 +26,17 @@ public final class ChroniclePanel {
 
     /** Os botões do alto, da esquerda para a direita. */
     public enum Tab {
-        PERSON("Pessoa"), KINGDOM("Reino"), WORLD("História"), NUMBERS("Números"), CLOSE("Fechar");
+        PERSON("Pessoa"), KINGDOM("Reino"), WORLD("História"), NUMBERS("Números"),
+        WORLDS("Mundos"), LAWS("Leis"), CLOSE("Fechar");
 
         private final String label;
 
         Tab(String label) {
             this.label = label;
+        }
+
+        private boolean isMenu() {
+            return this == WORLDS || this == LAWS;
         }
     }
 
@@ -52,6 +58,13 @@ public final class ChroniclePanel {
     private static final float BACK_ROOM = 4f;
     private static final float AFTER_LINKS = 0.9f;
 
+    /** Um botão da página, e a chave dele. */
+    private static final float BUTTON_ROOM = 5f;
+    private static final float DETAIL_SIZE = 0.8f;
+    private static final Color DETAIL = new Color(0.74f, 0.77f, 0.82f, 1f);
+    private static final float SWITCH_WIDTH = 7f;
+    private static final String WIDEST_STATE = "Desligada";
+
     /** Parte da tela que a página pode tomar: o mundo continua à vista. */
     private static final float MAX_WIDTH = 0.46f;
 
@@ -70,6 +83,9 @@ public final class ChroniclePanel {
     private final List<Long> trail = new ArrayList<>();
 
     private ChronicleText.Page page;
+
+    /** Monta a página dos mundos salvos, que é assunto do jogo. */
+    private Supplier<ChronicleText.Page> worlds;
 
     /** A fluidez medida neste aparelho, para a página do mundo; nula sem medida. */
     private String deviceNote;
@@ -142,6 +158,21 @@ public final class ChroniclePanel {
         turnTo(Tab.NUMBERS);
     }
 
+    /** @param worlds monta a página dos mundos salvos */
+    public void setWorlds(Supplier<ChronicleText.Page> worlds) {
+        this.worlds = worlds;
+    }
+
+    public void openMenu() {
+        personId = Chronicle.NONE;
+        kingdomId = Chronicle.NONE;
+        turnTo(Tab.WORLDS);
+    }
+
+    public boolean isMenuOpen() {
+        return isOpen() && tab.isMenu();
+    }
+
     /** O que houve de grande entre os reinos desde a última pergunta, ou nulo. */
     public String news() {
         if (seenVersion == simulation.chronicle().version()) {
@@ -192,8 +223,11 @@ public final class ChroniclePanel {
         return x;
     }
 
-    /** Só há página de pessoa depois de tocar numa, e assim por diante. */
+    /** Só há página de pessoa depois de tocar numa; e as do menu não se misturam com as da crônica. */
     public boolean isUsable(Tab which) {
+        if (which != Tab.CLOSE && which.isMenu() != isMenuOpen()) {
+            return false;
+        }
         return which == Tab.PERSON ? personId != Chronicle.NONE
                 : which != Tab.KINGDOM || kingdomId != Chronicle.NONE;
     }
@@ -252,6 +286,12 @@ public final class ChroniclePanel {
             top -= heights[i + 1];
             if (y > top && page.lines.get(i).person != Chronicle.NONE) {
                 follow(page.lines.get(i).person);
+                return;
+            }
+            if (y > top && page.lines.get(i).tap != null) {
+                Runnable tap = page.lines.get(i).tap;
+                page = null; // o que a página diz pode ter mudado
+                tap.run();
                 return;
             }
         }
@@ -353,7 +393,9 @@ public final class ChroniclePanel {
         top -= heights[0];
         for (int i = 0; i < page.lines.size(); i++) {
             ChronicleText.Line line = page.lines.get(i);
-            if (line.person != Chronicle.NONE) {
+            if (line.tap != null) {
+                drawButton(batch, labels, line, top, heights[i + 1]);
+            } else if (line.person != Chronicle.NONE) {
                 drawLink(batch, labels, line, top);
             } else if (line.value != null) {
                 drawNumber(batch, labels, line, top, heights[i + 1]);
@@ -391,6 +433,55 @@ public final class ChroniclePanel {
 
     private static float flagPixel(LabelRenderer labels) {
         return Math.max(2f, Math.round(labels.scaled(3.4f)));
+    }
+
+    /** O nome, o que quer dizer e, se é uma chave, em que ponto ela está. */
+    private void drawButton(SpriteBatch batch, LabelRenderer labels, ChronicleText.Line line,
+                            float top, float lineHeight) {
+        if (top < bottom || top - lineHeight > bottom + height) {
+            return;
+        }
+        float plateHeight = lineHeight - gap;
+        labels.drawPlate(batch, left + gap, top - plateHeight, width - 3.5f * gap, plateHeight, false);
+        float room = buttonTextWidth(labels, line);
+        float textTop = top - BUTTON_ROOM * gap / 3f;
+        labels.drawWrapped(batch, line.text, INK, TEXT_SIZE, left + 2.5f * gap, textTop, room);
+        if (line.detail != null) {
+            labels.drawWrapped(batch, line.detail, DETAIL, DETAIL_SIZE, left + 2.5f * gap,
+                    textTop - labels.heightOf(line.text, TEXT_SIZE, room) - gap, room);
+        }
+        float middle = top - plateHeight / 2f;
+        if (line.value == null) {
+            labels.drawLeft(batch, ">", HEADING, TEXT_SIZE, left + width - 5f * gap,
+                    middle + labels.capHeight(TEXT_SIZE) / 2f);
+            return;
+        }
+        // A palavra diz o que a chave mostra: cor e posição não bastam.
+        float stateWidth = stateWidth(labels);
+        float center = left + width - 3.5f * gap - stateWidth / 2f;
+        float track = SWITCH_WIDTH * gap;
+        float knob = 2.2f * gap;
+        labels.fill(batch, line.share > 0f ? HEADING : BAR, center - track / 2f, middle + 0.2f * gap, track, knob);
+        labels.fill(batch, PAPER, center - track / 2f + 0.3f * gap, middle + 0.5f * gap, track - 0.6f * gap, knob - 0.6f * gap);
+        labels.fill(batch, line.share > 0f ? HEADING : BAR,
+                center - track / 2f + (track - knob) * line.share, middle + 0.2f * gap, knob, knob);
+        batch.setColor(Color.WHITE);
+        labels.drawPlain(batch, line.value, DETAIL_SIZE, center, middle - 0.8f * gap);
+    }
+
+    private static float stateWidth(LabelRenderer labels) {
+        return labels.widthOf(WIDEST_STATE, DETAIL_SIZE);
+    }
+
+    private float buttonTextWidth(LabelRenderer labels, ChronicleText.Line line) {
+        return width - 7f * gap - (line.value == null ? gap : stateWidth(labels) + 1.5f * gap);
+    }
+
+    private float buttonHeight(LabelRenderer labels, ChronicleText.Line line) {
+        float room = buttonTextWidth(labels, line);
+        float text = labels.heightOf(line.text, TEXT_SIZE, room)
+                + (line.detail == null ? 0f : gap + labels.heightOf(line.detail, DETAIL_SIZE, room));
+        return Math.max(tabHeight * 0.85f, text + BUTTON_ROOM * gap * 0.8f) + gap;
     }
 
     /** Uma faixa clara e uma seta: dá para tocar. */
@@ -453,7 +544,9 @@ public final class ChroniclePanel {
         builtAt = now;
         page = tab == Tab.PERSON ? text.personPage(personId)
                 : tab == Tab.KINGDOM ? text.kingdomPage(kingdomId)
-                : tab == Tab.NUMBERS ? text.numbersPage(deviceNote) : text.worldPage();
+                : tab == Tab.NUMBERS ? text.numbersPage(deviceNote)
+                : tab == Tab.LAWS ? text.lawsPage()
+                : tab == Tab.WORLDS ? worlds.get() : text.worldPage();
         heights = new float[page.lines.size() + 1];
         heights[0] = tab == Tab.KINGDOM ? Flags.HEIGHT * flagPixel(labels) + 4f * gap
                 : labels.heightOf(page.title, TITLE_SIZE, width - 5f * gap) + 2f * gap
@@ -461,6 +554,11 @@ public final class ChroniclePanel {
         contentHeight = heights[0];
         for (int i = 0; i < page.lines.size(); i++) {
             ChronicleText.Line line = page.lines.get(i);
+            if (line.tap != null) {
+                heights[i + 1] = buttonHeight(labels, line);
+                contentHeight += heights[i + 1];
+                continue;
+            }
             boolean link = line.person != Chronicle.NONE;
             // A última de uma lista de toque se afasta do texto que vem depois.
             boolean last = link && i + 1 < page.lines.size() && page.lines.get(i + 1).person == Chronicle.NONE;

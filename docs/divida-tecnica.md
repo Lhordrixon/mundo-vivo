@@ -88,11 +88,11 @@ Nenhum em aberto que a gente conheça.
 
 ## E no app Android?
 
-- **O mundo só é salvo quando o app sai da frente.** Se o jogo travar no
-  meio, volta o último save. A correção é salvar também de tempos em
-  tempos, sem engasgar o quadro.
+- **Uma falha no meio do jogo perde até cinco minutos.** É o maior tempo entre
+  dois salvamentos. Salvar copia o mundo inteiro na memória entre dois
+  quadros, e isso segura o jogo por um instante.
 - **O toque longo não faz nada.** `CameraController.onLongPress` existe e
-  tem teste, mas ninguém o usa desde que "Mundo novo" virou botão. Está
+  tem teste, mas ninguém o usa desde que criar um mundo virou botão. Está
   livre para um poder.
 - **O `minifyEnabled` está desligado na versão final.** As regras do
   ProGuard existem, mas ligar sem testar quebra o app ao abrir, não ao

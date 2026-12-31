@@ -10,9 +10,10 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | Pacote | Responsabilidade |
 |---|---|
 | `sim/Simulation` | o passo de vida: comida, criaturas, reprodução, morte, território e **combate** (`hostileNeighbours`) |
-| `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio e fogo |
+| `sim/PlayerPowers` | os poderes do jogador: criar gente e bicho, curar, plantar, pintar terreno, chuva, raio, fogo, apagar, mandar à guerra, impor a paz e mudar as leis |
+| `sim/Laws` | as leis do mundo: o que o jogador liga e desliga nele |
 | `sim/Fire` | o incêndio: o que queima, como passa adiante, a cinza e a fuga |
-| `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; e a chuva de cura |
+| `sim/Forces` | o que dura e destrói: meteoro, tornado, terremoto, vulcão, a lava e o que ela vira; a chuva de cura; e quando a natureza age sozinha |
 | `sim/Climate` | dia e noite, estações, nuvens, umidade e neve por tile, e o ritmo que isso dá às plantas |
 | `sim/WorldSave` | a simulação inteira em bytes, e de volta; mudou o que é salvo, sobe `VERSION` |
 | `sim/Labour` | o trabalho: cortar, quebrar pedra, plantar, colher, construir e carregar |
@@ -28,7 +29,8 @@ Tudo sob `core/src/main/java/com/emannuel/mundovivo/`.
 | `MundoVivoGame` | junta simulação, desenho e câmera |
 | `GameSpeed` | pausa e velocidade: mais passos por quadro, nunca passos maiores |
 | `FrameMeter` | mede quadros por segundo no próprio aparelho |
-| `WorldStorage` | grava e lê o arquivo do mundo |
+| `WorldStorage` | grava e lê os arquivos dos mundos salvos |
+| `WorldMenu` | a página dos mundos: abrir, criar, apagar e trazer de volta |
 
 `creature` e `genetics` dependem uma da outra (ciclo conhecido). Combate e
 jogador não têm pacote próprio.

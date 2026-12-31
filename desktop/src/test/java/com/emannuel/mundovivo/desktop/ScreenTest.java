@@ -147,6 +147,7 @@ class ScreenTest {
         labels.resize(height);
         ControlBar bar = new ControlBar();
         bar.layout(labels, width, height, 54f * density);
+        bar.showSize(com.emannuel.mundovivo.sim.PlayerPowers.Size.HUGE);
         String screen = width + "x" + height + ": ";
         for (ControlBar.Button button : ControlBar.Button.values()) {
             bar.open(null);
@@ -184,15 +185,10 @@ class ScreenTest {
             buttonProblems.append(screen).append("há aba de pessoa ou reino sem nenhum escolhido. ");
         }
         panel.openPerson(simulation.creatures().activeAt(0));
-        for (ChroniclePanel.Tab tab : ChroniclePanel.Tab.values()) {
-            if (!panel.contains(panel.tabCenterX(tab), panel.tabCenterY())) {
-                buttonProblems.append(screen).append(tab).append(" fora da página. ");
-            }
-            panel.tap(panel.tabCenterX(tab), panel.tabCenterY());
-        }
-        if (panel.isOpen()) {
-            buttonProblems.append(screen).append("a crônica não fecha. ");
-        }
+        checkTabs(panel, screen);
+        panel.setWorlds(() -> new com.emannuel.mundovivo.render.ChronicleText.Page("Mundos"));
+        panel.openMenu();
+        checkTabs(panel, screen);
         if (bar.at(width / 2f, height / 2f + 20f) != null) {
             buttonProblems.append(screen).append("os botões tapam o meio do mapa. ");
         }
@@ -200,6 +196,24 @@ class ScreenTest {
             buttonProblems.append(screen).append("pega toque acima dela. ");
         }
         labels.dispose();
+    }
+
+    /** Passa por todas as abas que dá para usar; a última fecha a página. */
+    private static void checkTabs(ChroniclePanel panel, String screen) {
+        int found = 0;
+        for (ChroniclePanel.Tab tab : ChroniclePanel.Tab.values()) {
+            if (!panel.isUsable(tab)) {
+                continue;
+            }
+            found++;
+            if (!panel.contains(panel.tabCenterX(tab), panel.tabCenterY())) {
+                buttonProblems.append(screen).append(tab).append(" fora da página. ");
+            }
+            panel.tap(panel.tabCenterX(tab), panel.tabCenterY());
+        }
+        if (panel.isOpen() || found < 3) {
+            buttonProblems.append(screen).append("a página não fecha, ou faltam abas. ");
+        }
     }
 
     /** O que o último desenho mostrou no peito de cada pessoa. */

@@ -192,6 +192,38 @@ class WorldSaveTest {
     }
 
     @Test
+    @DisplayName("um mundo gravado antes de haver leis abre com todas ligadas, e a borracha volta ao chão de quando abriu")
+    void thirteenthVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-13.save.gz");
+        assertEquals(143, world.population());
+        assertEquals(92, world.wildlife().count(Species.DEER));
+        for (Laws.Law law : Laws.Law.VALUES) {
+            assertTrue(world.laws().isOn(law));
+        }
+        byte[] ground = world.world().rawTiles().clone();
+        PlayerPowers powers = new PlayerPowers(world);
+        powers.paintAt(40, 40, PlayerPowers.Brush.SAND, PlayerPowers.Size.HUGE);
+        powers.eraseGroundAt(40, 40, PlayerPowers.Size.HUGE);
+        assertArrayEquals(ground, world.world().rawTiles());
+        run(world, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(reload(world)));
+    }
+
+    @Test
+    @DisplayName("o resumo diz a semente, a idade e a gente sem abrir o mundo inteiro")
+    void aSummaryIsReadWithoutLoading() throws IOException {
+        Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.small(7L)), new CreatureConfig());
+        run(world, 30f);
+        byte[] start = java.util.Arrays.copyOf(WorldSave.toBytes(world), 64);
+        WorldSave.Summary summary = WorldSave.peek(new java.io.ByteArrayInputStream(start));
+        assertEquals(7L, summary.seed);
+        assertEquals(world.elapsedSeconds(), summary.elapsedSeconds);
+        assertEquals(world.population(), summary.population);
+        assertThrows(IOException.class,
+                () -> WorldSave.peek(new java.io.ByteArrayInputStream(new byte[] {1, 2, 3})));
+    }
+
+    @Test
     @DisplayName("um mundo gravado antes de haver lava abre, e aguenta um vulcão")
     void twelfthVersionStillOpens() throws IOException {
         Simulation world = opened("mundo-versao-12.save.gz");
@@ -371,7 +403,8 @@ class WorldSaveTest {
     @DisplayName("soma certa com conteúdo sem sentido dá IOException, nunca outra")
     void sealedNonsenseIsRefusedCleanly() {
         byte[] good = WorldSave.toBytes(played(5L, 1f));
-        int[] positions = {8, 12, 24, good.length - 8 - 4 * 2000};
+        // Largura, altura, o relógio e a gente do resumo, o primeiro tile, e o meio do que é vivo.
+        int[] positions = {8, 12, 24, 28, 32, good.length - 8 - 4 * 2000};
         for (int position : positions) {
             byte[] bad = good.clone();
             Arrays.fill(bad, position, position + 4, (byte) 0x7F);

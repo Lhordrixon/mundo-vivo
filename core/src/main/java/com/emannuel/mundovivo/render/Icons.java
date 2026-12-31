@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Climate;
+import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.util.Rng;
@@ -24,9 +25,10 @@ public final class Icons implements Disposable {
     static final int SIZE = 16;
 
     /** Os desenhos soltos, na ordem de {@link #DRAWINGS}. */
-    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, NEW_WORLD, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
+    enum Icon { PAUSE, PLAY, FAST, FLAG, NO_FLAG, BRUSH, LIGHTNING, RAIN, FIRE, HEAL, PLANT, WORLD,
         SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
-        METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN }
+        METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN,
+        SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -118,24 +120,6 @@ public final class Icons implements Disposable {
             ".wwto...........",
             "wwdttod.........",
             "wdddddd.........",
-        },
-        { // NEW_WORLD
-            ".....bbbbb......",
-            "...bbLLbbbbb....",
-            "..bbLLLLbbLbb...",
-            ".bbLLLLbbLLLbb..",
-            ".bLLLLbbbLLLLb..",
-            "bbLLLbbbbbLLLbb.",
-            "bbbLbbbbbbbLbbb.",
-            "bbbbbLLbbbbbbbb.",
-            "bbbbLLLLbbbb....",
-            "bbbbLLLLLbb.yy..",
-            ".bbbbLLLLbb.yy..",
-            ".bbbbLLLb.yyyyyy",
-            "..bbbbLbb.yyyyyy",
-            "...bbbbbbb..yy..",
-            ".....bbbbb..yy..",
-            "................",
         },
         { // BRUSH
             "............tt..",
@@ -443,10 +427,175 @@ public final class Icons implements Disposable {
             ".L....L......L..",
             "......L......L..",
         },
+        { // SWORDS
+            "................",
+            ".ww..........ww.",
+            ".www........www.",
+            "..www......www..",
+            "...www....www...",
+            "....wgw..wgw....",
+            ".....wgwwgw.....",
+            "......wggw......",
+            "......gwwg......",
+            "..t..gww.gww..t.",
+            "..tt.ww...ww.tt.",
+            "...ttw.....wtt..",
+            "....tt....tt....",
+            "...ottt..ttto...",
+            "..oo..t..t..oo..",
+            ".oo..........oo.",
+        },
+        { // PEACE
+            "..oo............",
+            "..oo............",
+            "..towwwww.......",
+            "..towwwwwwwww...",
+            "..towwwwwwwwwww.",
+            "..towwwLLwwwww..",
+            "..towwLLLLwww...",
+            "..towwwLLwwwww..",
+            "..toggwwwwwwwww.",
+            "..to...gggwwww..",
+            "..to............",
+            "..to............",
+            "..to............",
+            "..to............",
+            ".dttod..........",
+            "ddddddd.........",
+        },
+        { // ERASER
+            "................",
+            "..........rrr...",
+            ".........rrrrr..",
+            "........rrrrrrr.",
+            ".......rrrrrrrR.",
+            "......rrrrrrrRR.",
+            ".....wwrrrrrRR..",
+            "....wwwwrrrRR...",
+            "...wwwwwwrRR....",
+            "...gwwwwwwR.....",
+            "...ggwwwwg......",
+            "....ggwwg.......",
+            ".....ggg........",
+            "................",
+            ".ss.s.sssssssss.",
+            "................",
+        },
+        { // DEMOLISH
+            "................",
+            ".......R........",
+            "......RRR...f...",
+            ".....RRRRR.f....",
+            "....RRRRRRR...f.",
+            "...RRRRRR..RR...",
+            "..RRRRRR..RRRR..",
+            "...twww..twww...",
+            "...twww.ttwww...",
+            "...tww..twwww...",
+            "...tww.ttwwww...",
+            "...twww.twoow...",
+            "...twww..toow...",
+            ".g.ttt.g.ttot.g.",
+            "gsg...gsg...gsg.",
+            "dddddddddddddddd",
+        },
+        { // SKULL
+            "................",
+            ".....wwwwww.....",
+            "...wwwwwwwwww...",
+            "..wwwwwwwwwwww..",
+            "..wwwwwwwwwwww..",
+            "..wsssswwssssw..",
+            "..wssssggssssw..",
+            "..wssssggssssw..",
+            "..wwsswwwwsswg..",
+            "...wwwwsswwwg...",
+            "....wwwsswwg....",
+            "....wwwwwwwg....",
+            "....wgwgwgwg....",
+            "....wgwgwgwg....",
+            ".....g.g.g.g....",
+            "................",
+        },
+        { // SIZE_ONE
+            "........ss......",
+            "..........ss....",
+            "............s...",
+            "..s.............",
+            ".s..............",
+            ".s..............",
+            "s...............",
+            "s......ww.......",
+            ".......ww......s",
+            "...............s",
+            "..............s.",
+            "..............s.",
+            ".............s..",
+            "...s............",
+            "....ss..........",
+            "......ss........",
+        },
+        { // SIZE_MEDIUM
+            "........ss......",
+            "..........ss....",
+            "............s...",
+            "..s.............",
+            ".s..............",
+            ".s.....ww.......",
+            "s.....wwww......",
+            "s....wwwwww.....",
+            ".....wwwwww....s",
+            "......wwww.....s",
+            ".......ww.....s.",
+            "..............s.",
+            ".............s..",
+            "...s............",
+            "....ss..........",
+            "......ss........",
+        },
+        { // SIZE_LARGE
+            "........ss......",
+            "..........ss....",
+            "............s...",
+            "..s....ww.......",
+            ".s...wwwwww.....",
+            ".s..wwwwwwww....",
+            "s...wwwwwwww....",
+            "s..wwwwwwwwww...",
+            "...wwwwwwwwww..s",
+            "....wwwwwwww...s",
+            "....wwwwwwww..s.",
+            ".....wwwwww...s.",
+            ".......ww....s..",
+            "...s............",
+            "....ss..........",
+            "......ss........",
+        },
+        { // SIZE_HUGE
+            ".......wws......",
+            "....wwwwwwww....",
+            "...wwwwwwwwww...",
+            "..wwwwwwwwwwww..",
+            ".wwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwww.",
+            "swwwwwwwwwwwwww.",
+            "wwwwwwwwwwwwwwww",
+            "wwwwwwwwwwwwwwww",
+            ".wwwwwwwwwwwwwws",
+            ".wwwwwwwwwwwwww.",
+            ".wwwwwwwwwwwwww.",
+            "..wwwwwwwwwwww..",
+            "...wwwwwwwwww...",
+            "....wwwwwwww....",
+            "......sww.......",
+        },
     };
 
     /** Na ordem de {@link Climate.Season}. */
     private static final Icon[] SEASONS = {Icon.SPRING, Icon.SUMMER, Icon.AUTUMN, Icon.WINTER};
+
+    /** Na ordem de {@link PlayerPowers.Size}. */
+    private static final Icon[] SIZES = {Icon.SIZE_ONE, Icon.SIZE_MEDIUM, Icon.SIZE_LARGE, Icon.SIZE_HUGE};
 
     private static final TileType[] TERRAINS = {
         TileType.SHALLOW_WATER, TileType.DESERT, TileType.GRASSLAND,
@@ -535,7 +684,7 @@ public final class Icons implements Disposable {
             case PAUSE:     draw(batch, on ? Icon.PLAY : Icon.PAUSE, left, bottom, size); break;
             case SPEED:     draw(batch, Icon.FAST, left, bottom, size); break;
             case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
-            case NEW_WORLD: draw(batch, Icon.NEW_WORLD, left, bottom, size); break;
+            case MENU:      draw(batch, Icon.WORLD, left, bottom, size); break;
             case EARED:     drawPerson(batch, Species.EARED, left, bottom, size); break;
             case HORNED:    drawPerson(batch, Species.HORNED, left, bottom, size); break;
             case PEOPLE:    drawCouple(batch, left, bottom, size); break;
@@ -554,11 +703,23 @@ public final class Icons implements Disposable {
             case TORNADO:   draw(batch, Icon.TORNADO, left, bottom, size); break;
             case QUAKE:     draw(batch, Icon.QUAKE, left, bottom, size); break;
             case VOLCANO:   draw(batch, Icon.VOLCANO, left, bottom, size); break;
+            case WAR:       draw(batch, Icon.SWORDS, left, bottom, size); break;
+            case PEACE:     draw(batch, Icon.PEACE, left, bottom, size); break;
+            case ERASE:
+            case ERASE_GROUND: draw(batch, Icon.ERASER, left, bottom, size); break;
+            case DEMOLISH:  draw(batch, Icon.DEMOLISH, left, bottom, size); break;
+            case ERASE_LIFE: draw(batch, Icon.SKULL, left, bottom, size); break;
             default:
                 batch.draw(terrains[button.ordinal() - ControlBar.Button.SEA.ordinal()],
                         left, bottom, size, size);
                 break;
         }
+    }
+
+    /** A mancha que o pincel deixa, dentro da maior delas. */
+    void drawSize(SpriteBatch batch, PlayerPowers.Size brush, float left, float bottom, float size) {
+        batch.setColor(Color.WHITE);
+        draw(batch, SIZES[brush.ordinal()], left, bottom, size);
     }
 
     private void draw(SpriteBatch batch, Icon icon, float left, float bottom, float size) {

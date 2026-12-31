@@ -27,6 +27,7 @@ public final class Relations {
     private final int[] against = new int[MAX_ALLIANCES];
     private final int[] allianceLine = new int[MAX_ALLIANCES];
     private float now;
+    private boolean warAllowed = true;
 
     public Relations() {
         java.util.Arrays.fill(first, NONE);
@@ -41,7 +42,24 @@ public final class Relations {
 
     /** Gente dos dois reinos se fere ao se encontrar? */
     public boolean hostile(int a, int b) {
-        return a != b && !atTruce(a, b) && !allied(a, b);
+        return warAllowed && a != b && !atTruce(a, b) && !allied(a, b);
+    }
+
+    /** Com a lei da guerra desligada ninguém é hostil a ninguém. */
+    public void allowWar(boolean allowed) {
+        warAllowed = allowed;
+    }
+
+    boolean warAllowed() {
+        return warAllowed;
+    }
+
+    void endTruce(int a, int b) {
+        for (int i = 0; i < MAX_TRUCES; i++) {
+            if (first[i] == a && second[i] == b || first[i] == b && second[i] == a) {
+                until[i] = 0f;
+            }
+        }
     }
 
     public boolean atTruce(int a, int b) {

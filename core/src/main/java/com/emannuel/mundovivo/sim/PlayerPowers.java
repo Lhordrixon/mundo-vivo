@@ -8,12 +8,16 @@ import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Territory;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
 /**
  * O que o jogador pode fazer com o mundo: criar gente e bichos, curar,
- * plantar, pintar terreno, soltar raio, acender fogo e fazer chover.
+ * plantar, pintar terreno, soltar raio, acender fogo, fazer chover, apagar,
+ * pôr dois reinos em guerra ou em paz e mudar as leis do mundo.
  *
  * <p>Nenhum poder inventa regra própria. Gente criada escolhe reino e vive
  * como qualquer outra; o raio fere pela mesma porta de dano da fome; o
@@ -45,18 +49,39 @@ public final class PlayerPowers {
         }
     }
 
+    /** Tamanhos do pincel. Valem para o que se usa arrastando: pintar, plantar e apagar. */
+    public enum Size {
+        ONE(0, 0, 0), MEDIUM(2, 5, 2), LARGE(4, 18, 9), HUGE(7, 52, 34);
+
+        /** Quantos tiles a partir do meio. */
+        public final int reach;
+        /** Ao quadrado: discos, e não quadrados. O miolo é onde o mar fica fundo. */
+        private final int disc;
+        private final int core;
+
+        Size(int reach, int disc, int core) {
+            this.reach = reach;
+            this.disc = disc;
+            this.core = core;
+        }
+
+        /** Largura da pincelada, em tiles. */
+        public int width() {
+            return 2 * reach + 1;
+        }
+
+        public Size next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
+
     /** Alcance de cada poder, em tiles a partir do toque. */
-    public static final int BRUSH_REACH = 2;
     public static final int LIGHTNING_REACH = 1;
     public static final int RAIN_REACH = 4;
-    public static final int PLANT_REACH = 2;
     public static final int HEAL_REACH = 3;
 
     /** Distâncias ao quadrado: discos, e não quadrados. */
-    private static final int BRUSH_DISC = 5;
-    private static final int BRUSH_CORE = 2;
     private static final int RAIN_DISC = 18;
-    private static final int PLANT_DISC = 5;
     private static final int HEAL_DISC = 10;
 
     /** Uma pincelada de mudas não enche o chão: a mata precisa de ar. */
@@ -175,14 +200,14 @@ public final class PlayerPowers {
     // ----------------------------------------------------------------- plantar
 
     /** Espalha mudas de árvore em volta do ponto. @return quantas pegaram */
-    public int plantAt(int centerX, int centerY) {
+    public int plantAt(int centerX, int centerY, Size size) {
         int planted = 0;
-        for (int dy = -PLANT_REACH; dy <= PLANT_REACH; dy++) {
-            for (int dx = -PLANT_REACH; dx <= PLANT_REACH; dx++) {
+        for (int dy = -size.reach; dy <= size.reach; dy++) {
+            for (int dx = -size.reach; dx <= size.reach; dx++) {
                 int x = centerX + dx;
                 int y = centerY + dy;
-                if (dx * dx + dy * dy <= PLANT_DISC && world.inBounds(x, y)
-                        && simulation.rng().chance(PLANT_CHANCE)
+                if (dx * dx + dy * dy <= size.disc && world.inBounds(x, y)
+                        && (size == Size.ONE || simulation.rng().chance(PLANT_CHANCE))
                         && flora.plant(world.index(x, y), simulation.rng().range(SAPLING_YOUNG, SAPLING_OLD))) {
                     planted++;
                 }
@@ -215,16 +240,16 @@ public final class PlayerPowers {
     // ---------------------------------------------------------------- terreno
 
     /** Uma pincelada. Quem estiver no lugar errado sai andando ou nadando. */
-    public void paintAt(int centerX, int centerY, Brush brush) {
-        for (int dy = -BRUSH_REACH; dy <= BRUSH_REACH; dy++) {
-            for (int dx = -BRUSH_REACH; dx <= BRUSH_REACH; dx++) {
+    public void paintAt(int centerX, int centerY, Brush brush, Size size) {
+        for (int dy = -size.reach; dy <= size.reach; dy++) {
+            for (int dx = -size.reach; dx <= size.reach; dx++) {
                 int distance = dx * dx + dy * dy;
                 int x = centerX + dx;
                 int y = centerY + dy;
-                if (distance > BRUSH_DISC || !world.inBounds(x, y)) {
+                if (distance > size.disc || !world.inBounds(x, y)) {
                     continue;
                 }
-                if (distance <= BRUSH_CORE) {
+                if (distance <= size.core) {
                     change(x, y, brush.core);
                 } else if (!alreadyDeeper(world.tileAt(x, y), brush)) {
                     change(x, y, brush.rim);
@@ -244,6 +269,115 @@ public final class PlayerPowers {
 
     private void change(int x, int y, TileType type) {
         simulation.changeGround(world.index(x, y), type);
+    }
+
+    // ----------------------------------------------------------------- apagar
+
+    /** A borracha: o chão volta a ser o do começo do mundo, sem cinza, caminho nem ruína. */
+    public void eraseGroundAt(int centerX, int centerY, Size size) {
+        for (int y = centerY - size.reach; y <= centerY + size.reach; y++) {
+            for (int x = centerX - size.reach; x <= centerX + size.reach; x++) {
+                if (isUnder(size, x - centerX, y - centerY) && world.inBounds(x, y)) {
+                    simulation.eraseGround(world.index(x, y));
+                }
+            }
+        }
+    }
+
+    /**
+     * Derruba casas, moinhos, depósitos, fogueiras e lavouras, sem ferir
+     * ninguém e sem deixar ruína: ali ninguém reergue a vila antiga.
+     *
+     * @return quantas construções e ruínas saíram
+     */
+    public int demolishAt(int centerX, int centerY, Size size) {
+        int gone = 0;
+        for (int y = centerY - size.reach; y <= centerY + size.reach; y++) {
+            for (int x = centerX - size.reach; x <= centerX + size.reach; x++) {
+                if (!isUnder(size, x - centerX, y - centerY) || !world.inBounds(x, y)) {
+                    continue;
+                }
+                int tile = world.index(x, y);
+                boolean stood = simulation.villages().destroyHouse(tile, Chronicle.Cause.PLAYER)
+                        | simulation.works().placeAt(tile) != Works.Place.NONE
+                        | simulation.villages().ruins().levelAt(tile) != 0;
+                simulation.works().strike(tile);
+                simulation.villages().ruins().clear(tile);
+                gone += stood ? 1 : 0;
+            }
+        }
+        return gone;
+    }
+
+    /** Tira do mundo gente e bicho embaixo do pincel. @return quantos */
+    public int removeLifeAt(int x, int y, Size size) {
+        return removeLife(pool, x, y, size) + removeLife(simulation.wildlife().animals(), x, y, size);
+    }
+
+    private int removeLife(CreaturePool from, int x, int y, Size size) {
+        int removed = 0;
+        // De trás para frente: quem morre dá o lugar ao último da lista.
+        for (int i = from.activeCount() - 1; i >= 0; i--) {
+            Creature c = from.activeAt(i);
+            if (isUnder(size, c.tileX() - x, c.tileY() - y)) {
+                remove(c);
+                removed++;
+            }
+        }
+        return removed;
+    }
+
+    /** Tira uma criatura só. */
+    public void remove(Creature c) {
+        c.applyDamage(1f, Creature.CAUSE_PLAYER);
+        simulation.dieOf(c, Chronicle.NONE);
+    }
+
+    private static boolean isUnder(Size size, int dx, int dy) {
+        return dx * dx + dy * dy <= size.disc;
+    }
+
+    // ----------------------------------------------------------- guerra e paz
+
+    /** O que aconteceu quando o jogador pôs dois reinos em guerra. */
+    public enum WarOutcome { MARCHES, WAITS, NO_PATH, FORBIDDEN }
+
+    /** Manda {@code attacker} à guerra. Trégua e aliança entre os dois acabam. */
+    public WarOutcome declareWar(int attacker, int defender) {
+        if (!simulation.laws().isOn(Laws.Law.WAR)) {
+            return WarOutcome.FORBIDDEN;
+        }
+        simulation.politics().breakAlliance(attacker, defender);
+        switch (simulation.wars().order(attacker, defender, pool, simulation.config())) {
+            case MARCHES: return WarOutcome.MARCHES;
+            case WAITS:   return WarOutcome.WAITS;
+            default:      return WarOutcome.NO_PATH;
+        }
+    }
+
+    /** O que aconteceu quando o jogador impôs a paz. */
+    public enum PeaceOutcome { WAR_ENDED, TRUCE, ALREADY_ALLIES }
+
+    /** Acaba a guerra, se há, e põe os dois em trégua por {@link Wars#IMPOSED_TRUCE_SECONDS}. */
+    public PeaceOutcome makePeace(int a, int b) {
+        if (simulation.relations().allied(a, b)) {
+            return PeaceOutcome.ALREADY_ALLIES;
+        }
+        if (simulation.wars().imposePeace(a, b)) {
+            return PeaceOutcome.WAR_ENDED;
+        }
+        int home = simulation.villages().capitalOf(a);
+        Chronicle.Entry entry = simulation.chronicle().write(Chronicle.Kind.TRUCE_IMPOSED, Chronicle.Cause.PLAYER,
+                a, home == Villages.NONE ? 0 : simulation.villages().centerOf(home));
+        entry.other = b;
+        return PeaceOutcome.TRUCE;
+    }
+
+    // ------------------------------------------------------------------- leis
+
+    /** Passa a lei para o próximo ponto: de ligada para desligada, e de volta. */
+    public void changeLaw(Laws.Law law) {
+        simulation.setLaw(law, (simulation.laws().levelOf(law) + 1) % Laws.levelsOf(law));
     }
 
     // ------------------------------------------------------------------- raio
@@ -342,9 +476,9 @@ public final class PlayerPowers {
         }
         int volcano = force == Forces.Kind.VOLCANO ? simulation.forces().volcanoNear(x, y) : -1;
         if (volcano >= 0) {
-            simulation.forces().erupt(volcano);
+            simulation.forces().erupt(volcano, true);
             return true;
         }
-        return simulation.forces().start(force, x + 0.5f, y + 0.5f) >= 0;
+        return simulation.forces().start(force, x + 0.5f, y + 0.5f, true) >= 0;
     }
 }

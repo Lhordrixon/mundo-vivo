@@ -5,6 +5,7 @@ import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
+import com.emannuel.mundovivo.sim.faction.FactionRegistry;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
 
@@ -12,7 +13,7 @@ import com.emannuel.mundovivo.sim.faction.Works;
  * Conta o que há no mundo, para a placa e para a página de números. Só lê:
  * nada aqui muda a simulação.
  */
-final class WorldNumbers {
+public final class WorldNumbers {
 
     /**
      * Quantos segundos de mundo valem um ano. Com dois, quem morre de velho
@@ -43,7 +44,12 @@ final class WorldNumbers {
         count();
     }
 
-    static int year(float seconds) {
+    /** O nome do mundo sai da semente: o mesmo mundo tem sempre o mesmo. */
+    public static String worldName(long seed) {
+        return "Mundo de " + FactionRegistry.villageName(Villages.scramble((int) (seed ^ seed >>> 32), 0));
+    }
+
+    public static int year(float seconds) {
         return (int) (seconds / YEAR_SECONDS);
     }
 

@@ -224,7 +224,7 @@ class WarsTest {
         for (int i = 0; i < sim.population(); i++) {
             Creature c = sim.creatures().activeAt(i);
             if (c.soldier) {
-                new PlayerPowers(sim).paintAt(c.tileX() + 3, c.tileY(), PlayerPowers.Brush.SEA);
+                new PlayerPowers(sim).paintAt(c.tileX() + 3, c.tileY(), PlayerPowers.Brush.SEA, PlayerPowers.Size.MEDIUM);
                 break;
             }
         }
@@ -256,5 +256,50 @@ class WarsTest {
             // Um reino que cai no meio da marcha não escreve o fim dela.
             assertTrue(ended >= began - 1, began + " marchas e só " + ended + " fins, semente " + seed);
         }
+    }
+
+    @Test
+    @DisplayName("o jogador manda atacar: reinos em paz marcham, a causa é ele, e o save no meio segue igual")
+    void thePlayerSendsAnArmy() throws IOException {
+        Simulation sim = field(TileType.GRASSLAND, 0, 30, 30);
+        run(sim, 40f);
+        assertFalse(sim.chronicle().atWar(STRONG, WEAK), "já estavam em guerra: o teste não prova nada");
+        PlayerPowers powers = new PlayerPowers(sim);
+        assertNotEquals(PlayerPowers.WarOutcome.NO_PATH, powers.declareWar(STRONG, WEAK));
+        assertTrue(sim.chronicle().atWar(STRONG, WEAK));
+        assertNotEquals(Wars.NONE, waitForMarch(sim, STRONG, 120));
+        assertEquals(Cause.PLAYER, last(sim, Kind.WAR_BEGAN).cause);
+        assertEquals(Cause.PLAYER, last(sim, Kind.MARCH_BEGAN).cause);
+        Simulation again = WorldSave.fromBytes(WorldSave.toBytes(sim), sim.config());
+        run(sim, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(sim), WorldSave.toBytes(again));
+    }
+
+    @Test
+    @DisplayName("a paz imposta acaba a guerra na hora, manda o exército voltar e dura o que promete")
+    void thePlayerImposesPeace() {
+        Simulation sim = field(TileType.GRASSLAND, 0, 60, 8);
+        assertNotEquals(Wars.NONE, waitForMarch(sim, STRONG, 260), "ninguém marchou");
+        PlayerPowers powers = new PlayerPowers(sim);
+        assertEquals(PlayerPowers.PeaceOutcome.WAR_ENDED, powers.makePeace(WEAK, STRONG));
+        assertFalse(sim.chronicle().atWar(STRONG, WEAK));
+        assertEquals(Cause.PLAYER, last(sim, Kind.WAR_ENDED).cause);
+        long fallen = sim.deathsByCombat();
+        run(sim, Wars.IMPOSED_TRUCE_SECONDS - 5f);
+        assertTrue(sim.relations().atTruce(STRONG, WEAK));
+        assertEquals(fallen, sim.deathsByCombat());
+        assertEquals(PlayerPowers.PeaceOutcome.TRUCE, powers.makePeace(WEAK, STRONG));
+        assertEquals(Kind.TRUCE_IMPOSED, last(sim, Kind.TRUCE_IMPOSED).kind);
+    }
+
+    @Test
+    @DisplayName("mandar atacar quem não se alcança a pé diz que não há caminho, e não prende ninguém")
+    void anOrderWithoutAPath() {
+        Simulation sim = field(TileType.DEEP_OCEAN, -1, 30, 30);
+        run(sim, 40f);
+        assertEquals(PlayerPowers.WarOutcome.NO_PATH, new PlayerPowers(sim).declareWar(STRONG, WEAK));
+        run(sim, 60f);
+        assertEquals(Wars.NONE, sim.wars().marchOf(STRONG));
     }
 }
