@@ -628,6 +628,7 @@ public final class Monsters {
                 int x = c.tileX() + dx;
                 int y = c.tileY() + dy;
                 if (world.inBounds(x, y) && simulation.villages().villageAt(world.index(x, y)) != Villages.NONE
+                        && !simulation.spells().shields(world.index(x, y))
                         && simulation.villages().destroyHouse(world.index(x, y), Chronicle.Cause.MONSTER)) {
                     return true;
                 }
@@ -761,6 +762,74 @@ public final class Monsters {
             simulation.fire().water(tile);
             simulation.climate().freeze(tile);
         }
+    }
+
+    /** O mar gela aqui por um tempo e dá passagem. @return se gelou */
+    boolean ice(int x, int y, float seconds) {
+        TileType type = world.tileAtUnsafe(x, y);
+        if ((type == TileType.SHALLOW_WATER || type == TileType.OCEAN || type == TileType.DEEP_OCEAN)
+                && remember(world.index(x, y), type, now + seconds)) {
+            change(world.index(x, y), TileType.SNOW);
+            return true;
+        }
+        return false;
+    }
+
+    /** Uma onda: a terra baixa da beira, em volta do ponto, vira raso e volta depois. @return quantos tiles cobriu */
+    int wave(int centerX, int centerY, int reach, float seconds) {
+        Rng rng = simulation.rng();
+        int covered = 0;
+        // Três voltas: a água entra um tile de cada vez, a partir da beira.
+        for (int round = 0; round < 3; round++) {
+            for (int dy = -reach; dy <= reach; dy++) {
+                for (int dx = -reach; dx <= reach; dx++) {
+                    int x = centerX + dx;
+                    int y = centerY + dy;
+                    if (dx * dx + dy * dy > reach * reach || !world.inBounds(x, y) || !floods(x, y)
+                            || simulation.spells().shields(world.index(x, y))
+                            || !remember(world.index(x, y), world.tileAtUnsafe(x, y), now + seconds + rng.range(0f, 8f))) {
+                        continue;
+                    }
+                    simulation.villages().destroyHouse(world.index(x, y), Chronicle.Cause.METEOR);
+                    simulation.changeGround(world.index(x, y), TileType.SHALLOW_WATER);
+                    covered++;
+                }
+            }
+        }
+        return covered;
+    }
+
+    /** O raio num trolho que virou pedra: ele se parte e deixa pedra e minério em volta. @return se havia um */
+    boolean shatter(float x, float y) {
+        for (int i = pool.activeCount() - 1; i >= 0; i--) {
+            Creature c = pool.activeAt(i);
+            int slot = c.slot();
+            if (kind[slot] != Kind.TROLHO || mode[slot] != HIDDEN || (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) > 4f) {
+                continue;
+            }
+            Rng rng = simulation.rng();
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    int tx = c.tileX() + dx;
+                    int ty = c.tileY() + dy;
+                    if (dx * dx + dy * dy > 5 || !world.inBounds(tx, ty) || !world.tileAtUnsafe(tx, ty).walkable()
+                            || simulation.villages().villageAt(world.index(tx, ty)) != Villages.NONE) {
+                        continue;
+                    }
+                    if (rng.chance(0.3f)) {
+                        simulation.flora().clear(world.index(tx, ty));
+                        simulation.flora().leaveOre(world.index(tx, ty));
+                    } else if (rng.chance(0.7f)) {
+                        simulation.flora().clear(world.index(tx, ty));
+                        simulation.flora().leaveRock(world.index(tx, ty));
+                    }
+                }
+            }
+            mode[slot] = ROAMING; // sem a casca: o golpe agora é inteiro
+            simulation.hurt(c, 2f, Creature.CAUSE_LIGHTNING);
+            return true;
+        }
+        return false;
     }
 
     /** Quem está perto do geadão fica parado de frio. Barato quando não há geadão. */
@@ -1186,7 +1255,7 @@ public final class Monsters {
                 for (int other = grid.firstIn(column + dx, row + dy); other != CreatureGrid.NONE;) {
                     Creature person = people.bySlot(other);
                     other = grid.after(other); // antes de ferir: quem morre sai da lista
-                    if (person.distanceTo(c) <= reach) {
+                    if (person.distanceTo(c) <= reach && !simulation.spells().shields(person)) {
                         simulation.hurt(person, what.blow / person.species.toughness * dt, Creature.CAUSE_MONSTER);
                     }
                 }

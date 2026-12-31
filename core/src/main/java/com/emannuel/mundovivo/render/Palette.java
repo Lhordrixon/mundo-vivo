@@ -47,6 +47,11 @@ final class Palette {
     private Palette() {
     }
 
+    /** As 32 cores, para quem confere que um desenho não usa outra. */
+    static int[] all() {
+        return ALL.clone();
+    }
+
     /** A cor da paleta mais perto desta, puxando um pouco para a mais viva. */
     static int near(int color) {
         int r = color >>> 24;

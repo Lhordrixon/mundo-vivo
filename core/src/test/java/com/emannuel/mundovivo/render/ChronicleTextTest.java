@@ -496,4 +496,28 @@ class ChronicleTextTest {
         assertFalse(text.sentence(spares).contains("roda"), text.sentence(spares));
         assertTrue(text.sentence(spares).contains("nenhum caminho a pé"), text.sentence(spares));
     }
+
+    @Test
+    @DisplayName("cada bênção, maldição, invocado e mistura tem nome e frase só seus")
+    void everyPowerHasItsWords() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.emannuel.mundovivo.sim.Spells.Kind kind : com.emannuel.mundovivo.sim.Spells.Kind.VALUES) {
+            assertTrue(seen.add(ChronicleText.spellName(kind)), "nome repetido: " + kind);
+            assertTrue(seen.add(ChronicleText.spellHint(kind)), "dica repetida: " + kind);
+            assertTrue(ChronicleText.spellHint(kind).startsWith("Toque"), kind + " não diz onde tocar");
+            assertTrue(seen.add(ChronicleText.spellDone(kind, 3)), "resultado repetido: " + kind);
+        }
+        for (com.emannuel.mundovivo.sim.Summons.Kind kind : com.emannuel.mundovivo.sim.Summons.Kind.VALUES) {
+            assertTrue(seen.add(ChronicleText.summonName(kind)), "nome repetido: " + kind);
+            assertTrue(seen.add(ChronicleText.summonWay(kind)), "jeito repetido: " + kind);
+        }
+        for (com.emannuel.mundovivo.sim.Spells.Mix mix : com.emannuel.mundovivo.sim.Spells.Mix.VALUES) {
+            assertTrue(seen.add(ChronicleText.mixName(mix)), "nome repetido: " + mix);
+            assertTrue(seen.add(ChronicleText.mixRecipe(mix)), "receita repetida: " + mix);
+            assertTrue(ChronicleText.mixRecipe(mix).contains(" + "), mix + " não diz os dois que se juntam");
+            assertTrue(seen.add(ChronicleText.mixTold(mix)), "relato repetido: " + mix);
+        }
+        assertEquals("1 casa melhorou", ChronicleText.spellDone(com.emannuel.mundovivo.sim.Spells.Kind.MUTIRAO, 1));
+        assertEquals("4 casas melhoraram", ChronicleText.spellDone(com.emannuel.mundovivo.sim.Spells.Kind.MUTIRAO, 4));
+    }
 }

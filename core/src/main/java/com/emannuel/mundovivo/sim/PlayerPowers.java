@@ -232,6 +232,9 @@ public final class PlayerPowers {
      * @return se algo pegou fogo
      */
     public boolean igniteAt(int centerX, int centerY) {
+        if (world.inBounds(centerX, centerY)) {
+            simulation.spells().burnAt(centerX + 0.5f, centerY + 0.5f);
+        }
         if (world.inBounds(centerX, centerY) && simulation.fire().ignite(world.index(centerX, centerY))) {
             return true;
         }
@@ -342,7 +345,8 @@ public final class PlayerPowers {
     /** Tira do mundo gente e bicho embaixo do pincel. @return quantos */
     public int removeLifeAt(int x, int y, Size size) {
         return removeLife(pool, x, y, size) + removeLife(simulation.wildlife().animals(), x, y, size)
-                + simulation.monsters().removeAround(x + 0.5f, y + 0.5f, size.reach + 0.5f);
+                + simulation.monsters().removeAround(x + 0.5f, y + 0.5f, size.reach + 0.5f)
+                + simulation.summons().removeAround(x + 0.5f, y + 0.5f, size.reach + 0.5f);
     }
 
     private int removeLife(CreaturePool from, int x, int y, Size size) {
@@ -405,6 +409,22 @@ public final class PlayerPowers {
         return PeaceOutcome.TRUCE;
     }
 
+    // ------------------------------------------------- bênçãos e maldições
+
+    /**
+     * Solta uma bênção ou uma maldição.
+     *
+     * @return quanto mudou; zero se ali não havia em que pegar
+     */
+    public int cast(Spells.Kind spell, int x, int y) {
+        return simulation.spells().cast(spell, x, y);
+    }
+
+    /** Chama um ser para trabalhar por você. @return se ele veio: cada um tem o seu chão */
+    public boolean call(Summons.Kind who, int x, int y) {
+        return simulation.summons().call(who, x, y) >= 0;
+    }
+
     // ------------------------------------------------------------------- leis
 
     /** Passa a lei para o próximo ponto: de ligada para desligada, e de volta. */
@@ -434,6 +454,7 @@ public final class PlayerPowers {
         burn(x, y - 1);
         burn(x, y + 1);
 
+        simulation.spells().struck(x, y);
         int hits = simulation.monsters().strike(x + 0.5f, y + 0.5f, LIGHTNING_REACH + 1f,
                 simulation.config().playerStrikeDamage * 12f, Creature.CAUSE_LIGHTNING);
         // De trás para frente: quem morre dá o lugar ao último da lista.
@@ -473,6 +494,7 @@ public final class PlayerPowers {
      */
     public void rainAt(int centerX, int centerY) {
         simulation.monsters().douse(centerX + 0.5f, centerY + 0.5f, RAIN_REACH + 0.5f);
+        int hot = 0;
         for (int dy = -RAIN_REACH; dy <= RAIN_REACH; dy++) {
             for (int dx = -RAIN_REACH; dx <= RAIN_REACH; dx++) {
                 int x = centerX + dx;
@@ -487,6 +509,7 @@ public final class PlayerPowers {
                     change(x, y, TileType.GRASSLAND);
                 }
                 int tile = world.index(x, y);
+                hot += simulation.fire().isBurning(tile) || type == TileType.LAVA ? 1 : 0;
                 foodMap.deposit(tile, foodMap.capacityAt(tile));
                 flora.water(tile);
                 simulation.climate().soak(tile);
@@ -494,6 +517,9 @@ public final class PlayerPowers {
                 simulation.fire().water(tile);
                 simulation.forces().water(tile);
             }
+        }
+        if (world.inBounds(centerX, centerY)) {
+            simulation.spells().rainedOn(centerX, centerY, hot);
         }
     }
 

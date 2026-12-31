@@ -328,7 +328,7 @@ public final class Villages {
     }
 
     /** A tenda vira casa, e a casa, casa grande. */
-    void raiseHouse(int tile) {
+    public void raiseHouse(int tile) {
         if (houseOwner[tile] != NONE && houseLevel[tile] < BIG_HOUSE) {
             houseLevel[tile]++;
             if (!isOnWater(tile)) {

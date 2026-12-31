@@ -146,7 +146,7 @@ public final class Fire {
             return true;
         }
         int fuel = fuelAt(tile);
-        if (fuel == 0) {
+        if (fuel == 0 || simulation.spells().keepsFireOut(tile)) {
             return false;
         }
         if (count == 0) {

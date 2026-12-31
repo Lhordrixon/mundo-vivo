@@ -126,6 +126,8 @@ public final class Simulation {
     private final FloraMap flora;
     private final Wildlife wildlife;
     private final Monsters monsters;
+    private final Spells spells;
+    private final Summons summons;
     private final TrailMap trails;
     private final Works works;
     private final Labour labour;
@@ -235,6 +237,8 @@ public final class Simulation {
         climate.begin(elapsedSeconds);
         this.forces = new Forces(this);
         this.monsters = new Monsters(this);
+        this.spells = new Spells(this);
+        this.summons = new Summons(this);
         this.waters = new Waters(this);
         waters.begin();
         this.tales = new Tales(this);
@@ -277,6 +281,16 @@ public final class Simulation {
     /** Os monstros e as lendárias. */
     public Monsters monsters() {
         return monsters;
+    }
+
+    /** As bênçãos, as maldições e as misturas. */
+    public Spells spells() {
+        return spells;
+    }
+
+    /** Os seres que o jogador chama para trabalhar por ele. */
+    public Summons summons() {
+        return summons;
     }
 
     CreatureGrid grid() {
@@ -481,6 +495,8 @@ public final class Simulation {
         wildlife.step(dt);
         monsters.step(dt);
         forces.step(dt);
+        spells.step(dt);
+        summons.step(dt);
 
         timeSinceTerritoryRecompute += dt;
         if (timeSinceTerritoryRecompute >= TERRITORY_RECOMPUTE_INTERVAL_SECONDS) {
@@ -611,7 +627,7 @@ public final class Simulation {
         // dela. Cai para config.hungerPerSecond quando o fenótipo ainda não
         // foi calculado, que é o caso de quem nasce por spawn direto nos
         // testes.
-        boolean asleep = c.state == CreatureState.SLEEPING;
+        boolean asleep = c.state == CreatureState.SLEEPING || spells.sleeps(c);
         if (hungerOn) {
             c.hunger += (c.metabolicRate > 0f ? c.metabolicRate : config.hungerPerSecond)
                     * c.species.appetite * (asleep ? SLEEPING_HUNGER : 1f) * dt;
@@ -654,8 +670,8 @@ public final class Simulation {
 
         c.applyDamage(wildlife.bitesOn(c) * 0.5f * dt, wildlife.biterCause());
         fire.scorch(c, dt);
-        if (monsters.freezes(c)) {
-            // Gelado no lugar: não foge, não trabalha, não luta.
+        if (monsters.freezes(c) || spells.sleeps(c)) {
+            // Gelado no lugar, ou dormindo em pé: não foge, não trabalha, não luta.
             resolveDeathFromDamage(c);
             return;
         }
@@ -1265,6 +1281,8 @@ public final class Simulation {
             case Creature.CAUSE_WOLF:              return Chronicle.Cause.WOLF;
             case Creature.CAUSE_BEAST:             return Chronicle.Cause.BEAST;
             case Creature.CAUSE_MONSTER:           return Chronicle.Cause.MONSTER;
+            case Creature.CAUSE_PLAGUE:
+            case Creature.CAUSE_HAIL:              return Chronicle.Cause.CURSE;
             case Creature.CAUSE_FIRE:              return Chronicle.Cause.FIRE;
             case Creature.CAUSE_LIGHTNING:         return Chronicle.Cause.LIGHTNING;
             case Creature.CAUSE_HAZARDOUS_TERRAIN: return Chronicle.Cause.DROWNING;
@@ -1625,7 +1643,8 @@ public final class Simulation {
         if (c.species == Species.GILLED && tileUnder(c).isWater()) {
             return SWIMMING_SPEED;
         }
-        return c.species == Species.FEATHERED ? Math.max(1f, paceAt(currentTile(c))) : paceAt(currentTile(c));
+        float ground = c.species == Species.FEATHERED ? Math.max(1f, paceAt(currentTile(c))) : paceAt(currentTile(c));
+        return ground * spells.paceOf(c);
     }
 
     /** O chão ajuda ou atrapalha: caminho e ponte, rio a vau, neve funda. */
@@ -2067,6 +2086,8 @@ public final class Simulation {
         crafts.writeTo(out);
         wars.treaties().writeTo(out);
         monsters.writeTo(out);
+        spells.writeTo(out);
+        summons.writeTo(out);
     }
 
     /** Só o que mudou desde o começo: quase todo tile é o mesmo. */
@@ -2219,6 +2240,15 @@ public final class Simulation {
         } else {
             this.monsters = new Monsters(this);
             monsters.startFrom(elapsedSeconds);
+        }
+        this.spells = new Spells(this);
+        this.summons = new Summons(this);
+        if (version >= 23) {
+            spells.readFrom(in);
+            summons.readFrom(in);
+        } else {
+            spells.startFrom(elapsedSeconds, forces.impacts());
+            summons.startFrom(elapsedSeconds);
         }
         climate.follow(waters);
         works.follow(waters);

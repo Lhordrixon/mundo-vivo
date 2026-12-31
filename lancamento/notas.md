@@ -52,3 +52,55 @@ Lendárias (uma por vez; chegam, ficam pouco mais de um minuto e vão embora soz
 Tocar em um deles o faz pular e diz o que ele é. Os seus raios os ferem; a borracha os tira do mapa. Monstro que ninguém derruba cansa e afunda no chão depois de uns três minutos. A crônica conta quando chegam, quando caem e quando vão embora.
 
 Mundos salvos antes abrem como estavam, e os monstros passam a chegar.
+
+## Etapa 4: dezoito poderes, dez misturas e a marca que fica
+
+Três abas novas na barra, cada uma com desenho próprio: **Bênçãos**, **Maldições** e **Invocações**. Toque no desenho, toque no mapa.
+
+Bênçãos:
+
+- **Fartura**: enche a comida, as frutas e a lavoura do lugar.
+- **Berço**: sara quem está ali, mata a fome, e logo nascem filhos.
+- **Escudo**: uma redoma. Dentro dela o fogo não pega, monstro não fere ninguém nem derruba casa, e o granizo não entra.
+- **Primavera**: a neve derrete, a areia vira capim e nascem mudas.
+- **Vigor**: quem está ali anda uma vez e meia mais depressa por um tempo.
+- **Mutirão**: as casas da vila sobem um degrau.
+
+Maldições:
+
+- **Peste**: quem fica no lugar vai perdendo a vida. Quem sai, para de perder.
+- **Seca**: a comida some e o capim vira areia.
+- **Gafanhotos**: uma nuvem que anda sozinha atrás de comida e come a lavoura.
+- **Sono**: todos dormem em pé por um tempo.
+- **Nevasca**: neve funda, fogo apagado, e o mar gela.
+- **Granizo**: pedras de gelo ferem, apagam o fogo e estragam a lavoura.
+
+Invocações (chegam, trabalham um ou dois minutos e vão embora sozinhas):
+
+- **Sentinela**: procura monstro e bate nele.
+- **Aguaceira**: uma nuvem que procura fogo e chove em cima.
+- **Vagalumes**: procuram quem está ferido e curam.
+- **Baleião**: só no mar. Traz cardume e afasta os barbatões.
+- **Obreiro**: vai de casa em casa e deixa cada uma melhor.
+- **Abelhão**: por onde voa a fruta amadurece e a comida volta.
+
+Misturas (o jogo avisa na tela e na crônica quando uma acontece):
+
+| Junte | Acontece |
+|---|---|
+| Chuva + Fogo | **Névoa**: ali nada pega fogo por um tempo |
+| Raio + Areia | **Minério de raio**: fica minério no chão |
+| Tornado + Mar | **Tromba d'água**: chove peixe, e quem está perto come |
+| Tornado + Fogo | **Redemoinho de fogo**: o tornado leva o fogo consigo |
+| Meteoro + Mar | **Onda**: a água cobre a beira e depois volta |
+| Nevasca + Mar | **Ponte de gelo**: dá para atravessar a pé |
+| Chuva de cura + Peste | **Imunidade**: a peste acaba e não pega mais ali |
+| Fogo + Gafanhotos | **Gafanhoto assado**: a nuvem vira comida |
+| Raio + Trolho de pedra | **Pedreira**: o monstro se parte em pedras |
+| Primavera + Cinza | **Bosque em flor**: a mata queimada volta inteira |
+
+Impacto: todo poder, novo ou antigo (criar, curar, plantar, pintar, raio, chuva, fogo, meteoro, tornado, terremoto, vulcão, barragem, guerra, paz, apagar), agora solta partículas, treme a tela conforme a força, toca um som e deixa uma marca no chão. A marca some devagar com o tempo do mundo: com o jogo parado ela fica.
+
+Tocar num invocado o faz pular e diz o que ele faz. A borracha os tira do mapa.
+
+Mundos salvos antes abrem como estavam. As marcas do chão são só desenho: não vão para o arquivo do mundo.

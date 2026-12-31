@@ -3,6 +3,8 @@ package com.emannuel.mundovivo.render;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Laws;
 import com.emannuel.mundovivo.sim.Monsters;
+import com.emannuel.mundovivo.sim.Spells;
+import com.emannuel.mundovivo.sim.Summons;
 import com.emannuel.mundovivo.sim.PlayerPowers;
 import com.emannuel.mundovivo.sim.Crafts;
 import com.emannuel.mundovivo.sim.Journeys;
@@ -399,6 +401,7 @@ public final class ChronicleText {
             case MONSTER_CAME:
             case MONSTER_FELL:
             case MONSTER_LEFT:
+            case MIX:
                 return true;
             default:
                 return false;
@@ -1265,6 +1268,8 @@ public final class ChronicleText {
                 return monsterFalls(e) + ", " + place(e) + monsterEnd(e) + ".";
             case MONSTER_LEFT:
                 return MONSTER_LEAVES[e.amount] + ".";
+            case MIX:
+                return "Mistura, " + MIX_NAMES[e.amount] + ": " + MIX_TOLD[e.amount] + ", " + place(e) + ".";
             case TRUCE_IMPOSED:
                 return "Você põe " + sides(e) + " em trégua por " + IMPOSED_YEARS + " anos.";
             case DAM_RAISED:
@@ -1451,6 +1456,8 @@ public final class ChronicleText {
                     return monsterFalls(e) + ", " + place(e);
                 case MONSTER_LEFT:
                     return MONSTER_LEAVES[e.amount];
+                case MIX:
+                    return "Mistura: " + MIX_NAMES[e.amount];
                 case DISASTER:
                     if (e.second != Chronicle.BY_PLAYER) {
                         return disaster(e) + " " + place(e);
@@ -1606,6 +1613,7 @@ public final class ChronicleText {
             case WOLF:      return "em ataque de lobos";
             case BEAST:     return "em ataque de um bicho bravo";
             case MONSTER:   return "pego por um monstro";
+            case CURSE:     return "de uma maldição sua";
             case FIRE:      return "no fogo";
             case METEOR:    return "por um meteoro";
             case TORNADO:   return "num tornado";
@@ -1710,6 +1718,10 @@ public final class ChronicleText {
         if (monsters > 0) {
             text.append(", ").append(monsters).append(" por monstros");
         }
+        int curses = chronicle.deathsOf(id, Cause.CURSE);
+        if (curses > 0) {
+            text.append(", ").append(curses).append(" por maldições suas");
+        }
         int fire = chronicle.deathsOf(id, Cause.FIRE);
         if (fire > 0) {
             text.append(", ").append(fire).append(" no fogo");
@@ -1797,6 +1809,101 @@ public final class ChronicleText {
         "O geadão derrete no lugar", "O raizudo cria raiz e fica", "O gosmão escorre para dentro do chão",
         "A Cinzarra vai embora pelo céu", "O Maregão volta ao fundo, e a maré desce", "O Galhaflor some na mata",
     };
+
+    private static final String[] SPELL_NAMES = {"Fartura", "Berço", "Escudo", "Primavera", "Vigor", "Mutirão",
+        "Peste", "Seca", "Gafanhotos", "Sono", "Nevasca", "Granizo"};
+
+    private static final String[] SPELL_HINTS = {
+        "Toque: a comida, as frutas e a lavoura dali ficam cheias",
+        "Toque em gente: sara, mata a fome e logo tem filhos",
+        "Toque: ali o fogo não pega e monstro nenhum fere, por um tempo",
+        "Toque: a neve derrete, a areia vira capim e nascem mudas",
+        "Toque: quem estiver ali anda mais depressa por um tempo",
+        "Toque numa vila: as casas dali sobem um degrau",
+        "Toque: quem ficar ali vai perdendo a vida",
+        "Toque: a comida some e o capim vira areia",
+        "Toque: uma nuvem que anda sozinha e come a comida e a lavoura",
+        "Toque: quem estiver ali dorme em pé por um tempo",
+        "Toque: neve funda, fogo apagado, e o mar gela",
+        "Toque: pedras de gelo ferem, apagam o fogo e estragam a lavoura",
+    };
+
+    private static final String[] SUMMON_NAMES = {"Sentinela", "Aguaceira", "Vagalumes", "Baleião", "Obreiro", "Abelhão"};
+
+    private static final String[] SUMMON_WAYS = {
+        "Vai atrás de monstro e bate nele", "Procura fogo e chove em cima", "Procuram quem está ferido e curam",
+        "Só no mar: traz cardume e afasta os barbatões", "Vai de casa em casa e deixa cada uma melhor",
+        "Por onde voa a fruta amadurece e a comida volta",
+    };
+
+    private static final String[] MIX_NAMES = {"Névoa", "Minério de raio", "Tromba d'água", "Redemoinho de fogo", "Onda",
+        "Ponte de gelo", "Imunidade", "Gafanhoto assado", "Pedreira", "Bosque em flor"};
+
+    private static final String[] MIX_RECIPES = {"Chuva + Fogo", "Raio + Areia", "Tornado + Mar", "Tornado + Fogo",
+        "Meteoro + Mar", "Nevasca + Mar", "Chuva de cura + Peste", "Fogo + Gafanhotos", "Raio + Trolho de pedra",
+        "Primavera + Cinza"};
+
+    private static final String[] MIX_TOLD = {
+        "a chuva no fogo levantou uma névoa, e ali nada pega fogo por um tempo",
+        "o raio na areia deixou minério",
+        "o tornado no mar fez chover peixe, e quem estava perto comeu",
+        "o tornado pegou o fogo e o leva consigo",
+        "o meteoro no mar levantou uma onda que cobre a beira",
+        "a nevasca gelou o mar, e dá para atravessar a pé",
+        "a chuva de cura acabou com a peste, e ali ela não pega mais",
+        "o fogo assou os gafanhotos, e viraram comida",
+        "o raio partiu o trolho de pedra, e ficou uma pedreira",
+        "a primavera na cinza trouxe a mata de volta",
+    };
+
+    public static String spellName(Spells.Kind kind) {
+        return SPELL_NAMES[kind.ordinal()];
+    }
+
+    /** O que a bênção ou a maldição faz, para quem está com ela na mão. */
+    public static String spellHint(Spells.Kind kind) {
+        return SPELL_HINTS[kind.ordinal()];
+    }
+
+    /** O que acabou de acontecer, com a conta do que mudou. */
+    public static String spellDone(Spells.Kind kind, int changed) {
+        switch (kind) {
+            case FARTURA:    return "a terra dali está cheia";
+            case BERCO:      return changed == 1 ? "1 pessoa sã e farta" : changed + " pessoas sãs e fartas";
+            case ESCUDO:     return "ali não entra fogo nem golpe de monstro";
+            case PRIMAVERA:  return "o chão dali reverdece";
+            case VIGOR:      return "quem está ali corre";
+            case MUTIRAO:    return changed == 1 ? "1 casa melhorou" : changed + " casas melhoraram";
+            case PESTE:      return "quem ficar ali adoece";
+            case SECA:       return "a comida dali secou";
+            case GAFANHOTOS: return "a nuvem sai atrás de comida";
+            case SONO:       return "quem está ali dorme em pé";
+            case NEVASCA:    return "a neve cobre tudo ali";
+            default:         return "caem pedras de gelo";
+        }
+    }
+
+    public static String summonName(Summons.Kind kind) {
+        return SUMMON_NAMES[kind.ordinal()];
+    }
+
+    public static String summonWay(Summons.Kind kind) {
+        return SUMMON_WAYS[kind.ordinal()];
+    }
+
+    public static String mixName(Spells.Mix mix) {
+        return MIX_NAMES[mix.ordinal()];
+    }
+
+    /** Do que ela se faz: "Chuva + Fogo". */
+    public static String mixRecipe(Spells.Mix mix) {
+        return MIX_RECIPES[mix.ordinal()];
+    }
+
+    /** O que aconteceu, em letra minúscula: vai depois do nome. */
+    public static String mixTold(Spells.Mix mix) {
+        return MIX_TOLD[mix.ordinal()];
+    }
 
     public static String monsterName(Monsters.Kind kind) {
         return MONSTER_NAMES[kind.ordinal()];

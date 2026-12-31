@@ -501,6 +501,28 @@ class WorldSaveTest {
         assertTrue(world.monsters().arrivals() > 0, "nenhum monstro chegou ao mundo antigo");
     }
 
+    @Test
+    @DisplayName("um mundo da versão 22, de antes das bênçãos e das invocações, abre inteiro, segue igual e aceita os poderes novos")
+    void twentySecondVersionStillOpens() throws IOException {
+        Simulation world = opened("mundo-versao-22.save.gz");
+        assertEquals(601, world.population());
+        assertEquals(35, world.wildlife().count(Species.SHEEP));
+        assertEquals(2, world.monsters().pool().activeCount());
+        assertEquals(0, world.spells().count(Spells.Kind.ESCUDO));
+        assertEquals(0, world.summons().count());
+        Simulation again = reload(world);
+        run(world, 30f);
+        run(again, 30f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+        PlayerPowers powers = new PlayerPowers(world);
+        Creature someone = world.creatures().activeAt(0);
+        assertTrue(powers.cast(Spells.Kind.ESCUDO, someone.tileX(), someone.tileY()) > 0);
+        assertTrue(powers.call(Summons.Kind.VAGALUMES, someone.tileX(), someone.tileY()));
+        run(world, 5f);
+        assertEquals(1, world.spells().count(Spells.Kind.ESCUDO));
+        assertEquals(1, world.summons().count());
+    }
+
     private static Simulation opened(String resource) throws IOException {
         try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
             return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());

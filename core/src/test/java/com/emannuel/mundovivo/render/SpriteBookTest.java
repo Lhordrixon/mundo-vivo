@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.Monsters;
+import com.emannuel.mundovivo.sim.Spells;
+import com.emannuel.mundovivo.sim.Summons;
 import java.util.List;
 import java.util.ArrayList;
 
@@ -108,6 +110,76 @@ class SpriteBookTest {
         assertTrue(frames("trolho.pedra", "parado") >= 1);
         assertTrue(frames("gosmao.meio", "andar") >= 4);
         assertTrue(frames("gosmao.miudo", "andar") >= 4);
+    }
+
+    @Test
+    @DisplayName("cada invocado fica parado, anda, age e vai embora, e nenhum tem a silhueta de outro")
+    void summonsHaveTheFourGestures() {
+        for (Summons.Kind kind : Summons.Kind.VALUES) {
+            String name = SpellSprites.SUMMONS[kind.ordinal()];
+            assertTrue(frames(name, "parado") >= 2, name + " parado");
+            assertTrue(frames(name, "andar") >= 4, name + " andar");
+            assertTrue(frames(name, "agir") >= 3, name + " agir");
+            assertEquals(2, frames(name, "morrer"), name + " morrer");
+            Set<Integer> looks = new HashSet<>();
+            for (int i = 0; i < 4; i++) {
+                looks.add(Arrays.hashCode(BOOK.page(name + "/andar/" + i).body.pixels));
+            }
+            assertTrue(looks.size() >= 2, name + " não se mexe ao andar");
+            for (Summons.Kind other : Summons.Kind.VALUES) {
+                if (kind.ordinal() < other.ordinal()) {
+                    assertTrue(difference(silhouette(name), silhouette(SpellSprites.SUMMONS[other.ordinal()])) > 0.25f,
+                            kind + " parece " + other);
+                }
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("cada bênção, cada maldição e cada aba tem ícone de 16 por 16, e nenhum é igual a outro")
+    void everySpellHasItsIcon() {
+        Set<Integer> looks = new HashSet<>();
+        List<String> names = new ArrayList<>(Arrays.asList(SpellSprites.SPELLS));
+        names.addAll(Arrays.asList("aba.bencaos", "aba.maldicoes", "aba.invocacoes"));
+        assertEquals(Spells.Kind.VALUES.length + 3, names.size());
+        for (String name : names) {
+            Drawing icon = BOOK.page("icone/" + name).body;
+            // O ateliê desenha em 16 por 16 e guarda sem a margem vazia.
+            assertTrue(icon.width <= 16 && icon.width >= 9, name + " largura " + icon.width);
+            assertTrue(icon.height <= 16 && icon.height >= 9, name + " altura " + icon.height);
+            int painted = 0;
+            for (int pixel : icon.pixels) {
+                painted += pixel != 0 ? 1 : 0;
+            }
+            assertTrue(painted >= 40, name + " está quase vazio: " + painted);
+            assertTrue(looks.add(Arrays.hashCode(icon.pixels)), name + " repete outro ícone");
+        }
+    }
+
+    @Test
+    @DisplayName("há desenho para cada marca do chão e cada sinal, e todos usam só a paleta")
+    void marksAndSignsAreDrawn() {
+        Set<Integer> palette = new HashSet<>();
+        for (int color : Palette.all()) {
+            palette.add(color);
+        }
+        List<Drawing> all = new ArrayList<>();
+        for (GroundMarks.Mark mark : GroundMarks.Mark.VALUES) {
+            Drawing drawing = BOOK.page("marca/" + mark.art).body;
+            assertTrue(drawing.width <= GroundMarks.ART_WIDTH && drawing.width >= 30, mark.art + " largura " + drawing.width);
+            all.add(drawing);
+        }
+        for (SpellSprites.Sign sign : SpellSprites.Sign.VALUES) {
+            all.add(BOOK.page("sinal/" + sign.art).body);
+        }
+        for (String air : new String[] {"redoma", "nuvem", "nevoa"}) {
+            all.add(BOOK.page("ar/" + air).body);
+        }
+        for (Drawing drawing : all) {
+            for (int pixel : drawing.pixels) {
+                assertTrue(pixel == 0 || palette.contains(pixel), "cor fora da paleta: " + Integer.toHexString(pixel));
+            }
+        }
     }
 
     @Test
