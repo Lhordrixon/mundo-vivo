@@ -41,7 +41,7 @@ done
 espera "novidades fechadas" 5
 
 # O mundo novo cresce a 10x, e depois o jogo fecha e abre de novo: ele abre
-# sempre onde há mais gente, e é ali que a gravação fica.
+# numa vila com gente e folga em volta, e é ali que a gravação fica.
 adb shell input tap 1441 55; sleep 1
 adb shell input tap 1441 55; sleep 1
 adb exec-out screencap -p > comeco.png

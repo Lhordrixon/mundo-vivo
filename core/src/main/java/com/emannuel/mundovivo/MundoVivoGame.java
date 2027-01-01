@@ -629,21 +629,25 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     /** Por quanto tempo se vê a ficha de quem acaba de ser criado. */
     private static final float NEWBORN_SECONDS = 6f;
-    /** Quanto do mundo se vê ao chegar, em tiles de altura: a gente ainda é grande na tela. */
-    private static final float ARRIVAL_TILES = 22.5f;
+    /** Quanto do mundo se vê ao chegar, em tiles de altura: uma vila inteira, e só ela. */
+    private static final float ARRIVAL_TILES = 18f;
+    /** Até onde a vila vizinha ainda entra no quadro da chegada, em tiles. */
+    private static final float NEIGHBOUR_TILES = 22f;
 
     /**
-     * Quem abre um mundo cai no meio de onde há mais gente, com a mão livre e
-     * a tela limpa: primeiro se olha a vila.
+     * Quem abre um mundo cai no meio de uma vila com gente e com folga em
+     * volta, com a mão livre e a tela limpa: primeiro se olha a vila.
      */
     private void arrive() {
         chronicle.close();
         letGo();
         Villages villages = simulation.villages();
         int home = Villages.NONE;
+        float best = 0f;
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (villages.exists(v) && (home == Villages.NONE || villages.residentsOf(v) > villages.residentsOf(home))) {
+            if (villages.exists(v) && (home == Villages.NONE || roomOf(v) > best)) {
                 home = v;
+                best = roomOf(v);
             }
         }
         if (home != Villages.NONE) {
@@ -655,6 +659,22 @@ public final class MundoVivoGame extends ApplicationAdapter {
         } else {
             controller.fillScreen();
         }
+    }
+
+    /** A gente da vila, menos metade da que mora nas vizinhas que apareceriam junto. */
+    private float roomOf(int v) {
+        Villages villages = simulation.villages();
+        int width = simulation.world().width();
+        int center = villages.centerOf(v);
+        float room = villages.residentsOf(v);
+        for (int other = 0; other < Villages.CAPACITY; other++) {
+            if (other != v && villages.exists(other)
+                    && Math.abs(villages.centerOf(other) % width - center % width) < NEIGHBOUR_TILES
+                    && Math.abs(villages.centerOf(other) / width - center / width) < NEIGHBOUR_TILES * 0.7f) {
+                room -= villages.residentsOf(other) * 0.5f;
+            }
+        }
+        return room;
     }
 
     private void lookAt(float tileX, float tileY) {
