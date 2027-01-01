@@ -645,7 +645,8 @@ final class TerrainPainter {
             case SNOW:
             case SNOW_PEAK:
                 mark = stamp(DUNE, px, py, 12, 5, 33);
-                return mark != 0 ? mark == 'l' ? Palette.SEA_4 : Palette.GREY_3 : Palette.WHITE;
+                return mark != 0 ? mark == 'l' ? Palette.WHITE : Palette.GREY_3
+                        : mix(Palette.WHITE, Palette.GREY_3, 0.34f); // branca de todo, a neve chamava mais que a vila
             case LAVA: {
                 // Crosta escura, com veias acesas entre as placas.
                 float vein = Math.abs(smooth(px, py, 4.5f, 83) - 0.5f);
