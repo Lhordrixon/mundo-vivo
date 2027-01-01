@@ -173,6 +173,7 @@ public final class CreatureRenderer {
         lastHealth = new float[capacity];
         walked = new float[capacity];
         movedAt = new float[capacity];
+        watered = new int[capacity];
         foughtAt = new float[capacity];
         hurtAt = new float[capacity];
         facesLeft = new boolean[capacity];
@@ -1039,11 +1040,17 @@ public final class CreatureRenderer {
         } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.fire().dousedBy(c) >= 0) {
             int home = simulation.fire().dousedBy(c);
             facesLeft[slot] = home % world.width() + 0.5f < c.x;
-            int beat = douseBeat(slot, now);
+            int beat = douseBeat(c);
             show(Figure.Gesture.DOUSE, beat == 0 ? 0 : beat - 1);
-            if (beat == 3 && douseBeat(slot, before) != 3) {
-                throwWater(c, home);
+            watered[slot] = home;
+            if (beat == 3) {
+                throwWater(c, home, now);
+            } else if (c.work % Fire.BUCKET_SECONDS < 0.3f && c.work >= Fire.BUCKET_SECONDS) {
+                steam(home, now, 0.06f);
             }
+        } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.fire().catchesBreath(c)) {
+            show(Figure.Gesture.DOUSE, 1); // o balde vazio virado, e a fumaça branca onde estava o fogo
+            steam(watered[slot], now, 0.07f);
         } else if (!isComingDown(c) && now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
             facesLeft[slot] = simulation.raises(c) % world.width() + 0.5f < c.x;
             if (simulation.villages().isRubble(simulation.raises(c))) {
@@ -1052,7 +1059,7 @@ public final class CreatureRenderer {
             }
             show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (watchesTheSky(c)) {
-            // Aponta, comenta com quem está ao lado, baixa a cabeça: cada um na sua vez, e ninguém vira estátua.
+            // Aponta e baixa a cabeça: cada um na sua vez, e ninguém vira estátua.
             if (comesDown) {
                 show(Figure.Gesture.SCARE, (now + slot * 0.07f) / SCARE_SECONDS);
                 return;
@@ -1063,8 +1070,8 @@ public final class CreatureRenderer {
                 return;
             }
             int turn = (int) (now / 1.7f + c.id * 0.37f) % 4;
-            show(turn == 1 ? Figure.Gesture.MOURN : turn == 3 ? Figure.Gesture.TALK : Figure.Gesture.POINT,
-                    turn == 1 ? 0 : (now + slot * 0.11f) / (turn == 3 ? TALK_SECONDS : POINT_SECONDS));
+            show(turn == 1 ? Figure.Gesture.MOURN : Figure.Gesture.POINT,
+                    turn == 1 ? 0 : (now + slot * 0.11f) / POINT_SECONDS);
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
         } else if (simulation.isTalking(c)) {
@@ -1214,16 +1221,34 @@ public final class CreatureRenderer {
         }
     }
 
-    private static final float DOUSE_SECONDS = 0.26f;
+    /** Onde caiu a última água de cada um. */
+    private final int[] watered;
 
-    /** Enche, ergue, vira, joga: cada um no seu compasso. */
-    private static int douseBeat(int slot, float now) {
-        return (int) (now / DOUSE_SECONDS + slot * 0.37f) % 4;
+    /** Enche, ergue, vira, joga: no compasso do balde de verdade, para a água chegar quando o fogo cede. */
+    private static int douseBeat(Creature c) {
+        float part = Math.max(0f, c.work) % Fire.BUCKET_SECONDS / Fire.BUCKET_SECONDS;
+        return part < 0.2f ? 0 : part < 0.35f ? 1 : part < 0.5f ? 2 : 3;
+    }
+
+    /** Este quadro é o primeiro depois de mais uma volta deste relógio? */
+    private boolean ticks(float now, float every) {
+        return (int) (now / every) != (int) (before / every);
+    }
+
+    /** O vapor branco que sobe de onde a água bateu. */
+    private void steam(int home, float now, float every) {
+        if (chips == null || !ticks(now, every)) {
+            return;
+        }
+        float x = (home % world.width() + 0.5f) * TileMapping.TILE_SIZE;
+        float y = (world.height() - home / world.width() - 0.5f) * TileMapping.TILE_SIZE;
+        chips.add(chips.any() < 0.6f ? Palette.WHITE : Palette.GREY_3, x + 7f * chips.around(), y, 4f, 4f * chips.around(), 3f,
+                14f + 8f * chips.any(), 0f, chips.any() < 0.5f ? 3f : 2f, 1f);
     }
 
     /** A água que sai do balde até a casa, e o vapor que sobe de lá. */
-    private void throwWater(Creature c, int home) {
-        if (chips == null) {
+    private void throwWater(Creature c, int home, float now) {
+        if (chips == null || !ticks(now, 0.05f)) {
             return;
         }
         float x = c.x * TileMapping.TILE_SIZE;
@@ -1231,12 +1256,12 @@ public final class CreatureRenderer {
         float toX = (home % world.width() + 0.5f) * TileMapping.TILE_SIZE - x;
         float toY = (world.height() - home / world.width() - 0.5f) * TileMapping.TILE_SIZE - y;
         float side = Math.signum(toX) * 6f;
-        for (int i = 0; i < 14; i++) {
-            float seconds = 0.45f + 0.1f * chips.any();
+        for (int i = 0; i < 3; i++) {
+            float seconds = 0.4f + 0.1f * chips.any();
             chips.add(chips.any() < 0.6f ? WATER : Palette.WHITE, x + side, y, 6f, (toX - side) / seconds + 5f * chips.around(),
                     toY / seconds + 5f * chips.around(), 24f + 10f * chips.any(), 90f, i % 3 == 0 ? 2f : 1f, seconds);
         }
-        for (int i = 0; i < 3; i++) {
+        if (chips.any() < 0.5f) {
             chips.add(Palette.GREY_3, x + toX + 6f * chips.around(), y + toY, 6f, 3f * chips.around(), 2f, 12f + 8f * chips.any(), 0f, 2f, 0.8f);
         }
     }

@@ -746,12 +746,16 @@ public final class Simulation {
         if (canHelp(c)) {
             int spot = fire.callFor(c);
             if (spot >= 0) {
-                if (c.state == CreatureState.SLEEPING) {
+                if (c.state != CreatureState.WANDERING) { // larga o serviço, o namoro ou a cama
                     c.state = CreatureState.WANDERING;
+                    c.targetTile = -1;
+                    c.targetMateSlot = -1;
+                    c.work = 0f;
                 }
                 if (world.index(c.tileX(), c.tileY()) == spot) {
                     fire.douse(c, dt);
                 } else {
+                    c.work = 0f;
                     moveToTile(c, spot, dt * RUNS_TO_HELP);
                 }
                 return;
@@ -903,6 +907,12 @@ public final class Simulation {
             c.work = Math.min(0f, c.work + dt);
             if (c.work < 0f && !c.soldier && c.hunger < config.hungerSeekThreshold) {
                 return; // a conversa ainda não acabou
+            }
+            c.work = 0f;
+        } else if (c.work > 0f) { // o balde ainda na mão, a ver o vapor subir
+            c.work = Math.max(0f, c.work - dt);
+            if (c.work > 0f && !c.soldier && c.hunger < config.hungerSeekThreshold) {
+                return;
             }
             c.work = 0f;
         }

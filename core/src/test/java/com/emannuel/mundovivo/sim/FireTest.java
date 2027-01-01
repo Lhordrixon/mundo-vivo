@@ -216,6 +216,38 @@ class FireTest {
     }
 
     @Test
+    @DisplayName("nenhum fogo se apaga antes de o balde chegar: quem ajuda joga água por um instante")
+    void theBucketTakesItsTime() {
+        int saved = 0;
+        for (long seed = 1L; seed <= 4L; seed++) {
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
+            run(sim, 300f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                int tile = sim.villages().exists(v) ? sim.villages().centerOf(v) : -1;
+                if (tile < 0 || !sim.fire().ignite(tile)) {
+                    continue;
+                }
+                float thrown = 0f;
+                for (int step = 0; step < 400 && sim.fire().isBurning(tile); step++) {
+                    sim.climate().clearSky();
+                    boolean wet = false;
+                    for (int i = 0; i < sim.population(); i++) {
+                        wet |= sim.fire().dousedBy(sim.creatures().activeAt(i)) == tile;
+                    }
+                    thrown += wet ? STEP : 0f;
+                    sim.step(STEP);
+                }
+                if (sim.villages().villageAt(tile) == v) { // salva pelos baldes
+                    saved++;
+                    assertTrue(thrown >= Fire.BUCKET_SECONDS - 2 * STEP, "apagou com " + thrown + " s de água, semente " + seed);
+                }
+                run(sim, 30f);
+            }
+        }
+        assertTrue(saved >= 2, "só " + saved + " casas salvas");
+    }
+
+    @Test
     @DisplayName("casa de madeira queima e a vila anota; casa de pedra, não")
     void stoneHousesStand() {
         Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig()));

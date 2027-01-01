@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.sim;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
@@ -238,10 +239,14 @@ public final class Fire {
     private static final int[] FAR_Y = {1, 1, 4, 4, 3, 3, 4, 5};
     private static final float NEAR_THROW = 3.2f;
     private static final float HELP_TILES = 15f;
-    /** A chance por segundo de um balde só apagar: com vizinho por perto, a maior parte das casas se salva. */
-    private static final float BUCKET_CHANCE = 0.05f;
-    /** Trigo e mata em chamas apagam-se bem mais depressa do que telhado. */
-    private static final float FIELD_CHANCE = 0.3f;
+    /** Encher, erguer e jogar: um balde. */
+    public static final float BUCKET_SECONDS = 1.5f;
+    /** A chance de um balde só apagar um telhado: com vizinho por perto, a maior parte das casas se salva. */
+    private static final float BUCKET_CHANCE = 0.075f;
+    /** Trigo e mata cedem mais depressa: o primeiro balde quase sempre só abaixa as chamas, o segundo apaga. */
+    private static final float FIRST_BUCKET_CHANCE = 0.2f;
+    /** Apagado o fogo, fica um instante a ver o vapor subir. */
+    private static final float BREATH_SECONDS = 1.8f;
     private static final int WET = 45;
 
     /** A construção em chamas que esta pessoa pode ajudar a apagar, a mais perto, ou -1. */
@@ -321,11 +326,31 @@ public final class Fire {
         return home >= 0 && spotFor(c, home) == world.index(c.tileX(), c.tileY()) ? home : -1;
     }
 
-    /** Mais um tanto de água na construção que esta pessoa ajuda a apagar. */
+    /**
+     * Mais um tanto de água na construção que esta pessoa ajuda a apagar. O
+     * tempo do balde fica em {@code work}, e a água só vale quando chega:
+     * fogo que some antes disso parecia apagar-se sozinho.
+     */
     void douse(Creature c, float dt) {
         int home = homeToSave(c);
-        boolean building = home >= 0 && fuelAt(home) == BUILDING;
-        if (home >= 0 && simulation.rng().chance((building ? BUCKET_CHANCE : FIELD_CHANCE) * dt)) {
+        if (home < 0) {
+            return;
+        }
+        boolean building = fuelAt(home) == BUILDING;
+        float before = Math.max(0f, c.work);
+        c.work = before + dt;
+        if (!building) {
+            left[home] = (byte) Math.max(left[home], HELD); // enquanto jogam água, não se consome sozinho
+        }
+        if ((int) (c.work / BUCKET_SECONDS) == (int) (before / BUCKET_SECONDS)) {
+            return;
+        }
+        boolean second = c.work >= 2f * BUCKET_SECONDS;
+        if (second) {
+            c.work = 0f;
+        }
+        if (simulation.rng().chance(building ? BUCKET_CHANCE : second ? 1f : FIRST_BUCKET_CHANCE)) {
+            c.work = BREATH_SECONDS;
             if (building) {
                 water(home);
                 return;
@@ -342,8 +367,18 @@ public final class Fire {
                     }
                 }
             }
+        } else if (!building) {
+            left[home] = HELD; // abaixou
         }
     }
+
+    /** Acabou de ajudar num incêndio e olha o vapor subir. Só olha. */
+    public boolean catchesBreath(Creature c) {
+        return c.species.isPerson() && c.state == CreatureState.WANDERING && c.work > 0f && dousedBy(c) < 0;
+    }
+
+    /** Segundos de fogo que restam ao que já levou água: chama baixa. */
+    private static final byte HELD = 2;
 
     /** A chuva apaga; o que queimava fica chamuscado, mas de pé. */
     void water(int tile) {

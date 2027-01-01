@@ -123,3 +123,24 @@ cratera, e ali a obra esperava os 45 segundos da brasa. Agora a beira esfria
 primeiro, entre 8 e 14 segundos, e só o meio continua quente. Das 4 casas que
 caem em média, 2,8 estão de pé aos 41 segundos; antes eram 2,1 (36 quedas,
 sementes 7 e 701 a 705).
+
+## Depois da 24ª leitura
+
+- **A água aparece e é ela que apaga.** Cada balde leva um segundo e meio; o
+  jato sai, a chama abaixa, e só então o fogo cede, com vapor. Quem jogou fica
+  um instante olhando. Em 36 meteoros, 25 dos 27 incêndios tiveram balde
+  (antes, 21 de 26), e o fogo dura 9,3 segundos.
+- **Quem vai plantar leva um caixote de mudas** nas costas, não mais a enxada, e
+  semeia na maior parte do tempo em que está na roça.
+- O balanço diz "Todos escaparam dele": fala do meteoro, não de quem morreu de
+  velhice ao lado.
+- O balão de pontinhos era a pegada de quem uma fera matou, em cor de palha
+  sobre fundo claro. Os sinais de morte agora são escuros.
+- Só fala quem tem com quem falar; quem olha a cratera sozinho aponta.
+- Foge do meteoro quem está a até 11 passos, e não mais 9.
+- População nos 12 mundos de sempre: 7.403 antes, 7.534 depois.
+- Fica como está: a casa que virou obra no instante da mira foi coincidência: nos
+  quadros, o andaime começa antes do toque, com o construtor ao lado.
+- Erro antigo consertado no caminho: a página de quem passou tempo no barco de
+  pesca dizia que a crônica esqueceu o nascimento da pessoa. No barco ninguém
+  envelhece, e a conta era pela idade.

@@ -247,7 +247,8 @@ public final class ChronicleText {
             page.say(dated(event));
         }
         if (birth == null) {
-            page.say(c != null && simulation.elapsedSeconds() - c.age > chronicle.startedAt() + 1f
+            // Só o livro cheio esquece. Pela idade sozinha não se sabe: no barco de pesca ninguém envelhece.
+            page.say(chronicle.hasForgottenLives() && c != null && simulation.elapsedSeconds() - c.age > chronicle.startedAt() + 1f
                     ? "A crônica já esqueceu o nascimento."
                     : "Já estava aqui quando a crônica começou.");
         }

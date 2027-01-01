@@ -167,6 +167,14 @@ def no_ombro(nome):
                     if dy < 4 or abs(dx) < 2:
                         t.px(lado + dx, -5 + dy, ('branco' if dx == 0 else 'mar4') if dy == 0 else 'cinza2' if dy == 2 else 'areia1')
         return contorno(t)
+    if nome == 'mudas':  # quem vai plantar: o caixote de mudas nas costas, com as folhas de fora
+        for y, x0, x1 in ((-8, -11, -2), (-7, -11, -2), (-6, -10, -3), (-5, -10, -3)):
+            for x in range(x0, x1):
+                t.px(x, y, 'terra2' if y in (-8, -5) else 'areia1')
+        for k, x in enumerate((-10, -7, -4)):
+            for dx, dy, c in ((0, 0, 'mata3'), (0, -1, 'mata3'), (-1, -2, 'mata4'), (1, -2, 'mata3'), (0, -3, 'mata4')):
+                t.px(x + dx, -9 + dy, c)
+        return contorno(t)
     if nome == 'cesta':  # quem vai à feira ou à horta: a cesta cheia nas costas
         for y, x0, x1 in ((-10, -9, -4), (-9, -10, -3), (-8, -10, -3), (-7, -10, -3), (-6, -9, -3), (-5, -9, -4)):
             for x in range(x0, x1):

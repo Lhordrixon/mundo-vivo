@@ -413,11 +413,11 @@ final class WorkArt {
     static final String[] TALK = {"zzzzz", ".....", "zzz.."};
     static final String[] ALARM = {"rr", "rr", "rr", "..", "rr"};
     /** De que morreu quem acaba de tombar: luta, fogo, fera, doença, e o tempo. */
-    static final String[] BLADES = {"m...m", ".m.m.", "..m..", ".w.w.", "w...w"};
+    static final String[] BLADES = {"z...z", ".z.z.", "..z..", ".w.w.", "w...w"};
     static final String[] BURNT = {"..o..", ".oo..", ".oyo.", "oyyo.", ".oo.."};
-    static final String[] CLAWS = {".a.a.", "a...a", "..a..", ".aaa.", ".a.a."};
+    static final String[] CLAWS = {".F.F.", "F...F", "..F..", ".FFF.", ".F.F."};
     static final String[] FEVER = {".lll.", "lzlzl", "lllll", ".lzl.", ".lll."};
-    static final String[] AGE = {"mmmmm", ".yyy.", "..y..", ".yyy.", "mmmmm"}; // a ampulheta
+    static final String[] AGE = {"zzzzz", ".ooo.", "..o..", ".ooo.", "zzzzz"}; // a ampulheta
     static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM, BLADES, BURNT, CLAWS, FEVER, AGE};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */

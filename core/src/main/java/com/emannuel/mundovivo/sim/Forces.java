@@ -115,7 +115,7 @@ public final class Forces {
     private static final int FAULT_TILES = 8;
 
     /** De quão longe se foge. */
-    private static final float FEAR_OF_METEOR = 9f;
+    private static final float FEAR_OF_METEOR = 11f;
     private static final float BEASTS_FEAR_METEOR = 11f;
     private static final float UNDER_THE_METEOR = 5f;
     /** Quem está debaixo dele corre este tanto antes dos outros. */

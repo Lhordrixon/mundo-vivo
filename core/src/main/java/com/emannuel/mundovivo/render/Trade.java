@@ -24,8 +24,8 @@ public final class Trade {
         // Três marteladas e um fôlego, para olhar a obra.
         put(Labour.Job.BUILD, 1, new int[] {0, 1, 2, 1, 2, 1, 2}, 0.24f, 0.12f, 0.16f, 0.12f, 0.16f, 0.12f, 0.62f);
         put(Labour.Job.FORGE, 1, new int[] {0, 1, 2, 1, 0}, 0.30f, 0.12f, 0.16f, 0.12f, 0.44f);
-        // Duas enxadadas, puxando a terra, e a semente cai no sulco.
-        put(Labour.Job.SOW, 1, new int[] {0, 1, 2, 0, 1, 2, 3, 4}, 0.34f, 0.12f, 0.30f, 0.34f, 0.12f, 0.30f, 0.34f, 0.40f);
+        // Uma enxadada, e a semente cai no sulco aos punhados: é ela que diz que ali se planta.
+        put(Labour.Job.SOW, 1, new int[] {0, 1, 2, 3, 4, 3, 4}, 0.28f, 0.12f, 0.20f, 0.34f, 0.36f, 0.34f, 0.36f);
         // Três talhos de foice, e o feixe ao alto.
         put(Labour.Job.REAP, 1, new int[] {0, 1, 0, 1, 0, 1, 2, 3}, 0.30f, 0.20f, 0.26f, 0.20f, 0.26f, 0.20f, 0.45f, 0.35f);
     }

@@ -53,7 +53,7 @@ final class CreatureSprites {
         }
         shoulder[Labour.Job.CHOP.ordinal()] = sheet.add(book.page("ombro/machado").body);
         shoulder[Labour.Job.MINE.ordinal()] = sheet.add(book.page("ombro/picareta").body);
-        shoulder[Labour.Job.SOW.ordinal()] = sheet.add(book.page("ombro/enxada").body);
+        shoulder[Labour.Job.SOW.ordinal()] = sheet.add(book.page("ombro/mudas").body);
         shoulder[Labour.Job.REAP.ordinal()] = sheet.add(book.page("ombro/foice").body);
         shoulder[Labour.Job.BUILD.ordinal()] = sheet.add(book.page("ombro/tabua").body);
         shoulder[Labour.Job.NONE.ordinal()] = sheet.add(book.page("ombro/cesta").body);
