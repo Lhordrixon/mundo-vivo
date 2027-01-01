@@ -15,6 +15,11 @@ espera() { # o texto que o jogo escreve no logcat, quantos segundos
     sleep 1
   done
   echo "::error title=Gravação::esperei $2 s por '$1'"
+  adb shell wm size
+  adb logcat -d | grep -a "MundoVivo\|AndroidRuntime" | tail -n 20
+  # O que se via na hora, para ler no registro: a imagem pequena, em texto.
+  adb exec-out screencap -p > falhou.png
+  convert falhou.png -resize 480x -quality 50 falhou.jpg 2> /dev/null && echo "IMAGEM $(base64 -w0 falhou.jpg) FIM"
   exit 1
 }
 
@@ -26,8 +31,14 @@ adb logcat -c
 adb shell am start -n "$PACOTE/$ATIVIDADE"
 espera "abertura:" 60
 sleep 3
-adb shell input tap 800 660 # o botão da tela de novidades
-espera "novidades fechadas" 20
+adb exec-out screencap -p > abertura.png
+file abertura.png
+for altura in 660 640 620 680 600 700; do # o botão da tela de novidades
+  adb shell input tap 800 $altura
+  sleep 2
+  adb logcat -d | grep -a "MundoVivo" | grep -aq "novidades fechadas" && break
+done
+espera "novidades fechadas" 5
 
 # O mundo novo cresce a 10x, e depois o jogo fecha e abre de novo: ele abre
 # sempre onde há mais gente, e é ali que a gravação fica.
