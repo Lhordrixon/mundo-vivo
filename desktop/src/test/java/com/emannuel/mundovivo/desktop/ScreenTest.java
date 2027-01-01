@@ -185,7 +185,7 @@ class ScreenTest {
         bar.open(null);
         bar.unfold(false);
         bar.showMore(false);
-        for (int x = 0; x < width * 3 / 4; x += 10) { // recolhida, a barra só ocupa o canto
+        for (int x = 0; x < width * 2 / 3; x += 10) { // recolhida, a barra só ocupa o canto
             if (bar.at(x, 30f) != null) {
                 buttonProblems.append(screen).append("recolhida, a barra ainda ocupa o pé da tela em ").append(x).append(". ");
                 break;

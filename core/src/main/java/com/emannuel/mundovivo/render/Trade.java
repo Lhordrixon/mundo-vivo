@@ -62,8 +62,12 @@ public final class Trade {
         }
         int j = job.ordinal();
         float length = lengthOf(job);
+        // As duas pontas pela mesma conta: o fim de um quadro é o começo do outro, e nenhuma batida cai no vão.
         float begin = clock(job, slot, from);
-        float end = begin + Math.min(to - from, length);
+        float end = clock(job, slot, to);
+        if (end < begin || to - from >= length) {
+            end += length;
+        }
         float at = 0f;
         for (int step = 0; step < SECONDS[j].length; step++) {
             if (FRAMES[j][step] == CONTACT[j] && (at > begin && at <= end || at + length > begin && at + length <= end)) {

@@ -145,6 +145,8 @@ public final class Wars {
         final short[] distance;
         int fieldGoal = NONE;
         int fieldVersion;
+        /** A vila de cuja muralha o caminho desvia, ou {@link Villages#NONE}. */
+        int fieldWall = NONE;
         /** Passos da vila de onde saiu até o alvo, no dia da partida. */
         int steps;
         /** O que respondeu o aliado de quem ataca, o de quem defende, e o fiador. */
@@ -358,7 +360,7 @@ public final class Wars {
     /** Passos do tile até o destino da marcha; enorme, se não há caminho. */
     public int stepsToGoal(int march, int tile) {
         March m = marches[march];
-        refreshField(m);
+        refreshField(m, m.isRelief() ? NONE : m.target);
         return m.distance[tile];
     }
 
@@ -368,7 +370,7 @@ public final class Wars {
      */
     public int nextTile(int march, int tile) {
         March m = marches[march];
-        refreshField(m);
+        refreshField(m, m.isRelief() ? NONE : m.target);
         int width = world.width();
         int x = tile % width;
         int y = tile / width;
@@ -889,7 +891,7 @@ public final class Wars {
         if (answer != Aid.Answer.COMES) {
             return answer;
         }
-        gatherAt(free, m.target);
+        gatherAt(free, m.target, side != 0);
         int army = Math.min(spare, fed);
         discharge(ally, pool);
         if (countCallable(free, ally, CALL_TILES, pool, config) < Aid.MIN_HELP) {
@@ -1054,7 +1056,7 @@ public final class Wars {
             return false; // defendida demais para a gente que tem
         }
         int defender = villages.factionOf(target);
-        gatherAt(m, target);
+        gatherAt(m, target, false);
         discharge(f, pool);
         if (countCallable(m, f, CALL_TILES, pool, config) < (isOrder ? MIN_ORDERED_ARMY : wanted)) {
             return false;
@@ -1069,11 +1071,12 @@ public final class Wars {
     }
 
     /** O exército se junta na vila do reino mais perto do alvo, na última conta de {@link #reachFrom}. */
-    private void gatherAt(March m, int target) {
+    private void gatherAt(March m, int target, boolean defends) {
         m.home = reachedFrom[villages.centerOf(target)];
         m.steps = reach[villages.centerOf(target)];
         m.goal = villages.centerOf(m.home);
-        refreshField(m);
+        // Decidido agora, e não lido da marcha: ali ainda está o alvo da última, que o save não guarda.
+        refreshField(m, defends ? NONE : target);
     }
 
     private void enlist(March m, int f, int enemy, int target, int wanted, CreaturePool pool, CreatureConfig config) {
@@ -1137,17 +1140,18 @@ public final class Wars {
 
     // --------------------------------------------------------------- caminhos
 
-    /** Refaz o campo se o destino ou o terreno mudou. */
-    private void refreshField(March m) {
-        if (m.fieldGoal == m.goal && m.fieldVersion == world.version()) {
+    /** Refaz o campo se o destino, a muralha no caminho ou o terreno mudou. */
+    private void refreshField(March m, int wall) {
+        if (m.fieldGoal == m.goal && m.fieldWall == wall && m.fieldVersion == world.version()) {
             return;
         }
         m.fieldGoal = m.goal;
+        m.fieldWall = wall;
         m.fieldVersion = world.version();
         Arrays.fill(m.distance, UNREACHABLE);
         m.distance[m.goal] = 0;
         queue[0] = m.goal;
-        fieldTarget = barrier != null && !m.isRelief() ? m.target : NONE;
+        fieldTarget = barrier != null ? wall : NONE;
         spread(m.distance, 1, UNREACHABLE - 1, null);
         fieldTarget = NONE;
     }
