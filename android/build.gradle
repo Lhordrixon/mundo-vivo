@@ -36,10 +36,14 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
-            applicationIdSuffix '.debug'
-            versionNameSuffix '-debug'
+            // -Pteste: outro aplicativo, para instalar ao lado do oficial sem
+            // tocar no mundo salvo dele.
+            applicationIdSuffix project.hasProperty('teste') ? '.teste' : '.debug'
+            versionNameSuffix project.hasProperty('teste') ? '-teste' : '-debug'
+            manifestPlaceholders = [nome: project.hasProperty('teste') ? 'Mundo Vivo teste' : '@string/app_name']
         }
         release {
+            manifestPlaceholders = [nome: '@string/app_name']
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }

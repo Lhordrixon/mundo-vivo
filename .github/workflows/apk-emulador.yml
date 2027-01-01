@@ -16,7 +16,15 @@ on:
     branches: [main]
   # À mão, na main: o mesmo teste. À mão, em outro ramo: compila o APK do
   # ramo, joga um minuto e guarda a gravação em lancamento/vila/, no ramo.
+  # Com "publicar", faz o aplicativo de teste (outro nome, instala ao lado do
+  # oficial), joga nele o mesmo minuto e, se ele aguentar, publica na
+  # pré-release "teste". A Release ultima-versao não é tocada.
   workflow_dispatch:
+    inputs:
+      publicar:
+        description: Publicar o APK de teste deste ramo
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -80,7 +88,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
-      contents: write # só para guardar a gravação no próprio ramo
+      contents: write # guardar a gravação no próprio ramo, ou publicar a pré-release "teste"
 
     steps:
       - uses: actions/checkout@v4
@@ -93,8 +101,12 @@ jobs:
 
       - name: Compilar o APK do ramo
         run: |
-          ./gradlew android:assembleDebug
+          ./gradlew android:assembleDebug ${{ inputs.publicar && '-Pteste' || '' }}
           cp android/build/outputs/apk/debug/*.apk mundo-vivo.apk
+
+      - name: Rodar os testes da simulação
+        if: inputs.publicar
+        run: ./gradlew core:test
 
       - name: Ligar o KVM
         run: |
@@ -104,6 +116,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Jogar e gravar
+        env:
+          PACOTE: com.emannuel.mundovivo.${{ inputs.publicar && 'teste' || 'debug' }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -114,7 +128,25 @@ jobs:
           disable-animations: true
           script: bash .github/scripts/gravar.sh
 
+      - name: Publicar o APK de teste
+        if: inputs.publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cp mundo-vivo.apk mundo-vivo-teste.apk
+          "$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)" dump badging mundo-vivo-teste.apk | grep -E "^package|^application-label:"
+          notas="Aplicativo de teste, commit ${GITHUB_SHA:0:7} do ramo $GITHUB_REF_NAME. Chama-se Mundo Vivo teste e instala ao lado do oficial, com um mundo só dele."
+          if gh release view teste > /dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/teste" -f sha="$GITHUB_SHA" -F force=true > /dev/null
+            gh release upload teste mundo-vivo-teste.apk --clobber
+            gh release edit teste --notes "$notas"
+          else
+            gh release create teste mundo-vivo-teste.apk --target "$GITHUB_SHA" --prerelease --title "APK de teste" --notes "$notas"
+          fi
+
       - name: Tirar os quadros e guardar no ramo
+        if: ${{ !inputs.publicar }}
         run: |
           set -euo pipefail
           sudo apt-get install -y -qq ffmpeg > /dev/null

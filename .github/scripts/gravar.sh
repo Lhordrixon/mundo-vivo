@@ -5,7 +5,7 @@
 #
 # As posições dos botões são as do jogo numa tela de 1600x720 com densidade 2.
 set -u
-PACOTE=com.emannuel.mundovivo.debug
+PACOTE=${PACOTE:-com.emannuel.mundovivo.debug}
 ATIVIDADE=com.emannuel.mundovivo.android.AndroidLauncher
 CRESCER=${CRESCER:-150}
 
