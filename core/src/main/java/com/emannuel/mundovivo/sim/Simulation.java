@@ -752,7 +752,7 @@ public final class Simulation {
                 if (world.index(c.tileX(), c.tileY()) == spot) {
                     fire.douse(c, dt);
                 } else {
-                    moveToTile(c, spot, dt);
+                    moveToTile(c, spot, dt * RUNS_TO_HELP);
                 }
                 return;
             }
@@ -787,6 +787,7 @@ public final class Simulation {
     /** Três em cada quatro largam o que faziam para ver a cratera. Quem carrega, luta ou viaja segue. */
     /** Casa do vizinho em chamas: metade dos adultos larga o que faz e vai jogar água. */
     private static final float TOO_HUNGRY_TO_HELP = 0.75f;
+    private static final float RUNS_TO_HELP = 1.6f;
     private static final float TOO_HUNGRY_TO_STARE = 0.6f;
 
     boolean canHelp(Creature c) {

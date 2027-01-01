@@ -124,7 +124,7 @@ final class AnimalRenderer {
     }
 
     private void bury(int slot, float now) {
-        corpses.add(lastFigure[slot], Color.WHITE, lastX[slot] * TileMapping.TILE_SIZE,
+        corpses.add(false, lastFigure[slot], Color.WHITE, lastX[slot] * TileMapping.TILE_SIZE,
                 worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE, facesLeft[slot], now, null, null);
     }
 

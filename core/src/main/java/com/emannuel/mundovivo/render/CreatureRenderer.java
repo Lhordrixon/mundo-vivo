@@ -3,6 +3,7 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Customs;
@@ -366,7 +367,7 @@ public final class CreatureRenderer {
                 if ((beastLost[slot] >= frame - 1 && beastLost[slot] >= 0 ? 1 : 0) != turn || !isSeen(view, c, scale)) {
                     continue;
                 }
-                if (isBehindWall(c) || isOnBuilding(c, 0) || isOnBuilding(c, 1)) { // bicho não anda em cima do muro nem da casa
+                if (isBehindWall(c) || isOnBuilding(c, 0) || isOnBuilding(c, 1) || isUnderCanopy(c)) { // bicho não anda em cima do muro, da casa nem da copa
                     beastLost[slot] = frame;
                     continue;
                 }
@@ -391,6 +392,19 @@ public final class CreatureRenderer {
             }
         }
         Arrays.fill(beastsShown, shown, MOST_BEASTS, null);
+    }
+
+    /** A mata é desenhada com o chão: quem está atrás de uma copa pareceria em cima dela. Caça e fuga sempre se veem. */
+    private boolean isUnderCanopy(Creature c) {
+        if (c.state == CreatureState.HUNTING || c.state == CreatureState.FLEEING) {
+            return false;
+        }
+        int x = c.tileX();
+        int trees = 0;
+        for (int y = c.tileY(); y <= Math.min(world.height() - 1, c.tileY() + 2); y++) {
+            trees += simulation.flora().kindAt(world.index(x, y)) == FloraMap.Kind.TREE ? 1 : 0;
+        }
+        return trees > 0;
     }
 
     private static final float BY_VILLAGE = 2.4f;
@@ -450,11 +464,25 @@ public final class CreatureRenderer {
 
     private void bury(int slot, float now) {
         int kingdom = lastKingdom[slot];
-        corpses.add(lastFigure[slot], kingdom >= 0 ? kingdomColor[kingdom] : Color.LIGHT_GRAY,
+        corpses.add(pool.bySlot(slot).species.isPerson(), lastFigure[slot], kingdom >= 0 ? kingdomColor[kingdom] : Color.LIGHT_GRAY,
                 lastX[slot] * TileMapping.TILE_SIZE, worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE,
                 facesLeft[slot], now, pool.bySlot(slot).species.isPerson() ? signOf(pool.bySlot(slot).lastDamageCause) : null,
-                pool.bySlot(slot).species.isPerson() && simulation.world().tileAt((int) lastX[slot], (int) lastY[slot]).isFirm()
+                pool.bySlot(slot).species.isPerson() && isRestingPlace((int) lastX[slot], (int) lastY[slot])
                         ? sprites.stone : null);
+    }
+
+    /** Lápide, só em chão firme e livre: nem no rio, nem na roça, nem na porta de alguém. */
+    private boolean isRestingPlace(int x, int y) {
+        int tile = world.index(x, y);
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (world.inBounds(x + dx, y + dy) && !world.tileAtUnsafe(x + dx, y + dy).isFirm()) {
+                    return false; // na beira a água é desenhada por baixo dela
+                }
+            }
+        }
+        return simulation.works().placeAt(tile) == Works.Place.NONE
+                && !simulation.villages().isDoorstep(tile);
     }
 
     /** O balão que diz de que a pessoa morreu; do que se viu cair do céu, nenhum. */
@@ -940,6 +968,9 @@ public final class CreatureRenderer {
         if (tool != null && labour.jobOf(c) == Labour.Job.NONE && simulation.raises(c) < 0 && !(c.id % 2 == 0 && isAtEase(c))) {
             tool = null; // só parte dos que não têm ofício leva cesta, e só quem anda por casa
         }
+        if (gesture == Figure.Gesture.WALK && simulation.fire().runsToHelp(c)) {
+            tool = sprites.buckets();
+        }
         if (tool != null) { // a caminho já se vê o ofício; o cabo some atrás da pessoa
             Figure.place(batch, tool, x, y, scale, left);
         }
@@ -1222,7 +1253,8 @@ public final class CreatureRenderer {
     }
 
     /** Quantos balões a tela aguenta de cada vez; o aviso de perigo não entra na conta. */
-    private static final int MOST_BALLOONS = 3;
+    private static final int MOST_BALLOONS = 4;
+    private static final int MOST_TALKS = 4;
     private int spoken;
 
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
@@ -1240,7 +1272,7 @@ public final class CreatureRenderer {
         if (thought[slot] == WorkArt.BOWL && (now + slot * 1.7f) % 9f > BALLOON_SECONDS) {
             return; // de tempo em tempo: um balão parado em cima de cada um cansa
         }
-        if (thought[slot] != WorkArt.ALARM && spoken >= MOST_BALLOONS || !isRoomForBalloon(c.tileX(), c.tileY())) {
+        if (thought[slot] != WorkArt.ALARM && spoken >= (simulation.isTalking(c) ? MOST_TALKS : MOST_BALLOONS) || !isRoomForBalloon(c.tileX(), c.tileY())) {
             return;
         }
         spoken++;
@@ -1265,6 +1297,19 @@ public final class CreatureRenderer {
         return true;
     }
 
+    private static final float COURTING_TILES = 3.5f;
+
+    /** O par está ali ao lado: sem ele, o coração em cima de uma pessoa só não diz nada. */
+    private boolean isCourting(Creature c) {
+        if (c.targetMateSlot < 0 || !pool.isAlive(c.targetMateSlot)) {
+            return false;
+        }
+        Creature mate = pool.bySlot(c.targetMateSlot);
+        float dx = mate.x - c.x;
+        float dy = mate.y - c.y;
+        return dx * dx + dy * dy <= COURTING_TILES * COURTING_TILES && presence[mate.slot()] > 0.5f;
+    }
+
     /** O que a pessoa tem na cabeça, como desenho; nulo quando passeia. */
     private String[] thoughtOf(Creature c) {
         if (simulation.isFleeing(c)) {
@@ -1280,7 +1325,7 @@ public final class CreatureRenderer {
             return WorkArt.BOWL;
         }
         switch (c.state) {
-            case SEEKING_MATE: return WorkArt.HEART;
+            case SEEKING_MATE: return isCourting(c) ? WorkArt.HEART : null;
             case MARCHING:     return WorkArt.SPEAR;
             default:           break;
         }

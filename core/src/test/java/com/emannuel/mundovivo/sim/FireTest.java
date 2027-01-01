@@ -186,6 +186,36 @@ class FireTest {
     }
 
     @Test
+    @DisplayName("com casa em chamas os vizinhos correm e jogam água em poucos segundos")
+    void neighboursBringWater() {
+        int fires = 0;
+        int answered = 0;
+        for (long seed = 1L; seed <= 4L; seed++) {
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
+            run(sim, 300f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (!sim.villages().exists(v) || sim.villages().residentsOf(v) < 10
+                        || !sim.fire().ignite(sim.villages().centerOf(v))) {
+                    continue;
+                }
+                fires++;
+                boolean came = false;
+                for (int tenth = 0; tenth < 80 && !came; tenth++) {
+                    sim.climate().clearSky();
+                    run(sim, 0.1f);
+                    for (int i = 0; i < sim.population(); i++) {
+                        came |= sim.fire().dousedBy(sim.creatures().activeAt(i)) >= 0;
+                    }
+                }
+                answered += came ? 1 : 0;
+                run(sim, 30f);
+            }
+        }
+        assertTrue(fires >= 4, "só " + fires + " incêndios");
+        assertTrue(answered >= fires * 3 / 4, "só " + answered + " de " + fires + " casas tiveram balde em 8 segundos");
+    }
+
+    @Test
     @DisplayName("casa de madeira queima e a vila anota; casa de pedra, não")
     void stoneHousesStand() {
         Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig()));

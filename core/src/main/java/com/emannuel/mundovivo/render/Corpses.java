@@ -22,6 +22,7 @@ final class Corpses {
     private final float[] ys = new float[MOST];
     private final float[] since = new float[MOST];
     private final boolean[] lefts = new boolean[MOST];
+    private final boolean[] people = new boolean[MOST];
     private final Color tint = new Color();
     private final Color faded = new Color();
     private int next;
@@ -32,9 +33,10 @@ final class Corpses {
 
     /**
      * @param sign o balão que diz de que morreu, ou nulo se já se viu
-     * @param stone a lápide que fica no lugar, ou nulo: bicho, ou gente na água
+     * @param stone a lápide que fica no lugar, ou nulo: bicho, ou gente na água, na roça ou numa porta
      */
-    void add(Figure figure, Color cloth, float x, float y, boolean left, float now, Sheet.Piece sign, Sheet.Piece stone) {
+    void add(boolean person, Figure figure, Color cloth, float x, float y, boolean left, float now, Sheet.Piece sign, Sheet.Piece stone) {
+        people[next] = person;
         stones[next] = stone;
         signs[next] = sign;
         figures[next] = figure;
@@ -64,8 +66,8 @@ final class Corpses {
         for (int k = 0; k < MOST; k++) {
             int i = (next + k) % MOST;
             float age = now - since[i];
-            float lasts = stones[i] == null ? SECONDS : PERSON_SECONDS;
-            if (figures[i] == null || age < 0f || age > (stones[i] == null ? SECONDS : STONE_SECONDS)) {
+            float lasts = people[i] ? PERSON_SECONDS : SECONDS;
+            if (figures[i] == null || age < 0f || age > (stones[i] == null ? lasts : STONE_SECONDS)) {
                 figures[i] = null;
                 continue;
             }
@@ -79,14 +81,14 @@ final class Corpses {
                         continue;
                     }
                 }
-                float alpha = Math.min(1f, (lasts - age) / (stones[i] == null ? FADE_SECONDS : PERSON_FADE_SECONDS));
+                float alpha = Math.min(1f, (lasts - age) / (people[i] ? PERSON_FADE_SECONDS : FADE_SECONDS));
                 tint.set(1f, 1f, 1f, alpha);
                 // A roupa perde a cor: quem morreu não se confunde com quem dorme debaixo da manta.
                 float pale = Math.min(0.35f, age * 0.5f);
                 faded.set(cloths[i].r + (0.88f - cloths[i].r) * pale, cloths[i].g + (0.88f - cloths[i].g) * pale,
                         cloths[i].b + (0.90f - cloths[i].b) * pale, alpha);
                 // Gente baixa a cabeça e se apaga; o boneco girado de lado parecia defeito.
-                boolean person = stones[i] != null;
+                boolean person = people[i];
                 figures[i].draw(batch, person ? Figure.Gesture.MOURN : Figure.Gesture.DIE, person || age < FALL_SECONDS ? 0 : 1, xs[i], ys[i], scale,
                         lefts[i], tint, faded);
             }

@@ -731,6 +731,11 @@ public final class Works {
         return false;
     }
 
+    /** O moinho tapa quem está atrás dele. */
+    boolean isTall(int tile) {
+        return place[tile] == Place.MILL.ordinal() || place[tile] == Place.WATERMILL.ordinal();
+    }
+
     /** Aqui já houve casa: ela volta, a não ser que uma obra tenha tomado o próprio chão dela. */
     boolean tookThePlace(int x, int y) {
         for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {

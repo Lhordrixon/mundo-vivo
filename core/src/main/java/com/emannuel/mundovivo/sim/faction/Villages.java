@@ -682,7 +682,7 @@ public final class Villages {
         for (int row = y + 1; row <= Math.min(world.height() - 1, y + HIDES_TILES); row++) {
             for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {
                 int front = world.index(column, row);
-                if (houseOwner[front] != NONE || ruins.raisedAt(front) > RUBBLE_SECONDS) {
+                if (houseOwner[front] != NONE || ruins.raisedAt(front) > RUBBLE_SECONDS || works != null && works.isTall(front)) {
                     return true;
                 }
             }

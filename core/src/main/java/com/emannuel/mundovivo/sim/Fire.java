@@ -307,6 +307,11 @@ public final class Fire {
         return home < 0 ? -1 : spotFor(c, home);
     }
 
+    /** Esta pessoa larga tudo e corre para o incêndio com os baldes. Só olha. */
+    public boolean runsToHelp(Creature c) {
+        return alightCount > 0 && simulation.canHelp(c) && callFor(c) >= 0;
+    }
+
     /** A construção em que esta pessoa está a jogar água agora, ou -1. Só olha. */
     public int dousedBy(Creature c) {
         if (alightCount == 0 || !simulation.canHelp(c)) {

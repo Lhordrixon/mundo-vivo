@@ -26,6 +26,7 @@ final class CreatureSprites {
     private final Sheet.Piece[] burrow = new Sheet.Piece[2];
     private final Sheet.Piece[] balloons = new Sheet.Piece[WorkArt.THOUGHTS.length];
     private final Sheet.Piece[] shoulder = new Sheet.Piece[Labour.Job.values().length];
+    private final Sheet.Piece buckets;
     private final Sheet.Piece[] cargo = new Sheet.Piece[Works.Good.VALUES.length];
 
     /** Põe todos os quadros numa folha, que ainda precisa ser enviada. */
@@ -56,6 +57,7 @@ final class CreatureSprites {
         shoulder[Labour.Job.REAP.ordinal()] = sheet.add(book.page("ombro/foice").body);
         shoulder[Labour.Job.BUILD.ordinal()] = sheet.add(book.page("ombro/tabua").body);
         shoulder[Labour.Job.NONE.ordinal()] = sheet.add(book.page("ombro/cesta").body);
+        buckets = sheet.add(book.page("ombro/canga").body);
         shoulder[Labour.Job.FORGE.ordinal()] = sheet.add(book.page("ombro/martelo").body);
         crown = sheet.add(book.page("coroa").body);
         stone = sheet.add(book.page("cena/cova/2").body);
@@ -125,6 +127,11 @@ final class CreatureSprites {
             }
         }
         throw new IllegalArgumentException("pensamento sem balão");
+    }
+
+    /** A canga com dois baldes cheios, de quem corre para o incêndio. */
+    Sheet.Piece buckets() {
+        return buckets;
     }
 
     /** A ferramenta no ombro de quem vai fazer isto, ou nulo se vai de mãos vazias. */

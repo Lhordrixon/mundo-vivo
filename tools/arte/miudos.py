@@ -157,6 +157,16 @@ def no_ombro(nome):
             for x in range(-11, 9):
                 t.px(x, -6 + k - (1 if x < -3 else 0), 'terra2' if x in (-11, 8) else c)
         return contorno(t)
+    if nome == 'canga':  # quem corre para o incêndio: a vara nos ombros e um balde cheio em cada ponta
+        for x in range(-11, 12):
+            t.px(x, -8 + (1 if abs(x) > 7 else 0), 'terra3')
+        for lado in (-10, 10):
+            t.px(lado, -6, 'terra2')
+            for dy in range(5):
+                for dx in range(-2, 3):
+                    if dy < 4 or abs(dx) < 2:
+                        t.px(lado + dx, -5 + dy, ('branco' if dx == 0 else 'mar4') if dy == 0 else 'cinza2' if dy == 2 else 'areia1')
+        return contorno(t)
     if nome == 'cesta':  # quem vai à feira ou à horta: a cesta cheia nas costas
         for y, x0, x1 in ((-10, -9, -4), (-9, -10, -3), (-8, -10, -3), (-7, -10, -3), (-6, -9, -3), (-5, -9, -4)):
             for x in range(x0, x1):

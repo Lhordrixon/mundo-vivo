@@ -228,10 +228,10 @@ public final class Wildlife {
         return Habits.of(species).home == Habits.Home.LAND ? type.isFirm() : Habits.of(species).lives(type);
     }
 
-    /** Entre as casas e na roça nenhum bicho escolhe andar: a rua é da gente. */
+    /** Entre as casas, as obras e na roça nenhum bicho escolhe andar: a rua é da gente. */
     private boolean entersTown(int x, int y) {
-        for (int dy = -2; dy <= 2; dy += 2) {
-            for (int dx = -2; dx <= 2; dx += 2) {
+        for (int dy = -TOWN_REACH; dy <= TOWN_REACH; dy++) {
+            for (int dx = -TOWN_REACH; dx <= TOWN_REACH; dx++) {
                 if (world.inBounds(x + dx, y + dy)
                         && isTown(x + dx, y + dy)) {
                     return true;
@@ -246,7 +246,7 @@ public final class Wildlife {
     private float townAwayX;
     private float townAwayY;
 
-    /** Há casa ou roça a dois passos? Então o lado de fora é o oposto delas. */
+    /** Há casa, obra ou roça a dois passos? Então o lado de fora é o oposto delas. */
     private boolean isInTown(Creature c) {
         float sumX = 0f;
         float sumY = 0f;
@@ -289,7 +289,7 @@ public final class Wildlife {
 
     private boolean isTown(int x, int y) {
         int tile = world.index(x, y);
-        return simulation.villages().villageAt(tile) != Villages.NONE || simulation.works().placeAt(tile) == Works.Place.FIELD;
+        return simulation.villages().villageAt(tile) != Villages.NONE || simulation.works().placeAt(tile) != Works.Place.NONE;
     }
 
     private boolean nearVillage(float x, float y) {

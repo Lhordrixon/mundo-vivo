@@ -99,3 +99,18 @@ vilas bebendo.
 - O teste das dívidas de guerra olhava só dois mundos, e nos dois ninguém pagou
   desta vez. Agora ele percorre até seis, na ordem. Nas seis sementes (201 a
   206) foram pagas 14 dívidas antes e 13 depois: a regra segue viva.
+
+## Depois da 23ª leitura
+
+- **Quem vai apagar o fogo se reconhece de longe:** corre com uma canga nos
+  ombros e um balde cheio em cada ponta. O fogo perto da cratera dura agora
+  7,9 segundos em média (36 meteoros, sementes 7 e 701 a 705).
+- O balanço do meteoro diz quantos morreram, ou "Ninguém morreu".
+- O coração só aparece com o par ao lado. Quem conversa tem balões só seus, até
+  quatro na tela.
+- Lápide só em chão firme e livre: nem na beira da água, nem na roça, nem na
+  porta de alguém.
+- Bicho atrás de uma copa fica escondido, salvo na caça e na fuga; nenhum
+  escolhe parar junto do moinho, do depósito ou da fogueira.
+- População nos 12 mundos de sempre: de 7.941 para 7.407. Aceito: é a variação
+  que qualquer mudança pequena tem dado, e a fome não subiu (1.482 mortes).

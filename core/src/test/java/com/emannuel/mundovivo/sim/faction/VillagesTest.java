@@ -73,6 +73,29 @@ class VillagesTest {
     }
 
     @Test
+    @DisplayName("a tenda que um desastre derruba se ergue de novo no mesmo lugar; a abandonada, não")
+    void aFallenTentRisesAgain() {
+        people(0, 24, 40f, 40f);
+        wait(200);
+        int tent = Villages.NONE;
+        int empty = Villages.NONE;
+        for (int tile = 0; tile < world.tileCount(); tile++) {
+            if (villages.villageAt(tile) != Villages.NONE && villages.levelOf(tile) == Villages.TENT
+                    && tile != villages.centerOf(villages.villageAt(tile))) {
+                empty = tent;
+                tent = tile;
+            }
+        }
+        assertTrue(tent != Villages.NONE && empty != Villages.NONE, "faltou tenda para derrubar");
+        villages.destroyHouse(empty, Chronicle.Cause.EMPTINESS);
+        assertEquals(0, villages.ruins().levelAt(empty), "casa abandonada não marca lugar");
+        villages.destroyHouse(tent, Chronicle.Cause.METEOR);
+        assertTrue(villages.ruins().levelAt(tent) != 0, "a tenda caída some sem deixar onde erguer");
+        wait(30);
+        assertTrue(villages.villageAt(tent) != Villages.NONE, "a tenda não voltou");
+    }
+
+    @Test
     @DisplayName("quem anda sozinho não funda vila")
     void lonersFoundNothing() {
         people(0, 1, 10f, 10f);
