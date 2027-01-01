@@ -615,7 +615,7 @@ final class TerrainPainter {
             case SAVANNA:
                 mark = stamp(TUFT, px, py, 8, 5, 5);
                 return mark == 'l' ? Palette.FIRE_2 : mark == 'd' ? Palette.EARTH_3
-                        : patch > 0.62f ? Palette.MEADOW : Palette.SAND_1;
+                        : patch > 0.62f ? Palette.DRY_GRASS : Palette.SAND_1;
             case JUNGLE:
                 mark = stamp(TUFT, px, py, 8, 7, 5);
                 return mark == 'l' ? Palette.MEADOW : mark == 'd' ? Palette.LEAF_1

@@ -447,6 +447,7 @@ public final class VillageRenderer implements Disposable {
     /** As construções de uma linha do mapa. */
     void renderRow(SpriteBatch batch, View view, SkyRenderer sky, int row, float minScale) {
         float scale = Math.max(1f, minScale * FAR);
+        drawNewSites(batch, view, sky, row, scale);
         for (int i = firstOfRow[row]; i < firstOfRow[row + 1]; i++) {
             int tile = buildingTiles[i];
             if (!view.shows(centerX(tile), centerY(tile), OVERHANG * scale)) {
@@ -616,19 +617,38 @@ public final class VillageRenderer implements Disposable {
         ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (villages.exists(v) && villages.rebuildingOf(v) == tile && villages.isScaffolded(v)) {
-                // A casa sobe na frente do andaime, do chão para o telhado: vê-se quanto falta.
-                int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
-                        : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
-                float part = 0.25f + 0.7f * villages.raisedPart(v);
-                raisedAt[tile] = simulation.elapsedSeconds();
-                batch.setColor(sky.nature(1f));
-                scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
-                walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
-                batch.setColor(kingdomColor[villages.factionOf(v)]);
-                cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
-                batch.setColor(Color.WHITE);
+            if (villages.exists(v) && villages.rebuildingOf(v) == tile) {
+                drawSite(batch, sky, v, scale);
             }
+        }
+    }
+
+    /** As casas novas que sobem nesta linha em terra livre: o andaime vem antes da casa. */
+    private void drawNewSites(SpriteBatch batch, View view, SkyRenderer sky, int row, float scale) {
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            int tile = villages.rebuildingOf(v);
+            if (tile != Villages.NONE && tile / world.width() == row && villages.ruins().levelAt(tile) == 0
+                    && villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
+                    && view.shows(centerX(tile), centerY(tile), OVERHANG * scale)) {
+                drawSite(batch, sky, v, scale);
+            }
+        }
+    }
+
+    private void drawSite(SpriteBatch batch, SkyRenderer sky, int v, float scale) {
+        int tile = villages.rebuildingOf(v);
+        if (villages.isScaffolded(v)) {
+            // A casa sobe na frente do andaime, do chão para o telhado: vê-se quanto falta.
+            int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
+                    : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
+            float part = 0.25f + 0.7f * villages.raisedPart(v);
+            raisedAt[tile] = simulation.elapsedSeconds();
+            batch.setColor(sky.nature(1f));
+            scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+            walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+            batch.setColor(kingdomColor[villages.factionOf(v)]);
+            cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+            batch.setColor(Color.WHITE);
         }
     }
 

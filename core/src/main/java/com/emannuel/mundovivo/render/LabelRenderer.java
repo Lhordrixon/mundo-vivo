@@ -157,10 +157,9 @@ public final class LabelRenderer implements Disposable {
         float room = to - from - 4f * padding;
         font.getData().setScale(scale * STRIP_SIZE);
         layout.setText(font, text, Color.WHITE, room, Align.center, true);
-        batch.setColor(PLATE);
-        batch.draw(pixel, (from + to - layout.width) / 2f - padding, top - layout.height - 3f * padding,
-                layout.width + 2f * padding, layout.height + 2f * padding);
-        batch.setColor(Color.WHITE);
+        drawPlate(batch, Math.round((from + to - layout.width) / 2f - 2f * padding), Math.round(top - layout.height - 3f * padding),
+                Math.round(layout.width + 4f * padding), Math.round(layout.height + 2.4f * padding), false);
+        font.getData().setScale(scale * STRIP_SIZE);
         font.draw(batch, layout, Math.round(from + 2f * padding), Math.round(top - 2f * padding));
         font.getData().setScale(scale);
     }

@@ -90,7 +90,7 @@ public final class SkyRenderer implements Disposable {
             + "  vec2 grain = u_size * 0.5;\n"
             + "  vec4 sky = texture2D(u_climate, (floor(v_place * grain) + 0.5) / grain);\n"
             + "  float light = dot(c.rgb, vec3(0.30, 0.59, 0.11));\n"
-            + "  float leaf = clamp((c.g - max(c.r, c.b) - 0.10) * 8.0, 0.0, 1.0) * sky.g;\n"
+            + "  float leaf = clamp((c.g - max(c.r, c.b) - 0.06) * 9.0, 0.0, 1.0) * sky.g;\n"
             + "  vec3 fall = light * mix(vec3(2.05, 0.82, 0.38), vec3(1.75, 1.12, 0.36), sky.a);\n"
             + "  c.rgb = mix(c.rgb, fall, leaf * u_autumn);\n"
             + "  c.rgb = mix(c.rgb, light * vec3(1.18, 1.0, 0.72), leaf * u_bare);\n"
@@ -102,8 +102,9 @@ public final class SkyRenderer implements Disposable {
             // Casa fica com a cara dela embaixo da neve: só o alto branqueia.
             + "  cover *= 0.55 * smoothstep(0.25, 0.55, light);\n"
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
-            // No chão, ou há neve ou não há, seja grama ou areia: aos remendos, parecia mofo.
-            + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : dry * step(0.28, sky.r);\n"
+            // No chão a mancha cresce inteira, com a beira roída e um fio de geada em volta.
+            + "  float edge = sky.r + 0.05 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
+            + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : dry * (0.45 * step(0.21, edge) + 0.55 * step(0.28, edge));\n"
             + "  c.rgb = mix(c.rgb, white, cover * (v_color.g < 0.98 ? 0.92 : 0.96));\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";
@@ -192,14 +193,47 @@ public final class SkyRenderer implements Disposable {
                 TileType type = world.tileAtUnsafe(x, y);
                 boolean falls = type == TileType.FOREST || type == TileType.GRASSLAND || type == TileType.SWAMP;
                 int hue = Villages.scramble(tile, 31) >>> 8 & 0xFF;
-                int snow = climate.snowAt(tile);
-                // Um pouco desigual de tile em tile: neve não cai de régua.
-                int uneven = snow == 0 ? 0 : Math.max(0, Math.min(100, snow + (hue >> 2) - 32));
-                strip.drawPixel(x, row, uneven * 255 / 100 << 24 | (falls ? 255 : 0) << 16
+                int snow = snowAround(x, y);
+                // Desigual em manchas largas, nunca de tile em tile: neve não cai de régua nem em quadradinhos.
+                int uneven = snow == 0 ? 0 : Math.max(0, Math.min(100, snow + drift(x, y)));
+                // A selva não perde a folha, mas também amadurece: verde vivo no meio do outono parecia defeito.
+                strip.drawPixel(x, row, uneven * 255 / 100 << 24 | (falls ? 255 : type == TileType.JUNGLE ? 150 : 0) << 16
                         | (type.isWater() ? 0 : climate.wetAt(tile) * 255 / 100) << 8 | hue);
             }
         }
         climateMap.draw(strip, 0, Math.min(top, world.height() - strip.getHeight()));
+    }
+
+    /** A neve daqui com a de em volta: o que cada tile tem sozinho desenha quadrados. */
+    private int snowAround(int x, int y) {
+        int sum = 0;
+        int count = 0;
+        for (int dy = -2; dy <= 2; dy += 2) {
+            for (int dx = -2; dx <= 2; dx += 2) {
+                if (world.inBounds(x + dx, y + dy) && !world.tileAtUnsafe(x + dx, y + dy).isWater()) {
+                    sum += climate.snowAt(world.index(x + dx, y + dy));
+                    count++;
+                }
+            }
+        }
+        return count == 0 ? 0 : sum / count;
+    }
+
+    private static final int DRIFT_TILES = 5;
+
+    /** Onde o vento junta ou varre a neve: de -32 a 31, mudando devagar de um lugar para o outro. */
+    private static int drift(int x, int y) {
+        int column = x / DRIFT_TILES;
+        int row = y / DRIFT_TILES;
+        float across = (float) (x % DRIFT_TILES) / DRIFT_TILES;
+        float down = (float) (y % DRIFT_TILES) / DRIFT_TILES;
+        float top = corner(column, row) * (1f - across) + corner(column + 1, row) * across;
+        float bottom = corner(column, row + 1) * (1f - across) + corner(column + 1, row + 1) * across;
+        return Math.round(top * (1f - down) + bottom * down) - 32;
+    }
+
+    private static int corner(int column, int row) {
+        return Villages.scramble(row * 4096 + column, 37) >>> 10 & 63;
     }
 
     /** Daqui até {@link #end}, o que for desenhado na cor de {@link #nature} sente a estação. */

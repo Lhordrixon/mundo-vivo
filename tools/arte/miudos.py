@@ -16,7 +16,7 @@ CABECAS = {
     'chifrudo': (['w.......w', 'ww.....ww', '.wpPPPPw.', '..pPyPy..', '..pPPPP..'], -4,
                  {'w': 'branco', 'p': 'terra2', 'P': 'terra3', 'y': 'fogo3'}),
     # Crista de peixe da nuca à testa; a guelra é só um risco no rosto: nadadeira dos dois lados virava estrela.
-    'guelrudo': (['.bb......', 'bBBb.....', 'bBBBBb...', '.blLLLL..', '.blLkLkL.', '..bLLLL..'], -4,
+    'guelrudo': (['.bb......', 'bBBb.....', 'bBBBBb...', '.blLLLL..', '.blkLkLL.', '..bLLLL..'], -4,
                  {'b': 'rubro3', 'B': 'rosa', 'l': 'mar3', 'L': 'mar4', 'k': 'ink'}),
     'toupeiro': (['..cccc...', '.cCCCCc..', 'cCCkSkSc.', 'cCSSSSrrr', '.cSSSSSr.'], -4,
                  {'c': 'cinza1', 'C': 'cinza2', 'S': 'areia2', 'k': 'ink', 'r': 'rosa'}),
@@ -64,6 +64,8 @@ POSES = {
               (1, 0, (-1, 3), (-4, -4), (4, -8), None), (0, 1, (-2, 2), (-4, -4), (4, -4), None)],
     'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None)],
     # As duas mãos na cabeça, encolhido: medo, e não aceno.
+    'balde': [(-1, 1, (-2, 2), (2, -3), (4, -3), ('balde', 0)), (0, 0, (-2, 2), (3, -5), (5, -6), ('balde', 1)),
+              (1, 0, (-2, 2), (4, -5), (6, -6), ('balde', 2))],
     'susto': [(0, 1, (-2, 2), (-3, -7), (4, -7), None), (-1, 0, (-2, 2), (-4, -7), (3, -7), None)],
     'aponta': [(-1, 0, (-1, 1), None, (4, -10), None), (-1, -1, (-1, 1), None, (5, -10), None)],
 }
@@ -80,6 +82,16 @@ def utensilio(t, x, y, nome, graus, ferro):
     if nome == 'semente':
         for k in range(3):
             t.px(x + 1 + k, y + 1 + k + (2 if graus else 0), 'fogo3')
+        return
+    if nome == 'balde':  # cheio, virando, e a água no ar
+        corpo = ((-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (-1, 2), (0, 2), (1, 2)) if graus == 0 else \
+            ((0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0), (2, 1))
+        for dx, dy in corpo:
+            boca = dy == 0 if graus == 0 else dx == 2
+            t.px(x + dx, y + dy, 'mar4' if boca else 'terra3' if (dy if graus == 0 else dx) == 1 else 'cinza3')
+        for dx, dy, c in {0: (), 1: ((3, -1, 'mar4'), (3, 0, 'mar3'), (4, -2, 'mar4')),
+                          2: ((3, 0, 'mar3'), (4, -1, 'mar4'), (5, -2, 'mar4'), (5, -1, 'mar3'), (6, -3, 'branco'), (6, -2, 'mar4'), (7, -2, 'mar3'), (7, -4, 'mar4'))}[graus]:
+            t.px(x + dx, y + dy, c)
         return
     if nome == 'feixe':
         for dx, dy, c in ((-2, -3, 'fogo2'), (-1, -3, 'fogo3'), (0, -3, 'fogo3'), (1, -3, 'fogo2'), (-1, -2, 'fogo2'), (0, -2, 'fogo3'), (-1, -1, 'terra3'),

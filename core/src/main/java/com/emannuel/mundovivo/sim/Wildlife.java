@@ -341,7 +341,8 @@ public final class Wildlife {
         }
         grid.remove(c);
         pool.despawn(c);
-        if (--living[c.species.ordinal()] == 0 && !Habits.of(c.species).returns) {
+        // Os dois que toda vila conhece fazem falta; depois chega outro grupo, de fora.
+        if (--living[c.species.ordinal()] == 0 && (c.species == Species.DEER || c.species == Species.WOLF)) {
             Chronicle.Entry entry = simulation.tell(Chronicle.Kind.ANIMALS_GONE, cause, c);
             entry.person = Chronicle.NONE;
             entry.amount = c.species.ordinal();

@@ -338,6 +338,9 @@ public final class LifeRenderer {
             if (c.health < WOUNDED && !c.soldier && c.state != CreatureState.SLEEPING && !people.isIndoors(c)) {
                 art.bandage.draw(batch, x, head - 2f * scale, scale);
             }
+            if (simulation.isFleeing(c) && people.isRunning(c)) { // quem foge levanta poeira: de longe se vê que corre
+                art.dust[(int) (now * 8f + slot) & 1].draw(batch, x - people.headingOf(c) * 7f * scale, y, scale);
+            }
             if (c.soldier && c.state == CreatureState.MARCHING) {
                 int march = wars.marchOf(c.factionId);
                 if (march != Wars.NONE && wars.phaseOf(march) == Wars.Phase.MARCHING
@@ -378,12 +381,11 @@ public final class LifeRenderer {
             float x = px(customs.funeralX(f));
             float y = py(customs.funeralY(f));
             if (view.shows(x, y, 24f * scale) && !isAmongHouses(customs.funeralX(f), customs.funeralY(f))) {
-                boolean attended = isAttended(customs.funeralX(f), customs.funeralY(f));
-                float lift = attended && customs.funeralStage(f) == Customs.WALK ? 5f * scale : 0f;
+                // No caminho, só um desastre faz largar a maca no chão.
+                boolean carried = customs.funeralStage(f) == Customs.WALK
+                        && !simulation.forces().isShaken(customs.funeralX(f), customs.funeralY(f));
+                float lift = carried ? people.drawBearers(batch, customs.funeralVillage(f), x, y, now, scale) : 0f;
                 art.bier.draw(batch, x, y + lift, scale);
-                if (!attended) {
-                    continue; // largaram tudo e correram: a tábua fica no chão, e ninguém leva a bandeira
-                }
             }
         }
     }
@@ -403,16 +405,6 @@ public final class LifeRenderer {
         return false;
     }
 
-    private boolean isAttended(float x, float y) {
-        CreaturePool pool = simulation.creatures();
-        for (int i = 0, n = pool.activeCount(); i < n; i++) {
-            Creature c = pool.activeAt(i);
-            if (Math.abs(c.x - x) < 2.5f && Math.abs(c.y - y) < 2.5f && customs.moodOf(c) == Customs.MOURNING && !simulation.isFleeing(c)) {
-                return true;
-            }
-        }
-        return false;
-    }
 
     /** Com casa ardendo por perto ninguém solta pipa. */
     private boolean isFireNear(Creature c) {

@@ -145,7 +145,7 @@ final class Habits {
         fish.home = Home.WATER;
 
         for (Species species : Species.VALUES) {
-            if (species.isAnimal() && species != Species.DEER && species != Species.WOLF) {
+            if (species.isAnimal()) {
                 OF[species.ordinal()].returns = true;
             }
         }

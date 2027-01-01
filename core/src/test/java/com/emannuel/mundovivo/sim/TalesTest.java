@@ -224,9 +224,14 @@ class TalesTest {
         Simulation sim = milling();
         int mine = sim.villages().nameSeedOf(0);
         PlayerPowers powers = new PlayerPowers(sim);
-        // Três vilas novas rio acima, que não param de receber gente: quem bebe demais tira a força da roda.
+        // Duas vilas novas rio acima, uma em cada margem, que não param de receber gente: com a do moinho,
+        // são três a beber, e isso tira a força da roda. Cabem ali só nestes lugares: vila não nasce colada em vila.
+        int[][] above = {{20, 12}, {8, 27}};
+        for (int i = 0; i < 16; i++) {
+            powers.createAt(above[i % 2][0] + i / 2 % 2, above[i % 2][1] + i / 8, Species.EARED);
+        }
         for (int i = 0; i < 700 && sim.tales().stoppedLineOf(0) == Tales.NONE; i++) {
-            powers.createAt((i % 3 == 2 ? 31 : 14) + i % 5, (i % 3 == 0 ? 23 : 13) + i / 5 % 4, Species.EARED); // nas duas margens
+            powers.createAt(above[i % 2][0] + i / 2 % 3, above[i % 2][1] + i / 6 % 2, Species.EARED);
             run(sim, 1f);
         }
         run(sim, 60f);

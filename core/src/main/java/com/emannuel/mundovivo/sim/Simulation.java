@@ -511,6 +511,7 @@ public final class Simulation {
         // De trás para frente: mortes removem por troca com o último e
         // nascimentos entram no fim. Nesse sentido, nenhum dos dois casos
         // faz uma criatura ser pulada ou processada duas vezes.
+        fire.findHomes();
         for (int i = pool.activeCount() - 1; i >= 0; i--) {
             stepCreature(pool.activeAt(i), dt);
         }
@@ -724,6 +725,20 @@ public final class Simulation {
         if (c.species.isArcher()) {
             shootIfAtWar(c, dt);
         }
+        if (canHelp(c)) {
+            int spot = fire.callFor(c);
+            if (spot >= 0) {
+                if (c.state == CreatureState.SLEEPING) {
+                    c.state = CreatureState.WANDERING;
+                }
+                if (world.index(c.tileX(), c.tileY()) == spot) {
+                    fire.douse(c, dt);
+                } else {
+                    moveToTile(c, spot, dt);
+                }
+                return;
+            }
+        }
         if (comesToSee(c)) {
             int rim = forces.rimFor(c);
             if (rim != -1) {
@@ -752,6 +767,11 @@ public final class Simulation {
     }
 
     /** Três em cada quatro largam o que faziam para ver a cratera. Quem carrega, luta ou viaja segue. */
+    /** Casa do vizinho em chamas: metade dos adultos larga o que faz e vai jogar água. */
+    boolean canHelp(Creature c) {
+        return (c.id & 1L) != 0L && c.isAdult(config) && comesToSee(c);
+    }
+
     private boolean comesToSee(Creature c) {
         return c.species.isPerson() && !c.soldier && (c.id & 3L) != 0L && c.cargo == Works.Good.NONE
                 && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING || c.state == CreatureState.SEEKING_MATE
@@ -1005,7 +1025,7 @@ public final class Simulation {
             }
             if (c.state == CreatureState.WANDERING && !bedtime) {
                 // Casa caída é de todos: um em cada quatro larga o resto e vai erguer.
-                int fallen = (c.id & 3L) == 0L ? ruinToRaise(c) : -1;
+                int fallen = (c.id & 3L) == 0L ? houseToRaise(c, true) : -1;
                 if (fallen >= 0) {
                     c.targetTile = fallen;
                     return;
@@ -1025,47 +1045,56 @@ public final class Simulation {
             }
             int home = tileTowardsHome(c);
             if (home < 0) {
-                home = ruinToRaise(c);
+                home = houseToRaise(c, false);
             }
             if (home < 0 && c.state == CreatureState.WANDERING) {
                 home = tileInTheVillage(c);
             }
             c.targetTile = home >= 0 ? home : strollNear(c);
-            if (c.targetTile < 0 && !tileUnder(c).walkable()) {
-                escape(c, dt); // quem voa não fica parado em cima do mar
+            if (c.targetTile < 0 && (!canStand(c.species, tileUnder(c)) || c.species == Species.FEATHERED && !tileUnder(c).walkable())) {
+                escape(c, dt); // quem voa não fica parado em cima do mar; quem nada no raso está em casa
             }
         }
     }
 
-    /** Até onde se vai ajudar a reerguer uma casa. */
+    /** Até onde se vai ajudar a erguer uma casa. */
     private static final float HELP_TILES = 12f;
 
-    /** Há uma casa caída para reerguer: um adulto à toa em cada dois vai para junto dela. */
-    private int ruinToRaise(Creature c) {
+    private static final int[] RAISING_X = {-2, 2, -1, 1, -3, 3, -2, 2};
+    private static final int[] RAISING_Y = {1, 1, 2, 2, 0, 0, 2, 2};
+
+    /** Na casa nova, um adulto à toa em cada oito, e só quem já está perto: mais que isso, falta gente nas divisas. */
+    private static final float NEW_HOUSE_TILES = 7f;
+
+    /** A casa em obra que toca a esta pessoa, ou nada. Na caída ajuda um adulto à toa em cada dois. */
+    private int siteFor(Creature c) {
         if ((c.id & 1L) != 0L || !isAtLeisure(c) || !c.isAdult(config)) {
-            return -1;
+            return Villages.NONE;
         }
         int v = villages.nearestOf(c.factionId, c.x, c.y);
-        int ruin = v == Villages.NONE ? Villages.NONE : villages.rebuildingOf(v);
-        if (ruin == Villages.NONE) {
-            return -1;
-        }
-        // De um lado, do outro, e à frente: quem trabalha atrás da obra ninguém vê.
-        int spot = (int) (c.id >> 2 & 3L);
-        int x = ruin % world.width() + (spot == 0 ? -2 : spot == 1 ? 2 : spot == 2 ? -1 : 1);
-        int y = ruin / world.width() + (spot < 2 ? 1 : 2);
-        return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= HELP_TILES && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
-                ? world.index(x, y) : -1;
+        int site = v == Villages.NONE ? Villages.NONE : villages.rebuildingOf(v);
+        return site == Villages.NONE || villages.ruins().levelAt(site) == 0 && (c.id & 7L) != 2L ? Villages.NONE : site;
     }
 
-    /** Parado junto de uma casa caída da sua vila: está a reerguê-la. Só olha: para o desenho. */
-    public int raises(Creature c) {
-        if ((c.id & 1L) != 0L || !isAtLeisure(c) || !c.isAdult(config)) {
+    /** Aonde vai quem ajuda numa casa em obra, ou -1. Por casa nova ninguém larga a roça; por uma caída, sim. */
+    private int houseToRaise(Creature c, boolean fallenOnly) {
+        int site = siteFor(c);
+        boolean fallen = site != Villages.NONE && villages.ruins().levelAt(site) > 0;
+        if (site == Villages.NONE || fallenOnly && !fallen) {
             return -1;
         }
-        int v = villages.nearestOf(c.factionId, c.x, c.y);
-        int ruin = v == Villages.NONE ? Villages.NONE : villages.rebuildingOf(v);
-        return ruin != Villages.NONE && Math.hypot(c.x - ruin % world.width() - 0.5f, c.y - ruin / world.width() - 0.5f) <= 3.2f ? ruin : -1;
+        // Dos lados e à frente: quem trabalha atrás da obra ninguém vê.
+        int spot = (int) (c.id >> (fallen ? 2 : 3) & 7L);
+        int x = site % world.width() + RAISING_X[spot];
+        int y = site / world.width() + RAISING_Y[spot];
+        return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES)
+                && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable() ? world.index(x, y) : -1;
+    }
+
+    /** Parado junto de uma casa em obra da sua vila: está a erguê-la. Só olha: para o desenho. */
+    public int raises(Creature c) {
+        int site = siteFor(c);
+        return site != Villages.NONE && Math.hypot(c.x - site % world.width() - 0.5f, c.y - site / world.width() - 0.5f) <= 3.7f ? site : -1;
     }
 
     /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */

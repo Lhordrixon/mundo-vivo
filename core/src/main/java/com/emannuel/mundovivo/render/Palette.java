@@ -22,6 +22,8 @@ final class Palette {
     static final int LEAF_3 = 0x5CAC3CFF;
     static final int LEAF_4 = 0xA7D94AFF;
     static final int MEADOW = 0x86C63EFF;
+    /** O capim da savana: só um tom acima da terra dela. Verde vivo sobre areia parecia um buraco no desenho. */
+    static final int DRY_GRASS = 0xC6B172FF;
     static final int SEA_1 = 0x1F3566FF;
     static final int SEA_2 = 0x2F63B0FF;
     static final int SEA_3 = 0x3FA0E0FF;
@@ -88,6 +90,7 @@ final class Palette {
             case GREY_3:  return GREY_2;
             case GREY_2:  return GREY_1;
             case SAND_2:  return SAND_1;
+            case DRY_GRASS:
             case SAND_1:  return EARTH_3;
             case EARTH_3: return EARTH_2;
             case EARTH_2: return EARTH_1;

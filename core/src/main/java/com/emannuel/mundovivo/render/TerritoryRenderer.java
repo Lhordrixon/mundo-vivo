@@ -39,6 +39,8 @@ public final class TerritoryRenderer implements Disposable {
     /** Altura da tela, em tiles, em que o tom começa a crescer e em que ele acaba. */
     private static final float NEAR_TILES = 30f;
     private static final float FAR_TILES = 90f;
+    /** Com menos tiles que isto na altura da tela, a linha da divisa some. */
+    private static final float LINE_FROM_TILES = 20f;
 
     /** Opacidade da linha contra outro reino, e contra terra sem dono. */
     private static final float BORDER_ALPHA = 0.5f;
@@ -191,6 +193,11 @@ public final class TerritoryRenderer implements Disposable {
 
     /** Cada reino traça a linha do seu lado: na guerra, vê-se uma dupla. */
     private void drawBorders(SpriteBatch batch, View view, float unitsPerPixel) {
+        // Dentro da vila a divisa é só um risco solto no chão: ela aparece conforme se afasta.
+        float shown = Math.min(1f, (view.height() / TileMapping.TILE_SIZE - LINE_FROM_TILES) / (NEAR_TILES - LINE_FROM_TILES));
+        if (shown <= 0f) {
+            return;
+        }
         float size = TileMapping.TILE_SIZE;
         float width = Math.max(LINE_UNITS, LINE_PIXELS * unitsPerPixel);
         for (int i = 0; i < borderCount; i++) {
@@ -203,7 +210,7 @@ public final class TerritoryRenderer implements Disposable {
             }
             // Com um tanto de terra na tinta: a divisa se lê, mas não acende.
             line.set(nameColor[territory.ownerAt(tile)]).lerp(0.42f, 0.36f, 0.28f, 1f, 0.38f);
-            line.a = (borders[i] & 1) == 1 ? BORDER_ALPHA : EDGE_ALPHA;
+            line.a = shown * ((borders[i] & 1) == 1 ? BORDER_ALPHA : EDGE_ALPHA);
             batch.setColor(line);
             switch (side) {
                 case LEFT:  batch.draw(white, left, bottom, width, size); break;

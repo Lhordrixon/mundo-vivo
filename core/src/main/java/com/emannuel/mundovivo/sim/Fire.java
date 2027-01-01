@@ -167,6 +167,84 @@ public final class Fire {
         return true;
     }
 
+    private static final int ALIGHT = 12;
+    private final int[] alight = new int[ALIGHT];
+    private int alightCount;
+
+    /** Antes de a gente se mexer: que construções ardem agora. Sai do próprio fogo, e por isso não se salva. */
+    void findHomes() {
+        alightCount = 0;
+        for (int i = 0; i < count && alightCount < ALIGHT; i++) {
+            Works.Place place = simulation.works().placeAt(burning[i]);
+            if (simulation.villages().villageAt(burning[i]) != Villages.NONE || place == Works.Place.DEPOT
+                    || place == Works.Place.MILL || place == Works.Place.WATERMILL) {
+                alight[alightCount++] = burning[i];
+            }
+        }
+    }
+
+    /** De onde se joga o balde: logo fora do alcance do medo. */
+    private static final int[] SPOT_X = {-3, 3, -2, 2, -1, 1, -3, 3};
+    private static final int[] SPOT_Y = {1, 1, 3, 3, 3, 3, 2, 2};
+    private static final float HELP_TILES = 11f;
+    /** A chance por segundo de um balde só apagar: quatro vizinhos salvam uma casa em cada três, mais ou menos. */
+    private static final float BUCKET_CHANCE = 0.012f;
+
+    /** A construção em chamas que esta pessoa pode ajudar a apagar, a mais perto, ou -1. */
+    private int homeToSave(Creature c) {
+        int best = -1;
+        float nearest = HELP_TILES;
+        for (int i = 0; i < alightCount; i++) {
+            float away = (float) Math.hypot(alight[i] % world.width() + 0.5f - c.x, alight[i] / world.width() + 0.5f - c.y);
+            if (away < nearest && left[alight[i]] > 0 && spotFor(c, alight[i]) >= 0) {
+                nearest = away;
+                best = alight[i];
+            }
+        }
+        return best;
+    }
+
+    /** De onde esta pessoa joga água: cada uma no seu lugar, dos lados e à frente. -1 se ali não dá pé ou também arde. */
+    private int spotFor(Creature c, int home) {
+        int place = (int) (c.id >> 1 & 7L);
+        int x = home % world.width() + SPOT_X[place];
+        int y = home / world.width() + SPOT_Y[place];
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()) {
+            return -1;
+        }
+        for (int row = Math.max(0, y - FEAR_TILES); row <= Math.min(world.height() - 1, y + FEAR_TILES); row++) {
+            for (int column = Math.max(0, x - FEAR_TILES); column <= Math.min(world.width() - 1, x + FEAR_TILES); column++) {
+                if (left[world.index(column, row)] > 0) {
+                    return -1;
+                }
+            }
+        }
+        return world.index(x, y);
+    }
+
+    /** Aonde esta pessoa vai para jogar água, ou -1. */
+    int callFor(Creature c) {
+        int home = alightCount == 0 ? -1 : homeToSave(c);
+        return home < 0 ? -1 : spotFor(c, home);
+    }
+
+    /** A construção em que esta pessoa está a jogar água agora, ou -1. Só olha. */
+    public int dousedBy(Creature c) {
+        if (alightCount == 0 || !simulation.canHelp(c)) {
+            return -1;
+        }
+        int home = homeToSave(c);
+        return home >= 0 && spotFor(c, home) == world.index(c.tileX(), c.tileY()) ? home : -1;
+    }
+
+    /** Mais um tanto de água na construção que esta pessoa ajuda a apagar. */
+    void douse(Creature c, float dt) {
+        int home = homeToSave(c);
+        if (home >= 0 && simulation.rng().chance(BUCKET_CHANCE * dt)) {
+            water(home);
+        }
+    }
+
     /** A chuva apaga; o que queimava fica chamuscado, mas de pé. */
     void water(int tile) {
         if (left[tile] > 0) {

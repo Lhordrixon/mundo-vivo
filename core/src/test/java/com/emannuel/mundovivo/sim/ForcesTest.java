@@ -194,6 +194,39 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("casa em chamas: os vizinhos vêm jogar água, de fora do fogo, e às vezes a salvam")
+    void neighboursThrowWater() {
+        int lit = 0;
+        int saved = 0;
+        int helped = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                int house = sim.villages().exists(v) ? sim.villages().centerOf(v) : Villages.NONE;
+                if (house == Villages.NONE || sim.villages().villageAt(house) == Villages.NONE || !sim.fire().ignite(house)) {
+                    continue;
+                }
+                lit++;
+                boolean seen = false;
+                for (int step = 0; step < (Fire.HOUSE_SECONDS + 1) * 30; step++) {
+                    sim.step(1f / 30f);
+                    for (int i = 0; i < sim.population(); i++) {
+                        Creature c = sim.creatures().activeAt(i);
+                        if (sim.fire().dousedBy(c) == house) {
+                            seen = true;
+                            assertFalse(sim.fire().threatens(c), "jogando água de dentro do fogo");
+                        }
+                    }
+                }
+                helped += seen ? 1 : 0;
+                saved += sim.villages().villageAt(house) != Villages.NONE ? 1 : 0;
+            }
+        }
+        assertTrue(helped * 2 > lit, "só em " + helped + " de " + lit + " fogos veio alguém");
+        assertTrue(saved > 0 && saved < lit, saved + " casas salvas de " + lit);
+    }
+
+    @Test
     @DisplayName("a lava desce do vulcão, esfria em pedra, e a pedra vira terra boa")
     void lavaFlowsAndCools() {
         Simulation sim = land(TileType.SAVANNA);

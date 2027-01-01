@@ -252,6 +252,12 @@ public final class CreatureRenderer {
      * sempre.
      */
     private void thinTheCrowd(View view, int count, float scale, float delta) {
+        for (int f = 0; f < Customs.FUNERALS && !crowded; f++) {
+            if (simulation.customs().isFuneral(f) && simulation.customs().funeralStage(f) == Customs.WALK) {
+                keepPlace(simulation.customs().funeralX(f) - 1f, simulation.customs().funeralY(f));
+                keepPlace(simulation.customs().funeralX(f) + 1f, simulation.customs().funeralY(f));
+            }
+        }
         for (int turn = 0; turn < 3; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
@@ -273,6 +279,17 @@ public final class CreatureRenderer {
             }
             presence[slot] = presence[slot] < 0f ? wanted
                     : wanted > presence[slot] ? Math.min(1f, presence[slot] + step) : Math.max(wanted, presence[slot] - step);
+        }
+    }
+
+    /** Este chão já é de quem leva a maca. */
+    private void keepPlace(float x, float y) {
+        if (simulation.world().inBounds((int) x, (int) y)) {
+            int cell = (int) y * crowdWide + (int) x;
+            crowdAt[cell] = frame;
+            crowdX[cell] = x;
+            crowdY[cell] = y;
+            crowdTalk[cell] = 0f;
         }
     }
 
@@ -463,6 +480,38 @@ public final class CreatureRenderer {
         int left = (int) Math.max(0f, c.x - 1.1f);
         int right = (int) Math.min(world.width() - 1f, c.x + 1.1f);
         return !c.species.isPerson() && (walled[world.index(left, c.tileY())] || walled[world.index(right, c.tileY())]);
+    }
+
+    /** Andando agora mesmo. */
+    boolean isRunning(Creature c) {
+        return simulation.elapsedSeconds() - movedAt[c.slot()] < STILL_SECONDS && !isIndoors(c);
+    }
+
+    /** -1 para a esquerda, 1 para a direita. */
+    float headingOf(Creature c) {
+        return facesLeft[c.slot()] ? -1f : 1f;
+    }
+
+    private static final float BEARER_APART = 8f;
+
+    /**
+     * Os dois que levam a maca na cabeça: no chão, ela parecia um móvel.
+     *
+     * @return a que altura ela vai
+     */
+    float drawBearers(SpriteBatch batch, int village, float x, float y, float now, float scale) {
+        if (!simulation.villages().exists(village)) {
+            return 0f;
+        }
+        Figure figure = sprites.figure(simulation.villages().peopleOf(village), false, false);
+        Color cloth = clothNow.set(kingdomColor[simulation.villages().factionOf(village)]);
+        wear(cloth, village);
+        for (int side = -1; side <= 1; side += 2) {
+            figure.shadow().draw(batch, x + side * BEARER_APART * scale, y, scale);
+            figure.draw(batch, Figure.Gesture.CARRY, (int) (now * 5f) + side + 1, x + side * BEARER_APART * scale, y, scale, false, Color.WHITE, cloth);
+        }
+        batch.setColor(Color.WHITE);
+        return (figure.tall - 1) * scale;
     }
 
     Figure figureOf(Creature c) {
@@ -785,6 +834,7 @@ public final class CreatureRenderer {
             return;
         }
         choose(c, now);
+        left = facesLeft[slot]; // o gesto pode ter virado a pessoa para a obra, o fogo ou a cratera
         boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
         tintNow.set(hurt ? HURT : Color.WHITE).a = shown;
         figure.draw(batch, gesture, gestureFrame, x, y, scale, left, tintNow, hurt ? tintNow : cloth);
@@ -846,6 +896,14 @@ public final class CreatureRenderer {
             show(Figure.Gesture.SHOOT, c.reload < BOW_DRAWN_SECONDS ? 1 : 0);
         } else if (simulation.isFleeing(c)) {
             show(Figure.Gesture.FLEE, walked[slot] / STRIDE_TILES);
+        } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.fire().dousedBy(c) >= 0) {
+            int home = simulation.fire().dousedBy(c);
+            facesLeft[slot] = home % world.width() + 0.5f < c.x;
+            int beat = douseBeat(slot, now);
+            show(Figure.Gesture.DOUSE, beat == 0 ? 0 : beat - 1);
+            if (beat == 3 && douseBeat(slot, before) != 3) {
+                throwWater(c, home);
+            }
         } else if (!isComingDown(c) && now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
             facesLeft[slot] = simulation.raises(c) % world.width() + 0.5f < c.x;
             show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
@@ -973,6 +1031,35 @@ public final class CreatureRenderer {
                     16f + 16f * chips.any(), 90f, 1f, 0.3f + 0.25f * chips.any());
         }
     }
+
+    private static final float DOUSE_SECONDS = 0.26f;
+
+    /** Enche, ergue, vira, joga: cada um no seu compasso. */
+    private static int douseBeat(int slot, float now) {
+        return (int) (now / DOUSE_SECONDS + slot * 0.37f) % 4;
+    }
+
+    /** A água que sai do balde até a casa, e o vapor que sobe de lá. */
+    private void throwWater(Creature c, int home) {
+        if (chips == null) {
+            return;
+        }
+        float x = c.x * TileMapping.TILE_SIZE;
+        float y = (world.height() - c.y) * TileMapping.TILE_SIZE;
+        float toX = (home % world.width() + 0.5f) * TileMapping.TILE_SIZE - x;
+        float toY = (world.height() - home / world.width() - 0.5f) * TileMapping.TILE_SIZE - y;
+        float side = Math.signum(toX) * 6f;
+        for (int i = 0; i < 7; i++) {
+            float seconds = 0.45f + 0.1f * chips.any();
+            chips.add(chips.any() < 0.6f ? WATER : Palette.WHITE, x + side, y, 6f, (toX - side) / seconds + 5f * chips.around(),
+                    toY / seconds + 5f * chips.around(), 24f + 10f * chips.any(), 90f, 1f, seconds);
+        }
+        for (int i = 0; i < 3; i++) {
+            chips.add(Palette.GREY_3, x + toX + 6f * chips.around(), y + toY, 6f, 3f * chips.around(), 2f, 12f + 8f * chips.any(), 0f, 2f, 0.8f);
+        }
+    }
+
+    private static final int WATER = 0x9BE3F5FF;
 
     private void show(Figure.Gesture next, float frame) {
         gesture = next;

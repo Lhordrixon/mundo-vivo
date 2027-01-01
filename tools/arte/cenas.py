@@ -243,27 +243,27 @@ def portao(estado):
 # ------------------------------------------------------------ o cemitério
 
 COVAS = {
-    0: ("..333..", ".33322.", ".32221.", ".31121.", ".32221.", ".31121.", "ttttttt", ".uuuuu."),
-    1: ("...m...", "..mmn..", "..mnn..", "..yyy..", "..mnn..", "..mnn..", "ttttttt", ".uuuuu."),
-    2: (".......", "..333..", ".33322.", ".32221.", ".32121.", "r32221.", "gtttttt", ".uuuuu."),
-    3: ("..333..", ".33322.", ".32121.", ".32221.", ".32121.", "r32221y", "gtttttg", ".uuuuu."),
-    4: (".......", ".......", ".......", "...m...", "...m...", "..ttt..", ".ttttt.", "uuuuuuu"),
+    0: (".333.", "33332", "31112", "33332", "33332", "33332"),
+    1: ("..m..", ".mnm.", "..n..", "..n..", "..n..", "ttttt"),
+    2: (".....", ".333.", "33332", "31112", "33332", "r333y"),
+    3: (".333.", "33332", "31112", "33332", "r3332", "g333y"),
+    4: (".....", ".....", ".....", "..t..", ".ttt.", "ttttt"),
 }
 CORES_DA_COVA = {'3': 'cinza3', '2': 'cinza2', '1': 'cinza1', 'm': 'areia1', 'n': 'terra3', 'y': 'fogo2',
                  't': 'terra3', 'u': 'terra2', 'r': 'rosa', 'g': 'mata3'}
 
 
 def cova(k):
-    """0 pedra de topo redondo, 1 tábua com fita, 2 pedra baixa com flor, 3 pedra alta com duas flores, 4 terra fresca.
+    """0 e 3 lápide alta, 1 marco de madeira, 2 lápide baixa com flor, 4 terra fresca.
 
-    Toda cova tem a lápide em pé e o montinho de terra na frente: sem ele, a pedra solta parecia carvão."""
-    t = Tela(9, 11)
+    Clara e com risco escrito, desenhada já no tamanho da tela: encolhida, parecia colmeia."""
+    t = Tela(7, 8)
     for y, linha in enumerate(COVAS[k]):
         for x, c in enumerate(linha):
             if c != '.':
-                t.px(x + 1, y + 2, CORES_DA_COVA[c])
+                t.px(x + 1, y + 1, CORES_DA_COVA[c])
     t.contorno(borda=miudos.BORDA)
-    return t, (4, 9)
+    return t, (3, 6)
 
 
 def esquife():
@@ -498,7 +498,7 @@ def todas():
     for estado in ('aberto', 'fechado', 'caido'):
         yield ('cena/portao.' + estado,) + portao(estado)
     for k in range(5):
-        yield ('cena/cova/%d' % k,) + menor(0.66, cova, k)
+        yield ('cena/cova/%d' % k,) + cova(k)
         yield ('cena/resto/%d' % k,) + resto(k)
     yield ('cena/esquife',) + esquife()
     yield ('cena/luto',) + luto()

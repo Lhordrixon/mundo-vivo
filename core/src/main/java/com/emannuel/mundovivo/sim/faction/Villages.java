@@ -635,12 +635,12 @@ public final class Villages {
             buildSeconds[v] = 0;
             return;
         }
-        if (ruined) {
-            rebuilding[v] = nextSpot(v, territory); // primeiro se tira o entulho, e só então sobe o andaime
-        }
+        // O lugar já está escolhido: na ruína primeiro se tira o entulho, e em casa nova a gente já se junta ali.
+        rebuilding[v] = nextSpot(v, territory);
         if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
             buildSeconds[v] = 0;
-            int spot = nextSpot(v, territory);
+            int spot = rebuilding[v];
+            rebuilding[v] = NONE;
             if (spot >= 0) {
                 addHouse(v, spot);
             }
@@ -983,7 +983,7 @@ public final class Villages {
         return NONE;
     }
 
-    /** A ruína que a vila reergue agora, ou {@link #NONE}. Refeito a cada segundo. */
+    /** Onde a vila ergue uma casa agora, numa ruína ou em terra livre, ou {@link #NONE}. Refeito a cada segundo. */
     public int rebuildingOf(int v) {
         return faction[v] < 0 ? NONE : rebuilding[v];
     }
