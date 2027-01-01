@@ -114,7 +114,7 @@ public final class VillageRenderer implements Disposable {
     /** As barragens: primeiro as que atravessam a tela, por posição da comporta. */
     private final Sheet.Piece[] dams = new Sheet.Piece[2 * WorkArt.DAM_GATES];
     private final Sheet.Piece scaffold;
-    private final Sheet.Piece[] ruins = new Sheet.Piece[HouseArt.RUINS];
+    private final Sheet.Piece[] ruins = new Sheet.Piece[Species.PEOPLE.length * HOUSES * 2];
     private final Sheet.Piece[] flora = new Sheet.Piece[FloraArt.COUNT];
     private final Sheet.Piece swords;
     private final Flags flags;
@@ -221,7 +221,8 @@ public final class VillageRenderer implements Disposable {
             dams[i] = sheet.add(Palette.outline(Palette.repaint(WorkArt.dam(i < WorkArt.DAM_GATES, i % WorkArt.DAM_GATES))));
         }
         for (int i = 0; i < ruins.length; i++) {
-            ruins[i] = sheet.add(Palette.outline(Palette.repaint(HouseArt.ruin(i))));
+            int house = i / 2 % HOUSES;
+            ruins[i] = sheet.add(HouseArt.fallen(Species.PEOPLE[i / 2 / HOUSES], house / HouseArt.VARIANTS, house % HouseArt.VARIANTS, i % 2 == 1));
         }
         scaffold = sheet.add(Palette.outline(Palette.repaint(WorkArt.scaffold())));
         swords = sheet.add(stamp(SWORDS));
@@ -479,7 +480,7 @@ public final class VillageRenderer implements Disposable {
                 float left = debrisUntil[tile] - simulation.elapsedSeconds();
                 if (left > 0f) { // tenda, forja ou depósito: os restos ficam um tempo no chão
                     batch.setColor(1f, 1f, 1f, Math.min(1f, left / 3f));
-                    ruins[(tile & 1) * 2].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+                    ruinOf(tile, 0, false).draw(batch, centerX(tile), centerY(tile) - 3f, scale);
                     batch.setColor(Color.WHITE);
                 }
                 continue;
@@ -653,11 +654,16 @@ public final class VillageRenderer implements Disposable {
         }
     }
 
+    /** O que restou da casa que estava aqui: a do mesmo povo, com a mesma aparência. */
+    private Sheet.Piece ruinOf(int tile, int level, boolean old) {
+        int house = villages.builtBy(tile).people * HOUSES + level * HouseArt.VARIANTS + (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS;
+        return ruins[house * 2 + (old ? 1 : 0)];
+    }
+
     private void drawRuin(SpriteBatch batch, SkyRenderer sky, int tile, float scale) {
         Ruins left = villages.ruins();
-        int which = (left.levelAt(tile) - 1) * 4 + (tile & 1) * 2 + (left.wholeness(tile) < 0.6f ? 1 : 0);
         batch.setColor(sky.nature(Math.min(1f, left.wholeness(tile) * 6f), STANDING));
-        ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+        ruinOf(tile, left.levelAt(tile), left.wholeness(tile) < 0.6f).draw(batch, centerX(tile), centerY(tile) - 3f, scale);
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
             for (int k = 0; k < Villages.SITES && villages.exists(v); k++) {

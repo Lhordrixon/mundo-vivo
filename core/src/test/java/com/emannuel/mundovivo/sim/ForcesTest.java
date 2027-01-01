@@ -236,6 +236,49 @@ class ForcesTest {
         assertTrue(waited > 0, "nenhuma obra teve fogo ao lado: nada foi medido");
     }
 
+    @Test
+    @DisplayName("com a cratera em brasa não há festa, obra nem cais nela, e a casa caída guarda o seu lugar")
+    void theCraterIsRespected() {
+        int embers = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            Villages villages = sim.villages();
+            int width = sim.world().width();
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (villages.exists(v)) {
+                    sim.forces().start(Forces.Kind.METEOR, villages.centerOf(v) % width + 2.5f, villages.centerOf(v) / width + 0.5f, true);
+                }
+            }
+            for (int second = 0; second < 40; second++) {
+                int[] ruin = new int[sim.world().tileCount()];
+                for (int tile = 0; tile < ruin.length; tile++) {
+                    ruin[tile] = villages.ruins().levelAt(tile) != 0 ? sim.works().placeAt(tile).ordinal() : -1;
+                }
+                for (int step = 0; step < 30; step++) {
+                    sim.step(1f / 30f);
+                }
+                for (int tile = 0; tile < ruin.length; tile++) {
+                    if (ruin[tile] == 0) {
+                        assertEquals(Works.Place.NONE, sim.works().placeAt(tile), "obra no lugar da casa caída");
+                    }
+                }
+                for (int v = 0; v < Villages.CAPACITY; v++) {
+                    if (!villages.exists(v)) {
+                        continue;
+                    }
+                    int center = villages.centerOf(v);
+                    if (sim.forces().isMournful(center % width, center / width)) {
+                        embers++;
+                        assertFalse(sim.customs().isFeasting(v), "festa ao lado da cratera");
+                    }
+                    int site = villages.siteOf(v, 0);
+                    assertFalse(site != Villages.NONE && sim.forces().isEmber(site % width + 0.5f, site / width + 0.5f), "obra em cima da brasa");
+                }
+            }
+        }
+        assertTrue(embers > 0, "nenhuma cratera perto de vila: nada foi medido");
+    }
+
     private static boolean burnsBeside(Simulation sim, int tile) {
         return sim.fire().isBeside(tile);
     }

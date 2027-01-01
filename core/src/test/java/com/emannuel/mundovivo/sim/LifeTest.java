@@ -338,12 +338,13 @@ class LifeTest {
         World world = sim.world();
         int width = world.width();
         int seen = 0;
+        int most = 0;
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (!customs.isWalled(v)) {
                 continue;
             }
             seen++;
-            int c = sim.villages().centerOf(v);
+            int c = customs.wallCenter(v); // a casa principal pode cair e mudar; a muralha fica
             int gate = customs.gateTile(v);
             int stones = 0;
             Set<Integer> places = new HashSet<>();
@@ -360,15 +361,20 @@ class LifeTest {
                     }
                     boolean wall = customs.isWall(v, x, y);
                     assertTrue(ring || !wall, "muralha fora da volta");
+                    TileType type = world.tileAt(x, y);
+                    if (ring && type.walkable() && type != TileType.RIVER && type != TileType.DAM && world.index(x, y) != gate) {
+                        assertTrue(wall, "buraco na muralha em terra firme");
+                    }
                     assertEquals(wall, customs.blocks(v, world.index(x, y)));
                     stones += wall ? 1 : 0;
                 }
             }
             assertEquals(Customs.PERIMETER, places.size());
-            assertTrue(stones >= 30, "pedaços de muralha: " + stones);
+            most = Math.max(most, stones); // na beira do mar a água faz parte da volta
             assertFalse(customs.isWall(v, gate % width, gate / width), "o portão não é muro");
             assertFalse(customs.blocks(v, gate));
         }
+        assertTrue(most >= 30, "pedaços da maior muralha: " + most);
         assertTrue(seen >= 2);
         if (!gateShut || !gateRammed) {
             besiege(); // neste mundo ninguém atacou vila murada a tempo: manda-se atacar

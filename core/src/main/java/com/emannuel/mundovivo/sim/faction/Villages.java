@@ -720,12 +720,15 @@ public final class Villages {
             raiseRuins(v, territory, now);
             return;
         }
-        if (grieving[v]) {
-            return;
+        if (grieving[v] || smouldering) {
+            return; // com ruína ainda em brasa, a vila espera por ela em vez de ir para outro canto
         }
         // O lugar já está escolhido, e a gente já se junta ali.
         int spot = nextSpot(v, territory);
         rebuilding[v * SITES] = spot;
+        if (spot != NONE && handsAt(spot) <= 0 && (int) now % SLOW_SECONDS != 0) {
+            return; // como na caída: sem gente na obra, ela quase não anda
+        }
         if (++buildSeconds[v] >= BUILD_SECONDS) {
             buildSeconds[v] = 0;
             clearSites(v);
@@ -1173,6 +1176,7 @@ public final class Villages {
     /** A ruína mais perto do meio da vila em que dá para erguer, fora as que já são obra nas vagas de antes de {@code slot}. */
     private int ruinFor(int v, Territory territory, int slot) {
         int best = NONE;
+        smouldering = false;
         int bestDistance = Integer.MAX_VALUE;
         for (int dy = -RUIN_REACH; dy <= RUIN_REACH; dy++) {
             for (int dx = -RUIN_REACH; dx <= RUIN_REACH; dx++) {
@@ -1181,12 +1185,25 @@ public final class Villages {
                 if (dx * dx + dy * dy < bestDistance && world.inBounds(x, y)
                         && ruins.levelAt(world.index(x, y)) != 0 && isClearOfSites(v, x, y, slot)
                         && hasRoomAgain(x, y, faction[v], territory)) {
+                    if (embers.test(world.index(x, y))) {
+                        smouldering = true;
+                        continue;
+                    }
                     best = world.index(x, y);
                     bestDistance = dx * dx + dy * dy;
                 }
             }
         }
         return best;
+    }
+
+    /** Na última busca havia ruína em que não se pisa ainda, de tão quente. */
+    private boolean smouldering;
+    private java.util.function.IntPredicate embers = tile -> false;
+
+    /** Diz onde o chão ainda queima o pé: ali nenhuma obra começa. */
+    public void waitWhere(java.util.function.IntPredicate burning) {
+        embers = burning;
     }
 
     /** A palafita: no raso, com terra do reino encostada, e com vão entre uma e outra. */
@@ -1249,7 +1266,8 @@ public final class Villages {
 
     /** A casa que caiu já cabia ali, com a roça e o depósito ao lado: só não volta se lhe tomaram o chão. */
     private boolean hasRoomAgain(int x, int y, int factionId, Territory territory) {
-        return world.tileAtUnsafe(x, y).isFirm() && territory.ownerAt(x, y) == factionId
+        int owner = territory.ownerAt(x, y); // sem as casas que caíram a terra encolhe: a que não é de ninguém ainda serve
+        return world.tileAtUnsafe(x, y).isFirm() && (owner == factionId || owner == Territory.UNCLAIMED)
                 && (works == null || !works.tookThePlace(x, y)) && isFarFromHouses(x, y, TIGHT_TILES, TIGHT_TILES);
     }
 
@@ -1265,7 +1283,7 @@ public final class Villages {
     }
 
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart, int behind) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || embers.test(world.index(x, y))
                 || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)
                 || walls != null && walls.crowds(x, y)) {
             return false;

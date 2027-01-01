@@ -50,3 +50,24 @@ vilas bebendo.
 - À noite a porta acesa diz que há gente em casa.
 - Tentado e desfeito: quem está à toa ir até o vizinho para conversar. A
   conversa subiu só 0,4 ponto (de 3,8% para 4,3% da gente) e a população caiu 3%.
+
+## Depois da 21ª leitura
+
+- **Casa nova precisa de gente na obra.** Antes ela subia pelo relógio, e só em
+  5 a 17% do tempo havia alguém ali; agora há em 35 a 54%, e sem ninguém ela
+  quase não anda (sementes 7, 701, 702 e 703).
+- **Metade das casas caídas nunca voltava**, por três motivos: o depósito novo
+  tomava o lugar da ruína; a terra encolhia e a ruína ficava "sem dono"; e a
+  vila gastava a vaga de obra em cima da brasa. Os três foram corrigidos.
+- Com a cratera em brasa não há festa, nem criança na praça, nem cais ou farol
+  dentro dela.
+- A ruína é a própria casa daquele povo, quebrada, com o telhado caído.
+- Conversa mais longa: de 2,9–4,9% para 4,4–7,1% da gente conversando ao mesmo
+  tempo. A população mudou 1%.
+- Cascudo não passa de dois passos da água (antes, até 44% deles passavam), e
+  bicho nenhum corta caminho pelo meio das casas.
+- Nos 12 mundos de sempre, a população foi de 8.248 para 7.679 (7% a menos):
+  quem ergue casa deixa a roça por um tempo. Aceito, porque casa que sobe
+  sozinha foi a reprovação mais grave.
+- O teste da muralha media a partir da casa principal, que pode cair e mudar;
+  agora mede a partir da muralha, e exige que não haja buraco em terra firme.

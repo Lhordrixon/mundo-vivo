@@ -501,6 +501,8 @@ public final class LifeRenderer {
     private static final float TOWER_SECONDS = 3f;
     /** Onde fica a lanterna na torre desenhada: o facho sai dela. */
     static final float LAMP_HEIGHT = 28.5f;
+    /** O cais pode andar um pouco pela praia sem a torre ir atrás. */
+    private static final int TOWER_TILES = 18;
     private final int[] towerAt = new int[Villages.CAPACITY];
     private final int[] towerDock = new int[Villages.CAPACITY];
     private final float[] towerLooked = new float[Villages.CAPACITY];
@@ -544,7 +546,7 @@ public final class LifeRenderer {
         for (int row = y - 2 - room; row <= y + 1; row++) {
             for (int column = x - room; column <= x + room; column++) {
                 int tile = world.index(column, row);
-                if (villages.villageAt(tile) != Villages.NONE || villages.ruins().levelAt(tile) != 0 || simulation.works().placeAt(tile) != com.emannuel.mundovivo.sim.faction.Works.Place.NONE) {
+                if (simulation.forces().isEmber(column + 0.5f, row + 0.5f) || villages.villageAt(tile) != Villages.NONE || villages.ruins().levelAt(tile) != 0 || simulation.works().placeAt(tile) != com.emannuel.mundovivo.sim.faction.Works.Place.NONE) {
                     return false;
                 }
             }
@@ -562,7 +564,7 @@ public final class LifeRenderer {
         if (now >= towerLooked[v] || now < towerLooked[v] - TOWER_SECONDS) { // a praia muda devagar: olha de novo só de vez em quando
             towerLooked[v] = now + TOWER_SECONDS;
             // Torre não muda de lugar: só sai se alguém construiu ali, ou se o cais é outro.
-            if (towerDock[v] != dock + 1 || towerAt[v] == Boats.NONE
+            if (towerDock[v] == 0 || towerAt[v] == Boats.NONE || Math.hypot(towerAt[v] % width - dock % width, towerAt[v] / width - dock / width) > TOWER_TILES
                     || !isFreeShore(towerAt[v] % width, towerAt[v] / width, world.tileAtUnsafe(towerAt[v] % width, towerAt[v] / width).isWater(), 1)) {
                 towerAt[v] = towerSpot(dock, pier, width);
                 towerDock[v] = dock + 1;

@@ -242,6 +242,7 @@ public final class Simulation {
         this.climate = new Climate(world, foodMap);
         climate.begin(elapsedSeconds);
         this.forces = new Forces(this);
+        this.villages.waitWhere(tile -> forces.isEmber(tile % world.width() + 0.5f, tile / world.width() + 0.5f));
         this.monsters = new Monsters(this);
         this.spells = new Spells(this);
         this.summons = new Summons(this);
@@ -1055,7 +1056,7 @@ public final class Simulation {
         // Quem passeia olha para a obra uma vez por segundo, cada um na sua hora: por uma casa caída larga o passeio.
         if (c.targetTile >= 0 && c.work == 0f && (int) (elapsedSeconds + (c.id & 15L) / 16f) != (int) (elapsedSeconds + (c.id & 15L) / 16f - dt)
                 && !climate.isBedtime(c.id)) {
-            int fallen = houseToRaise(c, true);
+            int fallen = houseToRaise(c);
             if (fallen >= 0) {
                 c.targetTile = fallen;
             }
@@ -1067,7 +1068,7 @@ public final class Simulation {
             }
             if (c.state == CreatureState.WANDERING && !bedtime) {
                 // Casa caída é de todos: quem está à toa larga o resto e vai erguer.
-                int fallen = houseToRaise(c, true);
+                int fallen = houseToRaise(c);
                 if (fallen >= 0) {
                     c.targetTile = fallen;
                     return;
@@ -1086,9 +1087,6 @@ public final class Simulation {
                 }
             }
             int home = tileTowardsHome(c);
-            if (home < 0) {
-                home = houseToRaise(c, false);
-            }
             if (home < 0 && c.state == CreatureState.WANDERING) {
                 home = tileInTheVillage(c);
             }
@@ -1108,8 +1106,8 @@ public final class Simulation {
     private static final int[] RAISING_X = {-2, 2, -1, 1, -3, 3, -2, 2};
     private static final int[] RAISING_Y = {1, 1, 2, 2, 0, 0, 2, 2};
 
-    /** Na casa nova, um adulto à toa em cada oito, e só quem já está perto: mais que isso, falta gente nas divisas. */
-    private static final float NEW_HOUSE_TILES = 7f;
+    /** Na casa nova, um adulto à toa em cada quatro, e só quem já está perto: mais que isso, falta gente nas divisas. */
+    private static final float NEW_HOUSE_TILES = 12f;
 
     /** A casa em obra que toca a esta pessoa, ou nada. Na caída ajudam três adultos à toa em cada quatro. */
     private int siteFor(Creature c) {
@@ -1125,17 +1123,17 @@ public final class Simulation {
         for (int k = 0; k < Villages.SITES; k++) {
             int site = villages.siteOf(v, (first + k) % Villages.SITES);
             if (site != Villages.NONE) {
-                return villages.ruins().levelAt(site) == 0 && (c.id & 7L) != 2L ? Villages.NONE : site;
+                return villages.ruins().levelAt(site) == 0 && (c.id & 3L) != 2L ? Villages.NONE : site;
             }
         }
         return Villages.NONE;
     }
 
-    /** Aonde vai quem ajuda numa casa em obra, ou -1. Por casa nova ninguém larga a roça; por uma caída, sim. */
-    private int houseToRaise(Creature c, boolean fallenOnly) {
+    /** Aonde vai quem ajuda numa casa em obra, ou -1. */
+    private int houseToRaise(Creature c) {
         int site = siteFor(c);
         boolean fallen = site != Villages.NONE && villages.ruins().levelAt(site) > 0;
-        if (site == Villages.NONE || fallenOnly && !fallen) {
+        if (site == Villages.NONE) {
             return -1;
         }
         // Dos lados e à frente: quem trabalha atrás da obra ninguém vê.
@@ -1162,9 +1160,9 @@ public final class Simulation {
     }
 
     /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */
-    private static final float TALK = 0.5f;
-    private static final float SHORTEST_TALK = 4f;
-    private static final float LONGEST_TALK = 9f;
+    private static final float TALK = 0.9f;
+    private static final float SHORTEST_TALK = 7f;
+    private static final float LONGEST_TALK = 13f;
     /** Ombro a ombro não se conversa: entre um e outro cabe um passo. */
     private static final float TALK_FROM_TILES = 1f;
     private static final float TALK_TO_TILES = 3f;
@@ -2558,6 +2556,7 @@ public final class Simulation {
             climate.begin(elapsedSeconds);
         }
         this.forces = new Forces(this);
+        this.villages.waitWhere(tile -> forces.isEmber(tile % world.width() + 0.5f, tile / world.width() + 0.5f));
         if (version >= 13) {
             forces.readFrom(in, version);
         }

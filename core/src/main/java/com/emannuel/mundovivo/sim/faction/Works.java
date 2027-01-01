@@ -698,6 +698,11 @@ public final class Works {
             return false;
         }
         int side = apart ? SIDE_ROOM : 1;
+        for (int dx = -side; dx <= side; dx++) {
+            if (world.inBounds(x + dx, y) && villages.ruins().levelAt(world.index(x + dx, y)) != 0) {
+                return false; // ali vai voltar a casa que caiu
+            }
+        }
         if (apart && nearPit(x, y)) {
             return false;
         }

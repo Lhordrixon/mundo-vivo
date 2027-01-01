@@ -4,7 +4,7 @@ import com.emannuel.mundovivo.sim.creature.Species;
 
 /**
  * As construções das vilas. As casas e os salões de cada povo vêm do ateliê
- * ({@code tools/arte/casas.py}); as ruínas são montadas aqui. Quem vê só o
+ * ({@code tools/arte/casas.py}); a ruína é a própria casa, quebrada aqui. Quem vê só o
  * contorno já sabe de que povo é. A cor do reino fica nos panos: a bandeira,
  * a cortina da porta e a faixa do beiral.
  */
@@ -17,26 +17,10 @@ final class HouseArt {
     private static final int[] WOOD = {0x3E2B1DFF, 0x5E422BFF, 0x7E5B3AFF, 0x9C754CFF, 0xB98F61FF};
     private static final int[] STONE = {0x4B4A50FF, 0x6B696CFF, 0x8B8887FF, 0xA8A49FFF, 0xC5C0B7FF};
 
-    final Drawing body;
-
     /** Espaço à direita para a sombra. */
     private static final int SHADE = 7;
 
-    private HouseArt(int width, int height) {
-        body = new Drawing(width + SHADE, height, width / 2, height - 2);
-    }
-
-    /** A sombra cai para a direita, mais comprida no chão. */
-    private HouseArt withShadow(int right, int base, int tall) {
-        for (int i = 0; i < tall; i++) {
-            int reach = Math.max(1, SHADE - 1 - i * (SHADE - 1) / tall);
-            for (int x = 0; x < reach; x++) {
-                if (body.at(right + x, base - i) == 0) {
-                    body.set(right + x, base - i, 0x10141A50);
-                }
-            }
-        }
-        return this;
+    private HouseArt() {
     }
 
     /** @param stage 0, o abrigo de quem chega; 1, casa; 2, casa grande */
@@ -67,44 +51,77 @@ final class HouseArt {
         return wide;
     }
 
-    /** O que sobra de uma casa: desenhos por material, aparência e tempo. */
-    static final int RUINS = 2 * 2 * 2;
-
     /**
-     * Paredes quebradas e entulho, sem telhado.
+     * A casa de antes, caída: um canto da parede em pé, o outro no chão, e o
+     * telhado dela, partido, escorregado para a frente. Quem viu a casa a
+     * reconhece.
      *
-     * @param which de 0 a {@link #RUINS} menos um: material, aparência e, no
-     *              fim, se o mato já tomou conta
+     * @param old se o mato já tomou conta
      */
-    static Drawing ruin(int which) {
-        boolean stone = which / 4 == 1;
-        int look = which / 2 % 2;
-        boolean old = which % 2 == 1;
-        int[] ramp = stone ? STONE : WOOD;
-        int wide = stone ? 17 : 15;
-        HouseArt h = new HouseArt(wide + 3, 14);
-        int base = h.body.height - 2;
-        for (int x = 0; x < wide; x++) {
-            int side = look == 0 ? x : wide - 1 - x;
-            int tall = side < 3 ? 9 : side < 6 ? 6 - side / 2 : side > wide - 3 ? 6 : 1 + (side * 7 + look) % 3;
-            tall = old ? (tall + 1) / 2 : tall;
-            for (int y = 0; y < tall; y++) {
-                int tone = x == 0 ? 3 : y == tall - 1 ? 4 : 2 - (x + y / 2 * 2) % 4 / 3;
-                h.body.set(1 + x, base - y, ramp[Math.max(0, stone ? tone : tone - 1)]);
+    static Drawing fallen(Species people, int stage, int variant, boolean old) {
+        SpriteBook.Page page = SpriteBook.get().page("casa/" + CreatureSprites.NAMES[people.ordinal()] + "/" + stage + "/" + variant);
+        Drawing house = page.body;
+        int top = 0;
+        while (top < house.footY && isBlankRow(house, top)) {
+            top++;
+        }
+        int base = house.footY;
+        int tall = base - top;
+        int eave = base - Math.round(tall * 0.42f);
+        Drawing ruin = new Drawing(house.width + SHADE, house.height, house.footX, house.footY);
+        for (int x = 0; x < house.width; x++) {
+            // Da esquerda, quase inteira, à direita, só o rodapé; o corte é serrilhado.
+            float part = Math.min(1f, Math.max(0.14f, 1.5f - 1.7f * x / house.width));
+            int stands = Math.round((base - eave) * (old ? 0.6f * part : part)) + (x * 7 + variant * 3) % 3 - 1;
+            for (int y = Math.max(0, base - stands); y < house.height; y++) {
+                ruin.set(x, y, dim(page.cloth != null && page.cloth.at(x, y) != 0 ? 0x8C4A3EFF : house.at(x, y), 0.9f));
             }
         }
-        for (int i = 0; i < 16; i++) { // o entulho, e a viga caída
-            int x = 1 + (i * 5 + look * 3) % wide;
-            h.body.set(x, base + 1 - i % 3, ramp[1 + i % 3]);
-            if (i < 8) {
-                h.body.set(4 + i + look, base - 2 - i / 2, WOOD[old ? 1 : 0]);
+        // O telhado: o que havia do beiral para cima, achatado e de banda, com buracos.
+        for (int y = top; y < eave; y++) {
+            for (int x = 0; x < house.width; x++) {
+                int color = page.cloth != null && page.cloth.at(x, y) != 0 ? 0x8C4A3EFF : house.at(x, y);
+                boolean hole = ((x * 5 + y * 3 + variant) % 11 < 2 || old && (x + y * 2) % 5 < 2) && (x / 2 + y / 2) % 2 == 0;
+                if (color == 0 || (color & 0xFF) < 0xFF || hole) {
+                    continue;
+                }
+                int toX = Math.round(house.width * 0.24f + x * 0.78f);
+                int toY = Math.round(base + 1 - (eave - y) * 0.62f - (house.width - x) * 0.14f);
+                ruin.set(toX, toY, dim(color, 0.9f));
             }
         }
-        for (int i = 0; old && i < 14; i++) { // o mato
-            int x = 1 + (i * 7 + look) % wide;
-            h.body.set(x, base + 1 - i % 4, i % 2 == 0 ? 0x5D8B45FF : 0x7FA54FFF);
+        // As vigas que ficaram espetadas, e o entulho em volta.
+        for (int i = 0; i < 9; i++) {
+            ruin.set(house.footX + 1 + i / 2, base - 6 - i, WOOD[2]);
+            ruin.set(house.footX + 2 + i / 2, base - 6 - i, WOOD[1]);
+            ruin.set(house.footX + 7 + i, base - 2 - i / 2, WOOD[3]);
+            ruin.set(house.footX + 7 + i, base - 1 - i / 2, WOOD[1]);
         }
-        return h.withShadow(wide, base, old ? 2 : 4).body;
+        for (int i = 0; i < 9; i++) {
+            int x = (i * 11 + variant * 5) % (house.width + 3);
+            ruin.set(x, base + i % 2, i % 3 == 0 ? STONE[2] : WOOD[3]);
+            ruin.set(x + 1, base + i % 2, i % 3 == 0 ? STONE[1] : WOOD[1]);
+        }
+        for (int i = 0; old && i < 22; i++) { // o mato
+            int x = (i * 7 + variant) % house.width;
+            ruin.set(x, base - i % 5, i % 2 == 0 ? 0x5D8B45FF : 0x7FA54FFF);
+        }
+        ruin.addHalo(0x1D1726FF);
+        return ruin;
+    }
+
+    private static boolean isBlankRow(Drawing drawing, int y) {
+        for (int x = 0; x < drawing.width; x++) {
+            if (drawing.at(x, y) != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int dim(int color, float by) {
+        return color == 0 ? 0 : (int) ((color >>> 24) * by) << 24 | (int) ((color >>> 16 & 0xFF) * by) << 16
+                | (int) ((color >>> 8 & 0xFF) * by) << 8 | color & 0xFF;
     }
 
     /** Os prédios principais: um por fase, e o castelo, que é só da capital. */

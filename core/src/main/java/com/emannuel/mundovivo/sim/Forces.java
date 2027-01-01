@@ -916,6 +916,20 @@ public final class Forces {
         return false;
     }
 
+    /** Uma cratera ainda em brasa por perto, ou um meteoro a caminho: não é hora de festa nem de praça. */
+    boolean isMournful(float atX, float atY) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            float dx = atX - x[slot];
+            float dy = atY - y[slot];
+            if (kind[slot] == Kind.METEOR && dx * dx + dy * dy < MOURNFUL_TILES * MOURNFUL_TILES) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final float MOURNFUL_TILES = 24f;
+
     /** O meteoro desta vaga ainda desce ou bateu há pouco; depois disso só resta a brasa. */
     public boolean isShaking(int slot) {
         return kind[slot] == Kind.METEOR && left[slot] > -SHOCK_SECONDS;
@@ -935,7 +949,7 @@ public final class Forces {
     }
 
     /** Aqui é cratera em brasa. */
-    boolean isEmber(float atX, float atY) {
+    public boolean isEmber(float atX, float atY) {
         return embersAt(atX, atY) >= 0;
     }
 

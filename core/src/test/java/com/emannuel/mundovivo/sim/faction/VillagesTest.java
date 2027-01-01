@@ -32,9 +32,17 @@ class VillagesTest {
         }
     }
 
+    /** Se há sempre alguém a trabalhar na casa nova. */
+    private boolean manned = true;
+
     private void wait(int seconds) {
         for (int i = 0; i < seconds; i++) {
             chronicle.setTime(now);
+            for (int v = 0; v < Villages.CAPACITY && manned; v++) {
+                if (villages.exists(v) && villages.siteOf(v, 0) != Villages.NONE) {
+                    villages.lendHand(villages.siteOf(v, 0));
+                }
+            }
             villages.update(pool, config, territory, now++);
             territory.update(villages);
         }
@@ -111,6 +119,20 @@ class VillagesTest {
         wait(Villages.BUILD_SECONDS * 40);
         assertEquals(Villages.MAX_HOUSES, villages.housesOf(v));
         assertEquals(Villages.TENT, villages.stageOf(v), "sem trabalho, tenda não vira casa");
+    }
+
+    @Test
+    @DisplayName("casa nova sem ninguém na obra quase não anda")
+    void nobodyAtWorkHardlyBuilds() {
+        people(0, 6, 40f, 40f);
+        wait(2);
+        int v = villages.nearestOf(0, 40f, 40f);
+        manned = false;
+        wait(Villages.BUILD_SECONDS * 2);
+        assertEquals(1, villages.housesOf(v));
+        manned = true;
+        wait(Villages.BUILD_SECONDS);
+        assertEquals(2, villages.housesOf(v));
     }
 
     @Test

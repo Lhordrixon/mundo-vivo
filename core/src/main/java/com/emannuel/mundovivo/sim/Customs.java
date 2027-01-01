@@ -329,7 +329,7 @@ public final class Customs implements Wars.Barrier {
     public boolean plays(int village) {
         return has(village) && villages.housesOf(village) >= PLAY_HOUSES && feast[village] <= 0f
                 && funeral[village] == NONE && simulation.climate().daylight() >= 1f
-                && !wars.isThreatened(village) && works.fireOf(village) >= 0;
+                && !wars.isThreatened(village) && works.fireOf(village) >= 0 && !isMournful(village);
     }
 
     /** O que a pessoa faz agora, para o desenho: {@link #FEASTING}, {@link #MOURNING}, {@link #PLAYING} ou nada. */
@@ -554,13 +554,19 @@ public final class Customs implements Wars.Barrier {
 
     // --------------------------------------------------------------- a festa
 
+    /** O meteoro acabou de cair aqui: ninguém dança ao lado da cratera. */
+    private boolean isMournful(int v) {
+        int middle = villages.centerOf(v);
+        return simulation.forces().isMournful(middle % world.width(), middle / world.width());
+    }
+
     /** @return se a festa começou */
     boolean celebrate(int v, int why) {
         if (!villages.exists(v)) {
             return false;
         }
         claim(v);
-        if (feast[v] > 0f || rest[v] > 0f || villages.residentsOf(v) < 3 || wars.isThreatened(v)
+        if (feast[v] > 0f || rest[v] > 0f || villages.residentsOf(v) < 3 || wars.isThreatened(v) || isMournful(v)
                 || works.fireOf(v) < 0) {
             return false;
         }
@@ -1067,9 +1073,8 @@ public final class Customs implements Wars.Barrier {
             int houses = villages.housesOf(v);
             boolean threatened = wars.isThreatened(v);
             if (feast[v] > 0f) {
-                int middle = villages.centerOf(v);
                 // Inimigo à porta ou pedra caindo do céu: a música para.
-                feast[v] = threatened || simulation.forces().isShaken(middle % world.width(), middle / world.width()) ? 0f : Math.max(0f, feast[v] - 1f);
+                feast[v] = threatened || isMournful(v) ? 0f : Math.max(0f, feast[v] - 1f);
             } else if (rest[v] > 0f) {
                 rest[v] -= 1f;
             }

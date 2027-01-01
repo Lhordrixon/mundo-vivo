@@ -359,6 +359,10 @@ public final class Boats {
         return true;
     }
 
+    private boolean isCrater(int tile) {
+        return simulation.forces().isEmber(tile % world.width() + 0.5f, tile / world.width() + 0.5f);
+    }
+
     private void findPier(int v) {
         int width = world.width();
         int c = villages.centerOf(v);
@@ -377,7 +381,7 @@ public final class Boats {
                 for (int side = 0; side < 4; side++) {
                     int nx = tx + (side == 0 ? -1 : side == 1 ? 1 : 0);
                     int ny = ty + (side == 2 ? -1 : side == 3 ? 1 : 0);
-                    if (world.inBounds(nx, ny) && isGround(world.index(nx, ny))) {
+                    if (world.inBounds(nx, ny) && isGround(world.index(nx, ny)) && !isCrater(world.index(nx, ny))) {
                         best = world.index(tx, ty);
                         bestDock = world.index(nx, ny);
                         bestDistance = dx * dx + dy * dy;
@@ -455,8 +459,8 @@ public final class Boats {
             dismiss(v);
         }
         int residents = villages.residentsOf(v);
-        if (pier[v] != NONE && (!isSea(pier[v]) || !isGround(dock[v]))) {
-            // O mar recuou ou a praia afundou: o cais fica sem serventia.
+        if (pier[v] != NONE && (!isSea(pier[v]) || !isGround(dock[v]) || isCrater(dock[v]) || isCrater(pier[v]))) {
+            // O mar recuou, a praia afundou, ou um meteoro caiu em cima: o cais fica sem serventia.
             pier[v] = NONE;
             dock[v] = NONE;
             dismiss(v);

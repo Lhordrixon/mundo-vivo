@@ -564,7 +564,8 @@ public final class Wildlife {
             int x = c.tileX() + rng.range(-GRAZING_TILES, GRAZING_TILES);
             int y = c.tileY() + rng.range(-GRAZING_TILES, GRAZING_TILES);
             if (world.inBounds(x, y) && feedsOn(c.species, world.tileAtUnsafe(x, y))
-                    && foodMap.amountAt(x, y) > most && !entersTown(x, y)) {
+                    && foodMap.amountAt(x, y) > most && !entersTown(x, y)
+                    && (c.species != Species.TURTLE || isByWater(x, y))) {
                 best = world.index(x, y);
                 most = foodMap.amountAt(best);
             }
@@ -793,9 +794,25 @@ public final class Wildlife {
         int tileX = (int) x + rng.range(-radius, radius);
         int tileY = (int) y + rng.range(-radius, radius);
         if (world.inBounds(tileX, tileY) && isGoodFor(c.species, world.tileAtUnsafe(tileX, tileY))
-                && !(hunter && nearVillage(tileX, tileY)) && !entersTown(tileX, tileY) && isInRange(c.species, tileX, tileY)) {
+                && !(hunter && nearVillage(tileX, tileY)) && !entersTown(tileX, tileY) && isInRange(c.species, tileX, tileY)
+                && !entersTown((tileX + c.tileX()) / 2, (tileY + c.tileY()) / 2) // nem corta caminho por ela
+                && (c.species != Species.TURTLE || isByWater(tileX, tileY) || !isByWater(c.tileX(), c.tileY()))) {
             c.targetTile = world.index(tileX, tileY);
         }
+    }
+
+    /** Até onde o cascudo se afasta da água. */
+    private static final int SHORE_TILES = 2;
+
+    private boolean isByWater(int x, int y) {
+        for (int dy = -SHORE_TILES; dy <= SHORE_TILES; dy++) {
+            for (int dx = -SHORE_TILES; dx <= SHORE_TILES; dx++) {
+                if (world.inBounds(x + dx, y + dy) && world.tileAtUnsafe(x + dx, y + dy).isWater()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** O corpo comprido precisa de água dos dois lados; o cardume cabe mais perto da praia, e ali está a salvo. */
