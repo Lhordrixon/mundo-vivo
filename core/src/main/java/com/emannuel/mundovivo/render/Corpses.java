@@ -39,12 +39,14 @@ final class Corpses {
     /** Por cima de todos: quem tomba sem golpe à vista deixa a pergunta, e o balão responde. */
     void renderSigns(SpriteBatch batch, View view, float now, float scale) {
         batch.setColor(Color.WHITE);
-        for (int i = 0; i < MOST; i++) {
+        int told = 0;
+        for (int i = 0; i < MOST && told < 2; i++) {
             float age = now - since[i];
             if (figures[i] == null || signs[i] == null || age < FALL_SECONDS || age > SIGN_SECONDS || !view.shows(xs[i], ys[i], 16f * scale)) {
                 continue;
             }
             signs[i].draw(batch, xs[i], ys[i] + 8f * scale, scale);
+            told++;
         }
     }
 

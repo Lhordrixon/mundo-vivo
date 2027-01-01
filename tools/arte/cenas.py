@@ -267,14 +267,15 @@ def cova(k):
 
 
 def esquife():
-    """O corpo deitado debaixo de uma manta escura, numa tábua levada por dois varais: de flor e pano claro, parecia um bolo."""
+    """O corpo enrolado num lençol branco, numa tábua: os pés de um lado, a cabeça do outro."""
     t = Tela(15, 7)
     t.linha(0, 5, 14, 5, 'terra3')
-    t.linha(3, 4, 11, 4, 'roxo1')      # a manta escura cobre até o peito, e o rosto fica à vista
-    t.linha(4, 3, 9, 3, 'roxo2')
-    t.linha(5, 2, 7, 2, 'roxo2')
-    t.px(10, 3, 'areia2'); t.px(11, 3, 'areia2'); t.px(10, 2, 'areia2'); t.px(11, 2, 'cinza3')
-    t.px(3, 3, 'roxo2')
+    t.linha(2, 4, 11, 4, 'cinza3')
+    t.linha(3, 3, 9, 3, 'branco')
+    t.px(2, 3, 'branco'); t.px(2, 2, 'branco')   # a ponta dos pés
+    t.linha(6, 2, 8, 2, 'branco')
+    for x, y, c in ((10, 4, 'areia2'), (11, 4, 'areia2'), (10, 3, 'areia2'), (11, 3, 'areia2'), (12, 3, 'terra2'), (11, 2, 'terra2'), (12, 4, 'terra2')):
+        t.px(x, y, c)
     t.contorno(borda=miudos.BORDA)
     return t, (7, 6)
 

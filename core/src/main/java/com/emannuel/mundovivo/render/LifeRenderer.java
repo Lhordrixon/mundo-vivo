@@ -9,6 +9,7 @@ import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -376,16 +377,30 @@ public final class LifeRenderer {
             }
             float x = px(customs.funeralX(f));
             float y = py(customs.funeralY(f));
-            if (view.shows(x, y, 24f * scale)) {
+            if (view.shows(x, y, 24f * scale) && !isAmongHouses(customs.funeralX(f), customs.funeralY(f))) {
                 boolean attended = isAttended(customs.funeralX(f), customs.funeralY(f));
                 float lift = attended && customs.funeralStage(f) == Customs.WALK ? 5f * scale : 0f;
                 art.bier.draw(batch, x, y + lift, scale);
                 if (!attended) {
                     continue; // largaram tudo e correram: a tábua fica no chão, e ninguém leva a bandeira
                 }
-                art.mourning.draw(batch, x - 10f * scale, y + (lift > 0f ? Math.round((float) Math.sin(now * 6f)) * scale : 0f), scale);
             }
         }
+    }
+
+    /** Por cima de casa ou banca o cortejo não passa: some atrás dela e sai do outro lado. */
+    private boolean isAmongHouses(float x, float y) {
+        int width = simulation.world().width();
+        for (int ty = Math.max(0, (int) y); ty <= Math.min(simulation.world().height() - 1, (int) y + 2); ty++) {
+            for (int tx = Math.max(0, (int) x - 1); tx <= Math.min(width - 1, (int) x + 1); tx++) {
+                int tile = ty * width + tx;
+                if (simulation.villages().villageAt(tile) != Villages.NONE
+                        || simulation.works().placeAt(tile) != Works.Place.NONE && simulation.works().placeAt(tile) != Works.Place.FIELD) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean isAttended(float x, float y) {

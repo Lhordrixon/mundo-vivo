@@ -341,6 +341,7 @@ public final class VillageRenderer implements Disposable {
 
     /** As lavouras, rentes ao chão: antes de tudo que fica de pé. */
     void renderFields(SpriteBatch batch, View view, SkyRenderer sky) {
+        findHalls();
         batch.setColor(sky.nature(1f));
         for (int v = 0; v < Villages.CAPACITY; v++) {
             for (int i = 0; i < Works.MAX_PLOTS && villages.exists(v); i++) {
@@ -464,7 +465,7 @@ public final class VillageRenderer implements Disposable {
                 drawRuin(batch, sky, tile, scale);
                 continue;
             }
-            boolean hall = villages.centerOf(v) == tile;
+            boolean hall = hallTile[v] == tile;
             int look = Villages.scramble(tile, 7) >>> 8;
             int drawing = villages.builtBy(tile).people * DRAWINGS + (hall ? HOUSES + hallOf(v)
                     : villages.levelOf(tile) * HouseArt.VARIANTS + look % HouseArt.VARIANTS);
@@ -588,7 +589,8 @@ public final class VillageRenderer implements Disposable {
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (villages.exists(v) && villages.rebuildingOf(v) == tile && villages.isScaffolded(v)) {
                 // A casa sobe por trás do andaime, do chão para o telhado.
-                int drawing = villages.peopleOf(v).people * DRAWINGS + (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS;
+                int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
+                        : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
                 float part = 0.25f + 0.7f * villages.raisedPart(v);
                 batch.setColor(sky.nature(1f));
                 walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
@@ -596,6 +598,37 @@ public final class VillageRenderer implements Disposable {
                 cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
                 batch.setColor(Color.WHITE);
                 scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+            }
+        }
+    }
+
+    /** Onde está a casa principal de cada vila, e até quando a vaga dela espera pela obra. */
+    private final int[] hallTile = new int[Villages.CAPACITY];
+
+    {
+        Arrays.fill(hallTile, Villages.NONE);
+    }
+
+    private final float[] hallUntil = new float[Villages.CAPACITY];
+    private static final float HALL_WAIT_SECONDS = 90f;
+
+    /**
+     * Caiu a casa principal: outra não vira palácio de um quadro para o outro. O
+     * lugar espera a obra, e só se ela não vier a vila elege outra casa.
+     */
+    private void findHalls() {
+        float now = simulation.elapsedSeconds();
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v)) {
+                hallTile[v] = Villages.NONE;
+                continue;
+            }
+            int center = villages.centerOf(v);
+            int at = hallTile[v];
+            if (at == center || at != Villages.NONE && villages.villageAt(at) == v) {
+                hallUntil[v] = now + HALL_WAIT_SECONDS;
+            } else if (at == Villages.NONE || villages.villageAt(at) != Villages.NONE || villages.housesOf(v) < 2 || now > hallUntil[v]) {
+                hallTile[v] = center;
             }
         }
     }

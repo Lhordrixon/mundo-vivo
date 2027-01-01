@@ -93,6 +93,8 @@ public final class CreatureRenderer {
     private final float[] crowdX;
     private final float[] crowdY;
     private final int[] lostAt;
+    private final float[] lostSince;
+    private static final float AWAY_SECONDS = 1.5f;
     private final int crowdWide;
     private boolean crowded;
     private static final float CROWD_FROM = 0.7f;
@@ -147,6 +149,8 @@ public final class CreatureRenderer {
         this.crowdX = new float[crowdAt.length];
         this.crowdY = new float[crowdAt.length];
         this.lostAt = new int[pool.capacity()];
+        this.lostSince = new float[pool.capacity()];
+        Arrays.fill(lostSince, -AWAY_SECONDS);
         this.presence = new float[pool.capacity()];
 
         int capacity = pool.capacity();
@@ -217,6 +221,7 @@ public final class CreatureRenderer {
         }
         if (minScale * ICON_ZOOM <= 1f) {
             balloonFrame++;
+            spoken = 0;
             corpses.renderSigns(batch, view, now, scale);
             for (int i = 0; i < count; i++) {
                 if (isSeen(view, pool.activeAt(i), scale) && !isHidden(pool.activeAt(i))) {
@@ -229,7 +234,7 @@ public final class CreatureRenderer {
 
     /** Quanto de cada um aparece, de 0 a 1: quem some na roda, ou volta dela, esmaece em vez de piscar. */
     private final float[] presence;
-    private static final float FADE_SECONDS = 0.15f;
+    private static final float FADE_SECONDS = 0.1f;
     private final Color tintNow = new Color();
     private final Color clothNow = new Color();
 
@@ -255,6 +260,11 @@ public final class CreatureRenderer {
         for (int i = 0; i < count; i++) {
             int slot = pool.activeAt(i).slot();
             float wanted = lostAt[slot] == frame ? 0f : 1f;
+            if (wanted == 0f) {
+                lostSince[slot] = before;
+            } else if (presence[slot] == 0f && before - lostSince[slot] < AWAY_SECONDS) {
+                wanted = 0f; // quem saiu demora a voltar: piscando, a rua parecia cheia de fantasmas
+            }
             presence[slot] = presence[slot] < 0f ? wanted
                     : wanted > presence[slot] ? Math.min(1f, presence[slot] + step) : Math.max(wanted, presence[slot] - step);
         }
@@ -444,6 +454,10 @@ public final class CreatureRenderer {
             return true;
         }
         int slot = c.slot();
+        // Por cima da casa, da banca ou do moinho ninguém anda: quem passa ali está dentro ou atrás.
+        if (!c.soldier && c.id != poked && !crowns.isKing(c) && simulation.raises(c) < 0 && !labour.isAtWork(c) && (isOnBuilding(c) || isBehindRoof(c))) {
+            return true;
+        }
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
                 || c.state == CreatureState.SEEKING_MATE;
         if (!idle || simulation.raises(c) >= 0 || simulation.isTalking(c) || simulation.isFleeing(c) || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
@@ -451,10 +465,7 @@ public final class CreatureRenderer {
             return false;
         }
         if (gawksAt(c) != 0f) {
-            return isBehindRoof(c); // com o meteoro ali, ninguém fica em casa
-        }
-        if (isBehindRoof(c)) {
-            return true; // só a ponta do chapéu por cima do telhado: parece pedaço da casa
+            return false; // com o meteoro ali, ninguém fica em casa
         }
         // Quem está na festa, no cortejo, na praça ou na balsa fica à vista.
         if (simulation.boats().carries(c) || simulation.customs().moodOf(c) != Customs.IDLE) {
@@ -470,6 +481,21 @@ public final class CreatureRenderer {
                         && simulation.villages().villageAt(world.index(x, y)) != Villages.NONE) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    /** O chão que a construção ocupa, para os lados do tile dela. */
+    private static final float FOOTPRINT_TILES = 0.85f;
+
+    private boolean isOnBuilding(Creature c) {
+        int y = c.tileY();
+        for (int x = Math.max(0, c.tileX() - 1); x <= Math.min(world.width() - 1, c.tileX() + 1); x++) {
+            int tile = world.index(x, y);
+            if (Math.abs(x + 0.5f - c.x) < FOOTPRINT_TILES && (simulation.villages().villageAt(tile) != Villages.NONE
+                    || simulation.works().placeAt(tile) != Works.Place.NONE && simulation.works().placeAt(tile) != Works.Place.FIELD)) {
+                return true;
             }
         }
         return false;
@@ -720,7 +746,7 @@ public final class CreatureRenderer {
     private static void wear(Color cloth, long id) {
         switch ((int) ((id >> 1) * 5L % 4L)) {
             case 1:
-                mix(cloth, 0.93f, 0.87f, 0.74f, 0.42f);
+                mix(cloth, 0.95f, 0.82f, 0.56f, 0.38f);
                 break;
             case 2:
                 mix(cloth, 0.16f, 0.13f, 0.20f, 0.38f);
@@ -887,6 +913,10 @@ public final class CreatureRenderer {
         return ((int) (value / period) & 1) == 1;
     }
 
+    /** Quantos balões a tela aguenta de cada vez; o aviso de perigo não entra na conta. */
+    private static final int MOST_BALLOONS = 3;
+    private int spoken;
+
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
         if (now - battleAt[slot] < BATTLE_SECONDS) {
@@ -902,9 +932,10 @@ public final class CreatureRenderer {
         if (thought[slot] == WorkArt.BOWL && (now + slot * 1.7f) % 9f > BALLOON_SECONDS) {
             return; // de tempo em tempo: um balão parado em cima de cada um cansa
         }
-        if (!isRoomForBalloon(c.tileX(), c.tileY())) {
+        if (thought[slot] != WorkArt.ALARM && spoken >= MOST_BALLOONS || !isRoomForBalloon(c.tileX(), c.tileY())) {
             return;
         }
+        spoken++;
         float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
         sprites.balloon(thought[slot]).draw(batch, (c.x + ranks(c)) * TileMapping.TILE_SIZE,

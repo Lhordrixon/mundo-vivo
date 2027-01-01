@@ -15,8 +15,8 @@ CABECAS = {
                  {'f': 'mata2', 'F': 'mata3', 's': 'areia1', 'S': 'areia2', 'k': 'ink'}),
     'chifrudo': (['w.......w', 'ww.....ww', '.wpPPPPw.', '..pPyPy..', '..pPPPP..'], -4,
                  {'w': 'branco', 'p': 'terra2', 'P': 'terra3', 'y': 'fogo3'}),
-    'guelrudo': (['bb.......', 'bBb......', '.bBBb....', '.bBlLLL..', '..blLkLk.', '...lLLL..'], -4,
-                 {'b': 'rubro3', 'B': 'rosa', 'l': 'cinza3', 'L': 'branco', 'k': 'ink'}),
+    'guelrudo': (['...b.....', '..bB.....', '..bBBb...', 'b.lLLLL.b', 'bBlLkLkBb', '.blLLLLb.'], -4,
+                 {'b': 'rubro3', 'B': 'rosa', 'l': 'mar3', 'L': 'mar4', 'k': 'ink'}),
     'toupeiro': (['..cccc....', '.cCCCCCc..', 'cCyYkYkCc.', 'cCCCCCCrrr', '.cCCCCCr..'], -4,
                  {'c': 'cinza2', 'C': 'cinza3', 'y': 'fogo1', 'Y': 'fogo2', 'k': 'ink', 'r': 'rosa'}),
     'plumado': (['.o.f.....', '.rooff...', '..wWWW...', '..wWkWoo.', '..wWWW...'], -4,
@@ -26,7 +26,7 @@ CABECAS = {
 }
 # O elmo de quem tem ferro entra no lugar das duas primeiras linhas do meio.
 ELMO = (['..mMMm..', '.mMMMMm.'], -4, {'m': 'cinza2', 'M': 'branco'})
-PELE = {'orelhudo': 'areia2', 'chifrudo': 'terra3', 'guelrudo': 'branco', 'toupeiro': 'rosa', 'plumado': 'branco', 'chapeludo': 'branco'}
+PELE = {'orelhudo': 'areia2', 'chifrudo': 'terra3', 'guelrudo': 'mar4', 'toupeiro': 'rosa', 'plumado': 'branco', 'chapeludo': 'branco'}
 # A outra pessoa do mesmo povo: outro cabelo, outro pelo, outro chapéu.
 OUTRO = {
     'orelhudo': {'mata2': 'terra2', 'mata3': 'terra3'},
@@ -36,7 +36,7 @@ OUTRO = {
     'plumado': {'fogo1': 'mar3', 'fogo2': 'mar4', 'rubro3': 'mar2'},
     'chapeludo': {'rubro2': 'terra3', 'rubro3': 'areia1'},
 }
-PERNA = {'plumado': 'fogo1', 'guelrudo': 'rosa', 'chapeludo': 'cinza3'}
+PERNA = {'plumado': 'terra3', 'guelrudo': 'mar2', 'chapeludo': 'cinza2'}
 # De que cor é o contorno junto de cada cor: a própria, mais escura.
 BORDA = {'roupa1': 'roupa1', 'roupa2': 'roupa1', 'roupa3': 'roupa1', 'roupa4': 'roupa1',
          'mata2': 'mata1', 'mata3': 'mata1', 'areia1': 'terra2', 'areia2': 'terra2', 'roxo2': 'roxo1', 'roxo3': 'roxo1',
@@ -159,11 +159,11 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     if cria:
         atras = atras and (atras[0], atras[1] + 3)
         frente = frente and (frente[0] - (1 if frente[0] > 2 else 0), frente[1] + 3)
-    if nome == 'guelrudo':     # cauda de peixe
-        for x, y, c in ((-3, -1, 'cinza3'), (-4, -1, 'cinza3'), (-5, -1, 'branco'), (-6, -2, 'rosa'), (-6, 0, 'rosa')):
+    if nome == 'guelrudo' and not cria:     # a ponta da cauda, para baixo: deitada, parecia perna
+        for x, y, c in ((-3, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -1, 'rosa'), (-5, -2, 'rubro3')):
             t.px(x, y + desce, c)
     if nome == 'plumado':      # cauda em leque
-        for x, y, c in ((-3, -3, 'rubro3'), (-4, -3, 'fogo1'), (-5, -4, 'fogo2'), (-4, -2, 'rubro3'), (-5, -2, 'fogo1')):
+        for x, y, c in ((-3, -4, 'rubro3'), (-4, -4, 'fogo1'), (-4, -5, 'fogo2')):
             t.px(x, y + desce, c)
     if gesto == 'agir' and i == 0 and not cria:
         arma(t, nome, *frente, 0, ferro)
@@ -172,7 +172,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     for (x, y), c in ((pe_c, cor_perna), (pe_a, cor_perna)):
         t.px(x, y, c)
         if perna > 1:
-            t.px(x * 0.5, -1 + min(0, y), c)
+            t.px(x if abs(x) < 2 else x * 0.5, -1 + min(0, y), c)
     if atras:
         traco(t, -2 + avanca, topo + 1, atras[0], atras[1], 'roupa2')
         t.px(*atras, pele)

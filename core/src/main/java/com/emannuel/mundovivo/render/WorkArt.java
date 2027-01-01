@@ -410,7 +410,7 @@ final class WorkArt {
     /** De que morreu quem acaba de tombar: luta, fogo, fera, doença, e o tempo. */
     static final String[] BLADES = {"m...m", ".m.m.", "..m..", ".w.w.", "w...w"};
     static final String[] BURNT = {"..o..", ".oo..", ".oyo.", "oyyo.", ".oo.."};
-    static final String[] CLAWS = {"r.r.r", "r.r.r", "r.r.r", ".r.r."};
+    static final String[] CLAWS = {".a.a.", "a...a", "..a..", ".aaa.", ".a.a."};
     static final String[] FEVER = {".lll.", "lzlzl", "lllll", ".lzl.", ".lll."};
     static final String[] HOURGLASS = {"wwwww", ".ayy.", "..y..", ".yaa.", "wwwww"};
     static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM, BLADES, BURNT, CLAWS, FEVER, HOURGLASS};
