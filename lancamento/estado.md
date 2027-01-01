@@ -114,3 +114,12 @@ vilas bebendo.
   escolhe parar junto do moinho, do depósito ou da fogueira.
 - População nos 12 mundos de sempre: de 7.941 para 7.407. Aceito: é a variação
   que qualquer mudança pequena tem dado, e a fome não subiu (1.482 mortes).
+
+## A gravação de `0f3b36f`
+
+Não foi à leitura: nevava, nada pegou fogo, e vi sozinho que duas casas caídas
+ficaram meio minuto sem ninguém. O motivo: 58 de 131 casas caem na beira da
+cratera, e ali a obra esperava os 45 segundos da brasa. Agora a beira esfria
+primeiro, entre 8 e 14 segundos, e só o meio continua quente. Das 4 casas que
+caem em média, 2,8 estão de pé aos 41 segundos; antes eram 2,1 (36 quedas,
+sementes 7 e 701 a 705).

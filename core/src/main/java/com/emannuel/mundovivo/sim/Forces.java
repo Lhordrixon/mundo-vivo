@@ -51,6 +51,10 @@ public final class Forces {
     /** A brasa no fundo da cratera: enquanto arde, todo mundo passa por fora. */
     public static final float EMBER_SECONDS = 45f;
     private static final float EMBER_TILES = 3.4f;
+    /** A beira da cratera esfria primeiro: dali em diante só o meio ainda queima. */
+    private static final float CORE_TILES = 2.4f;
+    private static final float RIM_HOT_SECONDS = 8f;
+    private static final float RIM_COOLS_SECONDS = 6f;
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
@@ -953,9 +957,14 @@ public final class Forces {
         return embersAt(atX, atY) >= 0;
     }
 
+    private float hotTiles(int slot) {
+        float cooled = (-left[slot] - RIM_HOT_SECONDS) / RIM_COOLS_SECONDS;
+        return EMBER_TILES - (EMBER_TILES - CORE_TILES) * Math.max(0f, Math.min(1f, cooled));
+    }
+
     private int embersAt(float atX, float atY) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            if (kind[slot] == Kind.METEOR && left[slot] <= 0f && awayFrom(slot, atX, atY) < EMBER_TILES) {
+            if (kind[slot] == Kind.METEOR && left[slot] <= 0f && awayFrom(slot, atX, atY) < hotTiles(slot)) {
                 return slot;
             }
         }
@@ -991,8 +1000,8 @@ public final class Forces {
         float outY = now > 0.05f ? (c.y - y[slot]) / now : 0f;
         float side = outX * stepY - outY * stepX;
         float turn = Math.abs(side) < 0.1f * step ? (c.id & 1L) == 0L ? 1f : -1f : Math.signum(side);
-        float out = now < EMBER_TILES - 0.3f ? 1f : 0f;
-        if (out == 0f && c.targetTile >= 0 && awayFrom(slot, c.targetTile % world.width() + 0.5f, c.targetTile / world.width() + 0.5f) < EMBER_TILES) {
+        float out = now < hotTiles(slot) - 0.3f ? 1f : 0f;
+        if (out == 0f && c.targetTile >= 0 && awayFrom(slot, c.targetTile % world.width() + 0.5f, c.targetTile / world.width() + 0.5f) < hotTiles(slot)) {
             awayX = c.x; // o que queria está no meio da brasa: em vez de dar voltas, desiste
             if (c.state == CreatureState.WANDERING || c.state == CreatureState.SEEKING_FOOD) {
                 c.targetTile = -1; // quem tinha fome ficava ali até morrer, olhando o capim do outro lado
