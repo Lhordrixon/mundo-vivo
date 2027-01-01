@@ -1249,6 +1249,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             say("Já há forças demais soltas: espere uma acabar");
             return false;
         }
+        hintSecondsLeft = 0f; // já se sabe usar: o conselho sai da frente do golpe
         if (reach > 0) {
             worldRenderer.terrainChanged(x, y, reach);
         }

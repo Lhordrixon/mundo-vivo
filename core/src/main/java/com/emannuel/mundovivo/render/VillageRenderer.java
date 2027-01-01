@@ -161,6 +161,10 @@ public final class VillageRenderer implements Disposable {
         this.waters = simulation.waters();
         this.firstOfRow = new int[world.height() + 1];
         this.stood = new boolean[world.tileCount()];
+        this.bornAt = new float[world.tileCount()];
+        this.raisedAt = new float[world.tileCount()];
+        Arrays.fill(bornAt, -1000f);
+        Arrays.fill(raisedAt, -1000f);
         this.debrisUntil = new float[world.tileCount()];
         this.burningSince = new float[world.tileCount()];
         Arrays.fill(burningSince, -1000f);
@@ -300,6 +304,9 @@ public final class VillageRenderer implements Disposable {
                 if (stood[tile] && !building && simulation.forces().isShaken(x, y)) {
                     debrisUntil[tile] = simulation.elapsedSeconds() + DEBRIS_SECONDS;
                 }
+                if (!stood[tile] && villages.villageAt(tile) != Villages.NONE && known) {
+                    bornAt[tile] = simulation.elapsedSeconds();
+                }
                 stood[tile] = building;
                 if (debrisUntil[tile] > simulation.elapsedSeconds()
                         || villages.villageAt(tile) != Villages.NONE
@@ -315,6 +322,7 @@ public final class VillageRenderer implements Disposable {
                 }
             }
         }
+        known = true;
         firstOfRow[world.height()] = buildingCount;
         for (int v = 0; v < Villages.CAPACITY; v++) {
             names[v] = villages.exists(v) ? villages.nameOf(v) : null;
@@ -477,8 +485,18 @@ public final class VillageRenderer implements Disposable {
             float paint = hall ? 0.96f : 0.84f + 0.08f * ((look >>> 12) % 3);
             boolean turned = !hall && (look >>> 15 & 1) == 1;
             batch.setColor(sky.nature(1f, paint));
-            drawHouse(batch, walls[drawing], x, y, scale, turned);
             Color kingdom = kingdomColor[villages.factionOf(v)];
+            float age = simulation.elapsedSeconds() - bornAt[tile];
+            if (age >= 0f && age < BUILDING_SECONDS && bornAt[tile] - raisedAt[tile] > 3f) {
+                // Casa nova sobe do chão dentro do andaime: pronta de um quadro para o outro, parecia truque.
+                scaffold.draw(batch, x, y, scale);
+                walls[drawing].drawRising(batch, x, y, scale, 0.1f + 0.9f * age / BUILDING_SECONDS);
+                batch.setColor(kingdom.r * paint, kingdom.g * paint, kingdom.b * paint, 1f);
+                cloth[drawing].drawRising(batch, x, y, scale, 0.1f + 0.9f * age / BUILDING_SECONDS);
+                batch.setColor(Color.WHITE);
+                continue;
+            }
+            drawHouse(batch, walls[drawing], x, y, scale, turned);
             batch.setColor(kingdom.r * paint, kingdom.g * paint, kingdom.b * paint, 1f);
             drawHouse(batch, cloth[drawing], x, y, scale, turned);
             batch.setColor(Color.WHITE);
@@ -589,19 +607,26 @@ public final class VillageRenderer implements Disposable {
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (villages.exists(v) && villages.rebuildingOf(v) == tile && villages.isScaffolded(v)) {
-                // A casa sobe por trás do andaime, do chão para o telhado.
+                // A casa sobe na frente do andaime, do chão para o telhado: vê-se quanto falta.
                 int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
                         : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
                 float part = 0.25f + 0.7f * villages.raisedPart(v);
+                raisedAt[tile] = simulation.elapsedSeconds();
                 batch.setColor(sky.nature(1f));
+                scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
                 walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
                 batch.setColor(kingdomColor[villages.factionOf(v)]);
                 cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
                 batch.setColor(Color.WHITE);
-                scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
             }
         }
     }
+
+    /** Quando cada casa apareceu, e quando a obra de uma ruína foi vista pela última vez. */
+    private final float[] bornAt;
+    private final float[] raisedAt;
+    private boolean known;
+    private static final float BUILDING_SECONDS = 7f;
 
     /** Onde está a casa principal de cada vila, e até quando a vaga dela espera pela obra. */
     private final int[] hallTile = new int[Villages.CAPACITY];

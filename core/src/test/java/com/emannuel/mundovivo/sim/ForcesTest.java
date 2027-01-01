@@ -66,16 +66,23 @@ class ForcesTest {
     }
 
     @Test
-    @DisplayName("quem está onde o meteoro vai cair primeiro olha, e só corre quando falta pouco")
+    @DisplayName("quem está onde o meteoro vai cair primeiro olha; quem está debaixo corre logo, e quem está em volta, quando falta pouco")
     void peopleLookBeforeTheyRun() {
         Simulation sim = land(TileType.GRASSLAND);
         new PlayerPowers(sim).createAt(MIDDLE + 1, MIDDLE, Species.EARED);
-        Creature c = sim.creatures().activeAt(0);
+        Creature under = sim.creatures().activeAt(0);
+        new PlayerPowers(sim).createAt(MIDDLE - 4, MIDDLE, Species.EARED);
+        Creature beside = sim.creatures().activeAt(1);
         unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
-        run(sim, Forces.FALL_SECONDS - Forces.RUN_SECONDS - 0.5f);
-        assertFalse(sim.isFleeing(c), "correu antes da hora");
-        run(sim, 1f);
-        assertTrue(sim.isFleeing(c), "não correu");
+        run(sim, Forces.FALL_SECONDS - Forces.RUN_SECONDS - Forces.UNDER_SECONDS - 0.3f);
+        assertFalse(sim.isFleeing(under), "correu sem olhar");
+        run(sim, 0.6f);
+        assertTrue(sim.isFleeing(under), "debaixo do meteoro, não correu");
+        assertFalse(sim.isFleeing(beside), "correu antes da hora");
+        run(sim, Forces.UNDER_SECONDS - 0.2f);
+        beside.x = MIDDLE - 4f; // enquanto espera, passeia: volta para onde se mede
+        beside.y = MIDDLE;
+        assertTrue(sim.isFleeing(beside), "não correu");
     }
 
     private static Chronicle.Entry disaster(Simulation sim, Chronicle.Cause cause) {

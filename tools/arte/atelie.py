@@ -224,12 +224,14 @@ class Tela:
         self.k = 1.0
         return self
 
-    def virado(self):
-        """De patas para o ar."""
+    def caido(self):
+        """O corpo no chão, com as patas dobradas por baixo: de patas para o ar, parecia brincar."""
         t = Tela(self.w, self.h)
-        y0 = min(y for _, y in self.p)
+        y0, y1 = min(y for _, y in self.p), max(y for _, y in self.p)
+        patas = max(2, round((y1 - y0 + 1) * 0.28))
         for (x, y), cor in self.p.items():
-            t._px(x + self.ox, self.h - 1 - (y - y0), cor)
+            if y <= y1 - patas - 1 or y == y1:
+                t._px(x + self.ox, self.h - 1 - (y1 - y - (patas if y < y1 else 0)), cor)
         return t
 
     def imagem(self):

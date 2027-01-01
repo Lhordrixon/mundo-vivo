@@ -62,6 +62,8 @@ POSES = {
     'danca': [(-1, 0, (-3, 1), (-4, -8), (4, -4), None), (0, -2, (-1, 1), (-4, -9), (4, -9), None),
               (1, 0, (-1, 3), (-4, -4), (4, -8), None), (0, 1, (-2, 2), (-4, -4), (4, -4), None)],
     'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None)],
+    # As duas mãos na cabeça, encolhido: medo, e não aceno.
+    'susto': [(0, 1, (-2, 2), (-3, -7), (4, -7), None), (-1, 0, (-2, 2), (-4, -7), (3, -7), None)],
     'aponta': [(-1, 0, (-1, 1), None, (4, -10), None), (-1, -1, (-1, 1), None, (5, -10), None)],
 }
 LAMINAS = {'machado', 'picareta', 'enxada', 'foice', 'martelo'}

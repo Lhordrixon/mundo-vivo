@@ -9,7 +9,7 @@ from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
 # Gente faz mais coisas: trabalha, atira e come.
-QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=1, aponta=2, dorme=2)
+QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=1, aponta=2, dorme=2, susto=2)
 
 
 def quatro_patas(t, gesto, i, atras, frente, chao, w, rampa, longe, passada=2.2, altura=1.8):
@@ -813,7 +813,7 @@ def quadro(nome, gesto, i, cria=False, **mais):
             return miudos.contorno(miudos.coberto(cria))
         if nome in DE_LADO:
             return t.deitado(-45 if i == 0 else -90)
-        return t.deitado(-28) if i == 0 else t.virado()
+        return t.deitado(-28) if i == 0 else t.caido()
     return t
 
 

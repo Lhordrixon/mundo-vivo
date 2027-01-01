@@ -106,6 +106,10 @@ public final class Forces {
 
     /** De quão longe se foge. */
     private static final float FEAR_OF_METEOR = 5.5f;
+    private static final float BEASTS_FEAR_METEOR = 9f;
+    private static final float UNDER_THE_METEOR = 3.5f;
+    /** Quem está debaixo dele corre este tanto antes dos outros. */
+    public static final float UNDER_SECONDS = 1.2f;
     private static final float FEAR_OF_BLAST = 7.5f;
     private static final float FEAR_OF_TORNADO = 5f;
     private static final int FEAR_OF_LAVA = 2;
@@ -858,7 +862,10 @@ public final class Forces {
     /** Para onde fugir, em {@link #awayX()} e {@link #awayY()}. @return se há perigo perto */
     boolean threatens(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            float fear = kind[slot] == Kind.METEOR ? left[slot] > RUN_SECONDS || left[slot] < -SCATTER_SECONDS ? 0f
+            // O bicho dispara assim que a sombra aparece; a gente primeiro olha, a não ser quem está debaixo.
+            float fear = kind[slot] == Kind.METEOR ? left[slot] < -SCATTER_SECONDS ? 0f
+                    : c.species.isAnimal() && left[slot] > 0f ? BEASTS_FEAR_METEOR
+                    : left[slot] > RUN_SECONDS + UNDER_SECONDS ? 0f : left[slot] > RUN_SECONDS ? UNDER_THE_METEOR
                     : left[slot] > 0f ? FEAR_OF_METEOR : FEAR_OF_BLAST
                     : kind[slot] == Kind.TORNADO ? FEAR_OF_TORNADO : 0f;
             float dx = c.x - x[slot];

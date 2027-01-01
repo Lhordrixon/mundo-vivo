@@ -9,6 +9,7 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FoodMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.genetics.Genome;
 import com.emannuel.mundovivo.sim.genetics.Inheritance;
 import com.emannuel.mundovivo.sim.genetics.Phenotype;
@@ -227,17 +228,68 @@ public final class Wildlife {
         return Habits.of(species).home == Habits.Home.LAND ? type.isFirm() : Habits.of(species).lives(type);
     }
 
-    /** Entre as casas quase nenhum bicho escolhe andar: a rua é da gente. */
+    /** Entre as casas e na roça nenhum bicho escolhe andar: a rua é da gente. */
     private boolean entersTown(int x, int y) {
         for (int dy = -2; dy <= 2; dy += 2) {
             for (int dx = -2; dx <= 2; dx += 2) {
                 if (world.inBounds(x + dx, y + dy)
-                        && simulation.villages().villageAt(world.index(x + dx, y + dy)) != Villages.NONE) {
-                    return !simulation.rng().chance(0.08f);
+                        && isTown(x + dx, y + dy)) {
+                    return true;
                 }
             }
         }
         return false;
+    }
+
+    private static final int TOWN_REACH = 2;
+    private static final float SHOOED_PACE = 0.6f;
+    private float townAwayX;
+    private float townAwayY;
+
+    /** Há casa ou roça a dois passos? Então o lado de fora é o oposto delas. */
+    private boolean isInTown(Creature c) {
+        float sumX = 0f;
+        float sumY = 0f;
+        boolean found = false;
+        for (int y = Math.max(0, c.tileY() - TOWN_REACH); y <= Math.min(world.height() - 1, c.tileY() + TOWN_REACH); y++) {
+            for (int x = Math.max(0, c.tileX() - TOWN_REACH); x <= Math.min(world.width() - 1, c.tileX() + TOWN_REACH); x++) {
+                if (isTown(x, y)) {
+                    sumX += c.x - x - 0.5f;
+                    sumY += c.y - y - 0.5f;
+                    found = true;
+                }
+            }
+        }
+        if (!found) {
+            return false;
+        }
+        int v = nearestVillage(c);
+        if (v != Villages.NONE) { // no meio de muitas casas quem manda é o centro: senão ele fica preso entre duas
+            sumX += c.x - simulation.villages().centerOf(v) % world.width() - 0.5f;
+            sumY += c.y - simulation.villages().centerOf(v) / world.width() - 0.5f;
+        }
+        float length = (float) Math.sqrt(sumX * sumX + sumY * sumY);
+        townAwayX = length > 0.01f ? sumX / length : (c.id & 1L) == 0L ? 1f : -1f;
+        townAwayY = length > 0.01f ? sumY / length : 0f;
+        return true;
+    }
+
+    private int nearestVillage(Creature c) {
+        Villages villages = simulation.villages();
+        float best = VILLAGE_TILES * VILLAGE_TILES;
+        int found = Villages.NONE;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (villages.exists(v) && villages.squaredDistance(v, c.x, c.y) < best) {
+                best = villages.squaredDistance(v, c.x, c.y);
+                found = v;
+            }
+        }
+        return found;
+    }
+
+    private boolean isTown(int x, int y) {
+        int tile = world.index(x, y);
+        return simulation.villages().villageAt(tile) != Villages.NONE || simulation.works().placeAt(tile) == Works.Place.FIELD;
     }
 
     private boolean nearVillage(float x, float y) {
@@ -431,6 +483,12 @@ public final class Wildlife {
             c.state = CreatureState.FLEEING;
             c.targetTile = -1;
             runFrom(c, threat, dt);
+            return;
+        }
+        if (habits.home == Habits.Home.LAND && isInTown(c)) {
+            c.state = CreatureState.FLEEING; // enxotado: rua e roça não são pasto
+            c.targetTile = -1;
+            run(c, townAwayX, townAwayY, dt * SHOOED_PACE);
             return;
         }
         if (c.state == CreatureState.FLEEING) {

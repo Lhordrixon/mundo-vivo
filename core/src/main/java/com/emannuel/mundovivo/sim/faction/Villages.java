@@ -836,6 +836,7 @@ public final class Villages {
             foundedAt[v] = now;
             nameSeed[v] = scramble((int) world.seed() ^ (int) (world.seed() >>> 32), ++founded);
             buildSeconds[v] = 0;
+            rebuilding[v] = NONE;
             declineSeconds[v] = 0;
             siegeSeconds[v] = 0;
             besieger[v] = NONE;
@@ -1107,6 +1108,7 @@ public final class Villages {
             out.writeFloat(foundedAt[v]);
             out.writeInt(nameSeed[v]);
             out.writeByte(buildSeconds[v]);
+            out.writeInt(rebuilding[v]);
             out.writeByte(declineSeconds[v]);
             out.writeByte(siegeSeconds[v]);
             out.writeInt(besieger[v]);
@@ -1154,6 +1156,8 @@ public final class Villages {
             foundedAt[v] = in.readFloat();
             nameSeed[v] = in.readInt();
             buildSeconds[v] = in.readByte();
+            rebuilding[v] = version >= 27 ? in.readInt() : NONE;
+            require(rebuilding[v] >= NONE && rebuilding[v] < houseOwner.length, "obra em " + rebuilding[v]);
             declineSeconds[v] = in.readByte();
             siegeSeconds[v] = in.readByte();
             besieger[v] = in.readInt();

@@ -152,6 +152,8 @@ public final class CreatureRenderer {
         this.crowdTalk = new float[crowdAt.length];
         this.chatStep = new float[pool.capacity()];
         this.lostAt = new int[pool.capacity()];
+        this.beastLost = new int[simulation.wildlife().animals().capacity()];
+        Arrays.fill(beastLost, -1);
         this.lostSince = new float[pool.capacity()];
         Arrays.fill(lostSince, -AWAY_SECONDS);
         this.presence = new float[pool.capacity()];
@@ -201,6 +203,7 @@ public final class CreatureRenderer {
         houses.prepare();
         thinTheCrowd(view, count, scale, Math.min(0.1f, Gdx.graphics.getDeltaTime()));
         animals.prepare();
+        thinTheHerds(view, scale);
         corpses.render(batch, view, now, scale);
         int next = 0;
         int nextAnimal = 0;
@@ -214,7 +217,7 @@ public final class CreatureRenderer {
             }
             for (; nextAnimal < animals.endOf(row); nextAnimal++) {
                 Creature c = animals.at(nextAnimal);
-                if (isSeen(view, c, scale) && !isBehindWall(c) && !isOnBuilding(c)) { // bicho não anda em cima do muro nem da casa
+                if (isSeen(view, c, scale) && beastLost[c.slot()] != frame) {
                     animals.draw(batch, c, scale);
                 }
             }
@@ -312,9 +315,46 @@ public final class CreatureRenderer {
         watched = c == null ? -1L : c.id;
     }
 
-    /** Neste quadro, a pessoa deu lugar a outra. Bicho nunca: a conta é só da gente. */
+    /** Quanto de lado e de fundo cada bicho pede: a manada se vê como bichos contados, e não como um monte. */
+    private static final float BEAST_X = 2.3f;
+    private static final float BEAST_Y = 1.3f;
+    private static final int MOST_BEASTS = 160;
+    private final int[] beastLost;
+    private final Creature[] beastsShown = new Creature[MOST_BEASTS];
+
+    /** O mesmo que se faz com a gente: quem ficou à vista no quadro passado tem a vez, e a roda não pisca. */
+    private void thinTheHerds(View view, float scale) {
+        CreaturePool all = simulation.wildlife().animals();
+        int shown = 0;
+        for (int turn = 0; turn < 2; turn++) {
+            for (int i = 0, n = all.activeCount(); i < n; i++) {
+                Creature c = all.activeAt(i);
+                int slot = c.slot();
+                if ((beastLost[slot] >= frame - 1 && beastLost[slot] >= 0 ? 1 : 0) != turn || !isSeen(view, c, scale)) {
+                    continue;
+                }
+                if (isBehindWall(c) || isOnBuilding(c)) { // bicho não anda em cima do muro nem da casa
+                    beastLost[slot] = frame;
+                    continue;
+                }
+                float room = (turn == 0 ? 0.75f : 1.2f) * (crowded ? 1.3f : 1f);
+                for (int k = 0; k < shown; k++) {
+                    if (Math.abs(beastsShown[k].x - c.x) < BEAST_X * room && Math.abs(beastsShown[k].y - c.y) < BEAST_Y * room) {
+                        beastLost[slot] = frame;
+                        break;
+                    }
+                }
+                if (beastLost[slot] != frame && shown < MOST_BEASTS) {
+                    beastsShown[shown++] = c;
+                }
+            }
+        }
+        Arrays.fill(beastsShown, shown, MOST_BEASTS, null);
+    }
+
+    /** Neste quadro, ela deu lugar a outra. */
     public boolean isHidden(Creature c) {
-        return c.species.isPerson() && lostAt[c.slot()] == frame;
+        return (c.species.isPerson() ? lostAt : beastLost)[c.slot()] == frame;
     }
 
     private boolean isSeen(View view, Creature c, float scale) {
@@ -811,7 +851,11 @@ public final class CreatureRenderer {
             show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (watchesTheSky(c)) {
             // Aponta, comenta com quem está ao lado, baixa a cabeça: cada um na sua vez, e ninguém vira estátua.
-            int turn = comesDown ? 0 : (int) (now / 1.7f + c.id * 0.37f) % 4;
+            if (comesDown) {
+                show(Figure.Gesture.SCARE, (now + slot * 0.07f) / SCARE_SECONDS);
+                return;
+            }
+            int turn = (int) (now / 1.7f + c.id * 0.37f) % 4;
             show(turn == 1 ? Figure.Gesture.MOURN : turn == 3 ? Figure.Gesture.TALK : Figure.Gesture.POINT,
                     turn == 1 ? 0 : (now + slot * 0.11f) / (turn == 3 ? TALK_SECONDS : POINT_SECONDS));
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
@@ -855,6 +899,7 @@ public final class CreatureRenderer {
         return true;
     }
 
+    private static final float SCARE_SECONDS = 0.14f;
     private boolean comesDown;
 
     /** Para que lado está o meteoro que cai, ou que caiu há pouco: -1, 1, ou 0 se não há. */
