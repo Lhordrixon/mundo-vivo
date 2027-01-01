@@ -37,13 +37,16 @@ final class KingdomColor {
             hue += 360f;
         }
         if (hue >= 15f && hue < 45f) {
-            hue = 2f + (hue - 15f) * 0.5f; // palha e barro: telha viva
+            hue = (348f + (hue - 15f) * 0.5f) % 360f; // palha e barro: vermelho vinho, mais fundo que o telhado e a areia
+            least = most * 0.18f;
+            span = most - least;
+            most = Math.min(most, 0.80f);
         } else if (hue >= 45f && hue < 70f) {
             hue = 300f + (hue - 45f) * 1.2f; // areia: rosa
         } else if (hue >= 70f && hue < 160f) {
             hue = 160f + (hue - 70f) * 0.3f; // mato: verde-água
         }
-        return hsv(hue, Math.max(0.62f, most <= 0f ? 0f : span / most), Math.max(0.72f, most));
+        return hsv(hue, Math.max(0.62f, most <= 0f ? 0f : Math.min(1f, span / most)), Math.max(0.72f, most));
     }
 
     private static int hsv(float hue, float saturation, float value) {
