@@ -31,7 +31,8 @@ public final class LifeRenderer {
 
     private static final float TILE = TileMapping.TILE_SIZE;
     private static final int MOST_REMAINS = 64;
-    private static final float REMAINS_SECONDS = 150f;
+    private static final float REMAINS_SECONDS = 20f; // mais que isso, o elmo esquecido no chão parecia pedra a flutuar
+    private static final float REMAINS_FADE_SECONDS = 6f;
     private static final float WOUNDED = 0.5f;
     private static final int R = Customs.WALL_RADIUS;
 
@@ -141,7 +142,7 @@ public final class LifeRenderer {
             }
             remainsCount++;
             if (view.shows(remainsX[i], remainsY[i], 16f)) {
-                batch.setColor(1f, 1f, 1f, Math.min(1f, (REMAINS_SECONDS - age) / 40f));
+                batch.setColor(1f, 1f, 1f, Math.min(1f, (REMAINS_SECONDS - age) / REMAINS_FADE_SECONDS));
                 art.remains[remainsKind[i]].draw(batch, remainsX[i], remainsY[i], scale);
             }
         }

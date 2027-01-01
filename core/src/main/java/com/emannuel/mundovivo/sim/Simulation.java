@@ -738,6 +738,7 @@ public final class Simulation {
             return;
         }
         if (isInDanger(c) || isLosingHome(c)) {
+            c.work = Math.max(0f, c.work);
             flee(c, dt);
             return;
         }
@@ -765,6 +766,7 @@ public final class Simulation {
         if (comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE) { // com fome, vai comer
             int rim = forces.rimFor(c);
             if (rim != -1) {
+                c.work = Math.max(0f, c.work); // a prosa acabou: não se olha uma cratera de balão na boca
                 if (c.state == CreatureState.SLEEPING) {
                     c.state = CreatureState.WANDERING; // com um estrondo desses ninguém dorme
                 }
@@ -906,7 +908,7 @@ public final class Simulation {
     private void stepWandering(Creature c, float dt) {
         if (c.work < 0f) {
             c.work = Math.min(0f, c.work + dt);
-            if (c.work < 0f && !c.soldier && c.hunger < TOO_HUNGRY_TO_TALK) {
+            if (c.work < 0f && !c.soldier && c.hunger < TOO_HUNGRY_TO_TALK && !seesRuin(c)) {
                 if (c.targetTile >= 0 && moveToTile(c, c.targetTile, dt)) {
                     c.targetTile = -1;
                 }
@@ -1129,6 +1131,12 @@ public final class Simulation {
     /** Na casa nova, um adulto à toa em cada quatro, e só quem já está perto: mais que isso, falta gente nas divisas. */
     private static final float NEW_HOUSE_TILES = 12f;
 
+    /** A vila desta pessoa tem casa no chão: a prosa fica para depois. */
+    private boolean seesRuin(Creature c) {
+        int v = villages.nearestOf(c.factionId, c.x, c.y);
+        return v != Villages.NONE && villages.hasFallenHouse(v);
+    }
+
     /** A casa em obra que toca a esta pessoa, ou nada. Na caída ajudam três adultos à toa em cada quatro. */
     private int siteFor(Creature c) {
         if ((c.id & 3L) == 3L || !isAtLeisure(c) || !c.isAdult(config)) {
@@ -1199,7 +1207,7 @@ public final class Simulation {
     private static final float TALK = 0.9f;
     /** A fome de sempre espera o fim da prosa: quem saía no meio deixava o outro falando sozinho. */
     private static final float TOO_HUNGRY_TO_TALK = 0.7f;
-    private static final float FED_TO_TALK = 0.3f;
+    private static final float FED_TO_TALK = 0.42f;
     private static final float SHORTEST_TALK = 5f;
     private static final float LONGEST_TALK = 8f;
     /** Ombro a ombro não se conversa: entre um e outro cabe um passo. */
@@ -1213,9 +1221,8 @@ public final class Simulation {
      * conversam. O tempo que falta fica em {@code work}, em negativo.
      */
     private boolean stopsToTalk(Creature c) {
-        int here = world.index(c.tileX(), c.tileY());
-        if (!isAtLeisure(c) || c.hunger > FED_TO_TALK || villages.isDoorstep(here) || villages.isHidden(here)) {
-            return false; // na porta dos outros não se para para conversar, nem atrás da casa
+        if (!hasTimeToTalk(c)) {
+            return false;
         }
         Creature other = null;
         float best = TALK_TO_TILES;
@@ -1227,7 +1234,7 @@ public final class Simulation {
                     Creature one = pool.bySlot(s);
                     float distance = c.distanceTo(one);
                     if (one.factionId == c.factionId && Math.abs(one.x - c.x) >= TALK_FROM_TILES
-                            && isAtLeisure(one) && one.hunger <= FED_TO_TALK
+                            && hasTimeToTalk(one)
                             && !villages.isDoorstep(world.index(one.tileX(), one.tileY()))
                             && (distance < best || distance == best && other != null && one.id < other.id)) {
                         best = distance;
@@ -1239,29 +1246,90 @@ public final class Simulation {
         if (other == null || !rng.chance(TALK)) {
             return false;
         }
-        // Um de cada lado de um tile livre, na mesma linha: de frente um para o outro, e à vista.
-        int middle = (c.tileX() + other.tileX()) / 2;
-        int level = (c.tileY() + other.tileY()) / 2;
-        boolean first = c.x < other.x;
-        if (!isGoodForTalk(c, middle - 1, level) || !isGoodForTalk(c, middle + 1, level)
-                || !goesStraight(c, world.index(first ? middle - 1 : middle + 1, level))
-                || !goesStraight(other, world.index(first ? middle + 1 : middle - 1, level))) {
-            return false;
+        int middle = world.index((c.tileX() + other.tileX()) / 2, (c.tileY() + other.tileY()) / 2);
+        if (canMeet(c, other, middle)) {
+            meet(c, other, middle, TO_MEET_SECONDS);
+            return true;
         }
-        c.work = -rng.range(SHORTEST_TALK, LONGEST_TALK) - TO_MEET_SECONDS;
-        other.work = c.work;
-        c.targetTile = world.index(first ? middle - 1 : middle + 1, level);
-        other.targetTile = world.index(first ? middle + 1 : middle - 1, level);
-        return true;
+        int fire = plazaFireNear(c); // em vila apertada não há canto à vista: a prosa é ao pé da fogueira
+        for (int dy = PLAZA_TILES_Y; fire != Villages.NONE && dy >= -1; dy--) {
+            for (int dx = -PLAZA_TILES_X; dx <= PLAZA_TILES_X; dx++) {
+                int x = fire % world.width() + dx;
+                int y = fire / world.width() + dy;
+                if (world.inBounds(x, y) && !isTakenByTalk(x, y) && canMeet(c, other, world.index(x, y))) {
+                    meet(c, other, world.index(x, y), TO_PLAZA_SECONDS);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
-    private boolean isGoodForTalk(Creature c, int x, int y) {
+    /** Até onde se vai para conversar na praça, o que se usa dela, e quanto tempo se dá para chegar lá. */
+    private static final float TO_PLAZA_TILES = 9f;
+    private static final int PLAZA_TILES_X = 4;
+    private static final int PLAZA_TILES_Y = 3;
+    private static final float TO_PLAZA_SECONDS = 4f;
+
+    private int plazaFireNear(Creature c) {
+        int v = villages.nearestOf(c.factionId, c.x, c.y);
+        int fire = v == Villages.NONE ? Villages.NONE : works.fireOf(v);
+        return fire != Villages.NONE && Math.abs(fire % world.width() - c.x) <= TO_PLAZA_TILES
+                && Math.abs(fire / world.width() - c.y) <= TO_PLAZA_TILES ? fire : Villages.NONE;
+    }
+
+    /** Outra dupla já conversa aqui, ou vem vindo para cá. */
+    private boolean isTakenByTalk(int x, int y) {
+        int reach = (int) TO_PLAZA_TILES + PLAZA_TILES_X;
+        int lastColumn = grid.columnOf(x + reach);
+        int lastRow = grid.rowOf(y + reach);
+        for (int row = grid.rowOf(y - reach); row <= lastRow; row++) {
+            for (int column = grid.columnOf(x - reach); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature one = pool.bySlot(s);
+                    if (!isTalking(one)) {
+                        continue;
+                    }
+                    int spot = one.targetTile >= 0 ? one.targetTile : world.index(one.tileX(), one.tileY());
+                    if (Math.abs(spot % world.width() - x) <= 2 && Math.abs(spot / world.width() - y) <= 1) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Um de cada lado de um tile livre, na mesma linha: de frente um para o outro, e à vista. */
+    private boolean canMeet(Creature c, Creature other, int middle) {
+        int x = middle % world.width();
+        int y = middle / world.width();
+        int side = c.x < other.x ? 1 : -1;
+        return isGoodForTalk(x - 1, y) && isGoodForTalk(x + 1, y)
+                && goesStraight(c, world.index(x - side, y)) && goesStraight(other, world.index(x + side, y));
+    }
+
+    private void meet(Creature c, Creature other, int middle, float toMeet) {
+        int side = c.x < other.x ? 1 : -1;
+        c.work = -rng.range(SHORTEST_TALK, LONGEST_TALK) - toMeet;
+        other.work = c.work;
+        c.targetTile = middle - side;
+        other.targetTile = middle + side;
+    }
+
+    private boolean isGoodForTalk(int x, int y) {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()) {
             return false;
         }
         int tile = world.index(x, y);
         return villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
                 && !villages.isDoorstep(tile) && !villages.isHidden(tile) && !customs.isStone(tile);
+    }
+
+    /** Quem já pode ter um filho, ou logo poderá, não gasta essa hora em prosa: sem isto a vila minguava. */
+    private boolean hasTimeToTalk(Creature c) {
+        return isAtLeisure(c) && c.hunger <= FED_TO_TALK && (!c.isAdult(config) || c.reproductionCooldown > LONGEST_TALK)
+                && !seesRuin(c);
     }
 
     private boolean isAtLeisure(Creature c) {

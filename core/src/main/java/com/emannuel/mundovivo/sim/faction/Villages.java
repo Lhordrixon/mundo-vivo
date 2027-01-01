@@ -626,6 +626,8 @@ public final class Villages {
     private final int[] hands = new int[CAPACITY];
     private int siteCount;
     private static final int SLOW_SECONDS = 5;
+    /** E a casa caída, que todo mundo olha, menos ainda: andaime que sobe sozinho parece truque. */
+    private static final int FALLEN_ALONE_SECONDS = 9;
     /** Com esta gente na obra, a casa caída sobe no dobro da pressa. */
     private static final int MANY_HANDS = 3;
 
@@ -761,8 +763,8 @@ public final class Villages {
             if (helping < 0) {
                 continue; // arde encostado: primeiro o balde, depois o martelo
             }
-            if (helping == 0 && (int) now % SLOW_SECONDS != 0) {
-                continue; // sem gente na obra, ela quase não anda: casa que sobe sozinha parece truque
+            if (helping == 0 && (int) now % FALLEN_ALONE_SECONDS != 0) {
+                continue;
             }
             ruins.raise(site, ruins.raisedAt(site) + (helping >= MANY_HANDS ? 2 : 1));
             if (ruins.raisedAt(site) >= REBUILD_SECONDS) {

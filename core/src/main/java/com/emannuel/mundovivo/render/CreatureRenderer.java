@@ -279,8 +279,8 @@ public final class CreatureRenderer {
         for (int turn = 0; turn < 4; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : labour.isAtWork(c) || simulation.raises(c) >= 0 ? 1 // quem trabalha tem a vez
-                        : presence[c.slot()] > 0.5f || c.soldier || simulation.isTalking(c) ? 2 : 3;
+                int mine = alwaysShows(c) ? 0 : labour.isAtWork(c) || simulation.raises(c) >= 0 || simulation.isTalking(c) ? 1 // quem trabalha ou conversa tem a vez
+                        : presence[c.slot()] > 0.5f || c.soldier ? 2 : 3;
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
                     takePlace(c, turn == 0, turn <= 2 ? (crowded ? 0.7f : 0.95f) : crowded ? 1.25f : 1.4f);
@@ -468,7 +468,7 @@ public final class CreatureRenderer {
         int kingdom = lastKingdom[slot];
         corpses.add(pool.bySlot(slot).species.isPerson(), lastFigure[slot], kingdom >= 0 ? kingdomColor[kingdom] : Color.LIGHT_GRAY,
                 lastX[slot] * TileMapping.TILE_SIZE, worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE,
-                facesLeft[slot], now, pool.bySlot(slot).species.isPerson() ? signOf(pool.bySlot(slot).lastDamageCause) : null,
+                facesLeft[slot], now, pool.bySlot(slot).species.isPerson() && presence[slot] > 0.5f && !indoors[slot] ? signOf(pool.bySlot(slot).lastDamageCause) : null,
                 pool.bySlot(slot).species.isPerson() && isRestingPlace((int) lastX[slot], (int) lastY[slot])
                         ? sprites.stone : null);
     }
@@ -595,9 +595,13 @@ public final class CreatureRenderer {
             return true;
         }
         // O bicho é comprido: encostado no muro, já pisa nele.
-        int left = (int) Math.max(0f, c.x - 2.2f);
         int right = (int) Math.min(world.width() - 1f, c.x + 2.2f);
-        return !c.species.isPerson() && (walled[world.index(left, c.tileY())] || walled[world.index(right, c.tileY())]);
+        for (int x = (int) Math.max(0f, c.x - 2.2f); !c.species.isPerson() && x <= right; x++) {
+            if (walled[world.index(x, c.tileY())]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Andando agora mesmo. */
@@ -692,7 +696,7 @@ public final class CreatureRenderer {
         }
         int slot = c.slot();
         // Por cima da casa, da banca ou do moinho ninguém anda: quem passa ali está dentro ou atrás.
-        if (!c.soldier && c.id != poked && !crowns.isKing(c) && simulation.raises(c) < 0 && !labour.isAtWork(c) && (isOnBuilding(c) || isBehindRoof(c))) {
+        if (!c.soldier && c.id != poked && (!crowns.isKing(c) || c.state == CreatureState.SLEEPING) && simulation.raises(c) < 0 && !labour.isAtWork(c) && (isOnBuilding(c) || isBehindRoof(c))) {
             return true;
         }
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
@@ -744,6 +748,19 @@ public final class CreatureRenderer {
     }
 
     private static final float ROOF_TILES = 1.3f;
+
+    /** A fogueira da praça está logo ao lado, para onde esta pessoa olha. */
+    private boolean hearthAt(Creature c, boolean left) {
+        for (int y = Math.max(0, c.tileY() - 1); y <= Math.min(world.height() - 1, c.tileY() + 1); y++) {
+            for (int step = 1; step <= 4; step++) {
+                int x = c.tileX() + (left ? -step : step);
+                if (world.inBounds(x, y) && simulation.works().placeAt(world.index(x, y)) == Works.Place.FIRE) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /** Logo atrás de uma casa: dela para baixo nada se vê. */
     private boolean isBehindRoof(Creature c) {
@@ -1079,6 +1096,9 @@ public final class CreatureRenderer {
         } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.fire().dousedBy(c) >= 0) {
             int home = simulation.fire().dousedBy(c);
             facesLeft[slot] = home % world.width() + 0.5f < c.x;
+            if (hearthAt(c, facesLeft[slot])) {
+                facesLeft[slot] = !facesLeft[slot]; // o jato caía na fogueira da praça, e parecia que era ela que apagavam
+            }
             int beat = douseBeat(c);
             show(Figure.Gesture.DOUSE, beat == 0 ? 0 : beat - 1);
             watered[slot] = home;

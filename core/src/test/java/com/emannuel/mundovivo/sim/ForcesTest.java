@@ -379,6 +379,34 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("com casa no chão ninguém da vila fica de prosa")
+    void nobodyChatsBesideARuin() {
+        int ruined = 0;
+        for (long seed = 1L; seed <= 4L; seed++) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            int village = sim.villages().villageAt(center);
+            unleash(sim, Forces.Kind.METEOR, center);
+            java.util.BitSet chatted = new java.util.BitSet();
+            for (float t = 0f; t < 25f; t += STEP) {
+                boolean before = sim.villages().exists(village) && sim.villages().hasFallenHouse(village);
+                sim.step(STEP);
+                if (!before || !sim.villages().hasFallenHouse(village)) {
+                    continue;
+                }
+                ruined++;
+                for (int i = 0; i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    boolean chats = sim.isTalking(c) && sim.villages().nearestOf(c.factionId, c.x, c.y) == village;
+                    assertFalse(chats && chatted.get(c.slot()), "de prosa ao lado da ruína");
+                    chatted.set(c.slot(), chats); // quem acaba de passar da vila vizinha para esta tem um passo para parar
+                }
+            }
+        }
+        assertTrue(ruined > 100, "nenhuma casa caiu");
+    }
+
+    @Test
     @DisplayName("no meio da vila o meteoro derruba mais de uma casa, e a fome depois dele é quase a de um mundo sem meteoro")
     void theWaveFellsHousesAndNobodyStarvesByTheRim() {
         int hungry = 0;

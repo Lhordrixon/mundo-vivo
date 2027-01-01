@@ -197,3 +197,33 @@ sementes 7 e 701 a 705).
   em 8 mundos, as viagens de ajuda caíram de 92 (jogo publicado) para 24. Agora
   quem colhe com fome come e ainda leva um feixe, e só faz isso com mais fome
   (0,7 em vez de 0,55). Voltou a 82. Há um teste novo para isso não se repetir.
+
+## Depois da 28ª leitura
+
+- **Gravação que falhou.** A de `724c8ca` não deu quadros: o vídeo era copiado
+  antes de o emulador fechar o arquivo. Agora ela espera. O jogo não teve culpa.
+- **Conversar.** Quem não acha canto livre para conversar vai com o outro até a
+  fogueira da praça. Quem conversa tem a mesma vez de ser desenhado que quem
+  trabalha, e pode conversar até a hora em que sairia para comer (antes, só de
+  barriga bem cheia). Conversas à vista, em média, em quatro vilas do banco de
+  provas: 5,2 → 4,8; 0,9 → 1,1; 0 → 0,4; 0,4 → 1,2.
+- **A primeira versão disso custava gente**: a população de 12 mundos caiu de 9.530
+  para 6.714. Duas causas: quem podia ter filho ficava de prosa, e a obra lenta
+  atrasava também as casas novas. Corrigidas as duas, são 8.829, e a fome mata
+  832 (eram 953).
+- **Com casa no chão ninguém da vila fica de prosa**, e a casa caída sem gente na
+  obra sobe quase duas vezes mais devagar que antes. Três segundos depois do
+  primeiro andaime há 2,8 pessoas na obra por vila. Aos 41 segundos, 2,7 das 4
+  casas estão de pé (eram 3,0): a pressa menor é o preço de se ver quem trabalha.
+- **Quem corria para olhar a cratera levava junto o balão da conversa.** Corrigido.
+- **O balão de ferramentas cruzadas** dizia que alguém morreu em luta, mesmo quando
+  a pessoa estava escondida atrás de uma casa. Só aparece se ela estava à vista.
+- **A "pedra"** era o elmo de quem caiu em luta: ficava dois minutos e meio no
+  chão, agora fica 20 segundos.
+- **Água na fogueira:** quem apaga incêndio ao lado da praça vira para o outro lado.
+- **Cervo sobre o muro:** a conta pulava a coluna do meio. Corrigida.
+- O teste do sono olhava um mundo num instante só e passava por três pessoas. Agora
+  soma quatro mundos e cobra um quarto dormindo; o resto vai a caminho da cama ou
+  levantou para comer. Em dez mundos dormem 31%, e eram 33%.
+- Fica como está: o miolo cheio de casas iguais. Mudar a distância entre elas
+  mexe em todas as vilas dos mundos salvos.
