@@ -197,6 +197,50 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("com fogo encostado, a obra espera: primeiro o balde, depois o martelo")
+    void nobodyBuildsInsideTheFire() {
+        int waited = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            Villages villages = sim.villages();
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (villages.exists(v)) {
+                    sim.forces().start(Forces.Kind.METEOR, villages.centerOf(v) % sim.world().width() + 2.5f,
+                            villages.centerOf(v) / sim.world().width() + 0.5f, true);
+                }
+            }
+            int[] worked = new int[sim.world().tileCount()];
+            boolean[] burned = new boolean[sim.world().tileCount()];
+            for (int second = 0; second < 50; second++) {
+                for (int v = 0; v < Villages.CAPACITY; v++) {
+                    for (int k = 0; k < Villages.SITES; k++) {
+                        int site = villages.exists(v) ? villages.siteOf(v, k) : Villages.NONE;
+                        if (site != Villages.NONE) {
+                            worked[site] = villages.ruins().raisedAt(site);
+                            burned[site] = burnsBeside(sim, site);
+                        }
+                    }
+                }
+                for (int step = 0; step < 30; step++) {
+                    sim.step(1f / 30f);
+                }
+                for (int tile = 0; tile < worked.length; tile++) {
+                    if (burned[tile] && burnsBeside(sim, tile) && villages.ruins().levelAt(tile) != 0) {
+                        waited++;
+                        assertTrue(villages.ruins().raisedAt(tile) <= worked[tile], "obra que andou com fogo encostado");
+                    }
+                    burned[tile] = false;
+                }
+            }
+        }
+        assertTrue(waited > 0, "nenhuma obra teve fogo ao lado: nada foi medido");
+    }
+
+    private static boolean burnsBeside(Simulation sim, int tile) {
+        return sim.fire().isBeside(tile);
+    }
+
+    @Test
     @DisplayName("casa em chamas: os vizinhos vêm jogar água, de fora do fogo, e às vezes a salvam")
     void neighboursThrowWater() {
         int lit = 0;

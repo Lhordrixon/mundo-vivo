@@ -58,7 +58,7 @@ public final class Ruins {
         return name[tile];
     }
 
-    int raisedAt(int tile) {
+    public int raisedAt(int tile) {
         return raised[tile];
     }
 

@@ -226,7 +226,7 @@ class TalesTest {
         PlayerPowers powers = new PlayerPowers(sim);
         // Duas vilas novas rio acima, uma em cada margem, que não param de receber gente: com a do moinho,
         // são três a beber, e isso tira a força da roda. Cabem ali só nestes lugares: vila não nasce colada em vila.
-        int[][] above = {{20, 12}, {8, 27}};
+        int[][] above = {{20, 12}, {8, 26}};
         for (int i = 0; i < 16; i++) {
             powers.createAt(above[i % 2][0] + i / 2 % 2, above[i % 2][1] + i / 8, Species.EARED);
         }
@@ -234,6 +234,11 @@ class TalesTest {
             powers.createAt(above[i % 2][0] + i / 2 % 3, above[i % 2][1] + i / 6 % 2, Species.EARED);
             run(sim, 1f);
         }
+        int drinking = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            drinking += sim.villages().exists(v) && sim.waters().intakeOf(v) != Waters.NONE ? 1 : 0;
+        }
+        assertTrue(drinking >= 3, "a cena não se montou: só " + drinking + " vilas bebem do rio");
         run(sim, 60f);
         int told = 0;
         for (int i = 0; i < sim.chronicle().historyCount(); i++) {

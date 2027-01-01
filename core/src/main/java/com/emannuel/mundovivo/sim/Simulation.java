@@ -541,6 +541,12 @@ public final class Simulation {
                 if (villages.exists(v) && forces.grieves(villages.centerOf(v))) {
                     villages.grieve(v);
                 }
+                for (int k = 0; k < Villages.SITES && villages.exists(v); k++) {
+                    int site = villages.siteOf(v, k);
+                    if (site != Villages.NONE && fire.isBeside(site)) {
+                        villages.holdBack(site);
+                    }
+                }
             }
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
@@ -858,6 +864,7 @@ public final class Simulation {
 
     /** Quantos tiles à frente quem foge procura a saída do muro. */
     private static final float FLEES_FOR = 5f;
+    private static final float CORNERED_TILES = 0.6f;
 
     /** Larga o que fazia e corre; barrado pela água ou pela montanha, vai pela beira. */
     private void flee(Creature c, float dt) {
@@ -877,12 +884,13 @@ public final class Simulation {
             x = dx / way * speed * PANIC_SPEED * dt;
             y = dy / way * speed * PANIC_SPEED * dt;
         }
-        moveTo(c, fromX + x, fromY + y);
-        if (c.x == fromX && c.y == fromY) {
-            moveTo(c, fromX - y, fromY + x);
-        }
-        if (c.x == fromX && c.y == fromY) {
-            moveTo(c, fromX + y, fromY - x);
+        // Encurralado na beira da água, corre ao longo dela, sempre para o mesmo lado; sem saída, encolhe-se e fica.
+        float ahead = CORNERED_TILES / Math.max(0.001f, (float) Math.sqrt(x * x + y * y));
+        float turn = (c.id & 2L) == 0L ? 1f : -1f;
+        if (isOpenTo(c, (int) (fromX + x * ahead), (int) (fromY + y * ahead))) {
+            moveTo(c, fromX + x, fromY + y);
+        } else if (isOpenTo(c, (int) (fromX - y * turn * ahead), (int) (fromY + x * turn * ahead))) {
+            moveTo(c, fromX - y * turn, fromY + x * turn);
         }
         c.targetTile = -1;
         c.targetMateSlot = -1;
@@ -934,13 +942,15 @@ public final class Simulation {
         }
         if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile) && !flora.isRipe(c.targetTile)
                 && !works.hasMeal(c.targetTile, c.factionId)) {
-            c.targetTile = findFoodNear(c.tileX(), c.tileY(), visionOf(c), c.species == Species.GILLED);
-        }
-        if (c.targetTile < 0) {
-            // Nada comestível por perto: continua andando em vez de parar,
-            // porque parada quem tem fome só morre mais devagar.
-            wander(c, dt);
-            return;
+            int going = c.targetTile;
+            c.targetTile = findFoodNear(c.tileX(), c.tileY(), visionOf(c), c.species);
+            if (c.targetTile < 0) {
+                // Nada comestível por perto: vai até o fim do passeio que já
+                // fazia. Um rumo novo a cada passo é tremer no mesmo lugar.
+                c.targetTile = going;
+                wander(c, dt);
+                return;
+            }
         }
         if (moveToTile(c, c.targetTile, dt)) {
             c.state = CreatureState.EATING;
@@ -1082,6 +1092,9 @@ public final class Simulation {
             if (home < 0 && c.state == CreatureState.WANDERING) {
                 home = tileInTheVillage(c);
             }
+            if (home >= 0 && !goesStraight(c, home) && rng.chance(0.5f)) {
+                home = -1; // no caminho há serra ou mar: dá uma volta e tenta de outro lugar
+            }
             c.targetTile = home >= 0 ? home : strollNear(c);
             if (c.targetTile < 0 && (!canStand(c.species, tileUnder(c)) || c.species == Species.FEATHERED && !tileUnder(c).walkable())) {
                 escape(c, dt); // quem voa não fica parado em cima do mar; quem nada no raso está em casa
@@ -1107,9 +1120,10 @@ public final class Simulation {
         if (v == Villages.NONE) {
             return Villages.NONE;
         }
-        // Com várias obras, cada um tem a sua; acabada ela, passa à seguinte.
+        // Com várias obras, cada um tem a sua; acabada ela, passa à seguinte. A do meio da vila leva mais gente.
+        int first = (int) ((c.id >> 4 & 0x7fffffff) % (Villages.SITES + 1));
         for (int k = 0; k < Villages.SITES; k++) {
-            int site = villages.siteOf(v, (int) ((c.id >> 4) + k & 0x7fffffff) % Villages.SITES);
+            int site = villages.siteOf(v, (first + k) % Villages.SITES);
             if (site != Villages.NONE) {
                 return villages.ruins().levelAt(site) == 0 && (c.id & 7L) != 2L ? Villages.NONE : site;
             }
@@ -1151,8 +1165,10 @@ public final class Simulation {
     private static final float SHORTEST_TALK = 4f;
     private static final float LONGEST_TALK = 9f;
     /** Ombro a ombro não se conversa: entre um e outro cabe um passo. */
-    private static final float TALK_FROM_TILES = 0.6f;
-    private static final float TALK_TO_TILES = 1.7f;
+    private static final float TALK_FROM_TILES = 1f;
+    private static final float TALK_TO_TILES = 3f;
+    /** Um mais para cima que o outro não parecem conversar. */
+    private static final float TALK_LEVEL_TILES = 0.8f;
 
     /**
      * Sem trabalho, e com um vizinho também à toa ao lado: os dois param e
@@ -1173,7 +1189,7 @@ public final class Simulation {
                     Creature one = pool.bySlot(s);
                     float distance = c.distanceTo(one);
                     if (one.factionId == c.factionId && Math.abs(one.x - c.x) >= TALK_FROM_TILES
-                            && Math.abs(one.y - c.y) < TALK_FROM_TILES && isAtLeisure(one)
+                            && Math.abs(one.y - c.y) < TALK_LEVEL_TILES && isAtLeisure(one)
                             && !villages.isDoorstep(world.index(one.tileX(), one.tileY()))
                             && (distance < best || distance == best && other != null && one.id < other.id)) {
                         best = distance;
@@ -1229,11 +1245,26 @@ public final class Simulation {
         int spot = -1;
         for (int attempt = 0; attempt < 3; attempt++) {
             spot = randomWalkableNear(c.tileX(), c.tileY(), 5);
-            if (spot < 0 || !villages.isHidden(spot)) {
+            if (spot < 0 || !villages.isHidden(spot) && goesStraight(c, spot)) {
                 break; // passeia-se à vista, e não atrás das casas
             }
         }
         return spot;
+    }
+
+    private boolean goesStraight(Creature c, int tile) {
+        return goesStraight(c.tileX(), c.tileY(), tile % world.width() - c.tileX(), tile / world.width() - c.tileY(), c.species);
+    }
+
+    /** Dá para ir daqui até lá em linha reta, sem topar com mar ou serra. */
+    private boolean goesStraight(int fromX, int fromY, int dx, int dy, Species species) {
+        int steps = Math.max(Math.abs(dx), Math.abs(dy));
+        for (int i = 1; i < steps; i++) {
+            if (!canStand(species, world.tileAtUnsafe(fromX + Math.round(dx * i / (float) steps), fromY + Math.round(dy * i / (float) steps)))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** De quantos em quantos passeios o plumado faz um longo, e até onde vai. */
@@ -1945,6 +1976,14 @@ public final class Simulation {
                 ? trails.wearAt(world.index(x, y)) : -TRAIL_PULL;
     }
 
+    private boolean isOpenTo(Creature c, int tileX, int tileY) {
+        return world.inBounds(tileX, tileY) && canStand(c.species, world.tileAtUnsafe(tileX, tileY))
+                && (tileX == c.tileX() && tileY == c.tileY() || !customs.bars(c, tileX, tileY));
+    }
+
+    /** Desliza só quem perde pouco do passo: menos que isto, está de frente para a parede. */
+    private static final float SLIDES = 0.3f;
+
     /**
      * Move a criatura, desde que o destino seja terreno caminhável.
      *
@@ -1961,11 +2000,21 @@ public final class Simulation {
         int tileX = (int) x;
         int tileY = (int) y;
 
-        if (!world.inBounds(tileX, tileY) || !canStand(c.species, world.tileAtUnsafe(tileX, tileY))
-                || (tileX != c.tileX() || tileY != c.tileY()) && customs.bars(c, tileX, tileY)) {
-            c.targetTile = -1;
-            c.targetMateSlot = -1;
-            return;
+        if (!isOpenTo(c, tileX, tileY)) {
+            // Só a quina atrapalha: desliza por ela em vez de empacar.
+            float byX = Math.abs(x - c.x);
+            float byY = Math.abs(y - c.y);
+            if (byX > byY * SLIDES && tileY != c.tileY() && isOpenTo(c, tileX, c.tileY())) {
+                y = c.y;
+                tileY = c.tileY();
+            } else if (byY > byX * SLIDES && tileX != c.tileX() && isOpenTo(c, c.tileX(), tileY)) {
+                x = c.x;
+                tileX = c.tileX();
+            } else {
+                c.targetTile = -1;
+                c.targetMateSlot = -1;
+                return;
+            }
         }
         if (tileX != c.tileX() || tileY != c.tileY()) {
             trails.tread(world.index(tileX, tileY));
@@ -2066,27 +2115,31 @@ public final class Simulation {
         return Math.max(1, Math.round(raio));
     }
 
-    private int findFoodNear(int centerX, int centerY, int radius, boolean swims) {
-
-        if (isEdibleTile(centerX, centerY, swims)) {
+    private int findFoodNear(int centerX, int centerY, int radius, Species species) {
+        if (isEdibleTile(centerX, centerY, species == Species.GILLED)) {
             return world.index(centerX, centerY);
         }
-
         for (int r = 1; r <= radius; r++) {
             for (int dx = -r; dx <= r; dx++) {
-                int found = firstEdible(centerX + dx, centerY - r, swims);
+                int found = edibleFrom(centerX, centerY, dx, -r, species);
                 if (found >= 0) return found;
-                found = firstEdible(centerX + dx, centerY + r, swims);
+                found = edibleFrom(centerX, centerY, dx, r, species);
                 if (found >= 0) return found;
             }
             for (int dy = -r + 1; dy <= r - 1; dy++) {
-                int found = firstEdible(centerX - r, centerY + dy, swims);
+                int found = edibleFrom(centerX, centerY, -r, dy, species);
                 if (found >= 0) return found;
-                found = firstEdible(centerX + r, centerY + dy, swims);
+                found = edibleFrom(centerX, centerY, r, dy, species);
                 if (found >= 0) return found;
             }
         }
         return -1;
+    }
+
+    /** O que se come ali, se dá para ir em linha reta: o capim do outro lado do rio prendia quem tinha fome na margem. */
+    private int edibleFrom(int fromX, int fromY, int dx, int dy, Species species) {
+        return isEdibleTile(fromX + dx, fromY + dy, species == Species.GILLED) && goesStraight(fromX, fromY, dx, dy, species)
+                ? world.index(fromX + dx, fromY + dy) : -1;
     }
 
     /** O arbusto com fruta mais perto, a poucos passos, ou -1. */
@@ -2104,10 +2157,6 @@ public final class Simulation {
             }
         }
         return best;
-    }
-
-    private int firstEdible(int x, int y, boolean swims) {
-        return isEdibleTile(x, y, swims) ? world.index(x, y) : -1;
     }
 
     private boolean isEdibleTile(int x, int y, boolean swims) {

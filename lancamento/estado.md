@@ -5,9 +5,10 @@ Tudo no ramo `claude/zen-gates-2feuuz`. O main e o APK oficial não mudaram.
 ## Decisões tomadas sem perguntar
 
 - **Gente usa a porta.** O caminho até a porta custa tempo: nos mesmos 12
-  mundos (sementes 701 a 712, 600 s), a população fica uns 6% menor do que
-  sem a regra. Fica assim, porque muralha atravessada era o defeito mais
-  apontado.
+  mundos (sementes 701 a 712, 600 s), a população ficava uns 6% menor do que
+  sem a regra. O custo era um defeito: quem só raspava a quina da muralha
+  entrava e saía pela porta sem fim, até morrer de fome. Corrigido, e com a
+  correção de baixo, os 12 mundos vão de 7.693 para 8.529 pessoas.
 - **Casa de dentro do buraco não volta ao buraco.** As outras sobem juntas,
   a partir de 7 segundos depois do golpe.
 - **Quem morre** tomba, some logo e deixa por seis segundos uma lápide com
@@ -20,3 +21,20 @@ Tudo no ramo `claude/zen-gates-2feuuz`. O main e o APK oficial não mudaram.
 
 Quando a casa principal caía, o meio da vila podia passar para uma palafita,
 e a vila perdia toda a terra: nunca mais reerguia nada.
+
+Quem tinha fome escolhia o capim do outro lado do rio ou da serra e empacava
+na margem. Agora só escolhe comida a que chega em linha reta, e desliza nas
+quinas. De cada cem pessoas com fome, de 1 a 4 estavam empacadas; agora, no
+máximo 0,4 (sementes 7, 701, 702 e 703).
+
+## Depois do meteoro
+
+Medido em 72 quedas (sementes 701 a 712): o fogo perto da cratera durava uns
+16 segundos em média e chegava a 40; agora dura 11 e quase sempre acaba antes
+dos 20. Obra com fogo encostado espera. O entulho sai primeiro, os andaimes se
+armam um depois do outro, e a casa do meio leva mais gente. Encurralado na
+beira da água, quem foge corre ao longo dela ou se encolhe.
+
+A cena do teste da roda parada por sede mudou de lugar: a vila de cima nascia
+um passo mais longe do rio e não bebia dele. O teste agora confere que há três
+vilas bebendo.

@@ -798,7 +798,7 @@ public final class CreatureRenderer {
     }
 
     private void faceWhoTalks(Creature c) {
-        float best = 4f;
+        float best = 10f;
         float wanted = 0f;
         listened[c.slot()] = false;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
@@ -990,7 +990,9 @@ public final class CreatureRenderer {
             // A corda puxada é o que vem antes do tiro; logo depois dele, o arco descansa.
             show(Figure.Gesture.SHOOT, c.reload < BOW_DRAWN_SECONDS ? 1 : 0);
         } else if (simulation.isFleeing(c)) {
-            show(Figure.Gesture.FLEE, walked[slot] / STRIDE_TILES);
+            // Sem para onde ir, encolhe-se: correr no lugar parecia defeito.
+            boolean cornered = now - movedAt[slot] >= STILL_SECONDS;
+            show(cornered ? Figure.Gesture.SCARE : Figure.Gesture.FLEE, cornered ? (now + slot * 0.07f) / SCARE_SECONDS : walked[slot] / STRIDE_TILES);
         } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.fire().dousedBy(c) >= 0) {
             int home = simulation.fire().dousedBy(c);
             facesLeft[slot] = home % world.width() + 0.5f < c.x;
@@ -1001,6 +1003,10 @@ public final class CreatureRenderer {
             }
         } else if (!isComingDown(c) && now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
             facesLeft[slot] = simulation.raises(c) % world.width() + 0.5f < c.x;
+            if (simulation.villages().isRubble(simulation.raises(c))) {
+                show(Figure.Gesture.SWEEP, (now + slot * 0.21f) / SWEEP_SECONDS); // primeiro sai o entulho
+                return;
+            }
             show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (watchesTheSky(c)) {
             // Aponta, comenta com quem está ao lado, baixa a cabeça: cada um na sua vez, e ninguém vira estátua.

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -172,6 +173,41 @@ class LifeTest {
         assertEquals(0, beastsIn, "bichos que entraram");
         assertTrue(byDoor >= 20, "pela porta: " + byDoor);
         assertTrue(overStone * 3 <= byDoor, "pela porta " + byDoor + ", por cima do muro " + overStone);
+    }
+
+    @Test
+    @DisplayName("quem tem fome anda até a comida: não empaca no muro, na margem nem na serra")
+    void theHungryDoNotGetStuck() throws IOException {
+        Simulation copy = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+        CreaturePool pool = copy.creatures();
+        float[] x = new float[pool.capacity()];
+        float[] y = new float[pool.capacity()];
+        long[] who = new long[pool.capacity()];
+        int[] still = new int[pool.capacity()];
+        int hungry = 0;
+        int stuck = 0;
+        for (int second = 0; second < 120; second++) {
+            for (int i = 0; i < Math.round(1f / STEP); i++) {
+                copy.step(STEP);
+            }
+            for (int k = 0; k < pool.activeCount(); k++) {
+                Creature c = pool.activeAt(k);
+                int slot = c.slot();
+                boolean seeks = c.state == CreatureState.SEEKING_FOOD && !copy.isFleeing(c) && !copy.boats().carries(c);
+                if (!seeks || who[slot] != c.id || Math.hypot(c.x - x[slot], c.y - y[slot]) > 0.8) {
+                    who[slot] = c.id;
+                    x[slot] = c.x;
+                    y[slot] = c.y;
+                    still[slot] = 0;
+                } else {
+                    still[slot]++;
+                }
+                hungry += seeks ? 1 : 0;
+                stuck += still[slot] >= 5 ? 1 : 0;
+            }
+        }
+        assertTrue(hungry > 100, "pouca gente com fome para medir: " + hungry);
+        assertTrue(stuck * 200 <= hungry, "parados " + stuck + " de " + hungry);
     }
 
     private static int ring(Customs customs, int v, int tile, int width) {

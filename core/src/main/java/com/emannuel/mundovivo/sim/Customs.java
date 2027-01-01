@@ -818,13 +818,20 @@ public final class Customs implements Wars.Barrier {
                 }
                 // Quem só está de passagem entra por uma porta e sai por outra.
                 stepOff(x, y, cx, cy, false);
-                if (there < WALL_RADIUS || crosses(wayX - cx, wayY - cy, goalX - cx, goalY - cy)) {
+                if (there < WALL_RADIUS || crosses(wayX - cx, wayY - cy, goalX - cx, goalY - cy, INSIDE)) {
                     stepOff(x, y, cx, cy, true);
                 }
                 return true;
             }
-            if (here > WALL_RADIUS && there > WALL_RADIUS && !crosses(x - cx, y - cy, goalX - cx, goalY - cy)) {
+            if (here > WALL_RADIUS && there > WALL_RADIUS && !crosses(x - cx, y - cy, goalX - cx, goalY - cy, OUTSIDE)) {
                 continue;
+            }
+            if (here > WALL_RADIUS && there > WALL_RADIUS && !crosses(x - cx, y - cy, goalX - cx, goalY - cy, INSIDE)) {
+                // Só raspa a quina: contorna por fora. Mandado à porta, entrava e saía por ela sem fim.
+                boolean above = Math.abs(y - cy) > OUTSIDE;
+                wayX = above ? goalX : x;
+                wayY = above ? y : goalY;
+                return true;
             }
             int side = chooseDoor(x - cx, y - cy, goalX - cx, goalY - cy, here < WALL_RADIUS, c, width);
             if (side == NONE) {
@@ -892,9 +899,12 @@ public final class Customs implements Wars.Barrier {
         wayY = cy + ny * r;
     }
 
-    /** O trecho reto passa por dentro da muralha. Tudo a partir do centro dela. */
-    private static boolean crosses(float x, float y, float toX, float toY) {
-        float r = WALL_RADIUS + 0.5f;
+    /** Do centro da muralha à face de fora dela, e à de dentro. */
+    private static final float OUTSIDE = WALL_RADIUS + 0.5f;
+    private static final float INSIDE = WALL_RADIUS - 0.5f;
+
+    /** O trecho reto passa por dentro de um quadrado de meio lado {@code r}. Tudo a partir do centro da muralha. */
+    private static boolean crosses(float x, float y, float toX, float toY, float r) {
         float from = 0f;
         float to = 1f;
         for (int axis = 0; axis < 2; axis++) {

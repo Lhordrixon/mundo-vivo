@@ -93,6 +93,23 @@ public final class Fire {
         return burning[index];
     }
 
+    /** Arde aqui ou num tile encostado. */
+    boolean isBeside(int tile) {
+        if (count == 0) {
+            return false;
+        }
+        int x = tile % world.width();
+        int y = tile / world.width();
+        for (int row = Math.max(0, y - 1); row <= Math.min(world.height() - 1, y + 1); row++) {
+            for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {
+                if (left[world.index(column, row)] > 0) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public boolean isBurning(int tile) {
         return left[tile] > 0;
     }
@@ -187,9 +204,9 @@ public final class Fire {
                 alight[alightCount++] = burning[i];
             }
         }
-        // Por fim a mata encostada nas casas: é por ela que o fogo entra e torna a entrar.
+        // Por fim a mata e o capim encostados nas casas: é por eles que o fogo entra e torna a entrar.
         for (int i = 0; i < Math.min(count, LOOKS_AT) && alightCount < ALIGHT; i++) {
-            if (simulation.flora().kindAt(burning[i]) == FloraMap.Kind.TREE && isByAHouse(burning[i])) {
+            if (fuelAt(burning[i]) != BUILDING && simulation.works().placeAt(burning[i]) != Works.Place.FIELD && isByAHouse(burning[i])) {
                 alight[alightCount++] = burning[i];
             }
         }
@@ -216,7 +233,10 @@ public final class Fire {
     /** De onde se joga o balde: logo fora do alcance do medo. */
     private static final int[] SPOT_X = {-3, 3, -2, 2, -1, 1, -3, 3};
     private static final int[] SPOT_Y = {1, 1, 3, 3, 3, 3, 2, 2};
-    private static final float HELP_TILES = 11f;
+    /** Com o fogo largo, de um passo mais longe. */
+    private static final int[] FAR_X = {-4, 4, -2, 2, -4, 4, 0, 0};
+    private static final int[] FAR_Y = {1, 1, 4, 4, 3, 3, 4, 5};
+    private static final float HELP_TILES = 15f;
     /** A chance por segundo de um balde só apagar: com vizinho por perto, a maior parte das casas se salva. */
     private static final float BUCKET_CHANCE = 0.05f;
     /** Trigo e mata em chamas apagam-se bem mais depressa do que telhado. */
@@ -242,6 +262,13 @@ public final class Fire {
         for (int turn = 0; turn < SPOT_X.length; turn++) {
             int place = (int) ((c.id >> 1) + turn & 7L);
             int spot = spotAt(home % world.width() + SPOT_X[place], home / world.width() + SPOT_Y[place]);
+            if (spot >= 0) {
+                return spot;
+            }
+        }
+        for (int turn = 0; turn < FAR_X.length; turn++) {
+            int place = (int) ((c.id >> 1) + turn & 7L);
+            int spot = spotAt(home % world.width() + FAR_X[place], home / world.width() + FAR_Y[place]);
             if (spot >= 0) {
                 return spot;
             }

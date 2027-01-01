@@ -164,6 +164,7 @@ public final class VillageRenderer implements Disposable {
         this.stood = new boolean[world.tileCount()];
         this.bornAt = new float[world.tileCount()];
         this.raisedAt = new float[world.tileCount()];
+        this.scaffoldedAt = new float[world.tileCount()];
         Arrays.fill(bornAt, -1000f);
         Arrays.fill(raisedAt, -1000f);
         this.debrisUntil = new float[world.tileCount()];
@@ -654,13 +655,20 @@ public final class VillageRenderer implements Disposable {
             int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
                     : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
             float part = 0.25f + 0.7f * villages.raisedPart(v, tile);
-            raisedAt[tile] = simulation.elapsedSeconds();
+            float now = simulation.elapsedSeconds();
+            if (now - raisedAt[tile] > 1f || now < raisedAt[tile]) {
+                scaffoldedAt[tile] = villages.raisedPart(v, tile) < 0.2f ? now : now - SCAFFOLD_SECONDS; // obra já andada não recomeça
+            }
+            raisedAt[tile] = now;
+            float poles = Math.min(1f, 0.15f + (now - scaffoldedAt[tile]) / SCAFFOLD_SECONDS);
             batch.setColor(sky.nature(1f, STANDING));
-            walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
-            batch.setColor(kingdomColor[villages.factionOf(v)]);
-            cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
-            batch.setColor(sky.nature(1f, STANDING));
-            scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale); // na frente: é obra, e não casa cortada
+            if (poles >= 1f) {
+                walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+                batch.setColor(kingdomColor[villages.factionOf(v)]);
+                cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+                batch.setColor(sky.nature(1f, STANDING));
+            }
+            scaffold.drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, poles); // na frente: é obra, e não casa cortada
             batch.setColor(Color.WHITE);
         }
     }
@@ -690,6 +698,9 @@ public final class VillageRenderer implements Disposable {
     /** Quando cada casa apareceu, e quando a obra de uma ruína foi vista pela última vez. */
     private final float[] bornAt;
     private final float[] raisedAt;
+    private final float[] scaffoldedAt;
+    /** Em quanto tempo o andaime se arma, do chão para cima. */
+    private static final float SCAFFOLD_SECONDS = 1.6f;
     private boolean known;
     private static final float BUILDING_SECONDS = 7f;
     private static final float SETTLED_SECONDS = 90f;

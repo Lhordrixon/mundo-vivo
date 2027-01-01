@@ -643,6 +643,16 @@ public final class Villages {
         }
     }
 
+    /** O fogo está em cima desta obra: ela espera. Chamar depois de {@link #lendHand} e antes de {@link #update}. */
+    public void holdBack(int site) {
+        lendHand(site);
+        for (int i = 0; i < siteCount; i++) {
+            if (sites[i] == site) {
+                hands[i] = -1;
+            }
+        }
+    }
+
     private int handsAt(int site) {
         for (int i = 0; i < siteCount; i++) {
             if (sites[i] == site) {
@@ -734,8 +744,8 @@ public final class Villages {
                 break;
             }
             if (grieving[v]) {
-                // Acabado o luto, os andaimes sobem juntos.
-                ruins.raise(site, Math.max(ruins.raisedAt(site), RUBBLE_SECONDS));
+                // Acabado o luto, tira-se o entulho e os andaimes sobem, um logo depois do outro.
+                ruins.raise(site, Math.max(ruins.raisedAt(site), RUBBLE_SECONDS - 1 - k));
             }
             rebuilding[v * SITES + k] = site;
         }
@@ -745,6 +755,9 @@ public final class Villages {
                 break;
             }
             int helping = handsAt(site);
+            if (helping < 0) {
+                continue; // arde encostado: primeiro o balde, depois o martelo
+            }
             if (helping == 0 && (int) now % SLOW_SECONDS != 0) {
                 continue; // sem gente na obra, ela quase não anda: casa que sobe sozinha parece truque
             }
@@ -1138,6 +1151,11 @@ public final class Villages {
     /** O entulho já saiu e o andaime está de pé. */
     public boolean isScaffolded(int v, int site) {
         return workedAt(v, site) >= RUBBLE_SECONDS;
+    }
+
+    /** A casa caída ainda tem entulho por tirar. */
+    public boolean isRubble(int site) {
+        return ruins.levelAt(site) != 0 && ruins.raisedAt(site) < RUBBLE_SECONDS;
     }
 
     /** Duas obras não se encostam: a segunda espera a primeira acabar. */
