@@ -486,7 +486,8 @@ public final class Villages {
                 growOrDecline(v, territory, now);
             }
         }
-        handCount = 0;
+        siteCount = 0;
+        java.util.Arrays.fill(grieving, false);
         lookForFalling();
         foundWherePeopleGather(pool, config, now);
     }
@@ -614,30 +615,48 @@ public final class Villages {
         version++;
     }
 
-    /** Os tiles das obras em que alguém trabalha neste segundo; valem só até a próxima conta. */
+    /** As obras em que alguém trabalha neste segundo, e quantos em cada uma; valem só até a próxima conta. */
+    private final int[] sites = new int[CAPACITY];
     private final int[] hands = new int[CAPACITY];
-    private int handCount;
+    private int siteCount;
     private static final int SLOW_SECONDS = 5;
+    /** Com esta gente na obra, a casa caída sobe no dobro da pressa. */
+    private static final int MANY_HANDS = 3;
 
-    /** Alguém está erguendo a casa deste tile. Chamar antes de {@link #update}. */
+    /** Mais uma pessoa a erguer a casa deste tile. Chamar antes de {@link #update}. */
     public void lendHand(int site) {
-        for (int i = 0; i < handCount; i++) {
-            if (hands[i] == site) {
+        for (int i = 0; i < siteCount; i++) {
+            if (sites[i] == site) {
+                hands[i]++;
                 return;
             }
         }
-        if (handCount < hands.length) {
-            hands[handCount++] = site;
+        if (siteCount < sites.length) {
+            sites[siteCount] = site;
+            hands[siteCount++] = 1;
         }
     }
 
-    private boolean hasHands(int v) {
-        for (int i = 0; i < handCount; i++) {
-            if (hands[i] == rebuilding[v]) {
-                return true;
+    private int handsAt(int site) {
+        for (int i = 0; i < siteCount; i++) {
+            if (sites[i] == site) {
+                return hands[i];
             }
         }
-        return false;
+        return 0;
+    }
+
+    /** As vilas que choram o que um meteoro acabou de levar. Como as mãos na obra, vale só até a próxima conta. */
+    private final boolean[] grieving = new boolean[CAPACITY];
+
+    /** Nesta vila ninguém ergue nada por enquanto: primeiro o susto e o luto. Chamar antes de {@link #update}. */
+    public void grieve(int v) {
+        grieving[v] = true;
+    }
+
+    /** O chão bem na frente da porta de uma casa, ou a própria casa: ali ninguém para. */
+    public boolean isDoorstep(int tile) {
+        return houseOwner[tile] != NONE || tile >= world.width() && houseOwner[tile - world.width()] != NONE;
     }
 
     private void growOrDecline(int v, Territory territory, float now) {
@@ -656,18 +675,24 @@ public final class Villages {
         int wanted = Math.min(MAX_HOUSES, 1 + residents[v] / RESIDENTS_PER_HOUSE);
         // Casa que caiu, quem ficou reergue, mesmo sendo poucos, e depressa: o
         // lugar está escolhido, e parte do material, ali.
-        boolean ruined = houses[v] < Math.min(MAX_HOUSES, 1 + residents[v]) && ruinFor(v, territory) != NONE;
+        boolean ruined = houses[v] < Math.min(MAX_HOUSES, 1 + 2 * residents[v]) && ruinFor(v, territory) != NONE;
         rebuilding[v] = NONE;
         if (houses[v] >= wanted && !ruined || siegeSeconds[v] > 0) {
             buildSeconds[v] = 0;
             return;
         }
+        if (grieving[v]) {
+            buildSeconds[v] = RUBBLE_SECONDS - 1; // acabado o luto, o andaime vem logo
+            return;
+        }
         // O lugar já está escolhido: na ruína primeiro se tira o entulho, e em casa nova a gente já se junta ali.
         rebuilding[v] = nextSpot(v, territory);
-        if (ruined && !hasHands(v) && (int) now % SLOW_SECONDS != 0) {
+        int helping = ruined ? handsAt(rebuilding[v]) : 1;
+        if (helping == 0 && (int) now % SLOW_SECONDS != 0) {
             return; // sem gente na obra, ela quase não anda: casa que sobe sozinha parece truque
         }
-        if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
+        buildSeconds[v] += helping >= MANY_HANDS ? 2 : 1;
+        if (buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
             buildSeconds[v] = 0;
             int spot = rebuilding[v];
             rebuilding[v] = NONE;
@@ -966,8 +991,14 @@ public final class Villages {
      * fila.
      */
     private int nextSpot(int v, Territory territory) {
-        int airy = nextSpot(v, territory, STREET_TILES, STREET_TILES + 1);
-        int roomy = airy != NONE ? airy : nextSpot(v, territory, STREET_TILES, STREET_TILES);
+        // A casa tem três tiles de largura: a rua de verdade pede mais um. Faltando chão, o vão encolhe aos poucos.
+        int roomy = nextSpot(v, territory, STREET_TILES + 1, STREET_TILES + 1);
+        if (roomy == NONE) {
+            roomy = nextSpot(v, territory, STREET_TILES, STREET_TILES + 1);
+        }
+        if (roomy == NONE) {
+            roomy = nextSpot(v, territory, STREET_TILES, STREET_TILES);
+        }
         // Só a vila nova se aperta: a que já tem casas para de crescer quando acaba o vão.
         return roomy != NONE || houses[v] >= SETTLED_HOUSES ? roomy : nextSpot(v, territory, TIGHT_TILES, TIGHT_TILES);
     }
@@ -989,7 +1020,7 @@ public final class Villages {
                 for (int dx = -r; dx <= r; dx += stride) {
                     int x = centerX + dx;
                     int y = centerY + dy;
-                    if (Math.abs(dx) < (apart == STREET_TILES ? HALL_WIDE : HALL_WIDE - 1) && Math.abs(dy) < HALL_TALL) {
+                    if (Math.abs(dx) < (apart >= STREET_TILES ? HALL_WIDE : HALL_WIDE - 1) && Math.abs(dy) < HALL_TALL) {
                         continue; // em volta da casa principal fica o largo
                     }
                     if (!hasRoomForHouse(x, y, faction[v], territory, apart, behind) && !(gilled && hasRoomForStilts(x, y, territory))) {

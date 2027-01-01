@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.sim;
 
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
@@ -818,14 +819,14 @@ public final class Forces {
     // --------------------------------------------------------- quem está perto
 
     /** Passado o susto, quem viu cair vem ver o buraco: até onde se vê, e a que distância dele se para. */
-    private static final float COMES_TO_SEE = 13f;
+    private static final float COMES_TO_SEE = 16f;
     private static final float RIM_TILES = 4.2f;
 
     /** @return o tile a caminho da beira da cratera; {@code -2}, já está nela: para e olha; -1, não há o que ver */
     int rimFor(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            // Cada um fica o seu tanto, uns cinco e outros dez segundos: a roda se junta e se desfaz aos poucos.
-            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS || left[slot] < -SCATTER_SECONDS - 5f - c.id % 6L
+            // Quem correu longe demora a voltar: a roda fica até o luto acabar, e se desfaz aos poucos.
+            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS || left[slot] < -SHOCK_SECONDS + 0.5f * (c.id % 4L)
                     || guest(slot, c)) {
                 continue;
             }
@@ -869,6 +870,24 @@ public final class Forces {
         return kind[slot] == Kind.METEOR && left[slot] > -SHOCK_SECONDS;
     }
 
+    /** Até que distância do centro de uma vila o golpe a faz parar tudo, em tiles. */
+    private static final float GRIEF_TILES = 11f;
+
+    /** Um meteoro acabou de bater aqui perto: a vila olha o que perdeu antes de erguer de novo. */
+    boolean grieves(int tile) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (isShaking(slot) && awayFrom(slot, tile % world.width() + 0.5f, tile / world.width() + 0.5f) < GRIEF_TILES) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Aqui é cratera em brasa. */
+    boolean isEmber(float atX, float atY) {
+        return embersAt(atX, atY) >= 0;
+    }
+
     private int embersAt(float atX, float atY) {
         for (int slot = 0; slot < CAPACITY; slot++) {
             if (kind[slot] == Kind.METEOR && left[slot] <= 0f && awayFrom(slot, atX, atY) < EMBER_TILES) {
@@ -909,7 +928,10 @@ public final class Forces {
         float turn = Math.abs(side) < 0.1f * step ? (c.id & 1L) == 0L ? 1f : -1f : Math.signum(side);
         float out = now < EMBER_TILES - 0.3f ? 1f : 0f;
         if (out == 0f && c.targetTile >= 0 && awayFrom(slot, c.targetTile % world.width() + 0.5f, c.targetTile / world.width() + 0.5f) < EMBER_TILES) {
-            awayX = c.x; // o que queria está no meio da brasa: espera na beira, em vez de dar voltas
+            awayX = c.x; // o que queria está no meio da brasa: em vez de dar voltas, desiste
+            if (c.state == CreatureState.WANDERING) {
+                c.targetTile = -1;
+            }
             awayY = c.y;
             return true;
         }

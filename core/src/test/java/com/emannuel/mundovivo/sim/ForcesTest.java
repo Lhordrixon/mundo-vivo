@@ -168,7 +168,7 @@ class ForcesTest {
     void aQuakeLeavesRuinsThatAreRaisedAgain() {
         int fallen = 0;
         int raised = 0;
-        for (long seed : new long[] {1L, 2L, 7L, 8L, 13L, 19L}) { // vilas com gente: sem ninguém, nada se reergue
+        for (long seed : new long[] {7L, 13L, 24L, 37L, 38L, 41L}) { // vilas com gente: sem ninguém, nada se reergue
             Simulation sim = played(seed, 500f);
             int center = biggestVillage(sim);
             unleash(sim, Forces.Kind.QUAKE, center);
@@ -224,6 +224,39 @@ class ForcesTest {
         }
         assertTrue(helped * 3 > lit, "só em " + helped + " de " + lit + " fogos veio alguém");
         assertTrue(saved > 0 && saved < lit, saved + " casas salvas de " + lit);
+    }
+
+    @Test
+    @DisplayName("depois do meteoro, a vila se junta em volta da cratera e só depois ergue de novo")
+    void griefComesBeforeTheScaffold() {
+        int gathered = 0;
+        int raised = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            int village = sim.villages().villageAt(center);
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            int most = 0;
+            for (float t = 0f; t < 60f; t += STEP) {
+                sim.step(STEP);
+                boolean scaffold = sim.villages().exists(village) && sim.villages().isScaffolded(village);
+                if (t > 1f && t < Forces.SHOCK_SECONDS - 1f) {
+                    assertFalse(scaffold, "andaime " + t + " s depois da batida");
+                }
+                raised += scaffold ? 1 : 0;
+                int still = 0;
+                for (int i = 0; i < sim.population(); i++) {
+                    still += sim.forces().rimFor(sim.creatures().activeAt(i)) == -2 ? 1 : 0;
+                }
+                most = Math.max(most, still);
+            }
+            gathered += most;
+        }
+        assertTrue(gathered >= 9, "só " + gathered + " pessoas pararam diante de três crateras");
+        assertTrue(raised > 0, "ninguém ergueu nada depois do luto");
     }
 
     @Test

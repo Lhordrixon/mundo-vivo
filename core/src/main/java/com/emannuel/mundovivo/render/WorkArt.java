@@ -60,8 +60,13 @@ final class WorkArt {
              "ooyyyYYYyyoo", "oyyYYYYYyyyo", ".oyYYYYYYyo.", "..oyYYYYyo.."},
     };
 
+    /** Beira vermelha, corpo laranja e só um fio amarelo no miolo: clara demais, parecia trigo ou copa de outono. */
     static Drawing blaze(int frame) {
-        return letters(BLAZE[frame], 6, 9, 0);
+        String[] art = new String[BLAZE[frame].length];
+        for (int i = 0; i < art.length; i++) {
+            art[i] = BLAZE[frame][i].replace('o', 'r').replace('y', 'o').replace('Y', 'y');
+        }
+        return letters(art, 6, 9, 0);
     }
 
     // --------------------------------------------------------------- depósito

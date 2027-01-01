@@ -93,7 +93,7 @@ public final class SkyRenderer implements Disposable {
             + "  vec4 sky = texture2D(u_climate, (floor(v_place * grain) + 0.5) / grain);\n"
             + "  float light = dot(c.rgb, vec3(0.30, 0.59, 0.11));\n"
             + "  float leaf = clamp((c.g - max(c.r, c.b) - 0.06) * 9.0, 0.0, 1.0) * sky.g;\n"
-            + "  vec3 fall = light * mix(vec3(2.05, 0.82, 0.38), vec3(1.75, 1.12, 0.36), sky.a);\n"
+            + "  vec3 fall = light * mix(vec3(1.62, 0.90, 0.56), vec3(1.44, 1.06, 0.50), sky.a); // ferrugem e oliva: laranja vivo é do fogo\n"
             + "  fall = mix(fall, light * vec3(1.42, 1.06, 0.60), smoothstep(0.36, 0.52, light));\n"
             + "  c.rgb = mix(c.rgb, fall, leaf * u_autumn);\n"
             + "  c.rgb = mix(c.rgb, light * vec3(1.18, 1.0, 0.72), leaf * u_bare);\n"

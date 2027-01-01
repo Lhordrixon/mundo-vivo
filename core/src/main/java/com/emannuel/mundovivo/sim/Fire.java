@@ -38,7 +38,7 @@ public final class Fire {
 
     /** Fagulha alcança telhado a esta distância; o resto só pega encostado. */
     private static final int SPARK_TILES = 3;
-    private static final float SPARK_CHANCE = 0.03f;
+    private static final float SPARK_CHANCE = 0.024f;
 
     /** Capim só pega com isto do que cabe no tile. */
     private static final float TALL_GRASS = 0.6f;
@@ -187,8 +187,8 @@ public final class Fire {
     private static final int[] SPOT_X = {-3, 3, -2, 2, -1, 1, -3, 3};
     private static final int[] SPOT_Y = {1, 1, 3, 3, 3, 3, 2, 2};
     private static final float HELP_TILES = 11f;
-    /** A chance por segundo de um balde só apagar: quatro vizinhos salvam uma casa em cada três, mais ou menos. */
-    private static final float BUCKET_CHANCE = 0.012f;
+    /** A chance por segundo de um balde só apagar: com vizinho por perto, a maior parte das casas se salva. */
+    private static final float BUCKET_CHANCE = 0.05f;
 
     /** A construção em chamas que esta pessoa pode ajudar a apagar, a mais perto, ou -1. */
     private int homeToSave(Creature c) {
@@ -204,12 +204,20 @@ public final class Fire {
         return best;
     }
 
-    /** De onde esta pessoa joga água: cada uma no seu lugar, dos lados e à frente. -1 se ali não dá pé ou também arde. */
+    /** De onde esta pessoa joga água: cada uma no seu lugar, dos lados e à frente; se ali não dá pé, no seguinte. -1 se em nenhum. */
     private int spotFor(Creature c, int home) {
-        int place = (int) (c.id >> 1 & 7L);
-        int x = home % world.width() + SPOT_X[place];
-        int y = home / world.width() + SPOT_Y[place];
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable()) {
+        for (int turn = 0; turn < SPOT_X.length; turn++) {
+            int place = (int) ((c.id >> 1) + turn & 7L);
+            int spot = spotAt(home % world.width() + SPOT_X[place], home / world.width() + SPOT_Y[place]);
+            if (spot >= 0) {
+                return spot;
+            }
+        }
+        return -1;
+    }
+
+    private int spotAt(int x, int y) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable() || simulation.villages().isDoorstep(world.index(x, y))) {
             return -1;
         }
         for (int row = Math.max(0, y - FEAR_TILES); row <= Math.min(world.height() - 1, y + FEAR_TILES); row++) {

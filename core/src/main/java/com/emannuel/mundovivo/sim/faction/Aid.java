@@ -39,8 +39,8 @@ public final class Aid {
     static final float PACE = 1.8f;
     /** Quanto se espera juntar gente antes de sair. */
     static final float GATHER_SECONDS = 10f;
-    /** Uma vila atacada aguenta uns tantos segundos depois que o inimigo chega. */
-    static final float HOLDS_SECONDS = 25f;
+    /** Uma vila atacada aguenta uns tantos segundos depois que o inimigo chega. Com rua larga e ruína reerguida, aguenta mais. */
+    static final float HOLDS_SECONDS = 45f;
 
     /** Uma refeição por pessoa leva até tantos passos; a vila de onde saem fica com uma para cada quatro moradores. */
     static final int STEPS_PER_MEAL = 90;

@@ -537,6 +537,11 @@ public final class Simulation {
                     villages.lendHand(site);
                 }
             }
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (villages.exists(v) && forces.grieves(villages.centerOf(v))) {
+                    villages.grieve(v);
+                }
+            }
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
             waters.update();
@@ -1024,14 +1029,22 @@ public final class Simulation {
     // ------------------------------------------------------------ comportamento
 
     private void wander(Creature c, float dt) {
+        // Quem passeia olha para a obra uma vez por segundo, cada um na sua hora: por uma casa caída larga o passeio.
+        if (c.targetTile >= 0 && c.work == 0f && (int) (elapsedSeconds + (c.id & 15L) / 16f) != (int) (elapsedSeconds + (c.id & 15L) / 16f - dt)
+                && !climate.isBedtime(c.id)) {
+            int fallen = houseToRaise(c, true);
+            if (fallen >= 0) {
+                c.targetTile = fallen;
+            }
+        }
         if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
             boolean bedtime = c.state == CreatureState.WANDERING && climate.isBedtime(c.id);
             if (bedtime && lieDown(c)) {
                 return;
             }
             if (c.state == CreatureState.WANDERING && !bedtime) {
-                // Casa caída é de todos: um em cada quatro larga o resto e vai erguer.
-                int fallen = (c.id & 3L) == 0L ? houseToRaise(c, true) : -1;
+                // Casa caída é de todos: quem está à toa larga o resto e vai erguer.
+                int fallen = houseToRaise(c, true);
                 if (fallen >= 0) {
                     c.targetTile = fallen;
                     return;
@@ -1072,9 +1085,9 @@ public final class Simulation {
     /** Na casa nova, um adulto à toa em cada oito, e só quem já está perto: mais que isso, falta gente nas divisas. */
     private static final float NEW_HOUSE_TILES = 7f;
 
-    /** A casa em obra que toca a esta pessoa, ou nada. Na caída ajuda um adulto à toa em cada dois. */
+    /** A casa em obra que toca a esta pessoa, ou nada. Na caída ajudam três adultos à toa em cada quatro. */
     private int siteFor(Creature c) {
-        if ((c.id & 1L) != 0L || !isAtLeisure(c) || !c.isAdult(config)) {
+        if ((c.id & 3L) == 3L || !isAtLeisure(c) || !c.isAdult(config)) {
             return Villages.NONE;
         }
         int v = villages.nearestOf(c.factionId, c.x, c.y);
@@ -1090,11 +1103,17 @@ public final class Simulation {
             return -1;
         }
         // Dos lados e à frente: quem trabalha atrás da obra ninguém vê.
-        int spot = (int) (c.id >> (fallen ? 2 : 3) & 7L);
-        int x = site % world.width() + RAISING_X[spot];
-        int y = site / world.width() + RAISING_Y[spot];
-        return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES)
-                && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable() ? world.index(x, y) : -1;
+        // Nem na porta da casa ao lado, nem em cima da brasa: aí vale o lugar seguinte.
+        for (int turn = 0; turn < RAISING_X.length; turn++) {
+            int spot = (int) ((c.id >> (fallen ? 0 : 3)) + turn & 7L);
+            int x = site % world.width() + RAISING_X[spot];
+            int y = site / world.width() + RAISING_Y[spot];
+            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable() && !villages.isDoorstep(world.index(x, y))
+                    && !forces.isEmber(x + 0.5f, y + 0.5f)) {
+                return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES) ? world.index(x, y) : -1;
+            }
+        }
+        return -1;
     }
 
     /** Parado junto de uma casa em obra da sua vila: está a erguê-la. Só olha: para o desenho. */
@@ -1116,8 +1135,8 @@ public final class Simulation {
      * conversam. O tempo que falta fica em {@code work}, em negativo.
      */
     private boolean stopsToTalk(Creature c) {
-        if (!isAtLeisure(c)) {
-            return false;
+        if (!isAtLeisure(c) || villages.isDoorstep(world.index(c.tileX(), c.tileY()))) {
+            return false; // na porta dos outros não se para para conversar
         }
         Creature other = null;
         float best = TALK_TO_TILES;
@@ -1130,6 +1149,7 @@ public final class Simulation {
                     float distance = c.distanceTo(one);
                     if (one.factionId == c.factionId && Math.abs(one.x - c.x) >= TALK_FROM_TILES
                             && Math.abs(one.y - c.y) < TALK_FROM_TILES && isAtLeisure(one)
+                            && !villages.isDoorstep(world.index(one.tileX(), one.tileY()))
                             && (distance < best || distance == best && other != null && one.id < other.id)) {
                         best = distance;
                         other = one;

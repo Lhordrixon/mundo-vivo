@@ -128,7 +128,7 @@ def toupeiro(t, x, y, w, parede, telhado, var):
                 t.px(xx, topo + k, ('mata4', 'mata3', 'mata2')[k])
     for k in range(4):
         t.px(x - m + 2 + (k * 5) % int(w), y - 2 - (k * 3) % 5, 'cinza3'); t.px(x - m + 3 + (k * 5) % int(w), y - 2 - (k * 3) % 5, 'cinza2')
-    r = 4 if w < 22 else 5
+    r = 5 if w < 21 else 6
     t.bola(x, y - r + 1, r + 0.6, r + 0.6, 'madeira')
     t.bola(x, y - r + 1, r - 1, r - 1, ('ink', 'ink', 'ink', 'ink'), linha=False)
 
@@ -169,11 +169,11 @@ def chapeludo(t, x, y, w, parede, telhado, var):
             t.bola(a, b, 1.5, 1.2, 'la', linha=False)
 
 
-# Por nível: largura, parede, telhado.
+# Por nível: largura, parede, telhado. A gente tem onze pixels: nenhuma casa tem menos do dobro, e por toda porta passa um corpo.
 MEDIDA = {
-    'orelhudo': ((17, 4, 12), (20, 9, 13), (22, 13, 15)), 'chifrudo': ((17, 7, 7), (20, 11, 8), (22, 15, 9)),
-    'guelrudo': ((16, 5, 9), (19, 8, 11), (22, 11, 13)), 'toupeiro': ((17, 6, 9), (20, 8, 12), (23, 10, 15)),
-    'plumado': ((16, 5, 9), (19, 7, 11), (22, 9, 13)), 'chapeludo': ((16, 6, 8), (19, 9, 10), (22, 13, 12)),
+    'orelhudo': ((16, 9, 13), (18, 11, 14), (20, 14, 15)), 'chifrudo': ((16, 11, 7), (18, 13, 8), (20, 16, 9)),
+    'guelrudo': ((15, 9, 9), (18, 10, 11), (20, 12, 13)), 'toupeiro': ((17, 8, 13), (19, 10, 15), (21, 11, 18)),
+    'plumado': ((16, 5, 10), (18, 7, 12), (21, 9, 13)), 'chapeludo': ((17, 12, 10), (19, 14, 11), (22, 17, 13)),
 }
 FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)}
 
@@ -181,24 +181,30 @@ FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, 
 def abre(povo, t, x, y, w, parede, nivel, var, chao):
     """Porta e janelas, onde cada povo as põe."""
     if povo == 'toupeiro':
-        t.linha(x - 2, y - 7, x + 2, y - 7, 'roupa4'); t.linha(x - 2, y - 6, x + 2, y - 6, 'roupa2')
+        alto = 9 if w < 21 else 11
+        t.linha(x - 3, y - alto, x + 3, y - alto, 'roupa4'); t.linha(x - 2, y - alto + 1, x + 2, y - alto + 1, 'roupa2')
         if nivel > 1:
-            janela(t, x - w * 0.36, y - 7)
+            janela(t, x - w * 0.40, y - 9)
         return
     if povo == 'plumado':
-        r = 2.6 if nivel == 0 else 3.2
+        r = 3.6 if nivel == 0 else 4.2
         py = y - parede - r - 1
         t.bola(x, py, r + 1, r + 0.8, ('terra1', 'terra1', 'terra2', 'terra2'), linha=False)
         t.bola(x, py, r, r, ('ink', 'ink', 'ink', 'ink'), linha=False)
         if nivel:
-            janela(t, x + w * 0.28, py - 1)
+            janela(t, x + w * 0.31, py - 1)
         return
     base = chao if chao is not None else y
-    porta(t, x + (0 if nivel != 1 else (-3 if var % 2 else 0)), base, 3 if nivel < 2 else 4, 4 if nivel == 0 else 5)
+    talo = povo == 'chapeludo'  # no talo só cabe a porta; a janela vai em cima dela
+    porta(t, x + (0 if nivel != 1 or talo else (-3 if var % 2 else 0)), base, 5, 8 if nivel == 0 else 9)
+    if talo:
+        if nivel:
+            janela(t, x - 1, base - (13 if nivel == 1 else 14))
+        return
     if nivel:
-        janela(t, x + w * 0.24, base - 5)
+        janela(t, x + w * 0.28, base - 6)
     if nivel > 1:
-        janela(t, x - w * 0.36, base - (9 if povo != 'guelrudo' else 5))
+        janela(t, x - w * 0.38, base - 7)
 
 
 def casa(povo, nivel, var):

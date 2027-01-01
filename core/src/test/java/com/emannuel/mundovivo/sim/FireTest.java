@@ -204,6 +204,13 @@ class FireTest {
                 assertTrue(powers.igniteAt(tile % sim.world().width(), tile / sim.world().width()));
                 for (int second = 0; second < 20; second++) {
                     sim.climate().clearSky(); // a chuva apagaria
+                    // E os vizinhos também, com balde: aqui ninguém chega perto.
+                    for (int i = sim.population() - 1; i >= 0; i--) {
+                        Creature c = sim.creatures().activeAt(i);
+                        if (Math.hypot(c.x - tile % sim.world().width(), c.y - tile / sim.world().width()) < 20) {
+                            powers.remove(c);
+                        }
+                    }
                     run(sim, 1f);
                 }
                 assertEquals(Villages.NONE, sim.villages().villageAt(tile));

@@ -9,7 +9,7 @@ from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
 # Gente faz mais coisas: trabalha, atira e come.
-QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=1, aponta=2, dorme=2, susto=2, balde=3)
+QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=2, aponta=2, dorme=2, susto=2, balde=3)
 
 
 def quatro_patas(t, gesto, i, atras, frente, chao, w, rampa, longe, passada=2.2, altura=1.8):

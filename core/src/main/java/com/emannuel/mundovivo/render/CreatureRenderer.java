@@ -55,7 +55,9 @@ public final class CreatureRenderer {
     private static final float DANCE_SECONDS = 0.22f;
 
     /** Até esta distância do lugar, em tiles, quem não fugiu ainda para e aponta o meteoro. */
-    private static final float SEES_METEOR_TILES = 13f;
+    private static final float SEES_METEOR_TILES = 20f;
+    /** Daqui até a cratera é luto; mais longe, é espanto. */
+    private static final float MOURNS_TILES = 8f;
 
     /** Quanto tempo o balão fica quando alguém começa outra coisa. */
     private static final float BALLOON_SECONDS = 2.5f;
@@ -629,7 +631,7 @@ public final class CreatureRenderer {
 
     /** Logo atrás de uma casa: dela para baixo nada se vê. */
     private boolean isBehindRoof(Creature c) {
-        for (int down = 1; down <= 2; down++) {
+        for (int down = 1; down <= 3; down++) {
             int y = c.tileY() + down;
             if (y < world.height() && simulation.villages().villageAt(world.index(c.tileX(), y)) != Villages.NONE) {
                 return true;
@@ -872,7 +874,7 @@ public final class CreatureRenderer {
         if (meteor != null) {
             y += meteor.jolt(x, y) * scale;
         }
-        if (c.state == CreatureState.SLEEPING) {
+        if (c.state == CreatureState.SLEEPING && gawksAt(c) == 0f) { // com um estrondo desses ninguém dorme
             figure.draw(batch, Figure.Gesture.SLEEP, (int) ((now + slot * 0.37f) / 1.4f), x, y, scale, left, tintNow.set(1f, 1f, 1f, shown), cloth);
             return;
         }
@@ -880,6 +882,12 @@ public final class CreatureRenderer {
         left = facesLeft[slot]; // o gesto pode ter virado a pessoa para a obra, o fogo ou a cratera
         boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
         tintNow.set(hurt ? HURT : Color.WHITE).a = shown;
+        Sheet.Piece tool = gesture == Figure.Gesture.WALK && !c.soldier && c.isAdult(config)
+                ? sprites.onShoulder(c.state == CreatureState.WORKING ? labour.jobOf(c)
+                        : simulation.raises(c) >= 0 ? Labour.Job.BUILD : Labour.Job.NONE) : null;
+        if (tool != null) { // a caminho já se vê o ofício; o cabo some atrás da pessoa
+            Figure.place(batch, tool, x, y, scale, left);
+        }
         figure.draw(batch, gesture, gestureFrame, x, y, scale, left, tintNow, hurt ? tintNow : cloth);
         batch.setColor(1f, 1f, 1f, shown);
         if (chips != null && scale <= 1.2f && labour.isAtWork(c) && Trade.strikes(labour.jobOf(c), slot, before, now)) {
@@ -956,6 +964,11 @@ public final class CreatureRenderer {
                 show(Figure.Gesture.SCARE, (now + slot * 0.07f) / SCARE_SECONDS);
                 return;
             }
+            if (crater < MOURNS_TILES && !isShaken(c, now)) {
+                // Perto do que caiu: uns de joelhos, outros de cabeça baixa. É o luto, antes de pegar no martelo.
+                show(Figure.Gesture.MOURN, c.id / 2 % 2);
+                return;
+            }
             int turn = (int) (now / 1.7f + c.id * 0.37f) % 4;
             show(turn == 1 ? Figure.Gesture.MOURN : turn == 3 ? Figure.Gesture.TALK : Figure.Gesture.POINT,
                     turn == 1 ? 0 : (now + slot * 0.11f) / (turn == 3 ? TALK_SECONDS : POINT_SECONDS));
@@ -1000,6 +1013,13 @@ public final class CreatureRenderer {
 
     private static final float SCARE_SECONDS = 0.14f;
     private boolean comesDown;
+    /** A que distância está o meteoro que esta pessoa olha. */
+    private float crater;
+
+    /** Acabou de chegar à beira: ainda aponta, antes de baixar a cabeça. */
+    private boolean isShaken(Creature c, float now) {
+        return now - movedAt[c.slot()] < 1.5f;
+    }
 
     /** Para que lado está o meteoro que cai, ou que caiu há pouco: -1, 1, ou 0 se não há. */
     private boolean isComingDown(Creature c) {
@@ -1009,12 +1029,14 @@ public final class CreatureRenderer {
     private float gawksAt(Creature c) {
         Forces forces = simulation.forces();
         comesDown = false;
+        crater = Float.MAX_VALUE;
         for (int i = 0; i < Forces.CAPACITY; i++) {
             if (forces.isShaking(i)) {
                 float dx = forces.xOf(i) - c.x;
                 float dy = forces.yOf(i) - c.y;
                 if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {
                     comesDown = forces.isActive(i);
+                    crater = (float) Math.sqrt(dx * dx + dy * dy);
                     return dx < 0f ? -1f : 1f;
                 }
             }
@@ -1090,10 +1112,10 @@ public final class CreatureRenderer {
         float toX = (home % world.width() + 0.5f) * TileMapping.TILE_SIZE - x;
         float toY = (world.height() - home / world.width() - 0.5f) * TileMapping.TILE_SIZE - y;
         float side = Math.signum(toX) * 6f;
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 14; i++) {
             float seconds = 0.45f + 0.1f * chips.any();
             chips.add(chips.any() < 0.6f ? WATER : Palette.WHITE, x + side, y, 6f, (toX - side) / seconds + 5f * chips.around(),
-                    toY / seconds + 5f * chips.around(), 24f + 10f * chips.any(), 90f, 1f, seconds);
+                    toY / seconds + 5f * chips.around(), 24f + 10f * chips.any(), 90f, i % 3 == 0 ? 2f : 1f, seconds);
         }
         for (int i = 0; i < 3; i++) {
             chips.add(Palette.GREY_3, x + toX + 6f * chips.around(), y + toY, 6f, 3f * chips.around(), 2f, 12f + 8f * chips.any(), 0f, 2f, 0.8f);

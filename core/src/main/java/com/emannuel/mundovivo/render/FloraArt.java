@@ -27,7 +27,6 @@ final class FloraArt {
             {Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4},
             {Palette.LEAF_2, Palette.LEAF_3, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4},
     };
-    private static final int[] AUTUMN = {Palette.EARTH_1, Palette.EARTH_2, Palette.EARTH_3, Palette.SAND_1, Palette.SAND_2};
     private static final int[][] WET = {
             {Palette.LEAF_1, Palette.LAKE_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW},
             {Palette.LEAF_1, Palette.LAKE_1, Palette.LAKE_1, Palette.LAKE_2, Palette.LEAF_4},
@@ -37,7 +36,7 @@ final class FloraArt {
             {Palette.LEAF_1, Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW},
     };
     private static final int[] SNOW = {Palette.GREY_3, Palette.SEA_4, Palette.WHITE, Palette.WHITE, Palette.WHITE};
-    private static final int[] DRY = {Palette.EARTH_2, Palette.LEAF_2, Palette.MEADOW, Palette.LEAF_4, Palette.FIRE_3};
+    private static final int[] DRY = {Palette.EARTH_2, Palette.LEAF_2, Palette.MEADOW, Palette.LEAF_4, Palette.LEAF_4};
     private static final int[] SWAMP = {Palette.INK, Palette.LEAF_1, Palette.PURPLE_1, Palette.LEAF_2, Palette.LAKE_2};
     private static final int[] CACTUS = {Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4};
     private static final int[] STONE = {Palette.GREY_1, Palette.GREY_2, Palette.GREY_2, Palette.GREY_3, Palette.WHITE};
@@ -160,7 +159,7 @@ final class FloraArt {
     private static Drawing draw(Kind kind, int v) {
         int salt = kind.ordinal() * 101 + v * 7;
         switch (kind) {
-            case BROADLEAF: return round(v == 5 ? AUTUMN : OAK[v % 3], 5.6f + v * 0.6f, 0.86f, 2 + v / 3, salt);
+            case BROADLEAF: return round(OAK[v % 3], 5.6f + v * 0.6f, 0.86f, 2 + v / 3, salt);
             case TALL:      return round(OAK[(v + 1) % 3], 4.1f + v * 0.3f, 1.7f, 1 + v / 3, salt);
             case JUNGLE:    return round(WET[v % 2], 6f + v * 0.75f, 0.78f, 3 + v / 2, salt);
             case CONIFER:   return conifer(PINE[v % 2], null, 12 + v * 2, salt);

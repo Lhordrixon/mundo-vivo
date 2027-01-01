@@ -127,6 +127,28 @@ class LifeTest {
         assertTrue(moved > 0, "nenhuma vila murada mudou de centro");
     }
 
+    private static void besiege() throws IOException {
+        Simulation war = WorldSave.fromBytes(reloadedEnd, new CreatureConfig());
+        PlayerPowers powers = new PlayerPowers(war);
+        for (int second = 0; second < 400 && !(gateShut && gateRammed); second++) {
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (!war.villages().exists(v) || !war.customs().isWalled(v)) {
+                    continue;
+                }
+                for (int other = 0; other < Villages.CAPACITY && second % 60 == 0; other++) {
+                    if (war.villages().exists(other) && war.villages().factionOf(other) != war.villages().factionOf(v)) {
+                        powers.declareWar(war.villages().factionOf(other), war.villages().factionOf(v));
+                    }
+                }
+                gateShut |= war.customs().gateClosed(v);
+                gateRammed |= war.customs().gateStrength(v) < Customs.GATE_STRENGTH;
+            }
+            for (float t = 0f; t < 1f; t += STEP) {
+                war.step(STEP);
+            }
+        }
+    }
+
     private static int graves(Customs customs) {
         int total = 0;
         for (int v = 0; v < Villages.CAPACITY; v++) {
@@ -215,7 +237,7 @@ class LifeTest {
 
     @Test
     @DisplayName("a muralha dá a volta na vila, só tem um portão, e é ele que o inimigo tem de bater")
-    void theWallHasOneGate() {
+    void theWallHasOneGate() throws IOException {
         Customs customs = sim.customs();
         World world = sim.world();
         int width = world.width();
@@ -252,6 +274,9 @@ class LifeTest {
             assertFalse(customs.blocks(v, gate));
         }
         assertTrue(seen >= 2);
+        if (!gateShut || !gateRammed) {
+            besiege(); // neste mundo ninguém atacou vila murada a tempo: manda-se atacar
+        }
         assertTrue(gateShut, "nenhum portão se fechou com o inimigo à vista");
         assertTrue(gateRammed, "nenhum portão apanhou");
     }

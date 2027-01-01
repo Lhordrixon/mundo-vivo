@@ -62,7 +62,8 @@ POSES = {
              (0, 0, (-1, 1), (-5, -6), (6, -6), None), (-1, 0, (-1, 1), None, (2, -3), None)],
     'danca': [(-1, 0, (-3, 1), (-4, -8), (4, -4), None), (0, -2, (-1, 1), (-4, -9), (4, -9), None),
               (1, 0, (-1, 3), (-4, -4), (4, -8), None), (0, 1, (-2, 2), (-4, -4), (4, -4), None)],
-    'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None)],
+    # De pé com a cabeça caída, e de joelhos com a mão no rosto: quem perdeu a casa.
+    'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None), (1, 2, (-4, -3), (3, -3), (4, -4), None)],
     # As duas mãos na cabeça, encolhido: medo, e não aceno.
     'balde': [(-1, 1, (-2, 2), (2, -3), (4, -3), ('balde', 0)), (0, 0, (-2, 2), (3, -5), (5, -6), ('balde', 1)),
               (1, 0, (-2, 2), (4, -5), (6, -6), ('balde', 2))],
@@ -111,6 +112,15 @@ def utensilio(t, x, y, nome, graus, ferro):
                     'enxada': ((0, 0, escuro), (1, 0, claro), (2, 0, claro), (3, 0, claro), (3, -1, claro), (2, -1, escuro), (4, -1, claro)),
                     'foice': ((0, 0, escuro), (1, 1, claro), (2, 1, claro), (3, 1, claro), (4, 0, claro))}[nome]:
         t.px(a - v * k + u * l, b + u * k + v * l, c)
+
+
+def no_ombro(nome):
+    """A ferramenta de quem vai para o trabalho: o cabo some atrás da pessoa, e a lâmina sobra por cima do ombro."""
+    t = Tela(32, 24, 14, 20)
+    for k in range(2):  # cabo grosso: fino, sumia na rua
+        traco(t, 2, -5 + k, -7, -10 + k, 'terra3' if k else 'areia1')
+    utensilio(t, -3, -8, nome, -151, False)
+    return contorno(t)
 
 
 def arma(t, nome, x, y, i, ferro):
@@ -206,8 +216,10 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
                 t.px(x + avanca * (barra - y) / max(1, barra - topo), y, avental)
     linhas, dx, cores = CABECAS[nome]
     hx = dx + avanca + (1 if gesto in ('luto', 'fala', 'foge') else -1 if gesto == 'aponta' else 0)
-    hy = topo - len(linhas) + (1 if gesto == 'luto' else 0)
+    hy = topo - len(linhas) + (2 if gesto == 'luto' else 0)
     t.troca = OUTRO[nome] if outro else None
+    if gesto == 'luto':  # de olhos fechados
+        cores = dict(cores, k=PELE[nome], y=PELE[nome])
     t.carimbo_reto = None
     for j, linha in enumerate(linhas):
         for k, c in enumerate(linha):

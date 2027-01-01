@@ -56,6 +56,7 @@ public final class VillageRenderer implements Disposable {
     /** Segundos em cada quadro da chama, e das pás do moinho. */
     private static final float FLAME_SECONDS = 0.16f;
     private static final float SAIL_SECONDS = 0.14f;
+    private static final float IDLE_SAIL_SECONDS = 0.55f;
 
     /** As três pilhas do depósito, da esquerda para a direita. */
     private static final Works.Good[] PILED = {Works.Good.WOOD, Works.Good.STONE, Works.Good.MEAL};
@@ -304,7 +305,7 @@ public final class VillageRenderer implements Disposable {
                 if (stood[tile] && !building && (simulation.forces().isShaken(x, y) || simulation.fire().ashAt(tile) > 90)) {
                     debrisUntil[tile] = simulation.elapsedSeconds() + DEBRIS_SECONDS;
                 }
-                if (!stood[tile] && villages.villageAt(tile) != Villages.NONE && known) {
+                if (!stood[tile] && (villages.villageAt(tile) != Villages.NONE || place == Works.Place.DEPOT) && known) {
                     bornAt[tile] = simulation.elapsedSeconds();
                 }
                 stood[tile] = building;
@@ -396,6 +397,13 @@ public final class VillageRenderer implements Disposable {
                 break;
             case DEPOT:
                 batch.setColor(sky.nature(1f, 0.96f * (1f - sootAt(tile))));
+                float since = now - bornAt[tile];
+                if (since >= 0f && since < BUILDING_SECONDS) {
+                    store.drawRising(batch, x, y, scale, 0.1f + 0.9f * since / BUILDING_SECONDS);
+                    batch.setColor(Color.WHITE);
+                    scaffold.draw(batch, x, y, scale);
+                    break;
+                }
                 store.draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 for (int i = 0; i < PILED.length; i++) {
@@ -430,7 +438,7 @@ public final class VillageRenderer implements Disposable {
                 if (works.villageOfSite(tile) != Villages.NONE) {
                     scaffold.draw(batch, x, y, scale);
                 } else {
-                    int turn = works.isMilling(v) ? (int) (now / SAIL_SECONDS) % sails.length : v % sails.length;
+                    int turn = (int) (now / (works.isMilling(v) ? SAIL_SECONDS : IDLE_SAIL_SECONDS)) % sails.length; // vento sempre há
                     sails[turn].draw(batch, x, y + WorkArt.MILL_HUB * scale, scale);
                 }
                 break;
@@ -660,8 +668,17 @@ public final class VillageRenderer implements Disposable {
     /** Quanto a construção escureceu: mais a cada segundo de fogo, e aos poucos menos na que se salvou. */
     private float sootAt(int tile) {
         Fire fire = simulation.fire();
+        if (!fire.isBurning(tile) && isNew(tile, 1.4f * (Fire.FRESH_ASH - fire.ashAt(tile)))) {
+            return 0f; // a cinza é mais velha do que a casa: quem queimou foi a outra
+        }
         return fire.isBurning(tile) ? MOST_SOOT * Math.max(0.1f, 1f - fire.secondsLeftAt(tile) / (float) Fire.HOUSE_SECONDS)
                 : 0.34f * fire.ashAt(tile) / Fire.FRESH_ASH;
+    }
+
+    /** Ergueram isto há menos de {@code ash} segundos, mais a folga da própria obra. */
+    private boolean isNew(int tile, float ash) {
+        float age = simulation.elapsedSeconds() - bornAt[tile];
+        return age >= 0f && age < ash + 2f;
     }
 
     /** Quando cada casa apareceu, e quando a obra de uma ruína foi vista pela última vez. */
@@ -740,6 +757,49 @@ public final class VillageRenderer implements Disposable {
 
     // -------------------------------------------------------- cercos e nomes
 
+    /** Construções que ardiam há pouco, para o vapor de quando o balde vence o fogo. */
+    private final int[] hot = new int[16];
+    private final float[] hotAt = new float[16];
+    private static final float STEAM_SECONDS = 4f;
+
+    private boolean isBuilt(int tile) {
+        Works.Place place = works.placeAt(tile);
+        return villages.villageAt(tile) != Villages.NONE || place != Works.Place.NONE && place != Works.Place.FIELD && place != Works.Place.FIRE;
+    }
+
+    private void alight(int tile, float now) {
+        int free = 0;
+        for (int i = 0; i < hot.length; i++) {
+            if (hot[i] == tile && hotAt[i] > 0f) {
+                hotAt[i] = now;
+                return;
+            }
+            if (hotAt[i] < hotAt[free]) {
+                free = i;
+            }
+        }
+        hot[free] = tile;
+        hotAt[free] = now;
+    }
+
+    /** O fogo apagou e a casa ficou de pé: sobe um vapor branco e grosso. Vê-se que foi salva. */
+    private void renderSteam(SpriteBatch batch, float now, float scale) {
+        for (int i = 0; i < hot.length; i++) {
+            float since = now - hotAt[i];
+            if (hotAt[i] <= 0f || since < 0f || since > STEAM_SECONDS || simulation.fire().isBurning(hot[i]) || !isBuilt(hot[i])) {
+                continue;
+            }
+            for (int puff = 0; puff < 7; puff++) {
+                float rise = (now * 0.5f + puff / 7f) % 1f;
+                batch.setColor(0.95f, 0.97f, 1f, 0.85f * (1f - rise) * Math.min(1f, STEAM_SECONDS - since));
+                puffs[1 + Math.min(puffs.length - 2, (int) (rise * (puffs.length - 1)))].draw(batch,
+                        centerX(hot[i]) + (float) Math.floor((puff * 5 % 7 - 3) * 3f * scale),
+                        centerY(hot[i]) + (float) Math.floor((4f + rise * 26f) * scale), scale);
+            }
+        }
+        batch.setColor(Color.WHITE);
+    }
+
     /** As labaredas do que queima e a fumaça acima delas. Chamar depois das criaturas. */
     public void renderFire(SpriteBatch batch, View view, float minScale) {
         Fire fire = simulation.fire();
@@ -759,15 +819,26 @@ public final class VillageRenderer implements Disposable {
             // Começa chama, vira labareda e acaba em brasa: o fogo tem idade.
             boolean full = now - burningSince[tile] > 1.5f && fire.secondsLeftAt(tile) > 2;
             int step = (int) (now / FLAME_SECONDS + tile * 0.618f);
-            (full ? blaze[step % blaze.length] : flames[step % flames.length]).draw(batch, x, y - 3f, scale);
+            boolean built = isBuilt(tile);
+            if (built && full) {
+                // Casa em chamas arde inteira: do telhado e dos lados, e não uma fogueira na porta.
+                blaze[(step + 1) % blaze.length].draw(batch, x + scale, y + 13f * scale, scale);
+                blaze[(step + 2) % blaze.length].draw(batch, x - 7f * scale, y + 2f * scale, scale);
+                flames[(step + 3) % flames.length].draw(batch, x + 8f * scale, y + 4f * scale, scale);
+                alight(tile, now);
+            } else {
+                (full ? blaze[step % blaze.length] : flames[step % flames.length]).draw(batch, x, y + (built ? 8f : -3f), scale);
+            }
             float time = now * 0.4f + tile * 0.37f;
-            for (int puff = 0; puff < 2; puff++) {
-                float rise = (time + puff / 2f) % 1f;
+            int smoke = built ? 4 : 2;
+            for (int puff = 0; puff < smoke; puff++) {
+                float rise = (time + puff / (float) smoke) % 1f;
                 batch.setColor(0.25f, 0.24f, 0.25f, 0.75f * (1f - rise));
                 puffs[1 + Math.min(puffs.length - 2, (int) (rise * (puffs.length - 1)))].draw(batch,
-                        x + (float) Math.floor(rise * 6f * scale), y + (float) Math.floor((8f + rise * 22f) * scale), scale);
+                        x + (float) Math.floor(rise * 6f * scale), y + (float) Math.floor((built ? 20f : 8f) * scale + rise * 22f * scale), scale);
             }
         }
+        renderSteam(batch, now, scale);
         batch.setColor(Color.WHITE);
     }
 

@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Works;
 
@@ -18,6 +19,7 @@ final class CreatureSprites {
     private final Sheet.Piece[] waterline = new Sheet.Piece[2];
     private final Sheet.Piece[] burrow = new Sheet.Piece[2];
     private final Sheet.Piece[] balloons = new Sheet.Piece[WorkArt.THOUGHTS.length];
+    private final Sheet.Piece[] shoulder = new Sheet.Piece[Labour.Job.values().length];
     private final Sheet.Piece[] cargo = new Sheet.Piece[Works.Good.VALUES.length];
 
     /** Põe todos os quadros numa folha, que ainda precisa ser enviada. */
@@ -37,6 +39,12 @@ final class CreatureSprites {
             cargo[good.ordinal()] = good == Works.Good.NONE ? null
                     : sheet.add(Palette.outline(Palette.repaint(WorkArt.load(good))));
         }
+        shoulder[Labour.Job.CHOP.ordinal()] = sheet.add(book.page("ombro/machado").body);
+        shoulder[Labour.Job.MINE.ordinal()] = sheet.add(book.page("ombro/picareta").body);
+        shoulder[Labour.Job.SOW.ordinal()] = sheet.add(book.page("ombro/enxada").body);
+        shoulder[Labour.Job.REAP.ordinal()] = sheet.add(book.page("ombro/foice").body);
+        shoulder[Labour.Job.BUILD.ordinal()] = sheet.add(book.page("ombro/martelo").body);
+        shoulder[Labour.Job.FORGE.ordinal()] = shoulder[Labour.Job.BUILD.ordinal()];
         crown = sheet.add(book.page("coroa").body);
         for (int i = 0; i < wings.length; i++) {
             wings[i] = sheet.add(book.page("asa/" + i).body);
@@ -84,6 +92,11 @@ final class CreatureSprites {
             }
         }
         throw new IllegalArgumentException("pensamento sem balão");
+    }
+
+    /** A ferramenta no ombro de quem vai fazer isto, ou nulo se vai de mãos vazias. */
+    Sheet.Piece onShoulder(Labour.Job job) {
+        return shoulder[job.ordinal()];
     }
 
     Sheet.Piece cargo(Works.Good good) {
