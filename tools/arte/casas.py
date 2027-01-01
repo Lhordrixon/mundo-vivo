@@ -134,24 +134,25 @@ def toupeiro(t, x, y, w, parede, telhado, var):
 
 
 def plumado(t, x, y, w, parede, telhado, var):
-    """Alto: cesto trançado no topo de um tronco, escada, e penas em volta como coroa."""
+    """Alto: um ninho trançado, redondo e fechado, no topo de um tronco baixo, com escada e três penas na cumeeira."""
     m = w / 2
-    pe = parede + 5
-    t.membro([(x, y), (x, y - pe)], [4, 3.4], 'madeira')
-    t.linha(x - m * 0.7, y, x - 1, y - pe * 0.6, 'terra2'); t.linha(x + m * 0.7, y, x + 1, y - pe * 0.6, 'terra2')
-    n = 5 if w < 22 else 7
-    for k in range(n):
-        g = math.radians(-160 + 140 * k / (n - 1))
-        bx, by = x + math.cos(g) * m * 0.7, y - pe - 5 + math.sin(g) * 2
-        t.membro([(bx, by), (bx + math.cos(g) * telhado * 0.75, by + math.sin(g) * telhado)], [3.4, 1.6], ('fogo', 'brasa', 'luz')[(k + var) % 3])
-    t.forma([(x - m, y - pe - 6), (x + m + 1, y - pe - 6), (x + m * 0.6, y - pe + 1), (x - m * 0.5, y - pe + 1)], ('terra1', 'terra2', 'terra3', 'areia1'))
-    for j in range(6):
-        for xx in range(int(x - m), int(x + m) + 1):
-            if (xx + j * 2) % 4 == 0 and (xx, int(y - pe - j)) in t.p:
-                t.px(xx, y - pe - j, 'areia2' if j % 2 else 'terra1')
-    for j in range(0, int(pe) - 1, 2):
-        t.linha(x + 3, y - j, x + 5, y - j, 'areia1')
-    t.linha(x + 3, y, x + 3, y - pe, 'terra3'); t.linha(x + 5, y, x + 5, y - pe, 'terra2')
+    pe = parede
+    meio, ry = y - pe - telhado * 0.8, telhado * 0.95
+    for k, rampa in ((-1, 'fogo'), (1, 'fogo'), (0, 'brasa')):
+        t.membro([(x + k, meio - ry + 2), (x + k * 3.4, meio - ry - (3 if k else 5))], [2.4, 1.2], rampa)
+    t.membro([(x, y), (x, y - pe - 1)], [5.5, 4.6], 'madeira')
+    t.linha(x - m * 0.66, y - pe * 0.5 - 1, x - 2, y - 2, 'terra1'); t.linha(x + m * 0.66, y - pe * 0.5 - 1, x + 2, y - 2, 'terra1')
+    palha = ('terra1', 'terra2', 'terra3', 'areia1') if var % 2 == 0 else ('terra2', 'terra3', 'areia1', 'areia2')
+    t.bola(x, meio, m + 0.5, ry, palha)
+    for (a, b) in [q for q in t.p if t.p[q] in palha and abs(q[0] - x) <= m + 1 and abs(q[1] - meio) <= ry]:
+        if (a + 2 * b) % 7 == 0 and b % 2:  # o trançado, em voltas
+            t.px(a, b, palha[1]); t.px(a + 1, b, palha[1])
+    barra(t, x - m, x + m, meio - ry * 0.5, palha)
+    c = y - pe - 1
+    t.forma([(x - m * 0.9, c - 1), (x + m * 0.95, c - 1), (x + m * 0.8, c + 1), (x - m * 0.75, c + 1)], 'madeira')
+    for j in range(0, int(pe) + 1, 2):
+        t.linha(x - 1, y - j, x + 1, y - j, 'areia1')
+    t.linha(x - 2, y, x - 2, c, 'terra3'); t.linha(x + 2, y, x + 2, c, 'terra1')
 
 
 def chapeludo(t, x, y, w, parede, telhado, var):
@@ -163,8 +164,8 @@ def chapeludo(t, x, y, w, parede, telhado, var):
     barra(t, x - m - 2, x + m + 3, y - parede - 1, ('ink', 'rubro1', 'rubro2', 'rubro3', 'roxo1', 'roxo2', 'roxo3', 'rosa'))
     for k in range(int(w / 3)):
         a = x - m * 0.8 + (k * 7.3) % (w * 0.8)
-        b = y - parede - 3 - (k * 4.1) % max(1, telhado * 0.6)
-        if (int(a), int(b)) in t.p:
+        b = y - parede - 3 - ((k * 3 + 1) % 4) / 3 * telhado * 0.55  # alternadas: em fila viravam costura
+        if all((int(a) + dx, int(b) + dy) in t.p for dx, dy in ((-2, 0), (2, 0), (0, -3))):
             t.bola(a, b, 1.5, 1.2, 'la', linha=False)
 
 
@@ -172,7 +173,7 @@ def chapeludo(t, x, y, w, parede, telhado, var):
 MEDIDA = {
     'orelhudo': ((17, 4, 12), (20, 9, 13), (22, 13, 15)), 'chifrudo': ((17, 7, 7), (20, 11, 8), (22, 15, 9)),
     'guelrudo': ((16, 5, 9), (19, 8, 11), (22, 11, 13)), 'toupeiro': ((17, 6, 9), (20, 8, 12), (23, 10, 15)),
-    'plumado': ((16, 4, 6), (18, 9, 8), (21, 14, 9)), 'chapeludo': ((16, 6, 8), (19, 9, 10), (22, 13, 12)),
+    'plumado': ((16, 5, 9), (19, 7, 11), (22, 9, 13)), 'chapeludo': ((16, 6, 8), (19, 9, 10), (22, 13, 12)),
 }
 FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)}
 
@@ -185,11 +186,12 @@ def abre(povo, t, x, y, w, parede, nivel, var, chao):
             janela(t, x - w * 0.36, y - 7)
         return
     if povo == 'plumado':
-        py = y - parede - 5
-        for xx in range(int(x - w * 0.4), int(x + w * 0.4) + 1):
-            t.px(xx, py - 6, 'roupa4'); t.px(xx, py - 5, 'roupa3' if xx % 3 else 'roupa1')
+        r = 2.6 if nivel == 0 else 3.2
+        py = y - parede - r - 1
+        t.bola(x, py, r + 1, r + 0.8, ('terra1', 'terra1', 'terra2', 'terra2'), linha=False)
+        t.bola(x, py, r, r, ('ink', 'ink', 'ink', 'ink'), linha=False)
         if nivel:
-            janela(t, x - 1, py - 3)
+            janela(t, x + w * 0.28, py - 1)
         return
     base = chao if chao is not None else y
     porta(t, x + (0 if nivel != 1 else (-3 if var % 2 else 0)), base, 3 if nivel < 2 else 4, 4 if nivel == 0 else 5)
