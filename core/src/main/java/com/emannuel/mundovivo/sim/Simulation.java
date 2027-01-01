@@ -771,7 +771,7 @@ public final class Simulation {
                     c.state = CreatureState.WANDERING; // com um estrondo desses ninguém dorme
                 }
                 if (rim >= 0) {
-                    moveToTile(c, rim, dt);
+                    moveToTile(c, rim, dt * RUNS_TO_HELP);
                 }
                 return;
             }
@@ -795,14 +795,19 @@ public final class Simulation {
     /** Casa do vizinho em chamas: metade dos adultos larga o que faz e vai jogar água. */
     private static final float TOO_HUNGRY_TO_HELP = 0.75f;
     private static final float RUNS_TO_HELP = 1.6f;
-    private static final float TOO_HUNGRY_TO_STARE = 0.6f;
+    private static final float TOO_HUNGRY_TO_STARE = 0.75f;
 
     boolean canHelp(Creature c) {
         return (c.id & 1L) != 0L && c.isAdult(config) && c.hunger < TOO_HUNGRY_TO_HELP && comesToSee(c);
     }
 
+    /** Está na beira de uma cratera nova, a olhar. Só olha: para o desenho. */
+    public boolean staresAtCrater(Creature c) {
+        return comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE && forces.rimFor(c) == -2;
+    }
+
     private boolean comesToSee(Creature c) {
-        return c.species.isPerson() && !c.soldier && (c.id & 3L) != 0L && c.cargo == Works.Good.NONE
+        return c.species.isPerson() && !c.soldier && ((c.id & 3L) != 0L || (c.id & 7L) == 0L) && c.cargo == Works.Good.NONE
                 && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING || c.state == CreatureState.SEEKING_MATE
                         || c.state == CreatureState.SLEEPING)
                 && !boats.carries(c) && journeys.of(c) == Journeys.NONE;
@@ -1187,7 +1192,7 @@ public final class Simulation {
     }
 
     /** Já há alguém de pé neste lugar: dois no mesmo ponto viram um monte em que não se vê quem faz o quê. */
-    private boolean isTaken(int x, int y, Creature except) {
+    boolean isTaken(int x, int y, Creature except) {
         for (int s = grid.firstIn(grid.columnOf(x + 0.5f), grid.rowOf(y + 0.5f)); s != CreatureGrid.NONE; s = grid.after(s)) {
             Creature one = pool.bySlot(s);
             if (one != except && one.tileX() == x && one.tileY() == y && one.factionId == except.factionId) {
@@ -1318,10 +1323,11 @@ public final class Simulation {
     }
 
     private boolean isGoodForTalk(int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()) {
-            return false;
-        }
-        int tile = world.index(x, y);
+        return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && isInSight(world.index(x, y));
+    }
+
+    /** Chão sem nada em cima, e sem casa à frente que o tape. */
+    boolean isInSight(int tile) {
         return villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
                 && !villages.isDoorstep(tile) && !villages.isHidden(tile) && !customs.isStone(tile);
     }

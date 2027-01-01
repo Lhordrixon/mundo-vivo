@@ -108,11 +108,12 @@ public final class SkyRenderer implements Disposable {
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
             // A copa guarda o verde por baixo da neve, e a pedra cinza também branqueia: mata branca sobre branco sumia.
             + "  float stone = step(max(c.b - c.r, 0.0), 0.16) * step(0.05, c.r);\n"
-            + "  float ground = max(dry, 0.75 * stone) * (1.0 - 0.62 * green);\n"
+            + "  float ground = max(dry, 0.75 * stone) * (1.0 - 0.74 * green);\n"
             // No chão a mancha cresce inteira, com a beira roída e um fio de geada em volta.
             + "  float edge = sky.r + 0.018 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
             + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : ground * (0.45 * step(0.21, edge) + 0.55 * step(0.26, edge));\n"
-            + "  c.rgb = mix(c.rgb, white, cover * (v_color.g < 0.98 ? 0.92 : 0.96));\n"
+            // Chão branco puro era o ponto mais claro da tela, e a gente sumia nele: neve de sombra azulada.
+            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : white * vec3(0.84, 0.89, 0.95), cover * (v_color.g < 0.98 ? 0.92 : 0.90));\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";
 

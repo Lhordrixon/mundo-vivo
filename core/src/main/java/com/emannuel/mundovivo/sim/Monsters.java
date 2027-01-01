@@ -33,7 +33,7 @@ public final class Monsters {
         /** Gigante de pedra. De dia é rochedo; ao anoitecer acorda e derruba casas. */
         TROLHO(14f, 0.6f, 0.8f, 7f),
         /** Verme que anda por baixo da terra e sai do chão debaixo da presa. */
-        MINHOCAO(8f, 1.5f, 0f, 0f),
+        MINHOCAO(8f, 1.5f, 0f, 6f),
         /** Carvão que anda: põe fogo onde pisa, e a chuva o apaga em pedra. */
         BRASIDO(6f, 0.62f, 0.5f, 6f),
         /** Fera do frio: gela a água para atravessar e gela quem chega perto. */
@@ -646,6 +646,9 @@ public final class Monsters {
             }
             return;
         }
+        if (isHushed(c)) {
+            return;
+        }
         Creature prey = now >= thinkAt[slot] ? nearestPrey(c, 16f) : null;
         if (prey != null) {
             targetX[slot] = prey.x;
@@ -665,6 +668,16 @@ public final class Monsters {
             lastTile[slot] = tile;
             simulation.trails().clear(tile);
         }
+    }
+
+    /**
+     * O verme que já estava ali quando a terra tremeu fica quieto no fundo até a brasa apagar: um
+     * susto de cada vez. O que o jogador chama depois do golpe vem como sempre.
+     */
+    public boolean isHushed(Creature c) {
+        return kind[c.slot()] == Kind.MINHOCAO && mode[c.slot()] == HIDDEN
+                && simulation.forces().sinceStrike(c.x, c.y) > 0f
+                && c.age - simulation.config().adultAgeSeconds > simulation.forces().sinceStrike(c.x, c.y);
     }
 
     /** Sai do chão: quem estava em cima vai junto, e o lugar fica revirado. */

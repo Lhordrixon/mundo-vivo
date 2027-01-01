@@ -279,7 +279,7 @@ public final class CreatureRenderer {
         for (int turn = 0; turn < 4; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : labour.isAtWork(c) || simulation.raises(c) >= 0 || simulation.isTalking(c) ? 1 // quem trabalha ou conversa tem a vez
+                int mine = alwaysShows(c) ? 0 : labour.isAtWork(c) || simulation.raises(c) >= 0 || simulation.isTalking(c) || simulation.staresAtCrater(c) ? 1 // quem trabalha ou conversa tem a vez
                         : presence[c.slot()] > 0.5f || c.soldier ? 2 : 3;
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
@@ -494,14 +494,12 @@ public final class CreatureRenderer {
         }
         switch (cause) {
             case Creature.CAUSE_STARVATION: return sprites.balloon(WorkArt.BOWL);
-            case Creature.CAUSE_COMBAT:
-            case Creature.CAUSE_ARROW:      return sprites.balloon(WorkArt.BLADES);
             case Creature.CAUSE_WOLF:
             case Creature.CAUSE_BEAST:
             case Creature.CAUSE_MONSTER:    return sprites.balloon(WorkArt.CLAWS);
             case Creature.CAUSE_FIRE:       return sprites.balloon(WorkArt.BURNT);
             case Creature.CAUSE_PLAGUE:     return sprites.balloon(WorkArt.FEVER);
-            default:                        return null;
+            default:                        return null; // de luta ou flecha: quem bateu está ali ao lado, e o balão de espadas ninguém lia
         }
     }
 
@@ -696,7 +694,7 @@ public final class CreatureRenderer {
         }
         int slot = c.slot();
         // Por cima da casa, da banca ou do moinho ninguém anda: quem passa ali está dentro ou atrás.
-        if (!c.soldier && c.id != poked && (!crowns.isKing(c) || c.state == CreatureState.SLEEPING) && simulation.raises(c) < 0 && !labour.isAtWork(c) && (isOnBuilding(c) || isBehindRoof(c))) {
+        if (!c.soldier && c.id != poked && (!crowns.isKing(c) || c.state == CreatureState.SLEEPING) && simulation.raises(c) < 0 && !labour.isAtWork(c) && !simulation.staresAtCrater(c) && (isOnBuilding(c) || isBehindRoof(c))) {
             return true;
         }
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
@@ -1215,7 +1213,7 @@ public final class CreatureRenderer {
         comesDown = false;
         crater = Float.MAX_VALUE;
         for (int i = 0; i < Forces.CAPACITY; i++) {
-            if (forces.isShaking(i)) {
+            if (forces.isShaking(i) || forces.kindOf(i) == Forces.Kind.METEOR && simulation.staresAtCrater(c)) {
                 float dx = forces.xOf(i) - c.x;
                 float dy = forces.yOf(i) - c.y;
                 if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {

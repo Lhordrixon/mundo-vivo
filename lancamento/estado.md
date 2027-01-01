@@ -227,3 +227,24 @@ sementes 7 e 701 a 705).
   levantou para comer. Em dez mundos dormem 31%, e eram 33%.
 - Fica como está: o miolo cheio de casas iguais. Mudar a distância entre elas
   mexe em todas as vilas dos mundos salvos.
+
+## Depois da 29ª leitura
+
+- **O minhocão** agora mete medo: quem está a menos de 6 tiles foge quando ele sai
+  do chão. E o que já estava ali quando a terra tremeu fica quieto no fundo até a
+  brasa apagar. O que o jogador chama depois do golpe vem como sempre.
+- **A roda em volta da cratera** existia, mas todos iam para o mesmo ponto e só um
+  era desenhado, e em três segundos ela se desfazia. Agora cada um tem o seu lugar,
+  em chão livre e à vista, três em cada oito ficam até 24 segundos, e eles vêm
+  correndo. Nas vilas grandes do banco de provas ficam de 2 a 5 à vista. Nas
+  pequenas, quase todos estão com o balde ou na obra.
+- **A casa caída leva 14 segundos de trabalho** (eram 11). Mesmo assim, 2,7 das 4
+  estão de pé aos 41 segundos, porque há mais gente na obra.
+- População de 12 mundos: 8.885 (antes 8.829). Fome: 849 (antes 832).
+- **A neve no chão** é azulada e mais escura que a roupa das pessoas, e a mata
+  guarda mais verde por baixo dela.
+- **O balão de espadas saiu.** Duas leituras não entenderam, e quem bateu está ali
+  ao lado.
+- **Lápides:** três por vila (eram cinco).
+- Fica como está: quem trabalha já procura o lado visível da obra. Em vila muito
+  apertada todos os lados ficam atrás de alguma casa.

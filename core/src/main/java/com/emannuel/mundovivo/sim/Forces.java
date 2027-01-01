@@ -50,6 +50,8 @@ public final class Forces {
     public static final float GRIEF_SECONDS = 7f;
     /** A brasa no fundo da cratera: enquanto arde, todo mundo passa por fora. */
     public static final float EMBER_SECONDS = 45f;
+    /** Três em cada oito não pegam em obra logo: ficam a olhar a cratera até aqui. */
+    public static final float WATCH_SECONDS = 24f;
     private static final float EMBER_TILES = 3.4f;
     /** A beira da cratera esfria primeiro: dali em diante só o meio ainda queima. */
     private static final float CORE_TILES = 2.4f;
@@ -874,14 +876,16 @@ public final class Forces {
 
     /** Passado o susto, quem viu cair vem ver o buraco: até onde se vê, e a que distância dele se para. */
     private static final float COMES_TO_SEE = 16f;
-    private static final float RIM_TILES = 4.2f;
+    /** Os lugares em volta do buraco, dos lados e à frente: atrás dele a fumaça e as casas tapam. */
+    private static final int[] SEAT_X = {-5, 5, -4, 4, -3, 3, -1, 1, -6, 6, -5, 5, -7, 7, -5, 5};
+    private static final int[] SEAT_Y = {0, 0, 2, 2, 4, 4, 5, 5, 2, 2, 4, 4, 0, 0, -2, -2};
 
     /** @return o tile a caminho da beira da cratera; {@code -2}, já está nela: para e olha; -1, não há o que ver */
     int rimFor(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
             // Quem correu longe demora a voltar: a roda fica até o luto acabar, e se desfaz aos poucos.
             if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS
-                    || left[slot] < ((c.id & 3L) == 3L ? -SHOCK_SECONDS : -GRIEF_SECONDS)
+                    || left[slot] < ((c.id & 3L) == 3L || (c.id & 7L) == 0L ? -WATCH_SECONDS : -GRIEF_SECONDS)
                     || guest(slot, c)) {
                 continue;
             }
@@ -891,13 +895,23 @@ public final class Forces {
             if (away > COMES_TO_SEE) {
                 continue;
             }
-            float rim = RIM_TILES + 0.5f * (c.id % 4L);
-            if (away <= rim) {
-                return -2;
+            int seat = seatFor(c, slot);
+            return seat == world.index(c.tileX(), c.tileY()) ? -2 : seat;
+        }
+        return -1;
+    }
+
+    /** O lugar desta pessoa na roda, à vista e sem ninguém nele, ou -1: todos no mesmo ponto, só se via um. */
+    private int seatFor(Creature c, int slot) {
+        for (int turn = 0; turn < SEAT_X.length; turn++) {
+            int seat = (int) ((c.id >> 2) % SEAT_X.length + turn) % SEAT_X.length;
+            int seatX = (int) x[slot] + SEAT_X[seat];
+            int seatY = (int) y[slot] + SEAT_Y[seat];
+            if (world.inBounds(seatX, seatY) && world.tileAtUnsafe(seatX, seatY).isFirm()
+                    && simulation.isInSight(world.index(seatX, seatY)) && !isEmber(seatX + 0.5f, seatY + 0.5f)
+                    && !simulation.isTaken(seatX, seatY, c)) {
+                return world.index(seatX, seatY);
             }
-            int tileX = (int) (x[slot] + dx * (rim - 0.6f) / away);
-            int tileY = (int) (y[slot] + dy / 1.3f * (rim - 0.6f) / away);
-            return world.inBounds(tileX, tileY) && world.tileAtUnsafe(tileX, tileY).walkable() ? world.index(tileX, tileY) : -2;
         }
         return -1;
     }
@@ -930,6 +944,18 @@ public final class Forces {
             }
         }
         return false;
+    }
+
+    /** Há quantos segundos bateu o meteoro cuja brasa ainda arde por perto, ou -1. */
+    float sinceStrike(float atX, float atY) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            float dx = atX - x[slot];
+            float dy = atY - y[slot];
+            if (kind[slot] == Kind.METEOR && left[slot] <= 0f && dx * dx + dy * dy < MOURNFUL_TILES * MOURNFUL_TILES) {
+                return -left[slot];
+            }
+        }
+        return -1f;
     }
 
     private static final float MOURNFUL_TILES = 24f;

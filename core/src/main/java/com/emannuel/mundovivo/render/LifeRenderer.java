@@ -236,7 +236,7 @@ public final class LifeRenderer {
 
     /** As covas em fileiras; passando do que cabe, as mais antigas viram pedra alta com flor. */
     /** Além disto o cemitério deixa de ser um canto da vila e vira o assunto dela. */
-    private static final int MOST_GRAVES = 5;
+    private static final int MOST_GRAVES = 3;
 
     private void drawGraves(SpriteBatch batch, int v, int width) {
         int plot = customs.plotOf(v);

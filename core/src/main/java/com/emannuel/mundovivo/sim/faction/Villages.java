@@ -71,7 +71,7 @@ public final class Villages {
     /** Mais uma obra ao mesmo tempo a cada tantos moradores. */
     private static final int RESIDENTS_PER_SITE = 4;
     static final int BUILD_SECONDS = 12;
-    static final int REBUILD_SECONDS = 11;
+    static final int REBUILD_SECONDS = 14;
     /** Antes do andaime, a ruína fica à vista: primeiro se olha o que caiu. */
     static final int RUBBLE_SECONDS = 4;
     static final int DECLINE_SECONDS = 25;

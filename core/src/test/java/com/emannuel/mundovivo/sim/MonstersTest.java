@@ -158,6 +158,44 @@ class MonstersTest {
     }
 
     @Test
+    @DisplayName("quando o minhocão sai do chão, quem está perto foge; depois de um meteoro, o que já estava ali se aquieta")
+    void wormScaresPeopleAndFearsTheTremor() {
+        Simulation sim = land(TileType.GRASSLAND);
+        PlayerPowers powers = new PlayerPowers(sim);
+        for (int i = 0; i < 6; i++) {
+            powers.createAt(MIDDLE + i % 3, MIDDLE - 1 + i / 3 * 2, Species.EARED);
+        }
+        Creature worm = powers.summon(Monsters.Kind.MINHOCAO, MIDDLE - 2, MIDDLE);
+        boolean fled = false;
+        for (int i = 0; i < 90f / STEP && !fled; i++) {
+            sim.step(STEP);
+            for (int k = 0; k < sim.population(); k++) {
+                Creature near = sim.creatures().activeAt(k);
+                fled |= sim.monsters().pool().isAlive(worm.slot()) && sim.monsters().modeOf(worm) == Monsters.ROAMING
+                        && near.distanceTo(worm) < 5f && sim.isFleeing(near);
+            }
+        }
+        assertTrue(fled, "ninguém correu do minhocão");
+
+        Simulation hit = land(TileType.GRASSLAND);
+        powers = new PlayerPowers(hit);
+        worm = powers.summon(Monsters.Kind.MINHOCAO, MIDDLE - 9, MIDDLE);
+        run(hit, 1f);
+        hit.forces().start(Forces.Kind.METEOR, MIDDLE + 0.5f, MIDDLE + 0.5f, true);
+        while (hit.forces().impacts() == 0) {
+            hit.step(STEP);
+        }
+        run(hit, 1f);
+        powers.createAt(worm.tileX() + 2, worm.tileY(), Species.EARED);
+        Creature called = powers.summon(Monsters.Kind.MINHOCAO, MIDDLE - 12, MIDDLE);
+        assertFalse(hit.monsters().isHushed(called), "o que o jogador chama depois do golpe vem como sempre");
+        for (int i = 0; i < 20f / STEP; i++) {
+            hit.step(STEP);
+            assertEquals(Monsters.HIDDEN, hit.monsters().modeOf(worm), "saiu do chão com a cratera em brasa");
+        }
+    }
+
+    @Test
     @DisplayName("monstro não fica para sempre: cansa e vai embora, e a crônica conta")
     void monstersLeaveInTheEnd() {
         Simulation sim = land(TileType.GRASSLAND);

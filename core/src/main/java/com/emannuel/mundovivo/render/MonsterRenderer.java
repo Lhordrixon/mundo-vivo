@@ -138,7 +138,9 @@ public final class MonsterRenderer {
         for (int i = 0; i < pool.activeCount(); i++) {
             Creature c = pool.activeAt(i);
             observe(c, now);
-            draw(batch, view, c, now, scale, sparks);
+            if (!monsters.isHushed(c)) {
+                draw(batch, view, c, now, scale, sparks);
+            }
         }
         batch.setColor(Color.WHITE);
     }
