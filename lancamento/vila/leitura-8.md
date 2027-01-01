@@ -17,11 +17,12 @@ balão.
 | Ovelha e cervo em cima do muro, da casa e do moinho | bicho não é desenhado ali |
 | Mancha esbranquiçada na grama | era neve pela metade: agora, num ponto do chão, há neve ou não há |
 | Balão de ampulheta que nada explica | saiu |
+| Conversa só se entende pelo balão | os dois ficam à vista, frente a frente e com um vão no meio: antes, um escondia o outro |
+| Roda do moinho de água marrom sobre marrom | aro e pás claros |
 | Placa com o nome da vila que não some | de perto, o nome não aparece |
 
 ## O que continua em aberto
 
-- Conversa sem balão, e mais gente plantando à vista.
+- Mais gente plantando à vista.
 - Cervo e cavalo do tamanho de gente.
-- Roda do moinho de água marrom sobre marrom.
 - Luz da fogueira em quadrados, à noite.

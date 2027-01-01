@@ -92,6 +92,7 @@ public final class CreatureRenderer {
     private final int[] crowdAt;
     private final float[] crowdX;
     private final float[] crowdY;
+    private final float[] crowdTalk;
     private final int[] lostAt;
     private final float[] lostSince;
     private static final float AWAY_SECONDS = 1.5f;
@@ -148,6 +149,8 @@ public final class CreatureRenderer {
         this.crowdAt = new int[crowdWide * (world.height() + 1)];
         this.crowdX = new float[crowdAt.length];
         this.crowdY = new float[crowdAt.length];
+        this.crowdTalk = new float[crowdAt.length];
+        this.chatStep = new float[pool.capacity()];
         this.lostAt = new int[pool.capacity()];
         this.lostSince = new float[pool.capacity()];
         Arrays.fill(lostSince, -AWAY_SECONDS);
@@ -249,7 +252,7 @@ public final class CreatureRenderer {
         for (int turn = 0; turn < 3; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) || c.soldier ? 1 : 2; // quem trabalha tem a vez
+                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) || c.soldier || simulation.isTalking(c) ? 1 : 2; // quem trabalha tem a vez
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
                     takePlace(c, turn == 0, turn == 1 ? 0.7f : 1.25f);
@@ -277,7 +280,7 @@ public final class CreatureRenderer {
         for (int y = cellY - 1; y <= cellY + 1 && !always; y++) {
             for (int x = cellX - 2; x <= cellX + 2; x++) {
                 int cell = Math.max(0, Math.min(crowdAt.length / crowdWide - 1, y)) * crowdWide + Math.max(0, Math.min(crowdWide - 1, x));
-                if (crowdAt[cell] == frame && Math.abs(crowdX[cell] - c.x) < (crowded ? FAR_ELBOW_X : ELBOW_X) * room * size && Math.abs(crowdY[cell] - c.y) < (crowded ? FAR_ELBOW_Y : ELBOW_Y) * room * size) {
+                if (crowdAt[cell] == frame && !(simulation.isTalking(c) && sameTalk(c.work, crowdTalk[cell])) && Math.abs(crowdX[cell] - c.x) < (crowded ? FAR_ELBOW_X : ELBOW_X) * room * size && Math.abs(crowdY[cell] - c.y) < (crowded ? FAR_ELBOW_Y : ELBOW_Y) * room * size) {
                     lostAt[c.slot()] = frame;
                     return;
                 }
@@ -287,6 +290,7 @@ public final class CreatureRenderer {
         crowdAt[cell] = frame;
         crowdX[cell] = c.x;
         crowdY[cell] = c.y;
+        crowdTalk[cell] = simulation.isTalking(c) ? c.work : 0f;
     }
 
     /** Quanto de lado e de fundo cada um pede para si, em tiles: menos que isto, os dois viram uma mancha só. */
@@ -560,6 +564,7 @@ public final class CreatureRenderer {
             thought[slot] = null;
             battleAt[slot] = -BATTLE_SECONDS;
             facesLeft[slot] = (c.id & 1L) == 0L;
+            chatStep[slot] = 0f;
         } else {
             float dx = c.x - lastX[slot];
             float dy = c.y - lastY[slot];
@@ -584,6 +589,8 @@ public final class CreatureRenderer {
             }
             if (simulation.isTalking(c)) {
                 faceWhoTalks(c);
+            } else {
+                stepBack(slot, 0f);
             }
             if (labour.isAtWork(c) && c.targetTile >= 0) {
                 facesLeft[slot] = c.targetTile % world.width() + 0.5f < c.x;
@@ -602,17 +609,35 @@ public final class CreatureRenderer {
         indoors[slot] = staysIn(c, now);
     }
 
+    /** Entre quem conversa cabe um vão: é por ele que se vê que são dois, e que um olha para o outro. */
+    private static final float CHAT_TILES = 1.6f;
+    /** O passo que cada um dá para trás, na tela, para abrir esse vão. */
+    private final float[] chatStep;
+
+    private void stepBack(int slot, float wanted) {
+        float most = 0.03f;
+        chatStep[slot] += Math.max(-most, Math.min(most, wanted - chatStep[slot]));
+    }
+
+    /** Os dois da mesma conversa têm o mesmo tempo de conversa pela frente. */
+    private static boolean sameTalk(float mine, float other) {
+        return mine < 0f && Math.abs(mine - other) < 0.001f;
+    }
+
     private void faceWhoTalks(Creature c) {
         float best = 4f;
+        float wanted = 0f;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature other = pool.activeAt(i);
             float dx = other.x - c.x;
             float dy = other.y - c.y;
-            if (other != c && dx * dx + dy * dy < best && simulation.isTalking(other)) {
+            if (other != c && dx * dx + dy * dy < best && simulation.isTalking(other) && sameTalk(c.work, other.work)) {
                 best = dx * dx + dy * dy;
                 facesLeft[c.slot()] = dx < 0f;
+                wanted = Math.max(0f, CHAT_TILES - Math.abs(dx)) * (dx < 0f ? 0.5f : -0.5f);
             }
         }
+        stepBack(c.slot(), wanted);
     }
 
     /** Só quem está lutando procura, então a varredura é de poucos. */
@@ -674,7 +699,7 @@ public final class CreatureRenderer {
     private void draw(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
         Figure figure = lastFigure[slot];
-        float x = (c.x + ranks(c)) * TileMapping.TILE_SIZE;
+        float x = (c.x + ranks(c) + chatStep[c.slot()]) * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         boolean left = facesLeft[slot];
         float shown = presence[slot];
@@ -938,7 +963,7 @@ public final class CreatureRenderer {
         spoken++;
         float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
-        sprites.balloon(thought[slot]).draw(batch, (c.x + ranks(c)) * TileMapping.TILE_SIZE,
+        sprites.balloon(thought[slot]).draw(batch, (c.x + ranks(c) + chatStep[c.slot()]) * TileMapping.TILE_SIZE,
                 worldPixelHeight - c.y * TileMapping.TILE_SIZE + lastFigure[slot].tall * scale + bob, scale);
     }
 

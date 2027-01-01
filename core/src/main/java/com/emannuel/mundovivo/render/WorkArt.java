@@ -240,13 +240,13 @@ final class WorkArt {
         for (int step = 0; step < 64; step++) {
             double angle = Math.PI * step / 32;
             d.set((int) Math.round(middle + Math.cos(angle) * 5), (int) Math.round(middle + Math.sin(angle) * 5),
-                    0x6B4527FF);
+                    0xC08A50FF); // aro claro: escuro, sumia na parede do moinho
         }
         for (int paddle = 0; paddle < 8; paddle++) {
             double angle = Math.PI / 4 * (paddle + turn / (double) WHEEL_TURNS);
             for (double along = 0; along <= 7; along += 0.5) {
                 d.set((int) Math.round(middle + Math.cos(angle) * along),
-                        (int) Math.round(middle + Math.sin(angle) * along), along > 5 ? 0xD6A566FF : 0x8F6036FF);
+                        (int) Math.round(middle + Math.sin(angle) * along), along > 5 ? 0xF0D9A0FF : 0x8F6036FF);
             }
         }
         d.set(middle, middle, 0x2A1C15FF);
