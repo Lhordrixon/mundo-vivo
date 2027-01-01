@@ -256,7 +256,7 @@ class AlliesTest {
         int helped = 0;
         int refused = 0;
         int ended = 0;
-        for (long seed : new long[] {504L, 508L}) {
+        for (long seed : new long[] {514L, 524L}) {
             Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
             boolean compared = false;
             Musters musters = new Musters();

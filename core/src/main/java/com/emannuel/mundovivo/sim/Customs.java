@@ -111,6 +111,7 @@ public final class Customs implements Wars.Barrier {
     private final byte[] fStage = new byte[FUNERALS];
 
     private final byte[] wall = new byte[Villages.CAPACITY];
+    private final int[] wallAround = new int[Villages.CAPACITY];
     private final float[] wallWork = new float[Villages.CAPACITY];
     private final byte[] gateSide = new byte[Villages.CAPACITY];
     private final float[] gate = new float[Villages.CAPACITY];
@@ -143,6 +144,7 @@ public final class Customs implements Wars.Barrier {
         this.config = simulation.config();
         Arrays.fill(seed, Integer.MIN_VALUE);
         Arrays.fill(plot, NONE);
+        Arrays.fill(wallAround, NONE);
         Arrays.fill(funeral, NONE);
         Arrays.fill(fVillage, NONE);
         Arrays.fill(bridge, NONE);
@@ -222,8 +224,16 @@ public final class Customs implements Wars.Barrier {
         return wall[village] == BUILT ? 1f : wallWork[village];
     }
 
+    /**
+     * O meio da muralha: o centro que a vila tinha quando começou a erguê-la.
+     * A casa principal pode cair e outra tomar o lugar dela; pedra não anda.
+     */
+    public int wallCenter(int village) {
+        return wallAround[village] != NONE ? wallAround[village] : villages.centerOf(village);
+    }
+
     public int gateTile(int village) {
-        int c = villages.centerOf(village);
+        int c = wallCenter(village);
         int side = gateSide[village];
         int x = c % world.width() + (side == 1 ? WALL_RADIUS : side == 3 ? -WALL_RADIUS : 0);
         int y = c / world.width() + (side == 2 ? WALL_RADIUS : side == 0 ? -WALL_RADIUS : 0);
@@ -254,7 +264,7 @@ public final class Customs implements Wars.Barrier {
             return false;
         }
         int width = world.width();
-        int c = villages.centerOf(village);
+        int c = wallCenter(village);
         int dx = x - c % width;
         int dy = y - c / width;
         if (Math.max(Math.abs(dx), Math.abs(dy)) != WALL_RADIUS || !world.inBounds(x, y)
@@ -605,6 +615,7 @@ public final class Customs implements Wars.Barrier {
             } else {
                 gateSide[v] = (byte) side;
                 wall[v] = RISING;
+                wallAround[v] = villages.centerOf(v);
                 wallWork[v] = 0f;
             }
         } else if (wall[v] == RISING) {
@@ -679,7 +690,7 @@ public final class Customs implements Wars.Barrier {
             return false;
         }
         int width = world.width();
-        int center = villages.centerOf(v);
+        int center = wallCenter(v);
         if (Math.max(Math.abs(x - center % width), Math.abs(y - center / width)) != WALL_RADIUS) {
             return false;
         }
@@ -878,6 +889,7 @@ public final class Customs implements Wars.Barrier {
             funeral[v] = NONE;
         }
         wall[v] = NO_WALL;
+        wallAround[v] = NONE;
         wallWork[v] = 0f;
         gateSide[v] = 0;
         gate[v] = 0f;
@@ -910,6 +922,7 @@ public final class Customs implements Wars.Barrier {
             out.writeInt(plot[v]);
             out.writeInt(graves[v]);
             out.writeByte(wall[v]);
+            out.writeInt(wallAround[v]);
             out.writeFloat(wallWork[v]);
             out.writeByte(gateSide[v]);
             out.writeFloat(gate[v]);
@@ -929,7 +942,7 @@ public final class Customs implements Wars.Barrier {
         }
     }
 
-    void readFrom(DataInput in) throws IOException {
+    void readFrom(DataInput in, int version) throws IOException {
         int tiles = world.tileCount();
         second = in.readFloat();
         tick = in.readInt();
@@ -950,6 +963,8 @@ public final class Customs implements Wars.Barrier {
             plot[v] = in.readInt();
             graves[v] = in.readInt();
             wall[v] = in.readByte();
+            wallAround[v] = version >= 26 ? in.readInt()
+                    : villages.exists(v) && (wall[v] == RISING || wall[v] == BUILT) ? villages.centerOf(v) : NONE;
             wallWork[v] = in.readFloat();
             gateSide[v] = in.readByte();
             gate[v] = in.readFloat();
@@ -961,6 +976,7 @@ public final class Customs implements Wars.Barrier {
             bridgeWork[v] = in.readFloat();
             rams[v] = 0;
             if (plot[v] < NONE || plot[v] >= tiles || graves[v] < 0 || wall[v] < NO_WALL || wall[v] > NO_ROOM
+                    || wallAround[v] < NONE || wallAround[v] >= tiles
                     || gateSide[v] < 0 || gateSide[v] > 3 || bridge[v] < NONE || bridge[v] >= tiles
                     || bridgeLength[v] < 0 || bridgeLength[v] > LONGEST || bridgeAxis[v] < 0 || bridgeAxis[v] > 1
                     || bites[v] < 0) {

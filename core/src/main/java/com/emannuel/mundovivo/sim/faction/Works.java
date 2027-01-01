@@ -238,9 +238,9 @@ public final class Works {
         return stockOf(village, Good.IRON) + stockOf(village, Good.FLINT) > 0;
     }
 
-    /** Fogo aceso: há lenha, e gente para cuidar dele. */
+    /** Fogo aceso: há lenha, e gente para cuidar dele. Sem depósito, queima-se o que sobrou dele. */
     public boolean isLit(int village) {
-        return fire[village] != Villages.NONE && stockOf(village, Good.WOOD) > 0
+        return fire[village] != Villages.NONE && (depot[village] == Villages.NONE || stockOf(village, Good.WOOD) > 0)
                 && villages.residentsOf(village) > 0;
     }
 
@@ -455,7 +455,7 @@ public final class Works {
         if (depot[v] == Villages.NONE && (villages.housesOf(v) < 3 || (seconds + v) % DEPOT_SECONDS == 0)) {
             depot[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.DEPOT);
         }
-        if ((seconds + v) % FIREWOOD_SECONDS == 0 && isLit(v)) {
+        if ((seconds + v) % FIREWOOD_SECONDS == 0 && isLit(v) && stockOf(v, Good.WOOD) > 0) {
             spend(v, Good.WOOD, 1);
         }
         if (seconds % MILLING_SECONDS == 0) {

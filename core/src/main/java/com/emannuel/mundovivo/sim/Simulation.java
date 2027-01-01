@@ -2443,7 +2443,7 @@ public final class Simulation {
         this.customs = new Customs(this);
         this.boats = new Boats(this);
         if (version >= 24) {
-            customs.readFrom(in);
+            customs.readFrom(in, version);
             boats.readFrom(in);
         } else {
             customs.startFrom();

@@ -1465,7 +1465,7 @@ public final class ChronicleText {
                     break;
                 case KING_CROWNED:
                     if (e.cause == Cause.CHOSEN && e.second != Chronicle.NONE) {
-                        return "Nova casa em " + kingdom(e.kingdom) + ": " + nameOf(e.person) + " reina";
+                        return "Outra família reina em " + kingdom(e.kingdom) + ": " + nameOf(e.person);
                     }
                     break;
                 case CAPITAL_MOVED:

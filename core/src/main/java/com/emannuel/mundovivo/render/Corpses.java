@@ -21,7 +21,12 @@ final class Corpses {
     private final Color faded = new Color();
     private int next;
 
-    void add(Figure figure, Color cloth, float x, float y, boolean left, float now) {
+    private static final float SIGN_SECONDS = 3.5f;
+    private final Sheet.Piece[] signs = new Sheet.Piece[MOST];
+
+    /** @param sign o balão que diz de que morreu, ou nulo se já se viu */
+    void add(Figure figure, Color cloth, float x, float y, boolean left, float now, Sheet.Piece sign) {
+        signs[next] = sign;
         figures[next] = figure;
         cloths[next] = cloth;
         xs[next] = x;
@@ -29,6 +34,18 @@ final class Corpses {
         lefts[next] = left;
         since[next] = now;
         next = (next + 1) % MOST;
+    }
+
+    /** Por cima de todos: quem tomba sem golpe à vista deixa a pergunta, e o balão responde. */
+    void renderSigns(SpriteBatch batch, View view, float now, float scale) {
+        batch.setColor(Color.WHITE);
+        for (int i = 0; i < MOST; i++) {
+            float age = now - since[i];
+            if (figures[i] == null || signs[i] == null || age < FALL_SECONDS || age > SIGN_SECONDS || !view.shows(xs[i], ys[i], 16f * scale)) {
+                continue;
+            }
+            signs[i].draw(batch, xs[i], ys[i] + 8f * scale, scale);
+        }
     }
 
     void render(SpriteBatch batch, View view, float now, float scale) {

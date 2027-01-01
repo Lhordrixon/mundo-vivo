@@ -9,6 +9,7 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
+import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -104,6 +105,26 @@ class LifeTest {
             }
         }
         reloadedEnd = WorldSave.toBytes(twin);
+    }
+
+    @Test
+    @DisplayName("a casa principal cai e outra toma o lugar dela, mas a muralha fica onde foi erguida, e assim volta do save")
+    void wallsStayWhenTheHallFalls() throws java.io.IOException {
+        Simulation copy = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+        int moved = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!copy.villages().exists(v) || !copy.customs().isWalled(v) || copy.villages().housesOf(v) < 2) {
+                continue;
+            }
+            int around = copy.customs().wallCenter(v);
+            int gate = copy.customs().gateTile(v);
+            copy.villages().destroyHouse(copy.villages().centerOf(v), Chronicle.Cause.METEOR);
+            assertEquals(around, copy.customs().wallCenter(v));
+            assertEquals(gate, copy.customs().gateTile(v));
+            assertEquals(around, WorldSave.fromBytes(WorldSave.toBytes(copy), new CreatureConfig()).customs().wallCenter(v));
+            moved += copy.villages().centerOf(v) != around ? 1 : 0;
+        }
+        assertTrue(moved > 0, "nenhuma vila murada mudou de centro");
     }
 
     private static int graves(Customs customs) {

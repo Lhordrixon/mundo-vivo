@@ -242,43 +242,41 @@ def portao(estado):
 
 # ------------------------------------------------------------ o cemitério
 
+COVAS = {
+    0: ("..333..", ".33322.", ".32221.", ".31121.", ".32221.", ".31121.", "ttttttt", ".uuuuu."),
+    1: ("...m...", "..mmn..", "..mnn..", "..yyy..", "..mnn..", "..mnn..", "ttttttt", ".uuuuu."),
+    2: (".......", "..333..", ".33322.", ".32221.", ".32121.", "r32221.", "gtttttt", ".uuuuu."),
+    3: ("..333..", ".33322.", ".32121.", ".32221.", ".32121.", "r32221y", "gtttttg", ".uuuuu."),
+    4: (".......", ".......", ".......", "...m...", "...m...", "..ttt..", ".ttttt.", "uuuuuuu"),
+}
+CORES_DA_COVA = {'3': 'cinza3', '2': 'cinza2', '1': 'cinza1', 'm': 'areia1', 'n': 'terra3', 'y': 'fogo2',
+                 't': 'terra3', 'u': 'terra2', 'r': 'rosa', 'g': 'mata3'}
+
+
 def cova(k):
-    """0 pedra de topo redondo, 1 tábua com fita, 2 monte de pedras, 3 pedra alta com flor, 4 terra fresca."""
+    """0 pedra de topo redondo, 1 tábua com fita, 2 pedra baixa com flor, 3 pedra alta com duas flores, 4 terra fresca.
+
+    Toda cova tem a lápide em pé e o montinho de terra na frente: sem ele, a pedra solta parecia carvão."""
     t = Tela(9, 11)
-    if k == 0:
-        t.forma([(2, 9), (7, 9), (7, 4), (2, 4)], PEDRA_CLARA)
-        t.bola(4.5, 4, 2.5, 2, PEDRA_CLARA)
-        t.px(4, 6, 'cinza1'); t.px(5, 6, 'cinza1')
-    elif k == 1:
-        t.forma([(3, 9), (6, 9), (6, 3), (3, 3)], MADEIRA)
-        t.px(4, 2, 'terra3'); t.px(5, 2, 'terra3')
-        t.px(2, 5, 'fogo2'); t.px(7, 5, 'fogo2'); t.px(7, 6, 'fogo1')
-    elif k == 2:
-        t.bola(3, 8, 2, 1.6, PEDRA)
-        t.bola(6, 8, 2, 1.6, PEDRA)
-        t.bola(4.5, 6, 2, 1.6, PEDRA_CLARA)
-    elif k == 3:
-        t.forma([(3, 9), (7, 9), (6, 1), (4, 1)], PEDRA_CLARA)
-        t.px(5, 4, 'cinza1'); t.px(5, 5, 'cinza1')
-        t.px(1, 8, 'rosa'); t.px(1, 9, 'mata3'); t.px(2, 7, 'fogo3')
-    else:
-        t.bola(4.5, 8, 3.5, 1.8, TERRA)
-        t.linha(4, 6, 4, 3, 'terra3')
+    for y, linha in enumerate(COVAS[k]):
+        for x, c in enumerate(linha):
+            if c != '.':
+                t.px(x + 1, y + 2, CORES_DA_COVA[c])
     t.contorno(borda=miudos.BORDA)
     return t, (4, 9)
 
 
 def esquife():
-    """O corpo envolto em pano claro, numa tábua levada por dois varais."""
-    t = Tela(13, 6)
-    t.linha(1, 4, 11, 4, 'terra3')
-    t.linha(3, 3, 9, 3, 'areia2')
-    t.linha(3, 2, 8, 2, 'branco')
-    t.px(9, 2, 'areia2')
-    for x, c in ((4, 'rosa'), (6, 'fogo3'), (8, 'rosa')):
-        t.px(x, 1, c)
+    """O corpo deitado debaixo de uma manta escura, numa tábua levada por dois varais: de flor e pano claro, parecia um bolo."""
+    t = Tela(15, 7)
+    t.linha(0, 5, 14, 5, 'terra3')
+    t.linha(3, 4, 11, 4, 'roxo1')      # a manta escura cobre até o peito, e o rosto fica à vista
+    t.linha(4, 3, 9, 3, 'roxo2')
+    t.linha(5, 2, 7, 2, 'roxo2')
+    t.px(10, 3, 'areia2'); t.px(11, 3, 'areia2'); t.px(10, 2, 'areia2'); t.px(11, 2, 'cinza3')
+    t.px(3, 3, 'roxo2')
     t.contorno(borda=miudos.BORDA)
-    return t, (6, 5)
+    return t, (7, 6)
 
 
 def luto():
@@ -350,6 +348,10 @@ def pipa(i):
         half = y if y < 4 else (8 - y) // 2 + 1 if y < 8 else 0
         for x in range(-half, half + 1):
             t.px(6 + x, 1 + y, ('fogo3' if x < 0 else 'fogo1') if y < 4 else ('fogo1' if x < 0 else 'fogo3'))
+    for k in range(1, 8):  # as varetas em cruz
+        t.px(6, 1 + k, 'terra2')
+    for k in range(-3, 4):
+        t.px(6 + k, 5, 'terra2')
     t.contorno()
     for k in range(6):  # o rabo comprido, com laços
         x = 6 + ((k // 2 + i) % 2) * 2 - 1

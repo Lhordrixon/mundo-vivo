@@ -217,6 +217,7 @@ public final class CreatureRenderer {
         }
         if (minScale * ICON_ZOOM <= 1f) {
             balloonFrame++;
+            corpses.renderSigns(batch, view, now, scale);
             for (int i = 0; i < count; i++) {
                 if (isSeen(view, pool.activeAt(i), scale) && !isHidden(pool.activeAt(i))) {
                     drawIcon(batch, pool.activeAt(i), now, scale);
@@ -235,7 +236,7 @@ public final class CreatureRenderer {
     /**
      * Decide, antes de desenhar, quem aparece: cada pedaço de chão mostra um,
      * e quem já estava à vista tem a vez. De perto, só some quem está em cima
-     * do outro. Soldado em marcha, passageiro de balsa,
+     * do outro. Passageiro de balsa,
      * rei, quem foi tocado e quem está na ficha aparecem
      * sempre.
      */
@@ -243,7 +244,7 @@ public final class CreatureRenderer {
         for (int turn = 0; turn < 3; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) ? 1 : 2; // quem trabalha tem a vez
+                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) || c.soldier ? 1 : 2; // quem trabalha tem a vez
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
                     takePlace(c, turn == 0, turn == 1 ? 0.7f : 1.25f);
@@ -286,7 +287,7 @@ public final class CreatureRenderer {
     private static final float FAR_ELBOW_Y = 0.8f;
 
     private boolean alwaysShows(Creature c) {
-        return c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
+        return c.id == poked || c.id == watched || crowns.isKing(c)
                 || simulation.boats().carries(c);
     }
 
@@ -333,7 +334,25 @@ public final class CreatureRenderer {
         int kingdom = lastKingdom[slot];
         corpses.add(lastFigure[slot], kingdom >= 0 ? kingdomColor[kingdom] : Color.LIGHT_GRAY,
                 lastX[slot] * TileMapping.TILE_SIZE, worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE,
-                facesLeft[slot], now);
+                facesLeft[slot], now, pool.bySlot(slot).species.isPerson() ? signOf(pool.bySlot(slot).lastDamageCause) : null);
+    }
+
+    /** O balão que diz de que a pessoa morreu; do que se viu cair do céu, nenhum. */
+    private Sheet.Piece signOf(String cause) {
+        if (cause == null) {
+            return sprites.balloon(WorkArt.HOURGLASS);
+        }
+        switch (cause) {
+            case Creature.CAUSE_STARVATION: return sprites.balloon(WorkArt.BOWL);
+            case Creature.CAUSE_COMBAT:
+            case Creature.CAUSE_ARROW:      return sprites.balloon(WorkArt.BLADES);
+            case Creature.CAUSE_WOLF:
+            case Creature.CAUSE_BEAST:
+            case Creature.CAUSE_MONSTER:    return sprites.balloon(WorkArt.CLAWS);
+            case Creature.CAUSE_FIRE:       return sprites.balloon(WorkArt.BURNT);
+            case Creature.CAUSE_PLAGUE:     return sprites.balloon(WorkArt.FEVER);
+            default:                        return null;
+        }
     }
 
     /** O desenhista das cenas de vida deste mundo; precisa saber a altura de cada pessoa e quem está dentro de casa. */
@@ -362,8 +381,8 @@ public final class CreatureRenderer {
             if (!simulation.villages().exists(v) || !simulation.customs().hasWall(v)) {
                 continue;
             }
-            int cx = simulation.villages().centerOf(v) % world.width();
-            int cy = simulation.villages().centerOf(v) / world.width();
+            int cx = simulation.customs().wallCenter(v) % world.width();
+            int cy = simulation.customs().wallCenter(v) / world.width();
             for (int d = -r; d <= r; d++) {
                 coverWith(v, cx + d, cy - r, true);
                 coverWith(v, cx + d, cy + r, true);
@@ -629,7 +648,7 @@ public final class CreatureRenderer {
     private void draw(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
         Figure figure = lastFigure[slot];
-        float x = c.x * TileMapping.TILE_SIZE;
+        float x = (c.x + ranks(c)) * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         boolean left = facesLeft[slot];
         float shown = presence[slot];
@@ -689,6 +708,11 @@ public final class CreatureRenderer {
             Figure.place(batch, sprites.crown(), x, head - scale, scale, left); // por cima da carga
         }
         batch.setColor(Color.WHITE);
+    }
+
+    /** A tropa anda em leque: todos pelo mesmo caminho, um atrás do outro, viravam um totem. */
+    private static float ranks(Creature c) {
+        return c.soldier ? (c.id % 3L - 1L) * 0.85f : 0f;
     }
 
     /** O que a pessoa está fazendo, e em que quadro. */
@@ -854,7 +878,7 @@ public final class CreatureRenderer {
         }
         float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
-        sprites.balloon(thought[slot]).draw(batch, c.x * TileMapping.TILE_SIZE,
+        sprites.balloon(thought[slot]).draw(batch, (c.x + ranks(c)) * TileMapping.TILE_SIZE,
                 worldPixelHeight - c.y * TileMapping.TILE_SIZE + lastFigure[slot].tall * scale + bob, scale);
     }
 

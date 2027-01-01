@@ -225,6 +225,9 @@ public final class LifeRenderer {
     }
 
     /** As covas em fileiras; passando do que cabe, as mais antigas viram pedra alta com flor. */
+    /** Além disto o cemitério deixa de ser um canto da vila e vira o assunto dela. */
+    private static final int MOST_GRAVES = 8;
+
     private void drawGraves(SpriteBatch batch, int v, int width) {
         int plot = customs.plotOf(v);
         int graves = customs.gravesOf(v);
@@ -232,7 +235,7 @@ public final class LifeRenderer {
             return;
         }
         int room = Customs.PLOT_WIDE * Customs.PLOT_TALL;
-        int shown = Math.min((graves + 1) / 2, room / 2); // uma cova sim, um vão não: lugar de descanso, e não um muro de pedras
+        int shown = Math.min(MOST_GRAVES, Math.min((graves + 1) / 2, room / 2)); // uma cova sim, um vão não: lugar de descanso, e não um muro de pedras
         int old = Math.min(room / 2, Math.max(0, graves - room));
         int mix = villages.nameSeedOf(v);
         batch.setColor(0.86f, 0.86f, 0.88f, 1f);
@@ -246,14 +249,14 @@ public final class LifeRenderer {
             }
             float x = px(plot % width + at % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + 0.5f);
             float y = py(plot / width + at / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2 + 1f);
-            art.grave[kind].draw(batch, x + (chance >>> 8) % 3 - 1, y + (chance >>> 10) % 3, 1f);
+            art.grave[kind].draw(batch, x, y, 1f);
         }
         batch.setColor(1f, 1f, 1f, 1f);
     }
 
     /** A muralha: o lado de cima e os lados antes das pessoas, o de baixo depois, para quem está dentro ficar atrás dela. */
     private void drawWall(SpriteBatch batch, int v, int width, boolean front) {
-        int c = villages.centerOf(v);
+        int c = customs.wallCenter(v);
         int cx = c % width;
         int cy = c / width;
         int gate = customs.gateTile(v);
@@ -417,21 +420,31 @@ public final class LifeRenderer {
     private int towerSpot(int dock, int pier, int width) {
         int outX = pier % width - dock % width;
         int outY = pier / width - dock / width;
-        for (int pass = 0; pass < 3; pass++) { // primeiro em terra; se a praia está cheia, numa pedra no mar, e por fim onde couber
+        for (int pass = 0; pass < 2; pass++) { // primeiro em terra; se a praia está cheia, numa pedra no mar
             for (int away = 2; away <= 9; away++) {
                 for (int side = -1; side <= 1; side += 2) {
                     for (int in = 0; in <= 3; in++) {
                         int out = pass == 0 ? -in : in + 1;
                         int x = dock % width + outY * side * away + outX * out;
                         int y = dock / width + outX * side * away + outY * out;
-                        if (isFreeShore(x, y, pass >= 1, pass == 2 ? 1 : 2)) {
+                        if (isFreeShore(x, y, pass >= 1, 2)) {
                             return y * width + x;
                         }
                     }
                 }
             }
         }
-        return (dock / width - outY) * width + dock % width - outX;
+        // Vila de enseada: a praia toda é casa. A pedra livre mais perto, mesmo um pouco longe.
+        for (int ring = 4; ring <= 14; ring++) {
+            for (int y = -ring; y <= ring; y++) {
+                for (int x = -ring; x <= ring; x += Math.abs(y) == ring ? 1 : 2 * ring) {
+                    if (isFreeShore(pier % width + x, pier / width + y, true, 2)) {
+                        return (pier / width + y) * width + pier % width + x;
+                    }
+                }
+            }
+        }
+        return Boats.NONE; // não cabe em lugar nenhum: melhor sem torre que no meio das casas
     }
 
     private boolean isFreeShore(int x, int y, boolean sea, int room) {
@@ -462,6 +475,9 @@ public final class LifeRenderer {
             towerAt[v] = towerSpot(dock, pier, width);
         }
         int spot = towerAt[v];
+        if (spot == Boats.NONE) {
+            return;
+        }
         float x = px(spot % width + 0.5f);
         float y = py(spot / width + 1f);
         if (!view.shows(x, y, 64f)) {

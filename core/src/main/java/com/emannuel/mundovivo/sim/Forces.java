@@ -412,7 +412,7 @@ public final class Forces {
                 }
                 int tile = world.index(column, row);
                 int distance = (column - middleX) * (column - middleX) + (row - middleY) * (row - middleY);
-                if (distance > 5 && distance <= 8) {
+                if (distance > 5 && (distance <= 8 || isOverTheRim(column - middleX, row - middleY))) {
                     wreckAt(slot, tile, Chronicle.Cause.METEOR); // a onda derruba o que está na beira da cratera
                 }
                 if (distance <= 5) {
@@ -437,6 +437,17 @@ public final class Forces {
                 }
             }
         }
+    }
+
+    /**
+     * A casa é mais larga que o tile dela, e mais alta: a que está à frente da
+     * cratera e a que encosta no círculo do aviso caem também. De pé, diriam
+     * que o golpe errou, e tapariam a marca dele.
+     */
+    private static boolean isOverTheRim(int dx, int dy) {
+        float across = dx / 3.3f;
+        float down = (dy - 0.8f) / 3.4f;
+        return across * across + down * down <= 1f;
     }
 
     /** O chão afunda e vira pedra solta, até o mato voltar. */

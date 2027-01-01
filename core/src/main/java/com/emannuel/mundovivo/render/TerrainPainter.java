@@ -497,7 +497,7 @@ final class TerrainPainter {
         }
         if (level > 0) {
             if (steps[at - 1] < level || steps[at - stride] < level || steps[at + stride] < level) {
-                return Palette.WHITE; // a quina, na luz
+                return type == TileType.SNOW ? Palette.WHITE : TerrainPainter.mix(Palette.GREY_3, Palette.GREY_2, 0.25f); // a quina, na luz; branca, a rocha vazia brilhava mais que a gente
             }
             if (steps[at + 1] < level) {
                 return Palette.GREY_1;
@@ -660,8 +660,8 @@ final class TerrainPainter {
                 // pedra inteira: igual à montanha
             case MOUNTAIN:
                 mark = stamp((py >> 3 & 1) == 0 ? CRACK : PEBBLE, px, py, 8, 5, 5);
-                return mark == 'd' ? Palette.GREY_1 : mark == 'l' ? Palette.WHITE
-                        : patch > 0.58f ? Palette.GREY_3 : Palette.GREY_2;
+                return mark == 'd' ? TerrainPainter.mix(Palette.GREY_2, Palette.GREY_1, 0.5f) : mark == 'l' ? Palette.GREY_3
+                        : patch > 0.58f ? TerrainPainter.mix(Palette.GREY_2, Palette.GREY_3, 0.4f) : Palette.GREY_2;
             default:
                 return baseColor(type);
         }

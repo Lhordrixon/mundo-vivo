@@ -401,13 +401,19 @@ final class WorkArt {
 
     static final String[] HEART = {".r.r.", "rrrrr", ".rrr.", "..r.."};
     static final String[] SLEEP = {"zzzz", "..z.", ".z..", "zzzz"};
-    static final String[] BOWL = {"nnnnn", "n...n", ".nnn."};
+    static final String[] BOWL = {"..ll.", "rrlrr", "rrrrr", "rrrrr", ".rrr."}; // fome: a maçã
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
 
     /** O que se faz se vê no corpo; no balão fica só o que não tem gesto. */
     static final String[] TALK = {"zzzzz", ".....", "zzz.."};
     static final String[] ALARM = {"rr", "rr", "rr", "..", "rr"};
-    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM};
+    /** De que morreu quem acaba de tombar: luta, fogo, fera, doença, e o tempo. */
+    static final String[] BLADES = {"m...m", ".m.m.", "..m..", ".w.w.", "w...w"};
+    static final String[] BURNT = {"..o..", ".oo..", ".oyo.", "oyyo.", ".oo.."};
+    static final String[] CLAWS = {"r.r.r", "r.r.r", "r.r.r", ".r.r."};
+    static final String[] FEVER = {".lll.", "lzlzl", "lllll", ".lzl.", ".lll."};
+    static final String[] HOURGLASS = {"wwwww", ".ayy.", "..y..", ".yaa.", "wwwww"};
+    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM, BLADES, BURNT, CLAWS, FEVER, HOURGLASS};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {
@@ -434,8 +440,7 @@ final class WorkArt {
         for (int y = 0; y < icon.length; y++) {
             for (int x = 0; x < icon[y].length(); x++) {
                 if (icon[y].charAt(x) != '.') {
-                    // Tigela clara em balão claro sumiria.
-                    int color = icon == BOWL ? 0xB4682FFF : colorOf(icon[y].charAt(x));
+                    int color = colorOf(icon[y].charAt(x));
                     d.set(left + x, top + y, color);
                 }
             }
