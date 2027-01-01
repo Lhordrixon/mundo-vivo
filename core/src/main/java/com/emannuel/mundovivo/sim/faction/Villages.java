@@ -952,7 +952,7 @@ public final class Villages {
                 for (int dx = -r; dx <= r; dx += stride) {
                     int x = centerX + dx;
                     int y = centerY + dy;
-                    if (apart == STREET_TILES && Math.abs(dx) < HALL_WIDE && Math.abs(dy) < HALL_TALL) {
+                    if (Math.abs(dx) < (apart == STREET_TILES ? HALL_WIDE : HALL_WIDE - 1) && Math.abs(dy) < HALL_TALL) {
                         continue; // em volta da casa principal fica o largo
                     }
                     if (!hasRoomForHouse(x, y, faction[v], territory, apart) && !(gilled && hasRoomForStilts(x, y, territory))) {

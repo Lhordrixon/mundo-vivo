@@ -219,15 +219,16 @@ public final class LifeRenderer {
             return;
         }
         int room = Customs.PLOT_WIDE * Customs.PLOT_TALL;
-        int shown = Math.min(graves, room);
-        int old = Math.min(room, Math.max(0, graves - room));
+        int shown = Math.min((graves + 1) / 2, room / 2); // uma cova sim, um vão não: lugar de descanso, e não um muro de pedras
+        int old = Math.min(room / 2, Math.max(0, graves - room));
         int mix = villages.nameSeedOf(v);
         batch.setColor(0.86f, 0.86f, 0.88f, 1f);
         for (int k = 0; k < shown; k++) {
             int chance = Villages.scramble(mix, k) >>> 8;
-            int kind = k < old && chance % 3 == 0 ? 3 : k == shown - 1 && graves <= room ? 4 : (chance >>> 4) % 3;
-            float x = px(plot % width + k % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + 0.5f);
-            float y = py(plot / width + k / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2 + 1f);
+            int kind = k < old && chance % 3 == 0 ? 3 : k == shown - 1 && graves < room ? 4 : (chance >>> 4) % 3;
+            int at = 2 * k + (Customs.PLOT_WIDE % 2 == 0 ? 2 * k / Customs.PLOT_WIDE % 2 : 0);
+            float x = px(plot % width + at % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + 0.5f);
+            float y = py(plot / width + at / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2 + 1f);
             art.grave[kind].draw(batch, x + (chance >>> 8) % 3 - 1, y + (chance >>> 10) % 3, 1f);
         }
         batch.setColor(1f, 1f, 1f, 1f);

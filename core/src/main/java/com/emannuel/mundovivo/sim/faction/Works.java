@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.sim.faction;
 
 import com.emannuel.mundovivo.sim.Climate;
+import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.Waters;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.util.Rng;
@@ -70,6 +71,7 @@ public final class Works {
 
     /** Uma lenha dura isto. */
     private static final int FIREWOOD_SECONDS = 20;
+    private static final int DEPOT_SECONDS = 20;
 
     static final int HOUSE_WOOD = 6;
     static final int HOUSE_STONE = 6;
@@ -446,7 +448,8 @@ public final class Works {
         if (fire[v] == Villages.NONE) {
             fire[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.FIRE);
         }
-        if (depot[v] == Villages.NONE) {
+        // Vila nova ergue o depósito na hora; a que perdeu o dela leva um tempo para se ajeitar.
+        if (depot[v] == Villages.NONE && (villages.housesOf(v) < 3 || (seconds + v) % DEPOT_SECONDS == 0)) {
             depot[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.DEPOT);
         }
         if ((seconds + v) % FIREWOOD_SECONDS == 0 && isLit(v)) {
@@ -645,6 +648,9 @@ public final class Works {
             return false;
         }
         int side = apart ? SIDE_ROOM : 1;
+        if (apart && nearPit(x, y)) {
+            return false;
+        }
         for (int row = Math.max(0, y - 1); row <= Math.min(world.height() - 1, y + (apart ? FRONT_ROOM : 1)); row++) {
             for (int column = Math.max(0, x - side); column <= Math.min(world.width() - 1, x + side); column++) {
                 int tile = world.index(column, row);
@@ -655,6 +661,19 @@ public final class Works {
             }
         }
         return place[world.index(x, y)] == 0;
+    }
+
+    /** Encostado numa cratera ninguém constrói. */
+    private boolean nearPit(int x, int y) {
+        for (int row = Math.max(0, y - 2); row <= Math.min(world.height() - 1, y + 2); row++) {
+            for (int column = Math.max(0, x - 2); column <= Math.min(world.width() - 1, x + 2); column++) {
+                if (world.tileAtUnsafe(column, row) == TileType.ROCK
+                        && world.rawElevation()[world.index(column, row)] == Forces.PIT_HEIGHT) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Uma casa aqui encostaria numa obra, ou a taparia. */

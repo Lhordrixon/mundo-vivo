@@ -18,12 +18,15 @@ public final class Toll {
 
     private static final int HOUSES = 0;
     private static final int FIELDS = 1;
-    private static final int WORKSHOPS = 2;
+    private static final int MILLS = 2;
+    private static final int DEPOTS = 3;
+    private static final int FORGES = 4;
+    private static final int KINDS = 5;
 
     private final Simulation simulation;
-    private final int[] before = new int[3];
-    private final int[] least = new int[3];
-    private final int[] now = new int[3];
+    private final int[] before = new int[KINDS];
+    private final int[] least = new int[KINDS];
+    private final int[] now = new int[KINDS];
     private int tile = -1;
     private float countAt;
 
@@ -71,8 +74,8 @@ public final class Toll {
         }
         countAt = 0f;
         Chronicle.Entry entry = simulation.chronicle().find(simulation.forces().lastImpactLine());
-        return sentence(entry == null ? 0 : entry.amount, before[HOUSES] - least[HOUSES], before[WORKSHOPS] - least[WORKSHOPS],
-                before[FIELDS] - least[FIELDS], now[HOUSES] - least[HOUSES]);
+        return sentence(entry == null ? 0 : entry.amount, before[HOUSES] - least[HOUSES], before[MILLS] - least[MILLS],
+                before[DEPOTS] - least[DEPOTS], before[FORGES] - least[FORGES], before[FIELDS] - least[FIELDS], now[HOUSES] - least[HOUSES]);
     }
 
     private void count(int middle, int[] into) {
@@ -89,18 +92,21 @@ public final class Toll {
                 Works.Place place = simulation.works().placeAt(at);
                 into[HOUSES] += simulation.villages().villageAt(at) != Villages.NONE ? 1 : 0;
                 into[FIELDS] += place == Works.Place.FIELD ? 1 : 0;
-                into[WORKSHOPS] += place == Works.Place.MILL || place == Works.Place.WATERMILL || place == Works.Place.FORGE
-                        || place == Works.Place.DEPOT ? 1 : 0;
+                into[MILLS] += place == Works.Place.MILL || place == Works.Place.WATERMILL ? 1 : 0;
+                into[DEPOTS] += place == Works.Place.DEPOT ? 1 : 0;
+                into[FORGES] += place == Works.Place.FORGE ? 1 : 0;
             }
         }
     }
 
     /** @param raised quantas das casas caídas já estão de pé outra vez */
-    static String sentence(int dead, int houses, int workshops, int fields, int raised) {
+    static String sentence(int dead, int houses, int mills, int depots, int forges, int fields, int raised) {
         StringBuilder lost = new StringBuilder();
         add(lost, dead, " morte", " mortes");
         add(lost, houses, " casa no chão", " casas no chão");
-        add(lost, workshops, " oficina perdida", " oficinas perdidas");
+        add(lost, mills, " moinho", " moinhos");
+        add(lost, depots, " depósito", " depósitos");
+        add(lost, forges, " forja", " forjas");
         add(lost, fields, " canteiro perdido", " canteiros perdidos");
         if (lost.length() == 0) {
             return "O meteoro não levou nada além do chão";

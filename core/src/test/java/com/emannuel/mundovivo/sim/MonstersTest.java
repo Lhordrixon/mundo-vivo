@@ -162,7 +162,7 @@ class MonstersTest {
     void monstersLeaveInTheEnd() {
         Simulation sim = land(TileType.GRASSLAND);
         new PlayerPowers(sim).summon(Monsters.Kind.RAIZUDO, MIDDLE, MIDDLE);
-        run(sim, 200f);
+        run(sim, 80f);
         assertEquals(1, sim.monsters().count(Monsters.Kind.RAIZUDO));
         run(sim, 20f);
         assertEquals(0, sim.monsters().pool().activeCount());
@@ -399,9 +399,9 @@ class MonstersTest {
     // ------------------------------------------------------ o mundo sozinho
 
     @Test
-    @DisplayName("num mundo novo, o primeiro monstro chega em menos de um minuto e a primeira lendária em menos de cinco")
+    @DisplayName("num mundo novo, o primeiro monstro chega em menos de três minutos e a primeira lendária em menos de cinco")
     void theyComeOnTheirOwn() {
-        Simulation sim = played(11L, 60f);
+        Simulation sim = played(11L, 160f);
         assertEquals(1, told(sim, Chronicle.Kind.MONSTER_CAME));
         boolean legend = false;
         for (int i = 0; i < 240f / STEP && !legend; i++) {

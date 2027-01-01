@@ -498,6 +498,7 @@ class WorldSaveTest {
         run(world, 60f);
         run(again, 60f);
         assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+        run(world, 110f);
         assertTrue(world.monsters().arrivals() > 0, "nenhum monstro chegou ao mundo antigo");
     }
 

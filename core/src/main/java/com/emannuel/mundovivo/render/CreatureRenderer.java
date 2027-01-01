@@ -730,6 +730,9 @@ public final class CreatureRenderer {
         if (thought[slot] == null || thought[slot] != WorkArt.BOWL && now - thoughtAt[slot] > BALLOON_SECONDS) {
             return;
         }
+        if (thought[slot] == WorkArt.BOWL && (now + slot * 1.7f) % 9f > BALLOON_SECONDS) {
+            return; // de tempo em tempo: um balão parado em cima de cada um cansa
+        }
         if (!isRoomForBalloon(c.tileX(), c.tileY())) {
             return;
         }

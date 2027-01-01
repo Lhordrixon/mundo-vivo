@@ -13,7 +13,7 @@ from atelie import Tela
 CABECAS = {
     'orelhudo': (['...fff...', '..fFFFf..', 'sSfSSSsSs', '..sSkSk..', '..sSSSS..'], -4,
                  {'f': 'mata2', 'F': 'mata3', 's': 'areia1', 'S': 'areia2', 'k': 'ink'}),
-    'chifrudo': (['.w.....w.', '.ww...ww.', '..pPPPP..', '..pPyPy..', '..pPPPP..'], -4,
+    'chifrudo': (['w.......w', 'ww.....ww', '.wpPPPPw.', '..pPyPy..', '..pPPPP..'], -4,
                  {'w': 'branco', 'p': 'roxo2', 'P': 'roxo3', 'y': 'fogo3'}),
     'guelrudo': (['..bb.....', '.bBBb....', '.bBlLLL..', '..blLkLk.', '...lLLL..'], -4,
                  {'b': 'mar2', 'B': 'mar4', 'l': 'lago2', 'L': 'mar4', 'k': 'ink'}),
