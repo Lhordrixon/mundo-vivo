@@ -151,6 +151,7 @@ public final class CreatureRenderer {
         this.crowdY = new float[crowdAt.length];
         this.crowdTalk = new float[crowdAt.length];
         this.chatStep = new float[pool.capacity()];
+        this.listened = new boolean[pool.capacity()];
         this.lostAt = new int[pool.capacity()];
         this.beastLost = new int[simulation.wildlife().animals().capacity()];
         Arrays.fill(beastLost, -1);
@@ -499,7 +500,7 @@ public final class CreatureRenderer {
      *
      * @return a que altura ela vai
      */
-    float drawBearers(SpriteBatch batch, int village, float x, float y, float now, float scale) {
+    float drawBearers(SpriteBatch batch, int village, float x, float y, Figure.Gesture gesture, float now, float scale) {
         if (!simulation.villages().exists(village)) {
             return 0f;
         }
@@ -508,7 +509,7 @@ public final class CreatureRenderer {
         wear(cloth, village);
         for (int side = -1; side <= 1; side += 2) {
             figure.shadow().draw(batch, x + side * BEARER_APART * scale, y, scale);
-            figure.draw(batch, Figure.Gesture.CARRY, (int) (now * 5f) + side + 1, x + side * BEARER_APART * scale, y, scale, false, Color.WHITE, cloth);
+            figure.draw(batch, gesture, (int) (now * 5f) + side + 1, x + side * BEARER_APART * scale, y, scale, false, Color.WHITE, cloth);
         }
         batch.setColor(Color.WHITE);
         return (figure.tall - 1) * scale;
@@ -713,9 +714,18 @@ public final class CreatureRenderer {
         return mine < 0f && Math.abs(mine - other) < 0.001f;
     }
 
+    /** O outro da conversa também está à vista? Falando sozinha, a pessoa parece perdida. */
+    private final boolean[] listened;
+
+    /** Um fala e o outro escuta: trocam de vez. */
+    private boolean speaks(Creature c, float now) {
+        return listened[c.slot()] && ((int) (now / 1.6f) + (facesLeft[c.slot()] ? 1 : 0) & 1) == 0;
+    }
+
     private void faceWhoTalks(Creature c) {
         float best = 4f;
         float wanted = 0f;
+        listened[c.slot()] = false;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature other = pool.activeAt(i);
             float dx = other.x - c.x;
@@ -723,6 +733,7 @@ public final class CreatureRenderer {
             if (other != c && dx * dx + dy * dy < best && simulation.isTalking(other) && sameTalk(c.work, other.work)) {
                 best = dx * dx + dy * dy;
                 facesLeft[c.slot()] = dx < 0f;
+                listened[c.slot()] = presence[other.slot()] > 0.5f;
                 wanted = Math.max(0f, CHAT_TILES - Math.abs(dx)) * (dx < 0f ? 0.5f : -0.5f);
             }
         }
@@ -919,9 +930,7 @@ public final class CreatureRenderer {
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
         } else if (simulation.isTalking(c)) {
-            // Um fala e o outro escuta: trocam de vez.
-            boolean turn = ((int) (now / 1.6f) + (facesLeft[slot] ? 1 : 0) & 1) == 0;
-            show(Figure.Gesture.TALK, turn ? (now + slot * 0.13f) / TALK_SECONDS : 3);
+            show(Figure.Gesture.TALK, speaks(c, now) ? (now + slot * 0.13f) / TALK_SECONDS : 3);
         } else if (mood == Customs.FEASTING) {
             show(Figure.Gesture.DANCE, now / DANCE_SECONDS + slot);
         } else if (now - movedAt[slot] < STILL_SECONDS) {
@@ -1123,7 +1132,7 @@ public final class CreatureRenderer {
             return null; // perto de um meteoro ninguém pensa em namoro nem em jantar
         }
         if (simulation.isTalking(c)) {
-            return WorkArt.TALK;
+            return speaks(c, simulation.elapsedSeconds()) ? WorkArt.TALK : null; // o balão fica com quem fala
         }
         if (c.hunger >= VERY_HUNGRY) {
             return WorkArt.BOWL;

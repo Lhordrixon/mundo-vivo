@@ -343,23 +343,16 @@ def nota(k):
 
 
 def pipa(i):
-    """Um losango vermelho e amarelo, com rabo de laços."""
-    t = Tela(13, 18)
-    for y in range(9):
-        half = y if y < 4 else (8 - y) // 2 + 1 if y < 8 else 0
+    """Um losango pequeno de pano claro, sem contorno preto: é brinquedo no céu, não coisa para pegar."""
+    t = Tela(11, 14)
+    for y in range(6):
+        half = y if y < 3 else 5 - y
         for x in range(-half, half + 1):
-            t.px(6 + x, 1 + y, ('fogo3' if x < 0 else 'fogo1') if y < 4 else ('fogo1' if x < 0 else 'fogo3'))
-    for k in range(1, 8):  # as varetas em cruz
-        t.px(6, 1 + k, 'terra2')
-    for k in range(-3, 4):
-        t.px(6 + k, 5, 'terra2')
-    t.contorno()
-    for k in range(6):  # o rabo comprido, com laços
-        x = 6 + ((k // 2 + i) % 2) * 2 - 1
-        t.px(x, 11 + k, 'branco')
-        if k % 2:
-            t.px(x - 1, 11 + k, 'fogo1'); t.px(x + 1, 11 + k, 'fogo1')
-    return t, (6, 9)
+            t.px(5 + x, 1 + y, 'rosa' if (x < 0) == (y < 3) and x else 'areia2' if x else 'terra3')
+    for k in range(5):  # o rabo comprido, com laços
+        x = 5 + ((k // 2 + i) % 2)
+        t.px(x, 7 + k, 'rosa' if k % 2 else 'areia2')
+    return t, (5, 7)
 
 
 def ponto(cor):

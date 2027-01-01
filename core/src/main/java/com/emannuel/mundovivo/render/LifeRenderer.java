@@ -381,11 +381,16 @@ public final class LifeRenderer {
             float x = px(customs.funeralX(f));
             float y = py(customs.funeralY(f));
             if (view.shows(x, y, 24f * scale) && !isAmongHouses(customs.funeralX(f), customs.funeralY(f))) {
-                // No caminho, só um desastre faz largar a maca no chão.
-                boolean carried = customs.funeralStage(f) == Customs.WALK
-                        && !simulation.forces().isShaken(customs.funeralX(f), customs.funeralY(f));
-                float lift = carried ? people.drawBearers(batch, customs.funeralVillage(f), x, y, now, scale) : 0f;
-                art.bier.draw(batch, x, y + lift, scale);
+                // A maca só se vê nos ombros de dois: no chão, ninguém entendia o que era. Num desastre, eles fogem.
+                if (simulation.forces().isShaken(customs.funeralX(f), customs.funeralY(f))) {
+                    continue;
+                }
+                int stage = customs.funeralStage(f);
+                float lift = people.drawBearers(batch, customs.funeralVillage(f), x, y, stage == Customs.BURY
+                        ? Figure.Gesture.MOURN : Figure.Gesture.CARRY, stage == Customs.WALK ? now : 0f, scale);
+                if (stage != Customs.BURY && lift > 0f) {
+                    art.bier.draw(batch, x, y + lift, scale);
+                }
             }
         }
     }
@@ -422,8 +427,8 @@ public final class LifeRenderer {
         float topX = x + (10f + 3f * sway) * scale;
         float topY = y + (25f + 2f * (float) Math.cos(now * 2.3f)) * scale;
         float handY = y + 9f * scale;
-        for (int k = 1; k < 9; k++) {
-            float t = k / 9f;
+        for (int k = 1; k < 22; k++) { // inteiro, da mão da criança até ela: é o fio que diz que é pipa
+            float t = k / 22f;
             // O fio faz barriga.
             art.dot.draw(batch, Math.round(x + (topX - x) * t), Math.round(handY + (topY - handY) * t * t), scale);
         }

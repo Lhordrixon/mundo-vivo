@@ -484,7 +484,7 @@ public final class VillageRenderer implements Disposable {
             float y = centerY(tile) - 3f + (hall ? 0 : (look >>> 8) % 4);
             // Cada casa tem a sua tinta, e metade delas olha para o outro lado: rua, e não carimbo.
             float soot = sootAt(tile);
-            float paint = (hall ? 0.96f : 0.84f + 0.08f * ((look >>> 12) % 3)) * (1f - soot);
+            float paint = (hall ? 0.96f : 0.80f + 0.08f * ((look >>> 12) % 3)) * (1f - soot);
             boolean turned = !hall && (look >>> 15 & 1) == 1;
             batch.setColor(sky.nature(1f, paint));
             Color kingdom = kingdomColor[villages.factionOf(v)];
