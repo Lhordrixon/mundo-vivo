@@ -93,7 +93,7 @@ final class FloraArt {
     }
 
     /** Traz cada cor para perto da média da planta: de longe, a mata vira uma massa, e não cem contornos. */
-    private static void soften(Drawing d, float much) {
+    static void soften(Drawing d, float much) {
         long r = 0L;
         long g = 0L;
         long b = 0L;

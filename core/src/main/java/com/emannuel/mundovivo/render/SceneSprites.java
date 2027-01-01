@@ -21,6 +21,7 @@ final class SceneSprites {
     final Sheet.Piece[] remains = new Sheet.Piece[REMAINS];
     final Sheet.Piece pier;
     final Sheet.Piece lighthouseWorks;
+    final Sheet.Piece reef;
     final Sheet.Piece beam;
     final Sheet.Piece wallSide;
     final Sheet.Piece tower;
@@ -57,6 +58,7 @@ final class SceneSprites {
             remains[i] = sheet.add(book.page("cena/resto/" + i).body);
         }
         pier = sheet.add(book.page("cena/cais").body);
+        reef = sheet.add(book.page("cena/recife").body);
         lighthouseWorks = sheet.add(book.page("cena/farol.obra").body);
         beam = sheet.add(book.page("cena/clarao").body);
         wallSide = sheet.add(book.page("cena/muro.v").body);

@@ -10,6 +10,7 @@ import com.emannuel.mundovivo.sim.creature.CreatureState;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
 import java.util.Arrays;
@@ -408,17 +409,24 @@ public final class LifeRenderer {
         art.kite[(int) (now * 4f) & 1].draw(batch, topX, topY + 9f * scale, scale);
     }
 
+    private static final float TOWER_SECONDS = 3f;
+    private final int[] towerAt = new int[Villages.CAPACITY];
+    private final float[] towerLooked = new float[Villages.CAPACITY];
+
     /** Ao lado do cais, numa ponta livre da praia: no meio da vila a torre taparia a praça. */
     private int towerSpot(int dock, int pier, int width) {
         int outX = pier % width - dock % width;
         int outY = pier / width - dock / width;
-        for (int away = 2; away <= 7; away++) {
-            for (int side = -1; side <= 1; side += 2) {
-                for (int in = 0; in <= 1; in++) {
-                    int x = dock % width + outY * side * away - outX * in;
-                    int y = dock / width + outX * side * away - outY * in;
-                    if (isFreeShore(x, y)) {
-                        return y * width + x;
+        for (int pass = 0; pass < 2; pass++) { // primeiro em terra; se a praia está cheia, numa pedra no raso
+            for (int away = 2; away <= 9; away++) {
+                for (int side = -1; side <= 1; side += 2) {
+                    for (int in = 0; in <= 2; in++) {
+                        int out = pass == 0 ? -in : in + 1;
+                        int x = dock % width + outY * side * away + outX * out;
+                        int y = dock / width + outX * side * away + outY * out;
+                        if (isFreeShore(x, y, pass == 1)) {
+                            return y * width + x;
+                        }
                     }
                 }
             }
@@ -426,8 +434,8 @@ public final class LifeRenderer {
         return (dock / width - outY) * width + dock % width - outX;
     }
 
-    private boolean isFreeShore(int x, int y) {
-        if (!world.inBounds(x - 2, y - 4) || !world.inBounds(x + 2, y + 1) || !world.tileAtUnsafe(x, y).isFirm()) {
+    private boolean isFreeShore(int x, int y, boolean sea) {
+        if (!world.inBounds(x - 2, y - 4) || !world.inBounds(x + 2, y + 1) || (sea ? world.tileAtUnsafe(x, y) != TileType.SHALLOW_WATER : !world.tileAtUnsafe(x, y).isFirm())) {
             return false;
         }
         // A torre tem cinco tiles de altura: nada atrás dela, nem ela em cima de uma porta.
@@ -449,11 +457,18 @@ public final class LifeRenderer {
             return;
         }
         int pier = boats.pierOf(v);
-        int spot = towerSpot(dock, pier, width);
+        if (now >= towerLooked[v] || now < towerLooked[v] - TOWER_SECONDS) { // a praia muda devagar: olha de novo só de vez em quando
+            towerLooked[v] = now + TOWER_SECONDS;
+            towerAt[v] = towerSpot(dock, pier, width);
+        }
+        int spot = towerAt[v];
         float x = px(spot % width + 0.5f);
         float y = py(spot / width + 1f);
         if (!view.shows(x, y, 64f)) {
             return;
+        }
+        if (world.tileAtUnsafe(spot % width, spot / width).isWater()) {
+            art.reef.draw(batch, x, y, 1f);
         }
         if (work < 1f) {
             art.lighthouseWorks.draw(batch, x, y, 1f);

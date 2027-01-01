@@ -105,6 +105,18 @@ def cais():
     return t, (9, 8)
 
 
+def recife():
+    """A pedra no raso onde o farol se firma, com espuma em volta."""
+    t = Tela(26, 14)
+    t.forma([(3, 9), (5, 5), (10, 3), (17, 3), (21, 5), (23, 9), (19, 11), (7, 11)], PEDRA)
+    t.linha(8, 5, 16, 4, 'cinza3')
+    t.contorno()
+    for x in range(1, 25):
+        if x % 4:
+            t.px(x, 11 if 5 < x < 20 else 10, 'branco')
+    return t, (13, 7)
+
+
 def farol(aceso):
     """Torre alta de faixas brancas e vermelhas, com a lanterna no topo."""
     t = Tela(22, 50)
@@ -472,6 +484,7 @@ def todas():
         yield ('cena/ponte.v/%d' % i,) + ponte_v(i)
         yield ('cena/poeira/%d' % i,) + poeira(i)
     yield ('cena/cais',) + cais()
+    yield ('cena/recife',) + recife()
     yield ('cena/farol/0',) + menor(0.72, farol, False)
     yield ('cena/farol/1',) + menor(0.72, farol, True)
     yield ('cena/farol.obra',) + menor(0.72, farol_obra)

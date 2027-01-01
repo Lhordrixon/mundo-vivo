@@ -36,7 +36,7 @@ class WorkArtTest {
     void cropsAndSailsChange() {
         Set<Integer> looks = new HashSet<>();
         for (int stage = 0; stage < WorkArt.CROP_STAGES; stage++) {
-            looks.add(Arrays.hashCode(WorkArt.crop(stage, 0).pixels));
+            looks.add(Arrays.hashCode(WorkArt.crop(stage, 0, 0).pixels));
         }
         assertEquals(WorkArt.CROP_STAGES, looks.size());
         Set<Integer> turns = new HashSet<>();

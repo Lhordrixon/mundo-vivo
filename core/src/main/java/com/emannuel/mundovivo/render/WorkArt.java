@@ -124,17 +124,26 @@ final class WorkArt {
     static final int CROP_STAGES = 5;
     static final int CROP_VARIANTS = 2;
 
+    /** De que lados a roça acaba, um bit para cada: oeste, leste, norte e sul. */
+    static final int CROP_EDGES = 16;
+
+    /** Na beira da roça a terra mexida acaba aos poucos, e não em linha de ladrilho. */
+    private static boolean frayed(int x, int y, int size, int variant, int outside) {
+        int dice = (x * 7 + y * 13 + variant * 5) % 5;
+        int deep = dice < 2 ? 1 : dice == 4 ? 2 : 0;
+        return (outside & 1) != 0 && x < deep || (outside & 2) != 0 && x >= size - deep
+                || (outside & 4) != 0 && y < deep || (outside & 8) != 0 && y >= size - deep;
+    }
+
     /** Um tile de lavoura: três sulcos, e a planta em cada um. */
-    static Drawing crop(int stage, int variant) {
+    static Drawing crop(int stage, int variant, int outside) {
         int size = TerrainPainter.PIXELS;
         int rise = 3;
         Drawing d = new Drawing(size, size + rise, size / 2, size / 2 + rise);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
                 int color = y % 3 == 2 ? 0x62452AFF : (x * 5 + y * 3 + variant * 7) % 11 == 0 ? 0x8C6A3FFF : 0x7A5835FF;
-                // A beirada come um pouco do sulco: roça tem borda de terra mexida, e não de ladrilho.
-                boolean edge = x == 0 || y == 0 || x == size - 1 || y == size - 1;
-                if (!edge || (x * 7 + y * 13 + variant * 5) % 4 != 0) {
+                if (!frayed(x, y, size, variant, outside)) {
                     d.set(x, y + rise, color);
                 }
             }
@@ -142,11 +151,14 @@ final class WorkArt {
         for (int row = 0; row < 3 && stage > 0; row++) {
             int ground = rise + row * 3 + 1;
             for (int x = (row + variant) % 2; x < size; x += stage == 1 ? 2 : 1) {
+                if (frayed(x, row * 3 + 1, size, variant, outside)) {
+                    continue;
+                }
                 int tall = Math.min(stage, 4) - (x + row + variant) % 3 / 2;
                 for (int k = 0; k < Math.max(1, tall); k++) {
                     boolean tip = k == Math.max(1, tall) - 1;
-                    int color = stage == 4 ? (tip ? 0xDDC274FF : k == 0 ? 0x8C7238FF : 0xC09E4EFF)
-                            : stage == 3 ? (tip ? 0xA9B562FF : 0x6A8A46FF) : tip ? 0x84AC58FF : 0x5C8646FF;
+                    int color = stage == 4 ? (tip ? 0xF6DA74FF : k == 0 ? 0x9A7A2EFF : 0xD9AE43FF)
+                            : stage == 3 ? (tip ? 0xBFCB62FF : 0x6F9440FF) : tip ? 0x8FC25AFF : 0x5E9440FF;
                     d.set(x, ground - k, color);
                 }
             }
@@ -362,7 +374,7 @@ final class WorkArt {
             case WOOD:  return new String[] {"cwwwwwwwwW", "cWWWWWWWWW", "cwwwwwwwwW", "cWWWWWWWWW"};
             case STONE: return new String[] {"..qqq..", ".qqqqQ.", "qqqqQQQ", "qqqQQQQ"};
             // Deitado na cabeça: o feixe em pé, de longe, virava coroa.
-            case GRAIN: return new String[] {".nnnnwnnyy.y", "nnnnnwnyyyy.", "YYYYYwYYyyyy", ".YYYYwYYYy.y"};
+            case GRAIN: return new String[] {".nnnwyyyy.y", "YYYYwYYYYYy", ".nnnwyyyyy.", "YYYYwYYYY.y"};
             case MEAL:  return new String[] {"..nn..", ".nnnN.", "nnnnNN", "nnnNNN", ".nnNN."};
             case ORE:   return new String[] {"..fqf..", ".qffqQ.", "qfqfqQQ", "fqqQfQQ"};
             case IRON:  return new String[] {".mmmmM.", "mmmmmMM", "mmmmMMM"};

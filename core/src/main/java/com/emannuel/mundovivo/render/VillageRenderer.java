@@ -102,7 +102,7 @@ public final class VillageRenderer implements Disposable {
     private final Sheet.Piece[] blaze = new Sheet.Piece[WorkArt.FLAMES];
     private final Sheet.Piece store;
     private final Sheet.Piece[] heaps = new Sheet.Piece[3 * WorkArt.HEAPS];
-    private final Sheet.Piece[] crops = new Sheet.Piece[WorkArt.CROP_STAGES * WorkArt.CROP_VARIANTS];
+    private final Sheet.Piece[] crops = new Sheet.Piece[WorkArt.CROP_STAGES * WorkArt.CROP_VARIANTS * WorkArt.CROP_EDGES];
     private final Sheet.Piece mill;
     private final Sheet.Piece[] forge = new Sheet.Piece[2];
     private final Sheet.Piece[] ironHeap = new Sheet.Piece[WorkArt.HEAPS];
@@ -190,7 +190,10 @@ public final class VillageRenderer implements Disposable {
             heaps[i] = sheet.add(WorkArt.heap(PILED[i / WorkArt.HEAPS], i % WorkArt.HEAPS + 1));
         }
         for (int i = 0; i < crops.length; i++) {
-            crops[i] = sheet.add(Palette.repaint(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS))); // rente ao chão: sem fio preto em volta
+            int kind = i / WorkArt.CROP_EDGES;
+            Drawing crop = Palette.repaint(WorkArt.crop(kind / WorkArt.CROP_VARIANTS, kind % WorkArt.CROP_VARIANTS, i % WorkArt.CROP_EDGES));
+            FloraArt.soften(crop, 0.3f); // a roça é chão: quem chama o olho é quem planta
+            crops[i] = sheet.add(crop); // rente ao chão: sem fio preto em volta
         }
         mill = sheet.add(Palette.outline(Palette.repaint(WorkArt.mill())));
         forge[0] = sheet.add(Palette.outline(Palette.repaint(WorkArt.forge(false))));
@@ -348,7 +351,10 @@ public final class VillageRenderer implements Disposable {
                 for (int t = 0; t < Works.PLOT_TILES; t++) {
                     int tile = works.plotTile(corner, t);
                     if (works.isFieldOf(v, tile)) {
-                        crops[cropStage(works.growthAt(tile)) * WorkArt.CROP_VARIANTS + tile % WorkArt.CROP_VARIANTS]
+                        int width = world.width();
+                        int outside = (works.isFieldOf(v, tile - 1) ? 0 : 1) | (works.isFieldOf(v, tile + 1) ? 0 : 2)
+                                | (works.isFieldOf(v, tile - width) ? 0 : 4) | (works.isFieldOf(v, tile + width) ? 0 : 8);
+                        crops[(cropStage(works.growthAt(tile)) * WorkArt.CROP_VARIANTS + tile % WorkArt.CROP_VARIANTS) * WorkArt.CROP_EDGES + outside]
                                 .draw(batch, centerX(tile) + 0.5f, centerY(tile) - 0.5f, 1f);
                     }
                 }
