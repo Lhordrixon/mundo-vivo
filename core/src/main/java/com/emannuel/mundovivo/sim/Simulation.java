@@ -1145,7 +1145,8 @@ public final class Simulation {
             int spot = (int) ((c.id >> (fallen ? 0 : 3)) + turn & 7L);
             int x = site % world.width() + RAISING_X[spot];
             int y = site / world.width() + RAISING_Y[spot];
-            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable() && !villages.isDoorstep(world.index(x, y))
+            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && works.placeAt(world.index(x, y)) == Works.Place.NONE
+                    && !villages.isDoorstep(world.index(x, y)) // nem dentro do rio, nem em cima da fogueira ou da horta
                     && !forces.isEmber(x + 0.5f, y + 0.5f)
                     && (turn >= RAISING_X.length || !villages.isHidden(world.index(x, y)))) {
                 return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES) ? world.index(x, y) : -1;

@@ -277,7 +277,7 @@ public final class Fire {
     }
 
     private int spotAt(int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable() || simulation.villages().isDoorstep(world.index(x, y))) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y))) {
             return -1;
         }
         for (int row = Math.max(0, y - FEAR_TILES); row <= Math.min(world.height() - 1, y + FEAR_TILES); row++) {

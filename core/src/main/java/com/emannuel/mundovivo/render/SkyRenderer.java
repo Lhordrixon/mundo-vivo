@@ -408,7 +408,9 @@ public final class SkyRenderer implements Disposable {
         Works works = simulation.works();
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (villages.exists(v) && works.isLit(v)) {
-                light(batch, view, works.fireOf(v), 0.62f * strength, 3.4f * scale, 2f);
+                // Na neve, que já é branca, a mesma luz estourava.
+                float white = 1f - 0.55f * Math.min(1f, climate.snowAt(works.fireOf(v)) / (float) Climate.FULL);
+                light(batch, view, works.fireOf(v), 0.62f * white * strength, 3.4f * scale, 2f);
             }
             if (villages.exists(v) && simulation.crafts().isForging(v)) {
                 light(batch, view, works.forgeOf(v), 0.55f * strength, 2.2f * scale, 1f);
@@ -418,7 +420,8 @@ public final class SkyRenderer implements Disposable {
             int v = villages.villageAt(tile);
             if (v != Villages.NONE && villages.levelOf(tile) > Villages.TENT && villages.residentsOf(v) > 0
                     && (tile * 7 & 3) != 0) {
-                light(batch, view, tile, 0.42f * strength, 1.1f * scale, 3f);
+                light(batch, view, tile, 0.30f * strength, 1.1f * scale, 3f);
+                light(batch, view, tile, 0.85f * strength, 0.34f * scale, 1f); // a porta acesa: há gente em casa
             }
             float glow = simulation.forces().glowAt(tile);
             if (glow > 0f && (tile & 1) == 0) {

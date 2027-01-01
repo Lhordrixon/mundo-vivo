@@ -165,6 +165,8 @@ public final class VillageRenderer implements Disposable {
         this.bornAt = new float[world.tileCount()];
         this.raisedAt = new float[world.tileCount()];
         this.scaffoldedAt = new float[world.tileCount()];
+        this.mannedAt = new float[world.tileCount()];
+        Arrays.fill(mannedAt, -1000f);
         Arrays.fill(bornAt, -1000f);
         Arrays.fill(raisedAt, -1000f);
         this.debrisUntil = new float[world.tileCount()];
@@ -527,7 +529,7 @@ public final class VillageRenderer implements Disposable {
             }
             if (works.villageOfSite(tile) != Villages.NONE && !(age >= 0f && age < SETTLED_SECONDS)) {
                 // Casa que acabou de subir não volta ao andaime na frente do jogador, mesmo que já a aumentem.
-                scaffold.draw(batch, x, y, scale);
+                drawPoles(batch, tile, x, y, scale);
             }
             if (hall && capital[villages.factionOf(v)] == v) {
                 flags.drawOnPole(batch, villages.factionOf(v), x - 17f * scale, y - 2f * scale, scale);
@@ -537,6 +539,35 @@ public final class VillageRenderer implements Disposable {
             }
         }
     }
+
+    /** O andaime da casa que aumenta: arma-se quando chega quem trabalha nela, e sai quando a obra fica sozinha. */
+    private void drawPoles(SpriteBatch batch, int tile, float x, float y, float scale) {
+        float now = simulation.elapsedSeconds();
+        if (isManned(tile)) {
+            if (now - mannedAt[tile] > POLES_STAY_SECONDS || now < mannedAt[tile]) {
+                scaffoldedAt[tile] = now;
+            }
+            mannedAt[tile] = now;
+        }
+        float alone = now - mannedAt[tile];
+        if (alone >= 0f && alone < POLES_STAY_SECONDS) {
+            float part = Math.min(0.15f + (now - scaffoldedAt[tile]) / SCAFFOLD_SECONDS, (POLES_STAY_SECONDS - alone) / SCAFFOLD_SECONDS);
+            scaffold.drawRising(batch, x, y, scale, Math.min(1f, part));
+        }
+    }
+
+    private boolean isManned(int tile) {
+        for (int i = 0; i < simulation.population(); i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            if (c.targetTile == tile && simulation.labour().isAtWork(c)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static final float POLES_STAY_SECONDS = 6f;
+    private final float[] mannedAt;
 
     private static void drawHouse(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean turned) {
         if (turned) {

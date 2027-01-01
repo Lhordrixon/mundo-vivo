@@ -188,26 +188,28 @@ class CrownsTest {
     @Test
     @DisplayName("filho puxa aos pais na liderança, e as notas vão de 1 a 10")
     void skillsRunInTheFamily() {
-        Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.small(9L)), new CreatureConfig());
-        for (int i = 0; i < 60 * 300; i++) {
-            world.step(1f / 60f);
-        }
         float with = 0f;
         float without = 0f;
         int pairs = 0;
         int[] seen = new int[11];
-        int n = world.population();
-        for (int i = 0; i < n; i++) {
-            Creature c = world.creatures().activeAt(i);
-            int skill = Phenotype.skill(c.genome, Phenotype.LEADERSHIP);
-            seen[skill]++;
-            for (int j = 0; j < n; j++) {
-                Creature other = world.creatures().activeAt(j);
-                if (other.id == c.firstParent) {
-                    with += Math.abs(skill - Phenotype.skill(other.genome, Phenotype.LEADERSHIP));
-                    without += Math.abs(skill - Phenotype.skill(
-                            world.creatures().activeAt((j + n / 2) % n).genome, Phenotype.LEADERSHIP));
-                    pairs++;
+        for (long seed = 9L; seed <= 11L; seed++) {
+            Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig());
+            for (int i = 0; i < 60 * 300; i++) {
+                world.step(1f / 60f);
+            }
+            int n = world.population();
+            for (int i = 0; i < n; i++) {
+                Creature c = world.creatures().activeAt(i);
+                int skill = Phenotype.skill(c.genome, Phenotype.LEADERSHIP);
+                seen[skill]++;
+                for (int j = 0; j < n; j++) {
+                    Creature other = world.creatures().activeAt(j);
+                    if (other.id == c.firstParent) {
+                        with += Math.abs(skill - Phenotype.skill(other.genome, Phenotype.LEADERSHIP));
+                        without += Math.abs(skill - Phenotype.skill(
+                                world.creatures().activeAt((j + n / 2) % n).genome, Phenotype.LEADERSHIP));
+                        pairs++;
+                    }
                 }
             }
         }

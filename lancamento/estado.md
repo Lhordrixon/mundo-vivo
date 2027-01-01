@@ -30,7 +30,7 @@ máximo 0,4 (sementes 7, 701, 702 e 703).
 ## Depois do meteoro
 
 Medido em 72 quedas (sementes 701 a 712): o fogo perto da cratera durava uns
-16 segundos em média e chegava a 40; agora dura 11 e quase sempre acaba antes
+16 segundos em média e chegava a 40; agora dura 11, e na maioria das quedas acaba antes
 dos 20. Obra com fogo encostado espera. O entulho sai primeiro, os andaimes se
 armam um depois do outro, e a casa do meio leva mais gente. Encurralado na
 beira da água, quem foge corre ao longo dela ou se encolhe.
@@ -38,3 +38,15 @@ beira da água, quem foge corre ao longo dela ou se encolhe.
 A cena do teste da roda parada por sede mudou de lugar: a vila de cima nascia
 um passo mais longe do rio e não bebia dele. O teste agora confere que há três
 vilas bebendo.
+
+## Depois da 20ª leitura
+
+- A câmera chega no meio das casas, e não no tile do meio da vila, e escolhe de
+  preferência uma vila com pouco mar em volta.
+- Quem morre baixa a cabeça e se apaga; ninguém mais é girado de lado de dia.
+- Ninguém constrói nem joga água de dentro do rio, da fogueira ou da horta.
+- Andaime em casa que aumenta só aparece com gente trabalhando nela.
+- Farol a pelo menos quatro passos do cais, para o barco aparecer.
+- À noite a porta acesa diz que há gente em casa.
+- Tentado e desfeito: quem está à toa ir até o vizinho para conversar. A
+  conversa subiu só 0,4 ponto (de 3,8% para 4,3% da gente) e a população caiu 3%.

@@ -11,8 +11,8 @@ final class Corpses {
     private static final float SECONDS = 3.5f; // logo some: coberto no chão por muito tempo, parecia uma tábua largada
     private static final float FADE_SECONDS = 1.5f;
     /** Gente deitada de dia parecia dormir, ou defeito: some antes, e a lápide diz o que houve. */
-    private static final float PERSON_SECONDS = 1.5f;
-    private static final float PERSON_FADE_SECONDS = 0.4f;
+    private static final float PERSON_SECONDS = 1.1f;
+    private static final float PERSON_FADE_SECONDS = 0.6f;
     private static final float STONE_SECONDS = 6f;
     private static final float RISE_SECONDS = 0.25f;
 
@@ -85,7 +85,9 @@ final class Corpses {
                 float pale = Math.min(0.35f, age * 0.5f);
                 faded.set(cloths[i].r + (0.88f - cloths[i].r) * pale, cloths[i].g + (0.88f - cloths[i].g) * pale,
                         cloths[i].b + (0.90f - cloths[i].b) * pale, alpha);
-                figures[i].draw(batch, Figure.Gesture.DIE, age < FALL_SECONDS ? 0 : 1, xs[i], ys[i], scale,
+                // Gente baixa a cabeça e se apaga; o boneco girado de lado parecia defeito.
+                boolean person = stones[i] != null;
+                figures[i].draw(batch, person ? Figure.Gesture.MOURN : Figure.Gesture.DIE, person || age < FALL_SECONDS ? 0 : 1, xs[i], ys[i], scale,
                         lefts[i], tint, faded);
             }
         }

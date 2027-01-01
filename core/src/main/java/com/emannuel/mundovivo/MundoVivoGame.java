@@ -651,8 +651,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
             }
         }
         if (home != Villages.NONE) {
-            lookAt(villages.centerOf(home) % simulation.world().width() + 0.5f,
-                    villages.centerOf(home) / simulation.world().width() + 0.5f);
+            frame(home);
         } else if (simulation.population() > 0) {
             Creature someone = simulation.creatures().activeAt(0);
             lookAt(someone.x, someone.y);
@@ -661,12 +660,59 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
     }
 
+    /** Telhado sobe isto acima do tile da casa, e os botões do alto cobrem isto da tela, em tiles. */
+    private static final float ROOF_TILES = 2.5f;
+    private static final float UNDER_BUTTONS_TILES = 1.2f;
+    /** Até onde uma casa ainda é desta vila, no quadro da chegada. */
+    private static final int FRAME_TILES = 11;
+
+    /** Põe no meio do quadro as casas, e não o tile do meio da vila: a da praia ficava no alto, com a tela cheia de mar. */
+    private void frame(int home) {
+        Villages villages = simulation.villages();
+        int width = simulation.world().width();
+        int centerX = villages.centerOf(home) % width;
+        int centerY = villages.centerOf(home) / width;
+        int left = centerX;
+        int right = centerX;
+        int top = centerY;
+        int bottom = centerY;
+        for (int y = centerY - FRAME_TILES; y <= centerY + FRAME_TILES; y++) {
+            for (int x = centerX - FRAME_TILES; x <= centerX + FRAME_TILES; x++) {
+                if (simulation.world().inBounds(x, y) && (villages.villageAt(y * width + x) == home
+                        || simulation.works().placeAt(y * width + x) != Works.Place.NONE && simulation.works().villageAt(y * width + x) == home)) {
+                    left = Math.min(left, x);
+                    right = Math.max(right, x);
+                    top = Math.min(top, y);
+                    bottom = Math.max(bottom, y);
+                }
+            }
+        }
+        lookAt((left + right) * 0.5f + 0.5f, (top - ROOF_TILES - UNDER_BUTTONS_TILES + bottom) * 0.5f + 0.5f);
+    }
+
+    /** Quanto do quadro da chegada seria mar, de 0 a 1. */
+    private float seaAround(int v) {
+        int width = simulation.world().width();
+        int center = simulation.villages().centerOf(v);
+        int sea = 0;
+        int seen = 0;
+        for (int dy = -9; dy <= 9; dy++) {
+            for (int dx = -18; dx <= 18; dx++) {
+                int x = center % width + dx;
+                int y = center / width + dy;
+                seen++;
+                sea += !simulation.world().inBounds(x, y) || simulation.world().tileAtUnsafe(x, y).isWater() ? 1 : 0;
+            }
+        }
+        return sea / (float) seen;
+    }
+
     /** A gente da vila, menos metade da que mora nas vizinhas que apareceriam junto. */
     private float roomOf(int v) {
         Villages villages = simulation.villages();
         int width = simulation.world().width();
         int center = villages.centerOf(v);
-        float room = villages.residentsOf(v);
+        float room = villages.residentsOf(v) * (1f - 0.8f * seaAround(v)); // mar vazio não conta história
         for (int other = 0; other < Villages.CAPACITY; other++) {
             if (other != v && villages.exists(other)
                     && Math.abs(villages.centerOf(other) % width - center % width) < NEIGHBOUR_TILES
@@ -1796,7 +1842,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
         ScreenUtils.clear(SEA);
 
-        controller.makeRoom(controls.isUnfolded() ? controls.top() * 0.5f : 0f);
+        controller.makeRoom(controls.isUnfolded() ? controls.top() * 0.35f : 0f);
         controller.update();
         int impact = forces.newImpact();
         if (impact >= 0) {

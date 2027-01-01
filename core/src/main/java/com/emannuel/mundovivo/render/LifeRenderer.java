@@ -510,7 +510,7 @@ public final class LifeRenderer {
         int outX = pier % width - dock % width;
         int outY = pier / width - dock / width;
         for (int pass = 0; pass < 2; pass++) { // primeiro em terra; se a praia está cheia, numa pedra no mar
-            for (int away = 2; away <= 9; away++) {
+            for (int away = 4; away <= 10; away++) { // mais perto que isto, a torre tapa o barco no cais
                 for (int side = -1; side <= 1; side += 2) {
                     for (int in = 0; in <= 3; in++) {
                         int out = pass == 0 ? -in : in + 1;
@@ -527,7 +527,7 @@ public final class LifeRenderer {
         for (int ring = 4; ring <= 14; ring++) {
             for (int y = -ring; y <= ring; y++) {
                 for (int x = -ring; x <= ring; x += Math.abs(y) == ring ? 1 : 2 * ring) {
-                    if (isFreeShore(pier % width + x, pier / width + y, true, 2)) {
+                    if (Math.abs(x) >= 4 && isFreeShore(pier % width + x, pier / width + y, true, 2)) {
                         return (pier / width + y) * width + pier % width + x;
                     }
                 }
