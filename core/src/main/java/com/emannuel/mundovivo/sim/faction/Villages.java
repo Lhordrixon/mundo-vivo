@@ -326,7 +326,7 @@ public final class Villages {
 
     /** O reino forjou ferro nesta vila: a primeira vez vai para a crônica. */
     public void tellIron(int v) {
-        if (!relations.peoples().knowsIron(faction[v])) {
+        if (faction[v] != NONE && !relations.peoples().knowsIron(faction[v])) { // a vila pode acabar com a peça na bancada
             relations.peoples().learnIron(faction[v]);
             chronicle.write(Chronicle.Kind.FIRST_IRON, Chronicle.Cause.FORGE, faction[v], center[v]).village =
                     nameSeed[v];
@@ -1026,6 +1026,9 @@ public final class Villages {
         version++;
         if (cause != Chronicle.Cause.TERRAIN) {
             int left = isStone(tile) ? BIG_HOUSE : Math.min(WOOD_HOUSE, houseLevel[tile]);
+            if (left == TENT && houses[v] > 0 && cause != Chronicle.Cause.EMPTINESS && cause != Chronicle.Cause.SIEGE) {
+                left = WOOD_HOUSE; // a vila ficou: a tenda caída marca onde se ergue de novo
+            }
             ruins.leave(tile, Math.max(left, ruins.levelAt(tile)), nameSeed[v]);
         }
         noteLoss(v, cause, cause == Chronicle.Cause.EMPTINESS ? deserted[v] : because);
@@ -1208,7 +1211,7 @@ public final class Villages {
 
     /** A palafita: no raso, com terra do reino encostada, e com vão entre uma e outra. */
     private boolean hasRoomForStilts(int x, int y, Territory territory) {
-        if (!world.inBounds(x, y) || !isOnWater(world.index(x, y))) {
+        if (!world.inBounds(x, y) || !isOnWater(world.index(x, y)) || embers.test(world.index(x, y))) {
             return false;
         }
         boolean shore = false;

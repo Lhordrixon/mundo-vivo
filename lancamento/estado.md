@@ -71,3 +71,31 @@ vilas bebendo.
   sozinha foi a reprovação mais grave.
 - O teste da muralha media a partir da casa principal, que pode cair e mudar;
   agora mede a partir da muralha, e exige que não haja buraco em terra firme.
+
+## Depois da 22ª leitura
+
+- **A roça vive.** Muitas vilas tinham trigo maduro e a gente procurando comida
+  no mato. Agora quem tem fome, sem refeição guardada, ceifa e come; e quem
+  está na idade de namorar também colhe, se falta comida. A colheita foi de 12,8
+  para 19,6 por minuto em cada vila, e as vilas quase sem colheita caíram de 14
+  em 103 para 2 em 126 (sementes 7 e 701 a 705).
+- **O fogo acaba antes:** de 14,4 para 10 segundos em média, em 36 meteoros.
+  Cada um corria atrás de um lugar exato, que mudava quando o fogo andava;
+  agora joga a água de onde ela já alcança. Mata ardendo junto ao muro também
+  se apaga.
+- **Tenda que cai num desastre também se reergue.** Ela não deixava ruína: os
+  escombros sumiam e ali não subia nada. Quase tudo volta em 28 a 40 segundos,
+  menos a casa que ficou debaixo da cratera.
+- A maca passa por trás das casas; o barco, por trás do muro.
+- Roupa sempre mais clara que o telhado e a parede.
+- O balão diz de que a pessoa morreu enquanto ela ainda está ali, e some antes
+  da lápide.
+- Quem conversa tem a vez nos três balões da tela.
+- População nos 12 mundos de sempre: de 7.679 para 7.941.
+- Fica como está: o mapa sobe quando o menu abre, para o menu não tapar as
+  casas de baixo.
+- Corrigido de passagem: o jogo fecharia sozinho se uma vila acabasse enquanto
+  alguém forjava ferro nela; e os guelrudos erguiam palafita em cima da brasa.
+- O teste das dívidas de guerra olhava só dois mundos, e nos dois ninguém pagou
+  desta vez. Agora ele percorre até seis, na ordem. Nas seis sementes (201 a
+  206) foram pagas 14 dívidas antes e 13 depois: a regra segue viva.

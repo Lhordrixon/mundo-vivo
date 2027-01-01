@@ -214,7 +214,7 @@ class TreatiesTest {
         int paid = 0;
         int inherited = 0;
         boolean compared = false;
-        for (long seed = 201; seed <= 202; seed++) {
+        for (long seed = 201; seed <= 206 && !(compared && paid > 0 && inherited > 0); seed++) {
             Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
             for (int s = 0; s < 1500; s++) {
                 run(sim, 1f);

@@ -146,22 +146,9 @@ public final class LifeRenderer {
             }
         }
         batch.setColor(1f, 1f, 1f, 1f);
+        // O barco vem antes da muralha: por cima dela, parecia navegar na pedra.
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (!villages.exists(v)) {
-                continue;
-            }
-            if (customs.has(v) && showsVillage(view, v, 160f)) {
-                drawBridge(batch, v, width);
-                drawGraves(batch, v, width);
-                if (customs.hasWall(v)) {
-                    drawWall(batch, v, width, false);
-                }
-                if (customs.isFeasting(v) && simulation.works().fireOf(v) >= 0) {
-                    int fire = simulation.works().fireOf(v);
-                    art.table.draw(batch, px(fire % width + 0.5f), py(fire / width - 1.5f), 1f);
-                }
-            }
-            int pier = boats.pierOf(v);
+            int pier = villages.exists(v) ? boats.pierOf(v) : Boats.NONE;
             if (pier != Boats.NONE) {
                 int dock = boats.dockOf(v);
                 float x = px((pier % width + dock % width) * 0.5f + 0.5f);
@@ -195,6 +182,22 @@ public final class LifeRenderer {
                 piece.drawMirrored(batch, x, y - 2f * scale, scale);
             } else {
                 piece.draw(batch, x, y - 2f * scale, scale);
+            }
+        }
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v)) {
+                continue;
+            }
+            if (customs.has(v) && showsVillage(view, v, 160f)) {
+                drawBridge(batch, v, width);
+                drawGraves(batch, v, width);
+                if (customs.hasWall(v)) {
+                    drawWall(batch, v, width, false);
+                }
+                if (customs.isFeasting(v) && simulation.works().fireOf(v) >= 0) {
+                    int fire = simulation.works().fireOf(v);
+                    art.table.draw(batch, px(fire % width + 0.5f), py(fire / width - 1.5f), 1f);
+                }
             }
         }
     }
@@ -391,13 +394,18 @@ public final class LifeRenderer {
             }
             drawLighthouse(batch, view, v, width, now, night);
         }
+    }
+
+    /** O cortejo passa na ordem das linhas: por trás das casas que estão na frente dele. */
+    void renderRow(SpriteBatch batch, View view, float scale, int row) {
+        float now = simulation.elapsedSeconds();
         for (int f = 0; f < Customs.FUNERALS; f++) {
-            if (!customs.isFuneral(f)) {
+            if (!customs.isFuneral(f) || (int) customs.funeralY(f) != row) {
                 continue;
             }
             float x = px(customs.funeralX(f));
             float y = py(customs.funeralY(f));
-            if (view.shows(x, y, 24f * scale) && !isAmongHouses(customs.funeralX(f), customs.funeralY(f))) {
+            if (view.shows(x, y, 24f * scale)) {
                 // A maca só se vê nos ombros de dois: no chão, ninguém entendia o que era. Num desastre, eles fogem.
                 if (simulation.forces().isShaken(customs.funeralX(f), customs.funeralY(f))) {
                     continue;
@@ -411,22 +419,6 @@ public final class LifeRenderer {
             }
         }
     }
-
-    /** Por cima de casa ou banca o cortejo não passa: some atrás dela e sai do outro lado. */
-    private boolean isAmongHouses(float x, float y) {
-        int width = simulation.world().width();
-        for (int ty = Math.max(0, (int) y); ty <= Math.min(simulation.world().height() - 1, (int) y + 2); ty++) {
-            for (int tx = Math.max(0, (int) x - 1); tx <= Math.min(width - 1, (int) x + 1); tx++) {
-                int tile = ty * width + tx;
-                if (simulation.villages().villageAt(tile) != Villages.NONE
-                        || simulation.works().placeAt(tile) != Works.Place.NONE && simulation.works().placeAt(tile) != Works.Place.FIELD) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
 
     /** Com casa ardendo por perto ninguém solta pipa. */
     private boolean isFireNear(Creature c) {

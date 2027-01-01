@@ -9,7 +9,8 @@ import java.io.IOException;
 /**
  * O que sobra de uma casa que caiu.
  *
- * <p>Tenda não deixa nada. Casa de madeira e de pedra deixam paredes
+ * <p>Tenda vazia ou de vila que acabou não deixa nada; a que um desastre
+ * derruba marca onde a vila vai erguer de novo. Casa de madeira e de pedra deixam paredes
  * quebradas, que o mato toma em alguns minutos. Quem constrói por perto
  * começa por elas: a casa que nasce sobre a ruína gasta metade do material
  * até voltar a ser o que era. Quem funda uma vila entre as ruínas de outra

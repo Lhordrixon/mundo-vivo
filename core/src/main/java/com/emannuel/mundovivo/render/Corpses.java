@@ -11,7 +11,7 @@ final class Corpses {
     private static final float SECONDS = 3.5f; // logo some: coberto no chão por muito tempo, parecia uma tábua largada
     private static final float FADE_SECONDS = 1.5f;
     /** Gente deitada de dia parecia dormir, ou defeito: some antes, e a lápide diz o que houve. */
-    private static final float PERSON_SECONDS = 1.1f;
+    private static final float PERSON_SECONDS = 1.9f;
     private static final float PERSON_FADE_SECONDS = 0.6f;
     private static final float STONE_SECONDS = 6f;
     private static final float RISE_SECONDS = 0.25f;
@@ -26,7 +26,7 @@ final class Corpses {
     private final Color faded = new Color();
     private int next;
 
-    private static final float SIGN_SECONDS = 3f;
+    private static final float SIGN_SECONDS = PERSON_SECONDS - PERSON_FADE_SECONDS; // em cima da lápide, o balão parecia ser dela
     private final Sheet.Piece[] signs = new Sheet.Piece[MOST];
     private final Sheet.Piece[] stones = new Sheet.Piece[MOST];
 
@@ -52,7 +52,7 @@ final class Corpses {
         int told = 0;
         for (int i = 0; i < MOST && told < 2; i++) {
             float age = now - since[i];
-            if (figures[i] == null || signs[i] == null || age < FALL_SECONDS || age > SIGN_SECONDS || !view.shows(xs[i], ys[i], 16f * scale)) {
+            if (figures[i] == null || signs[i] == null || age < 0f || age > SIGN_SECONDS || !view.shows(xs[i], ys[i], 16f * scale)) {
                 continue;
             }
             signs[i].draw(batch, xs[i], ys[i] + 8f * scale, scale);

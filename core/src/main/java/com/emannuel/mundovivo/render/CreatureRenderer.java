@@ -228,6 +228,9 @@ public final class CreatureRenderer {
                 }
             }
             if (row < world.height()) {
+                if (between != null) {
+                    between.renderRow(batch, view, scale, row);
+                }
                 houses.renderRow(batch, view, sky, row, minScale);
             }
         }
@@ -235,14 +238,20 @@ public final class CreatureRenderer {
             balloonFrame++;
             spoken = 0;
             corpses.renderSigns(batch, view, now, scale);
-            for (int i = 0; i < count; i++) {
-                if (isSeen(view, pool.activeAt(i), scale) && !isHidden(pool.activeAt(i)) && presence[pool.activeAt(i).slot()] > 0.5f) {
-                    drawIcon(batch, pool.activeAt(i), now, scale);
+            for (int pass = 0; pass < 2; pass++) { // primeiro quem conversa: sem o balão, são dois parados
+                for (int i = 0; i < count; i++) {
+                    Creature c = pool.activeAt(i);
+                    if (simulation.isTalking(c) == (pass == 0) && isSeen(view, c, scale) && !isHidden(c) && presence[c.slot()] > 0.5f) {
+                        drawIcon(batch, c, now, scale);
+                    }
                 }
             }
         }
         batch.setColor(Color.WHITE);
     }
+
+    /** O que passa no meio das casas e da gente, linha por linha. */
+    private LifeRenderer between;
 
     /** Quanto de cada um aparece, de 0 a 1: quem some na roda, ou volta dela, esmaece em vez de piscar. */
     private final float[] presence;
@@ -468,7 +477,8 @@ public final class CreatureRenderer {
 
     /** O desenhista das cenas de vida deste mundo; precisa saber a altura de cada pessoa e quem está dentro de casa. */
     public LifeRenderer life(Icons icons) {
-        return new LifeRenderer(simulation, icons, this, worldPixelHeight);
+        between = new LifeRenderer(simulation, icons, this, worldPixelHeight);
+        return between;
     }
 
     /** A lavoura é chão: vem antes da muralha, das pontes e das covas. */
@@ -545,6 +555,7 @@ public final class CreatureRenderer {
         }
         Figure figure = sprites.figure(simulation.villages().peopleOf(village), false, false);
         Color cloth = clothNow.set(kingdomColor[simulation.villages().factionOf(village)]);
+        mix(cloth, 1f, 1f, 1f, 0.30f);
         wear(cloth, village);
         for (int side = -1; side <= 1; side += 2) {
             figure.shadow().draw(batch, x + side * BEARER_APART * scale, y, scale);
@@ -950,8 +961,8 @@ public final class CreatureRenderer {
     }
 
     /**
-     * Cada um tem a sua roupa: a cor do reino cheia, desbotada de sol, escura ou
-     * de linho cru. O rei e a tropa vestem a cor inteira.
+     * Cada um tem a sua roupa: a cor do reino viva, desbotada de sol, lavada ou
+     * de linho cru; sempre mais clara que o telhado e a parede. O rei e a tropa vestem a cor inteira.
      */
     private static void wear(Color cloth, long id) {
         switch ((int) ((id >> 1) * 5L % 4L)) {
@@ -959,12 +970,13 @@ public final class CreatureRenderer {
                 mix(cloth, 1f, 1f, 1f, 0.30f); // mais clara da mesma cor: misturada com areia, o azul virava cinza de parede
                 break;
             case 2:
-                mix(cloth, 0.16f, 0.13f, 0.20f, 0.38f);
+                mix(cloth, 1f, 0.97f, 0.92f, 0.48f); // lavada: a escura sumia na frente do telhado
                 break;
             case 3:
                 mix(cloth, 0.90f, 0.76f, 0.50f, 0.80f); // linho quase cru
                 break;
             default:
+                mix(cloth, 1f, 1f, 1f, 0.14f);
                 break;
         }
     }

@@ -940,6 +940,9 @@ public final class Simulation {
         }
         if (c.targetTile < 0) {
             c.targetTile = labour.mealFor(c);
+            if (c.targetTile < 0 && labour.reapsToEat(c)) {
+                return;
+            }
         }
         if (c.targetTile < 0 || !foodMap.isEdible(c.targetTile) && !flora.isRipe(c.targetTile)
                 && !works.hasMeal(c.targetTile, c.factionId)) {

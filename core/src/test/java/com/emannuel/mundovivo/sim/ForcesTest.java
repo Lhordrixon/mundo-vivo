@@ -217,6 +217,7 @@ class ForcesTest {
                         int site = villages.exists(v) ? villages.siteOf(v, k) : Villages.NONE;
                         if (site != Villages.NONE) {
                             worked[site] = villages.ruins().raisedAt(site);
+                            sim.fire().ignite(site - 1); // o balde é ligeiro: sem isto, mal se vê obra com fogo ao lado
                             burned[site] = burnsBeside(sim, site);
                         }
                     }
@@ -272,7 +273,7 @@ class ForcesTest {
                         assertFalse(sim.customs().isFeasting(v), "festa ao lado da cratera");
                     }
                     int site = villages.siteOf(v, 0);
-                    assertFalse(site != Villages.NONE && sim.forces().isEmber(site % width + 0.5f, site / width + 0.5f), "obra em cima da brasa");
+                    assertFalse(site != Villages.NONE && sim.forces().isEmber(site % width + 0.5f, site / width + 0.5f), "obra em cima da brasa, semente " + seed + " segundo " + second + " vila " + v + " ladrilho " + site + (site < 0 ? "" : " ruina " + villages.ruins().levelAt(site) + " erguida " + villages.ruins().raisedAt(site)));
                 }
             }
         }

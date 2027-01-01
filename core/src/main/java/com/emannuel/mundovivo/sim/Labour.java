@@ -56,6 +56,8 @@ public final class Labour {
     /** De até onde se volta ao depósito para comer, e a fome que faz largar a carga. */
     private static final int MEAL_TILES = 10;
     private static final float TOO_HUNGRY = 0.7f;
+    /** Antes desta fome, quem não acha refeição ainda procura no mato: o trigo enche o depósito. */
+    private static final float REAPS_TO_EAT = 0.55f;
 
     /** O que a vila guarda para quem estiver com muita fome. */
     private static final int RESERVE = 20;
@@ -136,15 +138,37 @@ public final class Labour {
      * @return se a pessoa achou o que fazer
      */
     boolean takeJob(Creature c) {
-        if (c.factionId < 0 || c.soldier || !c.isAdult(config)
-                || c.reproductionCooldown < COURTING_SECONDS && !(c.reproductionCooldown > 0f && crafts.counts(c))) {
+        if (c.factionId < 0 || c.soldier || !c.isAdult(config)) {
             return false;
         }
+        // Quem está na hora de namorar não pega serviço, a não ser a roça, quando falta comida.
+        boolean courting = c.reproductionCooldown < COURTING_SECONDS && !(c.reproductionCooldown > 0f && crafts.counts(c));
         int v = homeOf(c);
         if (v == Villages.NONE || villages.isUnderSiege(v) || works.depotOf(v) == Villages.NONE) {
             return false;
         }
-        int tile = jobIn(v, c);
+        int tile = !courting ? jobIn(v, c) : isShortOfFood(v) ? fieldFor(v, c) : -1;
+        if (tile < 0) {
+            return false;
+        }
+        c.state = CreatureState.WORKING;
+        c.targetTile = tile;
+        c.work = 0f;
+        return true;
+    }
+
+    /** Menos de uma refeição guardada para cada dois moradores. */
+    private boolean isShortOfFood(int v) {
+        return 2 * (works.stockOf(v, Works.Good.MEAL) + works.stockOf(v, Works.Good.GRAIN)) < villages.residentsOf(v);
+    }
+
+    /** Com fome e sem refeição guardada, quem tem trigo maduro perto colhe e come ali mesmo. */
+    boolean reapsToEat(Creature c) {
+        if (c.hunger < REAPS_TO_EAT || c.factionId < 0 || c.soldier || !c.isAdult(config) || c.cargo != Works.Good.NONE) {
+            return false;
+        }
+        int v = homeOf(c);
+        int tile = v == Villages.NONE || villages.isUnderSiege(v) ? -1 : fieldFor(v, c, true);
         if (tile < 0) {
             return false;
         }
@@ -214,6 +238,10 @@ public final class Labour {
 
     /** O pedaço de lavoura mais perto que pede mão e não tem ninguém. */
     private int fieldFor(int v, Creature c) {
+        return fieldFor(v, c, false);
+    }
+
+    private int fieldFor(int v, Creature c, boolean onlyRipe) {
         boolean full = works.stockOf(v, Works.Good.MEAL) + works.stockOf(v, Works.Good.GRAIN)
                 >= Works.roomFor(Works.Good.MEAL) * 3 / 4;
         int best = -1;
@@ -227,7 +255,7 @@ public final class Labour {
                 }
                 Job job = jobAt(tile);
                 int distance = squared(tile, c.tileX(), c.tileY());
-                if ((job == Job.SOW || job == Job.REAP && !full) && distance < bestDistance
+                if ((job == Job.SOW && !onlyRipe || job == Job.REAP && (onlyRipe || !full)) && distance < bestDistance
                         && isClear(c.tileX(), c.tileY(), tile) && workersAt(tile, c) == 0) {
                     best = tile;
                     bestDistance = distance;
@@ -331,13 +359,13 @@ public final class Labour {
     // --------------------------------------------------------------- trabalhar
 
     void stepWorking(Creature c, float dt) {
-        if (c.hunger >= config.hungerSeekThreshold) {
+        int tile = c.targetTile;
+        Job job = c.soldier || tile < 0 ? Job.NONE : jobAt(tile, c);
+        if (c.hunger >= config.hungerSeekThreshold && job != Job.REAP) {
             rest(c);
             c.state = CreatureState.SEEKING_FOOD;
             return;
         }
-        int tile = c.targetTile;
-        Job job = c.soldier || tile < 0 ? Job.NONE : jobAt(tile, c);
         if (job == Job.NONE) {
             rest(c);
             return;
@@ -399,6 +427,11 @@ public final class Labour {
                 break;
             default:
                 if (c.work >= FIELD_SECONDS && works.reap(tile)) {
+                    if (c.hunger >= config.hungerSeekThreshold) {
+                        c.hunger = config.hungerFullThreshold; // um feixe, uma refeição
+                        rest(c);
+                        break;
+                    }
                     pickUp(c, Works.Good.GRAIN, SHEAF);
                 }
                 break;

@@ -222,7 +222,7 @@ public final class Fire {
             for (int column = Math.max(0, x - BY_A_HOUSE); column <= Math.min(world.width() - 1, x + BY_A_HOUSE); column++) {
                 int near = world.index(column, row);
                 // A casa que acabou de cair também conta: é ali que a vila vai erguer de novo.
-                if (simulation.villages().villageAt(near) != Villages.NONE || simulation.villages().ruins().levelAt(near) != 0) {
+                if (simulation.villages().villageAt(near) != Villages.NONE || simulation.villages().ruins().levelAt(near) != 0 || simulation.customs().isStone(near)) {
                     return true;
                 }
             }
@@ -236,6 +236,7 @@ public final class Fire {
     /** Com o fogo largo, de um passo mais longe. */
     private static final int[] FAR_X = {-4, 4, -2, 2, -4, 4, 0, 0};
     private static final int[] FAR_Y = {1, 1, 4, 4, 3, 3, 4, 5};
+    private static final float NEAR_THROW = 3.2f;
     private static final float HELP_TILES = 15f;
     /** A chance por segundo de um balde só apagar: com vizinho por perto, a maior parte das casas se salva. */
     private static final float BUCKET_CHANCE = 0.05f;
@@ -259,6 +260,16 @@ public final class Fire {
 
     /** De onde esta pessoa joga água: cada uma no seu lugar, dos lados e à frente; se ali não dá pé, no seguinte. -1 se em nenhum. */
     private int spotFor(Creature c, int home) {
+        // Quem já está ao alcance joga dali: o fogo anda, e correr atrás do lugar certo era nunca jogar.
+        float reach = NEAR_THROW + (c.id >> 1 & 3L) * 0.4f;
+        float dx = home % world.width() + 0.5f - c.x;
+        float dy = home / world.width() + 0.5f - c.y;
+        if (dx * dx + dy * dy <= reach * reach) {
+            int here = spotAt(c.tileX(), c.tileY());
+            if (here >= 0) {
+                return here;
+            }
+        }
         for (int turn = 0; turn < SPOT_X.length; turn++) {
             int place = (int) ((c.id >> 1) + turn & 7L);
             int spot = spotAt(home % world.width() + SPOT_X[place], home / world.width() + SPOT_Y[place]);
@@ -277,7 +288,7 @@ public final class Fire {
     }
 
     private int spotAt(int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y))) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y)) || simulation.customs().isStone(world.index(x, y))) {
             return -1;
         }
         for (int row = Math.max(0, y - FEAR_TILES); row <= Math.min(world.height() - 1, y + FEAR_TILES); row++) {

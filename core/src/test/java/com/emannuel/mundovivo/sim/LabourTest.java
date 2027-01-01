@@ -191,6 +191,46 @@ class LabourTest {
     }
 
     @Test
+    @DisplayName("sem nada guardado e sem mato, quem tem fome ceifa o trigo maduro da sua vila")
+    void theHungryReapTheirOwnField() {
+        Simulation sim = village(TileType.GRASSLAND, 6, longLived());
+        run(sim, 60f);
+        Works works = sim.works();
+        int corner = works.plotOf(0, 0);
+        assertTrue(corner != Villages.NONE, "vila sem lavoura");
+        for (int t = 0; t < Works.PLOT_TILES; t++) {
+            works.sow(works.plotTile(corner, t));
+            works.ripen(works.plotTile(corner, t));
+        }
+        works.takeOut(0, Works.Good.MEAL, works.stockOf(0, Works.Good.MEAL));
+        works.takeOut(0, Works.Good.GRAIN, works.stockOf(0, Works.Good.GRAIN));
+        for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+            sim.foodMap().consume(tile, 10f);
+        }
+        for (int i = 0; i < sim.population(); i++) {
+            sim.creatures().activeAt(i).hunger = 0.7f;
+        }
+        int ripe = ripeTiles(works, corner);
+        assertTrue(ripe >= 4, "trigo maduro: " + ripe);
+        run(sim, 15f);
+        assertTrue(ripeTiles(works, corner) <= ripe - 3, "ceifaram de " + ripe + " para " + ripeTiles(works, corner));
+        int fed = 0;
+        for (int i = 0; i < sim.population(); i++) {
+            fed += sim.creatures().activeAt(i).hunger < 0.5f ? 1 : 0;
+        }
+        assertTrue(fed >= 3, "só " + fed + " comeram do que ceifaram");
+        assertEquals(0, sim.deathsByStarvation());
+    }
+
+    private static int ripeTiles(Works works, int corner) {
+        int ripe = 0;
+        for (int t = 0; t < Works.PLOT_TILES; t++) {
+            ripe += works.isRipe(works.plotTile(corner, t)) ? 1 : 0;
+        }
+        return ripe;
+    }
+
+    @Test
     @DisplayName("um raio no depósito leva o que havia nele, e o mar leva a lavoura")
     void powersReachTheWorks() {
         Simulation sim = village(TileType.GRASSLAND, 12, longLived());
