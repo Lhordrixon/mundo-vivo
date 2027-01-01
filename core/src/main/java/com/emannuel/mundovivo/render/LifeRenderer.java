@@ -417,14 +417,14 @@ public final class LifeRenderer {
     private int towerSpot(int dock, int pier, int width) {
         int outX = pier % width - dock % width;
         int outY = pier / width - dock / width;
-        for (int pass = 0; pass < 2; pass++) { // primeiro em terra; se a praia está cheia, numa pedra no raso
+        for (int pass = 0; pass < 3; pass++) { // primeiro em terra; se a praia está cheia, numa pedra no mar, e por fim onde couber
             for (int away = 2; away <= 9; away++) {
                 for (int side = -1; side <= 1; side += 2) {
-                    for (int in = 0; in <= 2; in++) {
+                    for (int in = 0; in <= 3; in++) {
                         int out = pass == 0 ? -in : in + 1;
                         int x = dock % width + outY * side * away + outX * out;
                         int y = dock / width + outX * side * away + outY * out;
-                        if (isFreeShore(x, y, pass == 1)) {
+                        if (isFreeShore(x, y, pass >= 1, pass == 2 ? 1 : 2)) {
                             return y * width + x;
                         }
                     }
@@ -434,13 +434,13 @@ public final class LifeRenderer {
         return (dock / width - outY) * width + dock % width - outX;
     }
 
-    private boolean isFreeShore(int x, int y, boolean sea) {
-        if (!world.inBounds(x - 2, y - 4) || !world.inBounds(x + 2, y + 1) || (sea ? world.tileAtUnsafe(x, y) != TileType.SHALLOW_WATER : !world.tileAtUnsafe(x, y).isFirm())) {
+    private boolean isFreeShore(int x, int y, boolean sea, int room) {
+        if (!world.inBounds(x - 2, y - 4) || !world.inBounds(x + 2, y + 1) || (sea ? !world.tileAtUnsafe(x, y).isWater() || world.tileAtUnsafe(x, y) == TileType.RIVER : !world.tileAtUnsafe(x, y).isFirm())) {
             return false;
         }
         // A torre tem cinco tiles de altura: nada atrás dela, nem ela em cima de uma porta.
-        for (int row = y - 4; row <= y + 1; row++) {
-            for (int column = x - 2; column <= x + 2; column++) {
+        for (int row = y - 2 - room; row <= y + 1; row++) {
+            for (int column = x - room; column <= x + room; column++) {
                 int tile = world.index(column, row);
                 if (villages.villageAt(tile) != Villages.NONE || simulation.works().placeAt(tile) != com.emannuel.mundovivo.sim.faction.Works.Place.NONE) {
                     return false;

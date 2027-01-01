@@ -228,14 +228,14 @@ final class MeteorArt {
             }
         }
         for (int layer = 0; layer < 3; layer++) {
-            for (int i = 0; i < 13; i++) { // a fumaça que sobe da cratera
-                float part = (t - 0.35f - i * 0.17f) / (3f + 1.2f * FloraArt.unit(i, 8, 1));
+            for (int i = 0; i < 24; i++) { // a fumaça que sobe da cratera: grossa no começo, um fio só no fim
+                float part = (t - 0.35f - i * 0.24f) / (3f + 1.2f * FloraArt.unit(i, 8, 1));
                 if (part <= 0f || part >= 1f) {
                     continue;
                 }
-                float side = (FloraArt.unit(i, 1, 1) - 0.5f) * 18f + part * part * 22f;
+                float side = (FloraArt.unit(i, 1, 1) - 0.5f) * (18f - 0.7f * i) + part * part * 22f;
                 float high = 6f + 66f * (1f - (1f - part) * (1f - part));
-                float size = 11f * Math.min(1f, 4f * part) * (1f - part * part);
+                float size = (11f - 0.26f * i) * Math.min(1f, 4f * part) * (1f - part * part);
                 cloud(batch, layer, part < 0.25f ? 0x5A3A38 : 0x4E4650, part < 0.25f ? 0x8A4A36 : 0x6F6570, x + side * scale, y + high * scale, size, scale);
             }
         }

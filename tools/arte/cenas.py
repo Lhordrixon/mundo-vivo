@@ -185,13 +185,14 @@ def muro_v():
     t = Tela(12, 14)
     for y in range(14):
         for x in range(12):
-            t.px(x, y, 'ink' if x in (0, 11) else 'cinza3' if x in (1, 2) else 'cinza2' if x in (9, 10) else 'cinza1' if x in (3, 8) else 'terra3' if y % 4 else 'terra2')
-    for y in (0, 1, 7, 8):  # ameias
-        for x in (1, 2, 9, 10):
-            t.px(x, y, 'branco' if x < 3 else 'cinza3')
-    for y in (2, 9):
-        for x in (1, 2, 9, 10):
-            t.px(x, y, 'cinza1')
+            # Liso e contínuo: junta de lado a lado, ou ameia branca, fazia dele um trilho de trem.
+            t.px(x, y, 'ink' if x in (0, 11) else 'cinza3' if x < 3 else 'cinza1' if x > 7 else 'cinza2')
+        t.px(3, y, 'cinza1')
+    for x, y in ((4, 3), (5, 3), (6, 10), (7, 10), (5, 4), (6, 9)):  # as lajes do passeio
+        t.px(x, y, 'cinza1')
+    for y in (5, 12):  # a fresta entre as ameias, só na beirada
+        t.px(1, y, 'cinza1'); t.px(2, y, 'cinza2'); t.px(10, y, 'ink')
+    t.px(9, 8, 'cinza2'); t.px(9, 1, 'cinza2')
     return t, (6, 13)
 
 

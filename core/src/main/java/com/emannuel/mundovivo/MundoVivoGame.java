@@ -1815,6 +1815,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         forces.renderGround(batch, view);
         spellRenderer.renderGround(batch, view);
         float lifeScale = Math.max(1f, camera.zoom * creaturePixelSize() * CreatureRenderer.FAR_SCALE);
+        creatureRenderer.renderFields(batch, view, sky);
         lifeRenderer.renderGround(batch, view, lifeScale);
         creatureRenderer.watch(card.person());
         creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());

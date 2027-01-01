@@ -20,6 +20,8 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 
+import java.util.Arrays;
+
 /**
  * Desenha as criaturas por cima do terreno, como bonequinhos animados.
  *
@@ -158,6 +160,7 @@ public final class CreatureRenderer {
         foughtAt = new float[capacity];
         hurtAt = new float[capacity];
         facesLeft = new boolean[capacity];
+        walled = new boolean[simulation.world().tileCount()];
         thought = new String[capacity][];
         thoughtAt = new float[capacity];
         battleAt = new float[capacity];
@@ -185,11 +188,11 @@ public final class CreatureRenderer {
         before = lastNow;
         lastNow = now;
         buryTheGone(now);
+        noticeWalls();
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
         houses.prepare();
         thinTheCrowd(view, count, scale, Math.min(0.1f, Gdx.graphics.getDeltaTime()));
-        houses.renderFields(batch, view, sky);
         animals.prepare();
         corpses.render(batch, view, now, scale);
         int next = 0;
@@ -204,7 +207,7 @@ public final class CreatureRenderer {
             }
             for (; nextAnimal < animals.endOf(row); nextAnimal++) {
                 Creature c = animals.at(nextAnimal);
-                if (isSeen(view, c, scale)) {
+                if (isSeen(view, c, scale) && !isBehindWall(c)) { // bicho não anda em cima do muro
                     animals.draw(batch, c, scale);
                 }
             }
@@ -261,9 +264,9 @@ public final class CreatureRenderer {
         int cellX = c.tileX() / size;
         int cellY = c.tileY() / size;
         for (int y = cellY - 1; y <= cellY + 1 && !always; y++) {
-            for (int x = cellX - 1; x <= cellX + 1; x++) {
-                int cell = Math.max(0, y) * crowdWide + Math.max(0, x);
-                if (crowdAt[cell] == frame && Math.abs(crowdX[cell] - c.x) < ELBOW_X * room * size && Math.abs(crowdY[cell] - c.y) < ELBOW_Y * room * size) {
+            for (int x = cellX - 2; x <= cellX + 2; x++) {
+                int cell = Math.max(0, Math.min(crowdAt.length / crowdWide - 1, y)) * crowdWide + Math.max(0, Math.min(crowdWide - 1, x));
+                if (crowdAt[cell] == frame && Math.abs(crowdX[cell] - c.x) < (crowded ? FAR_ELBOW_X : ELBOW_X) * room * size && Math.abs(crowdY[cell] - c.y) < (crowded ? FAR_ELBOW_Y : ELBOW_Y) * room * size) {
                     lostAt[c.slot()] = frame;
                     return;
                 }
@@ -276,8 +279,11 @@ public final class CreatureRenderer {
     }
 
     /** Quanto de lado e de fundo cada um pede para si, em tiles: menos que isto, os dois viram uma mancha só. */
-    private static final float ELBOW_X = 1.15f;
-    private static final float ELBOW_Y = 0.8f;
+    private static final float ELBOW_X = 1.4f;
+    private static final float ELBOW_Y = 1f;
+    /** De longe a conta já é por pedaços maiores de chão. */
+    private static final float FAR_ELBOW_X = 1.15f;
+    private static final float FAR_ELBOW_Y = 0.8f;
 
     private boolean alwaysShows(Creature c) {
         return c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
@@ -335,6 +341,57 @@ public final class CreatureRenderer {
         return new LifeRenderer(simulation, icons, this, worldPixelHeight);
     }
 
+    /** A lavoura é chão: vem antes da muralha, das pontes e das covas. */
+    public void renderFields(SpriteBatch batch, View view, SkyRenderer sky) {
+        houses.renderFields(batch, view, sky);
+    }
+
+    /** Os tiles que a muralha tapa: o dela, e o de trás dela nos lados de cima e de baixo. */
+    private final boolean[] walled;
+    private int walledAt = -1;
+
+    private void noticeWalls() {
+        int second = (int) simulation.elapsedSeconds();
+        if (second == walledAt) {
+            return;
+        }
+        walledAt = second;
+        Arrays.fill(walled, false);
+        int r = Customs.WALL_RADIUS;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!simulation.villages().exists(v) || !simulation.customs().hasWall(v)) {
+                continue;
+            }
+            int cx = simulation.villages().centerOf(v) % world.width();
+            int cy = simulation.villages().centerOf(v) / world.width();
+            for (int d = -r; d <= r; d++) {
+                coverWith(v, cx + d, cy - r, true);
+                coverWith(v, cx + d, cy + r, true);
+                coverWith(v, cx - r, cy + d, false);
+                coverWith(v, cx + r, cy + d, false);
+            }
+        }
+    }
+
+    private void coverWith(int v, int x, int y, boolean tall) {
+        if (simulation.customs().isWall(v, x, y)) {
+            walled[world.index(x, y)] = true;
+            if (tall && y > 0) {
+                walled[world.index(x, y - 1)] = true;
+            }
+        }
+    }
+
+    private boolean isBehindWall(Creature c) {
+        if (walled[world.index(c.tileX(), c.tileY())]) {
+            return true;
+        }
+        // O bicho é comprido: encostado no muro, já pisa nele.
+        int left = (int) Math.max(0f, c.x - 0.7f);
+        int right = (int) Math.min(world.width() - 1f, c.x + 0.7f);
+        return !c.species.isPerson() && (walled[world.index(left, c.tileY())] || walled[world.index(right, c.tileY())]);
+    }
+
     Figure figureOf(Creature c) {
         return c.species.isPerson() ? lookOf(c) : animals.figureOf(c);
     }
@@ -364,6 +421,9 @@ public final class CreatureRenderer {
 
     /** À toa e à porta de uma casa, a pessoa entra: a vila mostra as casas, e na rua fica quem tem o que fazer. */
     private boolean staysIn(Creature c, float now) {
+        if (!c.soldier && c.id != poked && isBehindWall(c)) {
+            return true;
+        }
         int slot = c.slot();
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
                 || c.state == CreatureState.SEEKING_MATE;
@@ -578,7 +638,7 @@ public final class CreatureRenderer {
         batch.setColor(1f, 1f, 1f, shown);
         TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
         boolean flies = c.species == Species.FEATHERED && c.isAdult(config)
-                && (!ground.walkable() || now - movedAt[slot] < STILL_SECONDS && !labour.isAtWork(c));
+                && (!ground.walkable() || simulation.isFleeing(c)); // no chão anda a pé: asa aberta é de quem cruza a água ou foge
         boolean aboard = simulation.boats().carries(c);
         if (aboard) {
             y += LifeRenderer.DECK * scale; // de pé no convés, não dentro d'água
@@ -775,7 +835,7 @@ public final class CreatureRenderer {
         if (now - battleAt[slot] < BATTLE_SECONDS) {
             return; // na luta, o balão taparia o gesto
         }
-        if (gawksAt(c) != 0f) {
+        if (thought[slot] != WorkArt.ALARM && gawksAt(c) != 0f) {
             return; // com uma cratera fumegando ali, ninguém pensa em namoro nem em jantar
         }
         // Fome grande é sempre dita; o resto, só quando a pessoa muda de ideia.
@@ -811,6 +871,15 @@ public final class CreatureRenderer {
 
     /** O que a pessoa tem na cabeça, como desenho; nulo quando passeia. */
     private String[] thoughtOf(Creature c) {
+        if (simulation.isFleeing(c)) {
+            return WorkArt.ALARM;
+        }
+        if (simulation.forces().isShaken(c.x, c.y)) {
+            return null; // perto de um meteoro ninguém pensa em namoro nem em jantar
+        }
+        if (simulation.isTalking(c)) {
+            return WorkArt.TALK;
+        }
         if (c.hunger >= VERY_HUNGRY) {
             return WorkArt.BOWL;
         }

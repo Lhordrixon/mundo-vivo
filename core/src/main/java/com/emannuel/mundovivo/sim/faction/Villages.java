@@ -934,11 +934,13 @@ public final class Villages {
      * fila.
      */
     private int nextSpot(int v, Territory territory) {
-        int roomy = nextSpot(v, territory, STREET_TILES);
-        return roomy != NONE ? roomy : nextSpot(v, territory, TIGHT_TILES);
+        int airy = nextSpot(v, territory, STREET_TILES, STREET_TILES + 1);
+        int roomy = airy != NONE ? airy : nextSpot(v, territory, STREET_TILES, STREET_TILES);
+        return roomy != NONE ? roomy : nextSpot(v, territory, TIGHT_TILES, TIGHT_TILES);
     }
 
-    private int nextSpot(int v, Territory territory, int apart) {
+    /** @param behind vão de cima para baixo: a casa é alta, e de perto demais uma tapa a porta da outra */
+    private int nextSpot(int v, Territory territory, int apart, int behind) {
         int centerX = center[v] % world.width();
         int centerY = center[v] / world.width();
         int ruin = ruinFor(v, territory);
@@ -957,7 +959,7 @@ public final class Villages {
                     if (Math.abs(dx) < (apart == STREET_TILES ? HALL_WIDE : HALL_WIDE - 1) && Math.abs(dy) < HALL_TALL) {
                         continue; // em volta da casa principal fica o largo
                     }
-                    if (!hasRoomForHouse(x, y, faction[v], territory, apart) && !(gilled && hasRoomForStilts(x, y, territory))) {
+                    if (!hasRoomForHouse(x, y, faction[v], territory, apart, behind) && !(gilled && hasRoomForStilts(x, y, territory))) {
                         continue;
                     }
                     int roll = scramble(nameSeed[v], world.index(x, y));
@@ -983,6 +985,11 @@ public final class Villages {
         return faction[v] < 0 ? NONE : rebuilding[v];
     }
 
+    /** Quanto da casa que se reergue já subiu, de 0 a 1. */
+    public float raisedPart(int v) {
+        return Math.max(0f, Math.min(1f, (buildSeconds[v] - RUBBLE_SECONDS) / (float) (REBUILD_SECONDS - RUBBLE_SECONDS)));
+    }
+
     /** O entulho já saiu e o andaime está de pé. */
     public boolean isScaffolded(int v) {
         return rebuilding[v] != NONE && buildSeconds[v] >= RUBBLE_SECONDS;
@@ -997,7 +1004,7 @@ public final class Villages {
                 int y = center[v] / world.width() + dy;
                 if (dx * dx + dy * dy < bestDistance && world.inBounds(x, y)
                         && ruins.levelAt(world.index(x, y)) != 0
-                        && hasRoomForHouse(x, y, faction[v], territory, TIGHT_TILES)) {
+                        && hasRoomForHouse(x, y, faction[v], territory, TIGHT_TILES, TIGHT_TILES)) {
                     best = world.index(x, y);
                     bestDistance = dx * dx + dy * dy;
                 }
@@ -1038,9 +1045,9 @@ public final class Villages {
                 continue;
             }
             houseOwner[tile] = (byte) NONE;
-            int spot = nextSpot(v, territory, STREET_TILES);
+            int spot = nextSpot(v, territory, STREET_TILES, STREET_TILES);
             if (spot == NONE) {
-                spot = nextSpot(v, territory, TIGHT_TILES);
+                spot = nextSpot(v, territory, TIGHT_TILES, TIGHT_TILES);
             }
             int to = spot == NONE ? tile : spot;
             houseOwner[to] = (byte) v;
@@ -1064,12 +1071,12 @@ public final class Villages {
         return Math.abs(x - center[v] % world.width()) < HALL_WIDE && Math.abs(y - center[v] / world.width()) < HALL_TALL;
     }
 
-    private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart) {
+    private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart, int behind) {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
                 || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)) {
             return false;
         }
-        for (int dy = -apart; dy <= apart; dy++) {
+        for (int dy = -behind; dy <= behind; dy++) {
             for (int dx = -apart; dx <= apart; dx++) {
                 if (world.inBounds(x + dx, y + dy) && houseOwner[world.index(x + dx, y + dy)] != NONE) {
                     return false;

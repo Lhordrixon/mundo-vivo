@@ -224,9 +224,9 @@ class TalesTest {
         Simulation sim = milling();
         int mine = sim.villages().nameSeedOf(0);
         PlayerPowers powers = new PlayerPowers(sim);
-        // Duas vilas novas rio acima, que não param de receber gente: quem bebe demais tira a força da roda.
+        // Três vilas novas rio acima, que não param de receber gente: quem bebe demais tira a força da roda.
         for (int i = 0; i < 700 && sim.tales().stoppedLineOf(0) == Tales.NONE; i++) {
-            powers.createAt(14 + i % 5, (i % 2 == 0 ? 23 : 13) + i / 5 % 4, Species.EARED); // uma em cada margem
+            powers.createAt((i % 3 == 2 ? 31 : 14) + i % 5, (i % 3 == 0 ? 23 : 13) + i / 5 % 4, Species.EARED); // nas duas margens
             run(sim, 1f);
         }
         run(sim, 60f);

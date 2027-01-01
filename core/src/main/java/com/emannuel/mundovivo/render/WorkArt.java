@@ -405,7 +405,9 @@ final class WorkArt {
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
 
     /** O que se faz se vê no corpo; no balão fica só o que não tem gesto. */
-    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP};
+    static final String[] TALK = {"zzzzz", ".....", "zzz.."};
+    static final String[] ALARM = {"rr", "rr", "rr", "..", "rr"};
+    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {

@@ -587,6 +587,14 @@ public final class VillageRenderer implements Disposable {
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (villages.exists(v) && villages.rebuildingOf(v) == tile && villages.isScaffolded(v)) {
+                // A casa sobe por trás do andaime, do chão para o telhado.
+                int drawing = villages.peopleOf(v).people * DRAWINGS + (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS;
+                float part = 0.25f + 0.7f * villages.raisedPart(v);
+                batch.setColor(sky.nature(1f));
+                walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+                batch.setColor(kingdomColor[villages.factionOf(v)]);
+                cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+                batch.setColor(Color.WHITE);
                 scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
             }
         }
