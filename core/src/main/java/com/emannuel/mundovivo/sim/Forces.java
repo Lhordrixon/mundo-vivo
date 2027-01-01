@@ -47,7 +47,7 @@ public final class Forces {
     public static final float SHOCK_SECONDS = 14f;
     /** A brasa no fundo da cratera: enquanto arde, todo mundo passa por fora. */
     public static final float EMBER_SECONDS = 45f;
-    private static final float EMBER_TILES = 2.6f;
+    private static final float EMBER_TILES = 3.4f;
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
@@ -908,6 +908,11 @@ public final class Forces {
         float side = outX * stepY - outY * stepX;
         float turn = Math.abs(side) < 0.1f * step ? (c.id & 1L) == 0L ? 1f : -1f : Math.signum(side);
         float out = now < EMBER_TILES - 0.3f ? 1f : 0f;
+        if (out == 0f && c.targetTile >= 0 && awayFrom(slot, c.targetTile % world.width() + 0.5f, c.targetTile / world.width() + 0.5f) < EMBER_TILES) {
+            awayX = c.x; // o que queria está no meio da brasa: espera na beira, em vez de dar voltas
+            awayY = c.y;
+            return true;
+        }
         awayX = c.x + step * (out > 0f ? outX : -outY * turn);
         awayY = c.y + step * (out > 0f ? outY : outX * turn);
         return true;

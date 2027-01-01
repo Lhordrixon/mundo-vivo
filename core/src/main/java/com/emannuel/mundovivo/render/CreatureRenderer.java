@@ -259,13 +259,14 @@ public final class CreatureRenderer {
                 keepPlace(simulation.customs().funeralX(f) + 1f, simulation.customs().funeralY(f));
             }
         }
-        for (int turn = 0; turn < 3; turn++) {
+        for (int turn = 0; turn < 4; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) || c.soldier || simulation.isTalking(c) ? 1 : 2; // quem trabalha tem a vez
+                int mine = alwaysShows(c) ? 0 : labour.isAtWork(c) || simulation.raises(c) >= 0 ? 1 // quem trabalha tem a vez
+                        : presence[c.slot()] > 0.5f || c.soldier || simulation.isTalking(c) ? 2 : 3;
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
-                    takePlace(c, turn == 0, turn == 1 ? (crowded ? 0.7f : 0.95f) : crowded ? 1.25f : 1.4f);
+                    takePlace(c, turn == 0, turn <= 2 ? (crowded ? 0.7f : 0.95f) : crowded ? 1.25f : 1.4f);
                 }
             }
         }
@@ -351,11 +352,14 @@ public final class CreatureRenderer {
                 if ((beastLost[slot] >= frame - 1 && beastLost[slot] >= 0 ? 1 : 0) != turn || !isSeen(view, c, scale)) {
                     continue;
                 }
-                if (isBehindWall(c) || isOnBuilding(c)) { // bicho não anda em cima do muro nem da casa
+                if (isBehindWall(c) || isOnBuilding(c, 0) || isOnBuilding(c, 1)) { // bicho não anda em cima do muro nem da casa
                     beastLost[slot] = frame;
                     continue;
                 }
                 float room = (turn == 0 ? 0.75f : 1.2f) * (crowded ? 1.3f : 1f);
+                if (c.state != CreatureState.HUNTING && c.state != CreatureState.FLEEING && isByVillage(c)) {
+                    room *= BY_VILLAGE; // junto das casas quem conta é a gente
+                }
                 for (int k = 0; k < shown; k++) {
                     if (Math.abs(beastsShown[k].x - c.x) < BEAST_X * room && Math.abs(beastsShown[k].y - c.y) < BEAST_Y * room) {
                         beastLost[slot] = frame;
@@ -368,6 +372,19 @@ public final class CreatureRenderer {
             }
         }
         Arrays.fill(beastsShown, shown, MOST_BEASTS, null);
+    }
+
+    private static final float BY_VILLAGE = 2.4f;
+    private static final float BY_VILLAGE_TILES = 15f;
+
+    private boolean isByVillage(Creature c) {
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (simulation.villages().exists(v)
+                    && simulation.villages().squaredDistance(v, c.x, c.y) < BY_VILLAGE_TILES * BY_VILLAGE_TILES) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Neste quadro, ela deu lugar a outra. */
@@ -412,7 +429,7 @@ public final class CreatureRenderer {
     /** O balão que diz de que a pessoa morreu; do que se viu cair do céu, nenhum. */
     private Sheet.Piece signOf(String cause) {
         if (cause == null) {
-            return null; // morreu de velho: não há o que avisar
+            return sprites.balloon(WorkArt.AGE); // de velho: sem aviso, parecia que alguém o matou
         }
         switch (cause) {
             case Creature.CAUSE_STARVATION: return sprites.balloon(WorkArt.BOWL);
@@ -584,7 +601,12 @@ public final class CreatureRenderer {
     private static final float FOOTPRINT_TILES = 0.85f;
 
     private boolean isOnBuilding(Creature c) {
-        int y = c.tileY();
+        return isOnBuilding(c, 0);
+    }
+
+    /** @param front quantas linhas à frente da construção ainda contam como em cima dela */
+    private boolean isOnBuilding(Creature c, int front) {
+        int y = Math.max(0, c.tileY() - front);
         for (int x = Math.max(0, c.tileX() - 1); x <= Math.min(world.width() - 1, c.tileX() + 1); x++) {
             int tile = world.index(x, y);
             if (Math.abs(x + 0.5f - c.x) < FOOTPRINT_TILES && (simulation.villages().villageAt(tile) != Villages.NONE

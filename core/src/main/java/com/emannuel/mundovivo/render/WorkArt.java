@@ -412,7 +412,8 @@ final class WorkArt {
     static final String[] BURNT = {"..o..", ".oo..", ".oyo.", "oyyo.", ".oo.."};
     static final String[] CLAWS = {".a.a.", "a...a", "..a..", ".aaa.", ".a.a."};
     static final String[] FEVER = {".lll.", "lzlzl", "lllll", ".lzl.", ".lll."};
-    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM, BLADES, BURNT, CLAWS, FEVER};
+    static final String[] AGE = {"mmmmm", ".yyy.", "..y..", ".yyy.", "mmmmm"}; // a ampulheta
+    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP, TALK, ALARM, BLADES, BURNT, CLAWS, FEVER, AGE};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {

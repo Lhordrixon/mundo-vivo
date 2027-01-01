@@ -1058,7 +1058,7 @@ public final class Simulation {
     }
 
     /** Até onde se vai ajudar a erguer uma casa. */
-    private static final float HELP_TILES = 12f;
+    private static final float HELP_TILES = 18f;
 
     private static final int[] RAISING_X = {-2, 2, -1, 1, -3, 3, -2, 2};
     private static final int[] RAISING_Y = {1, 1, 2, 2, 0, 0, 2, 2};
