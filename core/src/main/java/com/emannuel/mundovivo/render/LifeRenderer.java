@@ -408,6 +408,40 @@ public final class LifeRenderer {
         art.kite[(int) (now * 4f) & 1].draw(batch, topX, topY + 9f * scale, scale);
     }
 
+    /** Ao lado do cais, numa ponta livre da praia: no meio da vila a torre taparia a praça. */
+    private int towerSpot(int dock, int pier, int width) {
+        int outX = pier % width - dock % width;
+        int outY = pier / width - dock / width;
+        for (int away = 2; away <= 7; away++) {
+            for (int side = -1; side <= 1; side += 2) {
+                for (int in = 0; in <= 1; in++) {
+                    int x = dock % width + outY * side * away - outX * in;
+                    int y = dock / width + outX * side * away - outY * in;
+                    if (isFreeShore(x, y)) {
+                        return y * width + x;
+                    }
+                }
+            }
+        }
+        return (dock / width - outY) * width + dock % width - outX;
+    }
+
+    private boolean isFreeShore(int x, int y) {
+        if (!world.inBounds(x - 2, y - 4) || !world.inBounds(x + 2, y + 1) || !world.tileAtUnsafe(x, y).isFirm()) {
+            return false;
+        }
+        // A torre tem cinco tiles de altura: nada atrás dela, nem ela em cima de uma porta.
+        for (int row = y - 4; row <= y + 1; row++) {
+            for (int column = x - 2; column <= x + 2; column++) {
+                int tile = world.index(column, row);
+                if (villages.villageAt(tile) != Villages.NONE || simulation.works().placeAt(tile) != com.emannuel.mundovivo.sim.faction.Works.Place.NONE) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private void drawLighthouse(SpriteBatch batch, View view, int v, int width, float now, boolean night) {
         float work = boats.lighthouse(v);
         int dock = boats.dockOf(v);
@@ -415,9 +449,9 @@ public final class LifeRenderer {
             return;
         }
         int pier = boats.pierOf(v);
-        // Um tile para dentro da terra, do lado oposto ao cais.
-        float x = px(dock % width + (dock % width - pier % width) + 0.5f);
-        float y = py(dock / width + (dock / width - pier / width) + 1f);
+        int spot = towerSpot(dock, pier, width);
+        float x = px(spot % width + 0.5f);
+        float y = py(spot / width + 1f);
         if (!view.shows(x, y, 64f)) {
             return;
         }

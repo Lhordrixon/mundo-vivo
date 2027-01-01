@@ -307,7 +307,7 @@ final class MeteorArt {
 
     /** Uma bola de fumaça, numa das três camadas: o fio, o corpo e a luz do alto. */
     private void cloud(SpriteBatch batch, int layer, int body, int light, float x, float y, float size, float scale) {
-        if (size < 1.5f) {
+        if (size < 4f) { // fiapo redondo sozinho no céu parece bala de canhão
             return;
         }
         if (layer == 0) {

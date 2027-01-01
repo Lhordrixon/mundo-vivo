@@ -580,7 +580,7 @@ public final class VillageRenderer implements Disposable {
         ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (villages.exists(v) && villages.rebuildingOf(v) == tile) {
+            if (villages.exists(v) && villages.rebuildingOf(v) == tile && villages.isScaffolded(v)) {
                 scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
             }
         }

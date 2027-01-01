@@ -804,7 +804,9 @@ public final class Forces {
     /** @return o tile a caminho da beira da cratera; {@code -2}, já está nela: para e olha; -1, não há o que ver */
     int rimFor(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS) {
+            // Cada um fica o seu tanto, uns cinco e outros dez segundos: a roda se junta e se desfaz aos poucos.
+            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS || left[slot] < -SCATTER_SECONDS - 5f - c.id % 6L
+                    || guest(slot, c)) {
                 continue;
             }
             float dx = c.x - x[slot];
@@ -822,6 +824,12 @@ public final class Forces {
             return world.inBounds(tileX, tileY) && world.tileAtUnsafe(tileX, tileY).walkable() ? world.index(tileX, tileY) : -2;
         }
         return -1;
+    }
+
+    /** Gente de outro reino, com a cratera em terra alheia: vê de longe e segue a vida. */
+    private boolean guest(int slot, Creature c) {
+        int owner = simulation.territory().ownerAt(tileOf(slot));
+        return owner >= 0 && owner != c.factionId;
     }
 
     /** Um meteoro desce aqui, ou acabou de bater: ninguém brinca. Só olha. */

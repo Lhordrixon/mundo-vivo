@@ -69,9 +69,9 @@ public final class Villages {
 
     static final int RESIDENTS_PER_HOUSE = 2;
     static final int BUILD_SECONDS = 12;
-    static final int REBUILD_SECONDS = 15;
+    static final int REBUILD_SECONDS = 11;
     /** Antes do andaime, a ruína fica à vista: primeiro se olha o que caiu. */
-    static final int RUBBLE_SECONDS = 7;
+    static final int RUBBLE_SECONDS = 4;
     static final int DECLINE_SECONDS = 25;
 
     /** Inimigos a mais que defensores, a que distância do centro e por quanto tempo. */
@@ -634,8 +634,8 @@ public final class Villages {
             buildSeconds[v] = 0;
             return;
         }
-        if (ruined && buildSeconds[v] >= RUBBLE_SECONDS) {
-            rebuilding[v] = nextSpot(v, territory);
+        if (ruined) {
+            rebuilding[v] = nextSpot(v, territory); // primeiro se tira o entulho, e só então sobe o andaime
         }
         if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
             buildSeconds[v] = 0;
@@ -981,6 +981,11 @@ public final class Villages {
     /** A ruína que a vila reergue agora, ou {@link #NONE}. Refeito a cada segundo. */
     public int rebuildingOf(int v) {
         return faction[v] < 0 ? NONE : rebuilding[v];
+    }
+
+    /** O entulho já saiu e o andaime está de pé. */
+    public boolean isScaffolded(int v) {
+        return rebuilding[v] != NONE && buildSeconds[v] >= RUBBLE_SECONDS;
     }
 
     private int ruinFor(int v, Territory territory) {

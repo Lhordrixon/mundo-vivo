@@ -836,7 +836,9 @@ public final class Customs implements Wars.Barrier {
             int houses = villages.housesOf(v);
             boolean threatened = wars.isThreatened(v);
             if (feast[v] > 0f) {
-                feast[v] = threatened ? 0f : Math.max(0f, feast[v] - 1f);
+                int middle = villages.centerOf(v);
+                // Inimigo à porta ou pedra caindo do céu: a música para.
+                feast[v] = threatened || simulation.forces().isShaken(middle % world.width(), middle / world.width()) ? 0f : Math.max(0f, feast[v] - 1f);
             } else if (rest[v] > 0f) {
                 rest[v] -= 1f;
             }

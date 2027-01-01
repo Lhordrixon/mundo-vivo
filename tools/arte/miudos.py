@@ -85,15 +85,15 @@ def utensilio(t, x, y, nome, graus, ferro):
         return
     g = math.radians(graus)
     u, v = math.cos(g), math.sin(g)
-    n = 4.2 if nome in ('martelo', 'foice') else 5.4
+    n = 5.2 if nome in ('martelo', 'foice') else 6.2
     a, b = x + u * n, y + v * n
     traco(t, x - u, y - v, a, b, 'terra3')
     claro, escuro = ('branco', 'cinza3') if ferro else ('branco', 'cinza2')
     # A lâmina fica do lado para onde se bate.
-    for k, l, c in {'machado': ((1, 0, claro), (2, 0, claro), (1, -1, claro), (2, -1, escuro), (0, 0, escuro)),
+    for k, l, c in {'machado': ((1, 0, claro), (2, 0, claro), (3, 0, claro), (1, -1, claro), (2, -1, claro), (3, -1, escuro), (3, 1, claro), (0, 0, escuro)),
                     'picareta': ((3, -1, escuro), (2, 0, claro), (1, 0, claro), (0, 0, claro), (-1, 0, claro), (-2, 0, claro), (-3, -1, escuro)),
-                    'martelo': ((1, 0, claro), (2, 0, escuro), (0, 0, claro), (-1, 0, escuro), (1, 1, claro), (0, 1, claro), (-1, 1, escuro)),
-                    'enxada': ((0, 0, escuro), (1, 0, claro), (2, 0, claro), (3, -1, claro)),
+                    'martelo': ((2, 0, claro), (1, 0, claro), (0, 0, claro), (-1, 0, claro), (-2, 0, escuro), (2, 1, claro), (1, 1, claro), (0, 1, claro), (-1, 1, claro), (-2, 1, escuro)),
+                    'enxada': ((0, 0, escuro), (1, 0, claro), (2, 0, claro), (3, 0, claro), (3, -1, claro), (2, -1, escuro), (4, -1, claro)),
                     'foice': ((0, 0, escuro), (1, 1, claro), (2, 1, claro), (3, 1, claro), (4, 0, claro))}[nome]:
         t.px(a - v * k + u * l, b + u * k + v * l, c)
 

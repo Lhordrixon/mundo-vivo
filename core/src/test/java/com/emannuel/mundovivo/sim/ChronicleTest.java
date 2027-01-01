@@ -287,6 +287,12 @@ class ChronicleTest {
                 assertEquals(e.other, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);
                 break;
             case WAR_BEGAN:
+                if (e.cause == Cause.REVENGE && reason.kind == Kind.TREATY_BROKEN) {
+                    // Cobra quem não pagou o que o tratado mandava: a linha é de quem o rompeu.
+                    assertEquals(e.kingdom, reason.other);
+                    assertEquals(e.other, reason.kingdom);
+                    break;
+                }
                 if (e.cause == Cause.REVENGE) {
                     // O que se vinga é uma morte dos seus, ou uma vila perdida.
                     assertEquals(e.kingdom, reason.kind == Kind.VILLAGE_TAKEN ? reason.other : reason.kingdom);

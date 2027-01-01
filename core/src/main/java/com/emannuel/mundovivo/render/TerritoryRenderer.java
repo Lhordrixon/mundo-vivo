@@ -201,7 +201,8 @@ public final class TerritoryRenderer implements Disposable {
             if (!view.shows(left, bottom, size + width)) {
                 continue;
             }
-            line.set(nameColor[territory.ownerAt(tile)]);
+            // Com um tanto de terra na tinta: a divisa se lê, mas não acende.
+            line.set(nameColor[territory.ownerAt(tile)]).lerp(0.42f, 0.36f, 0.28f, 1f, 0.38f);
             line.a = (borders[i] & 1) == 1 ? BORDER_ALPHA : EDGE_ALPHA;
             batch.setColor(line);
             switch (side) {

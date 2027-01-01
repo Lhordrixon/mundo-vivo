@@ -8,8 +8,8 @@ final class Corpses {
 
     private static final int MOST = 256;
     private static final float FALL_SECONDS = 0.35f;
-    private static final float SECONDS = 14f;
-    private static final float FADE_SECONDS = 5f;
+    private static final float SECONDS = 9f;
+    private static final float FADE_SECONDS = 3f;
 
     private final Figure[] figures = new Figure[MOST];
     private final Color[] cloths = new Color[MOST];
@@ -42,7 +42,10 @@ final class Corpses {
             if (view.shows(xs[i], ys[i], figures[i].wide * scale)) {
                 float alpha = Math.min(1f, (SECONDS - age) / FADE_SECONDS);
                 tint.set(1f, 1f, 1f, alpha);
-                faded.set(cloths[i].r, cloths[i].g, cloths[i].b, alpha);
+                // A roupa perde a cor: quem morreu não se confunde com quem dorme debaixo da manta.
+                float pale = Math.min(0.8f, age * 0.8f);
+                faded.set(cloths[i].r + (0.88f - cloths[i].r) * pale, cloths[i].g + (0.88f - cloths[i].g) * pale,
+                        cloths[i].b + (0.90f - cloths[i].b) * pale, alpha);
                 figures[i].draw(batch, Figure.Gesture.DIE, age < FALL_SECONDS ? 0 : 1, xs[i], ys[i], scale,
                         lefts[i], tint, faded);
             }

@@ -556,6 +556,8 @@ public final class CreatureRenderer {
     private static final float WING_SECONDS = 0.11f;
     private static final int SWIMMING = 4;
     private static final int DUG_IN = 3;
+    /** No rio a água bate no joelho. */
+    private static final int WADING = 2;
 
     /** O instante do quadro passado: entre ele e agora é que a ferramenta bateu. */
     private float before;
@@ -591,7 +593,7 @@ public final class CreatureRenderer {
                 boolean digs = c.species == Species.DELVER && !ground.isWater();
                 float jump = c.id == poked ? hop(pokedAt) * scale : 0f;
                 figure.drawSunk(batch, Figure.Gesture.WALK, (int) (walked[slot] / STRIDE_TILES), x, y + jump, scale, left,
-                        cloth, digs ? DUG_IN : SWIMMING);
+                        cloth, digs ? DUG_IN : wades ? WADING : SWIMMING);
                 (digs ? sprites.burrow((int) (walked[slot] / STRIDE_TILES)) : sprites.waterline((int) (now * 3f) + slot))
                         .draw(batch, x, y, scale);
                 return;
@@ -641,8 +643,10 @@ public final class CreatureRenderer {
         } else if (simulation.isFleeing(c)) {
             show(Figure.Gesture.FLEE, walked[slot] / STRIDE_TILES);
         } else if (watchesTheSky(c)) {
-            show(!comesDown && c.id % 4L == 1L ? Figure.Gesture.MOURN : Figure.Gesture.POINT, // uns apontam, outros baixam a cabeça
-                    !comesDown && c.id % 4L == 1L ? 0 : (now + slot * 0.11f) / POINT_SECONDS);
+            // Aponta, comenta com quem está ao lado, baixa a cabeça: cada um na sua vez, e ninguém vira estátua.
+            int turn = comesDown ? 0 : (int) (now / 1.7f + c.id * 0.37f) % 4;
+            show(turn == 1 ? Figure.Gesture.MOURN : turn == 3 ? Figure.Gesture.TALK : Figure.Gesture.POINT,
+                    turn == 1 ? 0 : (now + slot * 0.11f) / (turn == 3 ? TALK_SECONDS : POINT_SECONDS));
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
         } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
