@@ -357,7 +357,12 @@ public final class CreatureRenderer {
                     continue;
                 }
                 float room = (turn == 0 ? 0.75f : 1.2f) * (crowded ? 1.3f : 1f);
-                if (c.state != CreatureState.HUNTING && c.state != CreatureState.FLEEING && isByVillage(c)) {
+                int v = c.state == CreatureState.HUNTING || c.state == CreatureState.FLEEING ? Villages.NONE : villageBeside(c);
+                if (v != Villages.NONE && simulation.customs().hasWall(v) && isInsideWall(c, v)) {
+                    beastLost[slot] = frame; // muro que deixa passar lobo não é muro
+                    continue;
+                }
+                if (v != Villages.NONE) {
                     room *= BY_VILLAGE; // junto das casas quem conta é a gente
                 }
                 for (int k = 0; k < shown; k++) {
@@ -377,14 +382,19 @@ public final class CreatureRenderer {
     private static final float BY_VILLAGE = 2.4f;
     private static final float BY_VILLAGE_TILES = 15f;
 
-    private boolean isByVillage(Creature c) {
+    private boolean isInsideWall(Creature c, int v) {
+        int center = simulation.customs().wallCenter(v);
+        return Math.max(Math.abs(c.tileX() - center % world.width()), Math.abs(c.tileY() - center / world.width())) <= Customs.WALL_RADIUS;
+    }
+
+    private int villageBeside(Creature c) {
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (simulation.villages().exists(v)
                     && simulation.villages().squaredDistance(v, c.x, c.y) < BY_VILLAGE_TILES * BY_VILLAGE_TILES) {
-                return true;
+                return v;
             }
         }
-        return false;
+        return Villages.NONE;
     }
 
     /** Neste quadro, ela deu lugar a outra. */

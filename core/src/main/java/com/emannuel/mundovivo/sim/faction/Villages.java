@@ -483,9 +483,10 @@ public final class Villages {
             if (exists(v)) {
                 noticeEmptiness(v);
                 pressSiege(v);
-                growOrDecline(v, territory);
+                growOrDecline(v, territory, now);
             }
         }
+        handCount = 0;
         lookForFalling();
         foundWherePeopleGather(pool, config, now);
     }
@@ -613,7 +614,33 @@ public final class Villages {
         version++;
     }
 
-    private void growOrDecline(int v, Territory territory) {
+    /** Os tiles das obras em que alguém trabalha neste segundo; valem só até a próxima conta. */
+    private final int[] hands = new int[CAPACITY];
+    private int handCount;
+    private static final int SLOW_SECONDS = 5;
+
+    /** Alguém está erguendo a casa deste tile. Chamar antes de {@link #update}. */
+    public void lendHand(int site) {
+        for (int i = 0; i < handCount; i++) {
+            if (hands[i] == site) {
+                return;
+            }
+        }
+        if (handCount < hands.length) {
+            hands[handCount++] = site;
+        }
+    }
+
+    private boolean hasHands(int v) {
+        for (int i = 0; i < handCount; i++) {
+            if (hands[i] == rebuilding[v]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void growOrDecline(int v, Territory territory, float now) {
         if (residents[v] == 0) {
             buildSeconds[v] = 0;
             if (++declineSeconds[v] >= DECLINE_SECONDS) {
@@ -637,6 +664,9 @@ public final class Villages {
         }
         // O lugar já está escolhido: na ruína primeiro se tira o entulho, e em casa nova a gente já se junta ali.
         rebuilding[v] = nextSpot(v, territory);
+        if (ruined && !hasHands(v) && (int) now % SLOW_SECONDS != 0) {
+            return; // sem gente na obra, ela quase não anda: casa que sobe sozinha parece truque
+        }
         if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
             buildSeconds[v] = 0;
             int spot = rebuilding[v];

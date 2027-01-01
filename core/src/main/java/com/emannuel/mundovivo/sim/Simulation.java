@@ -531,6 +531,12 @@ public final class Simulation {
             // Antes das vilas: a que perde a última casa no fogo some já nesta volta.
             fire.update();
             relations.peoples().update(pool, factions.factionCount());
+            for (int i = 0; i < pool.activeCount(); i++) {
+                int site = raises(pool.activeAt(i));
+                if (site >= 0) {
+                    villages.lendHand(site);
+                }
+            }
             villages.update(pool, config, territory, elapsedSeconds);
             territory.update(villages);
             waters.update();

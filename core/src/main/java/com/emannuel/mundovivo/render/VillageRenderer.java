@@ -639,16 +639,17 @@ public final class VillageRenderer implements Disposable {
     private void drawSite(SpriteBatch batch, SkyRenderer sky, int v, float scale) {
         int tile = villages.rebuildingOf(v);
         if (villages.isScaffolded(v)) {
-            // A casa sobe na frente do andaime, do chão para o telhado: vê-se quanto falta.
+            // A casa sobe atrás do andaime, do chão para o telhado: vê-se quanto falta.
             int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
                     : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
             float part = 0.25f + 0.7f * villages.raisedPart(v);
             raisedAt[tile] = simulation.elapsedSeconds();
             batch.setColor(sky.nature(1f));
-            scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
             walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
             batch.setColor(kingdomColor[villages.factionOf(v)]);
             cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
+            batch.setColor(sky.nature(1f));
+            scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale); // na frente: é obra, e não casa cortada
             batch.setColor(Color.WHITE);
         }
     }

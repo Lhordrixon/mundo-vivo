@@ -18,7 +18,7 @@ CABECAS = {
     # Crista de peixe da nuca à testa; a guelra é só um risco no rosto: nadadeira dos dois lados virava estrela.
     'guelrudo': (['.bb......', 'bBBb.....', 'bBBBBb...', '.blLLLL..', '.blkLkLL.', '..bLLLL..'], -4,
                  {'b': 'rubro3', 'B': 'rosa', 'l': 'mar3', 'L': 'mar4', 'k': 'ink'}),
-    'toupeiro': (['..cccc...', '.cCCCCc..', 'cCCkSkSc.', 'cCSSSSrrr', '.cSSSSSr.'], -4,
+    'toupeiro': (['..cccc...', '.cCCCCc..', 'cCCkSkSc.', 'cCSSSSrr.', '.cSSSSS..'], -4,
                  {'c': 'cinza1', 'C': 'cinza2', 'S': 'areia2', 'k': 'ink', 'r': 'rosa'}),
     'plumado': (['.o.f.....', '.rooff...', '..wWWW...', '..wWkWoo.', '..wWWW...'], -4,
                 {'o': 'fogo1', 'f': 'fogo2', 'r': 'rubro3', 'w': 'cinza3', 'W': 'branco', 'k': 'ink'}),

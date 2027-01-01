@@ -58,15 +58,24 @@ final class Sheet implements Disposable {
                     region.getU(), region.getV() + shown / (float) region.getTexture().getHeight(), region.getU2(), region.getV());
         }
 
+        private static final int BRICK = 3;
+
         /** Só a parte de baixo, do chão até {@code part} da altura: a obra que sobe. */
         void drawRising(SpriteBatch batch, float x, float y, float scale, float part) {
-            int shown = Math.round(drawing.height * part);
-            if (shown <= 0) {
-                return;
+            // Em colunas desencontradas: um corte reto parecia defeito, e não parede por fazer.
+            float left = x - (drawing.footX + 0.5f) * scale;
+            float bottom = y - (drawing.height - drawing.footY - 0.5f) * scale;
+            float texel = 1f / region.getTexture().getWidth();
+            for (int column = 0; column < drawing.width; column += BRICK) {
+                int wide = Math.min(BRICK, drawing.width - column);
+                int uneven = part >= 1f ? 0 : (column / BRICK * 5 + 2) % 7 - 3;
+                int shown = Math.min(drawing.height, Math.round(drawing.height * part) + uneven);
+                if (shown > 0) {
+                    batch.draw(region.getTexture(), left + column * scale, bottom, wide * scale, shown * scale,
+                            region.getU() + column * texel, region.getV2(), region.getU() + (column + wide) * texel,
+                            region.getV2() - shown / (float) region.getTexture().getHeight());
+                }
             }
-            batch.draw(region.getTexture(), x - (drawing.footX + 0.5f) * scale, y - (drawing.height - drawing.footY - 0.5f) * scale,
-                    drawing.width * scale, shown * scale, region.getU(), region.getV2(), region.getU2(),
-                    region.getV2() - shown / (float) region.getTexture().getHeight());
         }
 
         int height() {
