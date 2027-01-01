@@ -57,6 +57,38 @@ class TerritoryTest {
     }
 
     @Test
+    @DisplayName("quando o meio da vila é uma palafita, a terra encostada continua dela")
+    void stiltsHoldTheShore() {
+        World world = flatLand(60, 60);
+        for (int y = 0; y < 60; y++) {
+            for (int x = 30; x < 60; x++) {
+                world.setTile(x, y, TileType.SHALLOW_WATER);
+            }
+        }
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
+        Territory territory = new Territory(world, new Chronicle());
+        villages.found(2, world.index(31, 30), 0f);
+        territory.update(villages);
+
+        assertEquals(2, territory.ownerAt(28, 30));
+        assertTrue(territory.tileCountOf(2) > 20, "terra: " + territory.tileCountOf(2));
+    }
+
+    @Test
+    @DisplayName("quem está logo atrás de uma casa some da vista; ao lado e na frente, não")
+    void aHouseHidesWhoStandsBehind() {
+        World world = flatLand(60, 60);
+        Villages villages = new Villages(world, new Chronicle(), new Relations());
+        villages.found(2, world.index(30, 30), 0f);
+
+        assertTrue(villages.isHidden(world.index(30, 29)));
+        assertTrue(villages.isHidden(world.index(31, 28)));
+        assertEquals(false, villages.isHidden(world.index(30, 31)));
+        assertEquals(false, villages.isHidden(world.index(32, 30)));
+        assertEquals(false, villages.isHidden(world.index(30, 27)));
+    }
+
+    @Test
     @DisplayName("sem mudar vila nenhuma, a divisa não anda um tile")
     void bordersStandStillWithoutACause() {
         World world = flatLand(60, 30);

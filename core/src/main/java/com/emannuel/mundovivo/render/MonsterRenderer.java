@@ -238,7 +238,7 @@ public final class MonsterRenderer {
                 particles.burst(Palette.EARTH_3, Palette.SAND_1, x, y, 4f, 18, 26f, 0.8f);
                 break;
         }
-        corpses.add(lastFigure[slot], Color.WHITE, x, y, facesLeft[slot], now, null);
+        corpses.add(lastFigure[slot], Color.WHITE, x, y, facesLeft[slot], now, null, null);
     }
 
     private void draw(SpriteBatch batch, View view, Creature c, float now, float scale, boolean sparks) {

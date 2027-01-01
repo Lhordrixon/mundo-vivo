@@ -38,6 +38,9 @@ public final class Territory {
     /** Pares de reinos trocando terra no mesmo segundo; o normal é nenhum. */
     private static final int MAX_TRANSFERS = 32;
 
+    /** Até onde da terra uma palafita fica. */
+    private static final int STILTS_TILES = 2;
+
     private final World world;
     private final Chronicle chronicle;
     private final int[] ownerFaction;
@@ -214,10 +217,17 @@ public final class Territory {
         int centerY = center / width;
         visit++;
         int tail = 0;
-        if (world.tileAtUnsafe(centerX, centerY).walkable()) {
-            visitedBy[center] = visit;
-            distance[center] = 0;
-            queue[tail++] = center;
+        // O meio da vila pode ser uma palafita: a terra dela começa na margem encostada.
+        int off = world.tileAtUnsafe(centerX, centerY).walkable() ? 0 : STILTS_TILES;
+        for (int y = Math.max(0, centerY - off); y <= Math.min(world.height() - 1, centerY + off); y++) {
+            for (int x = Math.max(0, centerX - off); x <= Math.min(width - 1, centerX + off); x++) {
+                if (world.tileAtUnsafe(x, y).walkable()) {
+                    int start = world.index(x, y);
+                    visitedBy[start] = visit;
+                    distance[start] = 0;
+                    queue[tail++] = start;
+                }
+            }
         }
         for (int head = 0; head < tail; head++) {
             int tile = queue[head];

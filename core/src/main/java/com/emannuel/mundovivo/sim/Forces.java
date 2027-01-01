@@ -451,6 +451,21 @@ public final class Forces {
             }
         }
         shakeDown(slot, middleX, middleY);
+        // Onde ficou o buraco não se reergue: a casa dali vai para outro lugar.
+        for (int row = Math.max(0, middleY - 2); row <= Math.min(world.height() - 1, middleY + 3); row++) {
+            for (int column = Math.max(0, middleX - 3); column <= Math.min(world.width() - 1, middleX + 3); column++) {
+                if (isInThePit(column - middleX, row - middleY)) {
+                    simulation.villages().ruins().clear(world.index(column, row));
+                }
+            }
+        }
+    }
+
+    /** A casa cujo pé está no buraco, ou que o taparia. */
+    private static boolean isInThePit(int dx, int dy) {
+        float across = dx / 2.6f;
+        float down = (dy - 0.5f) / 2f;
+        return across * across + down * down <= 1f;
     }
 
     /** A onda do golpe: no largo aberto de uma vila a pedra cai longe das casas, e mesmo assim as mais próximas vêm abaixo. */

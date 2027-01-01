@@ -443,7 +443,9 @@ public final class CreatureRenderer {
         int kingdom = lastKingdom[slot];
         corpses.add(lastFigure[slot], kingdom >= 0 ? kingdomColor[kingdom] : Color.LIGHT_GRAY,
                 lastX[slot] * TileMapping.TILE_SIZE, worldPixelHeight - lastY[slot] * TileMapping.TILE_SIZE,
-                facesLeft[slot], now, pool.bySlot(slot).species.isPerson() ? signOf(pool.bySlot(slot).lastDamageCause) : null);
+                facesLeft[slot], now, pool.bySlot(slot).species.isPerson() ? signOf(pool.bySlot(slot).lastDamageCause) : null,
+                pool.bySlot(slot).species.isPerson() && simulation.world().tileAt((int) lastX[slot], (int) lastY[slot]).isFirm()
+                        ? sprites.stone : null);
     }
 
     /** O balão que diz de que a pessoa morreu; do que se viu cair do céu, nenhum. */

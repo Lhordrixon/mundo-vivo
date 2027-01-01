@@ -140,7 +140,7 @@ public final class VillageRenderer implements Disposable {
     /** O que estava de pé na última conta, e até quando ficam no chão os restos do que o meteoro levou. */
     private final boolean[] stood;
     private final float[] debrisUntil;
-    private static final float DEBRIS_SECONDS = 40f;
+    private static final float DEBRIS_SECONDS = 12f;
     private int seenWaters = -1;
 
     /** A vila que é capital de cada reino. */
@@ -365,7 +365,7 @@ public final class VillageRenderer implements Disposable {
                         int width = world.width();
                         int outside = (works.isFieldOf(v, tile - 1) ? 0 : 1) | (works.isFieldOf(v, tile + 1) ? 0 : 2)
                                 | (works.isFieldOf(v, tile - width) ? 0 : 4) | (works.isFieldOf(v, tile + width) ? 0 : 8);
-                        batch.setColor(sky.nature(1f, 1f - 0.8f * simulation.fire().ashAt(tile) / Fire.FRESH_ASH)); // roça queimada é chão preto
+                        batch.setColor(sky.nature(1f, STANDING - 0.77f * simulation.fire().ashAt(tile) / Fire.FRESH_ASH)); // roça queimada é chão preto
                         crops[(cropStage(works.growthAt(tile)) * WorkArt.CROP_VARIANTS + tile % WorkArt.CROP_VARIANTS) * WorkArt.CROP_EDGES + outside]
                                 .draw(batch, centerX(tile) + 0.5f, centerY(tile) - 0.5f, 1f);
                     }
@@ -570,7 +570,7 @@ public final class VillageRenderer implements Disposable {
             return;
         }
         boolean across = Math.abs(waters.nextOf(tile) - tile) != 1;
-        batch.setColor(sky.nature(1f));
+        batch.setColor(sky.nature(1f, STANDING));
         dams[(across ? 0 : WorkArt.DAM_GATES) + waters.gateOf(dam)].draw(batch, centerX(tile), centerY(tile), scale);
         batch.setColor(Color.WHITE);
     }
@@ -624,7 +624,7 @@ public final class VillageRenderer implements Disposable {
     private void drawRuin(SpriteBatch batch, SkyRenderer sky, int tile, float scale) {
         Ruins left = villages.ruins();
         int which = (left.levelAt(tile) - 1) * 4 + (tile & 1) * 2 + (left.wholeness(tile) < 0.6f ? 1 : 0);
-        batch.setColor(sky.nature(Math.min(1f, left.wholeness(tile) * 6f)));
+        batch.setColor(sky.nature(Math.min(1f, left.wholeness(tile) * 6f), STANDING));
         ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
@@ -655,15 +655,18 @@ public final class VillageRenderer implements Disposable {
                     : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
             float part = 0.25f + 0.7f * villages.raisedPart(v, tile);
             raisedAt[tile] = simulation.elapsedSeconds();
-            batch.setColor(sky.nature(1f));
+            batch.setColor(sky.nature(1f, STANDING));
             walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
             batch.setColor(kingdomColor[villages.factionOf(v)]);
             cloth[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);
-            batch.setColor(sky.nature(1f));
+            batch.setColor(sky.nature(1f, STANDING));
             scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale); // na frente: é obra, e não casa cortada
             batch.setColor(Color.WHITE);
         }
     }
+
+    /** O tom de quem está de pé: abaixo de 0,98 a neve só branqueia o alto, e não some com a obra como faz com o chão. */
+    private static final float STANDING = 0.96f;
 
     private static final float MOST_SOOT = 0.75f;
     private static final float SINKS_FROM = 0.5f;

@@ -92,6 +92,7 @@ public final class SkyRenderer implements Disposable {
             + "  vec2 grain = u_size * 0.5;\n"
             + "  vec4 sky = texture2D(u_climate, (floor(v_place * grain) + 0.5) / grain);\n"
             + "  float light = dot(c.rgb, vec3(0.30, 0.59, 0.11));\n"
+            + "  float green = smoothstep(0.02, 0.10, c.g - max(c.r, c.b)) * (1.0 - smoothstep(0.42, 0.60, light));\n"
             + "  float leaf = clamp((c.g - max(c.r, c.b) - 0.06) * 9.0, 0.0, 1.0) * sky.g;\n"
             + "  vec3 fall = light * mix(vec3(1.62, 0.90, 0.56), vec3(1.44, 1.06, 0.50), sky.a); // ferrugem e oliva: laranja vivo é do fogo\n"
             + "  fall = mix(fall, light * vec3(1.42, 1.06, 0.60), smoothstep(0.36, 0.52, light));\n"
@@ -105,9 +106,12 @@ public final class SkyRenderer implements Disposable {
             // Casa fica com a cara dela embaixo da neve: só o alto branqueia.
             + "  cover *= 0.55 * smoothstep(0.25, 0.55, light);\n"
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
+            // A copa guarda o verde por baixo da neve, e a pedra cinza também branqueia: mata branca sobre branco sumia.
+            + "  float stone = step(max(c.b - c.r, 0.0), 0.16) * step(0.05, c.r);\n"
+            + "  float ground = max(dry, 0.75 * stone) * (1.0 - 0.62 * green);\n"
             // No chão a mancha cresce inteira, com a beira roída e um fio de geada em volta.
-            + "  float edge = sky.r + 0.05 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
-            + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : dry * (0.45 * step(0.21, edge) + 0.55 * step(0.28, edge));\n"
+            + "  float edge = sky.r + 0.018 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
+            + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : ground * (0.45 * step(0.21, edge) + 0.55 * step(0.26, edge));\n"
             + "  c.rgb = mix(c.rgb, white, cover * (v_color.g < 0.98 ? 0.92 : 0.96));\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";

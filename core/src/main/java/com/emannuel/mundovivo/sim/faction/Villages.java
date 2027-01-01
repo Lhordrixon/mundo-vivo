@@ -665,6 +665,24 @@ public final class Villages {
         return houseOwner[tile] != NONE || tile >= world.width() && houseOwner[tile - world.width()] != NONE;
     }
 
+    /** Atrás de uma casa, ou de uma obra: quem para aqui some da vista. */
+    public boolean isHidden(int tile) {
+        int x = tile % world.width();
+        int y = tile / world.width();
+        for (int row = y + 1; row <= Math.min(world.height() - 1, y + HIDES_TILES); row++) {
+            for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {
+                int front = world.index(column, row);
+                if (houseOwner[front] != NONE || ruins.raisedAt(front) > RUBBLE_SECONDS) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** A altura de uma casa desenhada, menos a de uma pessoa. */
+    private static final int HIDES_TILES = 2;
+
     private void growOrDecline(int v, Territory territory, float now) {
         if (residents[v] == 0) {
             buildSeconds[v] = 0;

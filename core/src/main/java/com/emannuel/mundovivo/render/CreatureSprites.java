@@ -19,6 +19,8 @@ final class CreatureSprites {
 
     private final Figure[] figures = new Figure[Species.VALUES.length * LOOKS];
     private final Sheet.Piece crown;
+    /** A lápide com flor de quem acabou de morrer. */
+    final Sheet.Piece stone;
     private final Sheet.Piece[] wings = new Sheet.Piece[4];
     private final Sheet.Piece[] waterline = new Sheet.Piece[2];
     private final Sheet.Piece[] burrow = new Sheet.Piece[2];
@@ -56,6 +58,7 @@ final class CreatureSprites {
         shoulder[Labour.Job.NONE.ordinal()] = sheet.add(book.page("ombro/cesta").body);
         shoulder[Labour.Job.FORGE.ordinal()] = sheet.add(book.page("ombro/martelo").body);
         crown = sheet.add(book.page("coroa").body);
+        stone = sheet.add(book.page("cena/cova/2").body);
         for (int i = 0; i < wings.length; i++) {
             wings[i] = sheet.add(book.page("asa/" + i).body);
         }

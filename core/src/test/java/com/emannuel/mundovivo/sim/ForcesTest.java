@@ -283,6 +283,9 @@ class ForcesTest {
                 sim.step(STEP);
                 calm.step(STEP);
             }
+            for (int at : new int[] {-1, 0, 1}) {
+                assertEquals(0, sim.villages().ruins().levelAt(center + at), "ruína dentro do buraco");
+            }
             assertTrue(houses - sim.villages().housesOf(village) >= 3, houses + " casas, e sobraram " + sim.villages().housesOf(village));
             List<Creature> near = around(sim, village);
             int before = near.size();

@@ -203,7 +203,9 @@ public final class Fire {
         int y = tile / world.width();
         for (int row = Math.max(0, y - BY_A_HOUSE); row <= Math.min(world.height() - 1, y + BY_A_HOUSE); row++) {
             for (int column = Math.max(0, x - BY_A_HOUSE); column <= Math.min(world.width() - 1, x + BY_A_HOUSE); column++) {
-                if (simulation.villages().villageAt(world.index(column, row)) != Villages.NONE) {
+                int near = world.index(column, row);
+                // A casa que acabou de cair também conta: é ali que a vila vai erguer de novo.
+                if (simulation.villages().villageAt(near) != Villages.NONE || simulation.villages().ruins().levelAt(near) != 0) {
                     return true;
                 }
             }

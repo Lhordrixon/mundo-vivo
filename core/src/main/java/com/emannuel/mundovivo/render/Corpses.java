@@ -3,13 +3,18 @@ package com.emannuel.mundovivo.render;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
-/** Quem acabou de morrer ainda se vê: tomba, fica no chão e some devagar. */
+/** Quem acabou de morrer ainda se vê: tomba e some. Onde era gente, e em terra, fica por um instante uma lápide com flor. */
 final class Corpses {
 
     private static final int MOST = 256;
     private static final float FALL_SECONDS = 0.35f;
     private static final float SECONDS = 3.5f; // logo some: coberto no chão por muito tempo, parecia uma tábua largada
     private static final float FADE_SECONDS = 1.5f;
+    /** Gente deitada de dia parecia dormir, ou defeito: some antes, e a lápide diz o que houve. */
+    private static final float PERSON_SECONDS = 1.5f;
+    private static final float PERSON_FADE_SECONDS = 0.4f;
+    private static final float STONE_SECONDS = 6f;
+    private static final float RISE_SECONDS = 0.25f;
 
     private final Figure[] figures = new Figure[MOST];
     private final Color[] cloths = new Color[MOST];
@@ -23,9 +28,14 @@ final class Corpses {
 
     private static final float SIGN_SECONDS = 3f;
     private final Sheet.Piece[] signs = new Sheet.Piece[MOST];
+    private final Sheet.Piece[] stones = new Sheet.Piece[MOST];
 
-    /** @param sign o balão que diz de que morreu, ou nulo se já se viu */
-    void add(Figure figure, Color cloth, float x, float y, boolean left, float now, Sheet.Piece sign) {
+    /**
+     * @param sign o balão que diz de que morreu, ou nulo se já se viu
+     * @param stone a lápide que fica no lugar, ou nulo: bicho, ou gente na água
+     */
+    void add(Figure figure, Color cloth, float x, float y, boolean left, float now, Sheet.Piece sign, Sheet.Piece stone) {
+        stones[next] = stone;
         signs[next] = sign;
         figures[next] = figure;
         cloths[next] = cloth;
@@ -54,12 +64,22 @@ final class Corpses {
         for (int k = 0; k < MOST; k++) {
             int i = (next + k) % MOST;
             float age = now - since[i];
-            if (figures[i] == null || age < 0f || age > SECONDS) {
+            float lasts = stones[i] == null ? SECONDS : PERSON_SECONDS;
+            if (figures[i] == null || age < 0f || age > (stones[i] == null ? SECONDS : STONE_SECONDS)) {
                 figures[i] = null;
                 continue;
             }
             if (view.shows(xs[i], ys[i], figures[i].wide * scale)) {
-                float alpha = Math.min(1f, (SECONDS - age) / FADE_SECONDS);
+                if (age > lasts - PERSON_FADE_SECONDS && stones[i] != null) {
+                    float risen = Math.min(1f, (age - lasts + PERSON_FADE_SECONDS) / RISE_SECONDS);
+                    batch.setColor(1f, 1f, 1f, Math.min(1f, STONE_SECONDS - age));
+                    stones[i].drawRising(batch, xs[i], ys[i], scale, risen);
+                    batch.setColor(Color.WHITE);
+                    if (age > lasts) {
+                        continue;
+                    }
+                }
+                float alpha = Math.min(1f, (lasts - age) / (stones[i] == null ? FADE_SECONDS : PERSON_FADE_SECONDS));
                 tint.set(1f, 1f, 1f, alpha);
                 // A roupa perde a cor: quem morreu não se confunde com quem dorme debaixo da manta.
                 float pale = Math.min(0.35f, age * 0.5f);

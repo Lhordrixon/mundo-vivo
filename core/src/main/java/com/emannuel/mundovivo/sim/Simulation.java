@@ -1126,12 +1126,14 @@ public final class Simulation {
         }
         // Dos lados e à frente: quem trabalha atrás da obra ninguém vê.
         // Nem na porta da casa ao lado, nem em cima da brasa: aí vale o lugar seguinte.
-        for (int turn = 0; turn < RAISING_X.length; turn++) {
+        // Na primeira volta, só os lugares que outra casa não tapa.
+        for (int turn = 0; turn < 2 * RAISING_X.length; turn++) {
             int spot = (int) ((c.id >> (fallen ? 0 : 3)) + turn & 7L);
             int x = site % world.width() + RAISING_X[spot];
             int y = site / world.width() + RAISING_Y[spot];
             if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable() && !villages.isDoorstep(world.index(x, y))
-                    && !forces.isEmber(x + 0.5f, y + 0.5f)) {
+                    && !forces.isEmber(x + 0.5f, y + 0.5f)
+                    && (turn >= RAISING_X.length || !villages.isHidden(world.index(x, y)))) {
                 return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES) ? world.index(x, y) : -1;
             }
         }
@@ -1157,8 +1159,9 @@ public final class Simulation {
      * conversam. O tempo que falta fica em {@code work}, em negativo.
      */
     private boolean stopsToTalk(Creature c) {
-        if (!isAtLeisure(c) || villages.isDoorstep(world.index(c.tileX(), c.tileY()))) {
-            return false; // na porta dos outros não se para para conversar
+        int here = world.index(c.tileX(), c.tileY());
+        if (!isAtLeisure(c) || villages.isDoorstep(here) || villages.isHidden(here)) {
+            return false; // na porta dos outros não se para para conversar, nem atrás da casa
         }
         Creature other = null;
         float best = TALK_TO_TILES;
@@ -1223,7 +1226,14 @@ public final class Simulation {
                 return far; // em linha reta, por cima do que houver
             }
         }
-        return randomWalkableNear(c.tileX(), c.tileY(), 5);
+        int spot = -1;
+        for (int attempt = 0; attempt < 3; attempt++) {
+            spot = randomWalkableNear(c.tileX(), c.tileY(), 5);
+            if (spot < 0 || !villages.isHidden(spot)) {
+                break; // passeia-se à vista, e não atrás das casas
+            }
+        }
+        return spot;
     }
 
     /** De quantos em quantos passeios o plumado faz um longo, e até onde vai. */
