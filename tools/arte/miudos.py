@@ -14,9 +14,9 @@ CABECAS = {
     'orelhudo': (['.ff......', '..fFff...', '..fFFFf..', 'sSfSSSsSs', '..sSkSk..', '..sSSSS..'], -4,
                  {'f': 'mata2', 'F': 'mata3', 's': 'areia1', 'S': 'areia2', 'k': 'ink'}),
     'chifrudo': (['w.......w', 'ww.....ww', '.wpPPPPw.', '..pPyPy..', '..pPPPP..'], -4,
-                 {'w': 'branco', 'p': 'roxo2', 'P': 'roxo3', 'y': 'fogo3'}),
+                 {'w': 'branco', 'p': 'terra2', 'P': 'terra3', 'y': 'fogo3'}),
     'guelrudo': (['bb.......', 'bBb......', '.bBBb....', '.bBlLLL..', '..blLkLk.', '...lLLL..'], -4,
-                 {'b': 'mar2', 'B': 'mar4', 'l': 'lago2', 'L': 'mar4', 'k': 'ink'}),
+                 {'b': 'rubro3', 'B': 'rosa', 'l': 'cinza3', 'L': 'branco', 'k': 'ink'}),
     'toupeiro': (['..cccc....', '.cCCCCCc..', 'cCyYkYkCc.', 'cCCCCCCrrr', '.cCCCCCr..'], -4,
                  {'c': 'cinza2', 'C': 'cinza3', 'y': 'fogo1', 'Y': 'fogo2', 'k': 'ink', 'r': 'rosa'}),
     'plumado': (['.o.f.....', '.rooff...', '..wWWW...', '..wWkWoo.', '..wWWW...'], -4,
@@ -26,17 +26,17 @@ CABECAS = {
 }
 # O elmo de quem tem ferro entra no lugar das duas primeiras linhas do meio.
 ELMO = (['..mMMm..', '.mMMMMm.'], -4, {'m': 'cinza2', 'M': 'branco'})
-PELE = {'orelhudo': 'areia2', 'chifrudo': 'roxo3', 'guelrudo': 'mar4', 'toupeiro': 'rosa', 'plumado': 'branco', 'chapeludo': 'branco'}
+PELE = {'orelhudo': 'areia2', 'chifrudo': 'terra3', 'guelrudo': 'branco', 'toupeiro': 'rosa', 'plumado': 'branco', 'chapeludo': 'branco'}
 # A outra pessoa do mesmo povo: outro cabelo, outro pelo, outro chapéu.
 OUTRO = {
     'orelhudo': {'mata2': 'terra2', 'mata3': 'terra3'},
-    'chifrudo': {'roxo2': 'rubro2', 'roxo3': 'rosa'},
-    'guelrudo': {'mar2': 'roxo2', 'mar4': 'mar4', 'lago2': 'mar3'},
+    'chifrudo': {'terra2': 'cinza1', 'terra3': 'cinza2'},
+    'guelrudo': {'rubro3': 'roxo2', 'rosa': 'roxo3'},
     'toupeiro': {'cinza2': 'terra3', 'cinza3': 'areia2'},
     'plumado': {'fogo1': 'mar3', 'fogo2': 'mar4', 'rubro3': 'mar2'},
     'chapeludo': {'rubro2': 'terra3', 'rubro3': 'areia1'},
 }
-PERNA = {'plumado': 'fogo1', 'guelrudo': 'lago1', 'chapeludo': 'cinza3'}
+PERNA = {'plumado': 'fogo1', 'guelrudo': 'rosa', 'chapeludo': 'cinza3'}
 # De que cor é o contorno junto de cada cor: a própria, mais escura.
 BORDA = {'roupa1': 'roupa1', 'roupa2': 'roupa1', 'roupa3': 'roupa1', 'roupa4': 'roupa1',
          'mata2': 'mata1', 'mata3': 'mata1', 'areia1': 'terra2', 'areia2': 'terra2', 'roxo2': 'roxo1', 'roxo3': 'roxo1',
@@ -160,7 +160,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         atras = atras and (atras[0], atras[1] + 3)
         frente = frente and (frente[0] - (1 if frente[0] > 2 else 0), frente[1] + 3)
     if nome == 'guelrudo':     # cauda de peixe
-        for x, y, c in ((-3, -1, 'lago2'), (-4, -1, 'lago2'), (-5, -1, 'lago2'), (-6, -2, 'mar4'), (-6, 0, 'mar4')):
+        for x, y, c in ((-3, -1, 'cinza3'), (-4, -1, 'cinza3'), (-5, -1, 'branco'), (-6, -2, 'rosa'), (-6, 0, 'rosa')):
             t.px(x, y + desce, c)
     if nome == 'plumado':      # cauda em leque
         for x, y, c in ((-3, -3, 'rubro3'), (-4, -3, 'fogo1'), (-5, -4, 'fogo2'), (-4, -2, 'rubro3'), (-5, -2, 'fogo1')):

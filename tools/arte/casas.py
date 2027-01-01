@@ -101,10 +101,10 @@ def guelrudo(t, x, y, w, parede, telhado, var):
     t.linha(x - m + 2, y - 1, x - m * 0.3, y - alto, 'terra1'); t.linha(x + m - 2, y - 1, x + m * 0.4, y - alto, 'terra1')
     t.forma([(x - m, y - alto), (x - m, y - alto - 2), (x + m + 1, y - alto - 2), (x + m + 1, y - alto)], 'madeira')
     c = y - alto - 2
-    t.forma([(x - m + 2, c + 1), (x - m + 2, c - parede), (x + m - 1, c - parede), (x + m - 1, c + 1)], 'lago')
-    riscos(t, x - m + 2, x + m - 2, c - parede, c, 'lago1', 2)
+    t.forma([(x - m + 2, c + 1), (x - m + 2, c - parede), (x + m - 1, c - parede), (x + m - 1, c + 1)], ('terra3', 'areia1', 'areia2', 'branco'))
+    riscos(t, x - m + 2, x + m - 2, c - parede, c, 'areia1', 3)
     t.forma([(x - m - 1.4, c - parede + 2.4), (x - m * 0.7, c - parede - telhado * 0.3), (x - m * 0.24, c - parede - telhado * 0.8), (x, c - parede - telhado),
-             (x + m * 0.3, c - parede - telhado * 0.8), (x + m * 0.7, c - parede - telhado * 0.3), (x + m + 2, c - parede + 2.4)], 'mel' if var % 2 == 0 else 'agua')
+             (x + m * 0.3, c - parede - telhado * 0.8), (x + m * 0.7, c - parede - telhado * 0.3), (x + m + 2, c - parede + 2.4)], 'mel' if var % 2 == 0 else ('mar1', 'mar1', 'mar2', 'mar3'))
     for xx in range(int(x - m), int(x + m) + 1, 2):
         t.px(xx, c - parede + 2, 'terra3' if var % 2 == 0 else 'mar2'); t.px(xx, c - parede + 1, 'terra3' if var % 2 == 0 else 'mar2')
     barra(t, x - m - 2, x + m + 2, c - parede - 1, ('terra1', 'terra3', 'areia1', 'areia2', 'mar1', 'mar2', 'mar3', 'mar4'))
