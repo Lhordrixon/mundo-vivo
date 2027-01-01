@@ -21,7 +21,7 @@ public enum Species {
     /** Orelhudos: orelhas compridas e pele clara. Gente da mata: arco, lavoura e casa de madeira. */
     EARED(1.5f, 1.5f, 1f, 1f, 0.8f, 1f),
 
-    /** Chifrudos: chifres e pele verde. Gente da pedra: clava, pedreira e casa de pedra. */
+    /** Chifrudos: chifres e pele roxa. Gente da pedra: clava, pedreira e casa de pedra. */
     HORNED(1f, 1f, 1.5f, 1.5f, 1.2f, 1.1f),
 
     /** Cervos: pastam em bando e fogem. */

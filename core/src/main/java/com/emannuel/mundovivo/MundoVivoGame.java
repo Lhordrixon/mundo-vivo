@@ -132,7 +132,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final long SIMULATION_BUDGET_NANOS = 10_000_000L;
 
     /** Altura de um botão com desenho e nome, em dp. O dedo pede 48. */
-    private static final float BUTTON_DP = 54f;
+    private static final float BUTTON_DP = 48f;
 
     /** O que a pessoa escolheu para este aparelho, em qualquer mundo. */
     private static final String CHOICES = "mundo-vivo";
@@ -1011,7 +1011,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 worldRenderer.terrainChanged(x, y, PlayerPowers.LIGHTNING_REACH);
                 effects.start(EffectRenderer.Effect.LIGHTNING, x, y);
                 spellRenderer.sparks(0xFDF08AFF, 0xEEF1F2FF, x, y, 4f, 60, 90f, 0.7f);
-                sounds.play(Voice.THUNDER);
+                ear.at(sounds, Voice.THUNDER, x, y, 1f, 0.92f + 0.04f * (x % 5));
                 impact(GroundMarks.Mark.SCORCH, x, y, PlayerPowers.LIGHTNING_REACH, 110f, 1.6f);
                 break;
             case RAIN:
@@ -1748,6 +1748,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 simulation.world().height() - camera.position.y / WorldRenderer.TILE_SIZE,
                 camera.viewportWidth * camera.zoom * 0.5f / WorldRenderer.TILE_SIZE,
                 camera.viewportHeight * camera.zoom * 0.5f / WorldRenderer.TILE_SIZE);
+        ear.pace(speed.multiplier());
         ear.listen(delta, speed.paused(), sounds);
         sounds.update(delta, ear);
         followMonsters();
@@ -1770,6 +1771,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         spellRenderer.renderGround(batch, view);
         float lifeScale = Math.max(1f, camera.zoom * creaturePixelSize() * CreatureRenderer.FAR_SCALE);
         lifeRenderer.renderGround(batch, view, lifeScale);
+        creatureRenderer.watch(card.person());
         creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());
         villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
         lifeRenderer.renderFront(batch, view, lifeScale, camera.zoom * creaturePixelSize());

@@ -142,3 +142,96 @@ tudo aparece nos primeiros cinco minutos.
 
 Mundo salvo em versão antiga abre como estava e ganha as cenas. Os
 restos de batalha são só desenho: não vão para o arquivo do mundo.
+
+## Etapa 6: acabamento
+
+Nada de novo para contar como novidade: é o que já existia, mais fácil
+de ver, de ouvir e de rodar.
+
+### De ver
+
+- **Vila cheia não vira amontoado.** De longe, cada pedaço de chão
+  mostra uma pessoa só; as outras continuam lá, vivendo, e aparecem
+  quando você chega perto. Soldado em marcha e passageiro de balsa
+  aparecem sempre. Casas e lavoura voltam a aparecer na vila cheia.
+- **Chifrudo roxo.** Era verde e sumia na mata. Testamos cinco cores
+  sobre o verde do chão; o roxo foi a que mais se destacou sem parecer
+  outro povo.
+- **Barra de poderes mais baixa**: cada botão passou de 54 para 48 de
+  altura, que é o mínimo para o dedo. Tampa menos mapa.
+- Comparação na mesma semente, no mesmo ano e no mesmo enquadramento:
+  `lancamento/etapa6.png` (de perto) e `lancamento/etapa6-longe.png`.
+  Em cima, a etapa 5; embaixo, a 6.
+
+### De ouvir: a segunda rodada do som
+
+O que mudou, em palavras de quem ouve:
+
+- **Grilos**: eram dois apitos finos e iguais, sem parar, mais fortes
+  que tudo. Agora são três grilos de tom mais baixo que se revezam, com
+  respiro entre um e outro, e bem mais fracos. No verão cantam mais, no
+  outono menos, no inverno não. Em 10x se calam: a noite dura seis
+  segundos e eles só piscavam.
+- **Trovão**: mais baixo, e agora vem do lado em que o raio caiu e
+  enfraquece quando a câmera está longe.
+- **Machado, martelo e pancada**: ganharam o estalo seco do contato e
+  corpo na faixa que o alto-falante do celular toca. Cada um tem agora
+  duas gravações (o golpe que racha, as duas batidas na cavilha, ferro
+  contra ferro entre soldados), e o tom e a força variam mais.
+- **Pássaros**: de três cantos para sete, e o mesmo nunca toca duas
+  vezes seguidas. Cantam mais ao amanhecer e na primavera, menos no
+  outono. De noite, na mata, a coruja.
+- **Vento**: não sopra mais o tempo todo. Sopra na serra, quando passa
+  nuvem, no inverno e quando se vê o mundo lá de cima. Dia limpo na
+  planície, de perto, é sem vento.
+- **Pincel**: o som de pintar tem a sua própria conta e não cala mais
+  o machado, o pássaro e a trompa. Cada pincelada sai num tom.
+- **Maldição, queda e batida na casa**: quase não saíam no celular,
+  porque eram só grave. Agora saem.
+- **Festa e sino do enterro**: estavam mais altos que todo o resto.
+  Baixamos para o nível dos outros.
+
+Medido no mesmo mundo e no mesmo lugar (mata, de perto, um minuto),
+com um filtro que corta abaixo de 350 Hz, como o celular:
+
+| | antes | depois |
+|---|---|---|
+| Grilos, no auge da noite | -24,6 dB | -31,3 dB |
+| Vento, média de dia | -34,1 dB | -41,7 dB |
+| Trovão | -12,0 dB | -14,2 dB, e menos de longe |
+| Machado: energia acima de 350 Hz | 17% | 65% |
+| Pancada: energia acima de 350 Hz | 20% | 54% |
+| Batida na casa: acima de 350 Hz | 8% | 47% |
+| Maldição: volume no celular | -30,6 dB | -19,9 dB |
+| A gravação que mais se repete em 1 min | 28 vezes | 17 vezes |
+| Sons iguais em tom e força em 1 min (dia, noite) | 30 e 35 | 19 e 11 |
+| Cantos de pássaro diferentes | 3 | 7 |
+
+Isto é conta, não ouvido: ninguém ouviu a versão nova num celular
+ainda. Roteiro de escuta, cinco passos curtos:
+
+1. Mundo novo, 1x, de perto numa vila com mata ao lado, de dia: ouça
+   o machado e os pássaros por um minuto. Repete demais?
+2. Espere a noite sem mexer: os grilos incomodam? Dá para ouvir a
+   coruja?
+3. Ponha em 10x de noite: os grilos têm de sumir.
+4. Solte um raio num canto da tela e depois com a câmera bem longe:
+   o trovão muda de lado e de força?
+5. Pinte terreno arrastando o dedo perto de gente trabalhando: o
+   machado continua soando?
+
+### De rodar
+
+- **Soluço em 3x e 10x.** Quando monstros mexiam no chão em dois
+  cantos do mapa no mesmo quadro, o jogo repintava o retângulo inteiro
+  entre eles. Agora repinta cada pedaço. O pior quadro em 10x caiu de
+  141 para 15 ms (mundo com 970 pessoas, 24 monstros, neste computador,
+  não num celular).
+- **Barra de poderes.** Ela mandava 78 remessas de desenho por quadro
+  à placa de vídeo, uma por placa, ícone e nome. Agora manda 3. O
+  quadro inteiro caiu de 98 remessas para 27. Foi a barra com abas da
+  etapa 4 que derrubou o emulador de 33 para 24 quadros por segundo.
+- **Teste do emulador.** O toque no meio da tela nem sempre cai em
+  terra: perto da borda do mapa a câmera não chega até a gente, e em
+  12 de cada 100 mundos o meio é mar ou pedra. Foi o que deixou o teste
+  da etapa 5 vermelho. Agora ele tenta seis pontos do mapa.

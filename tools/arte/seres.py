@@ -428,20 +428,20 @@ def orelhudo(gesto, i, ferro=False, arma=lanca):
 
 
 def chifrudo(gesto, i, ferro=False, arma=clava):
-    """Largo, verde, dois chifres para cima e presas."""
+    """Largo, roxo (verde, sumia na mata), dois chifres para cima e presas."""
     t = Tela(32, 24, 6, 7)
 
     def cabeca(t, b, ferro):
-        t.bola(8, 5 + b, 4.6, 3.6, 'folha')
+        t.bola(8, 5 + b, 4.6, 3.6, 'magia')
         if ferro:
             elmo(t, b, 0.6)
         t.membro([(4.6, 3 + b), (3, 1 + b), (3.4, -1.4 + b)], [2.4, 1.8, 0.8], 'chifre')
         t.membro([(11, 3 + b), (13, 1 + b), (12.6, -1.4 + b)], [2.4, 1.8, 0.8], 'chifre')
         if not ferro:
-            t.linha(6, 3 + b, 10, 3 + b, 'mata1')
+            t.linha(6, 3 + b, 10, 3 + b, 'roxo1')
         t.px(7, 5 + b, 'fogo3'); t.px(10, 5 + b, 'fogo3')
         t.px(7, 7 + b, 'branco'); t.px(11, 7 + b, 'branco')
-    return gente(t, gesto, i, 'mata3', cabeca, arma, ferro, largo=0.6)
+    return gente(t, gesto, i, 'roxo3', cabeca, arma, ferro, largo=0.6)
 
 
 def tridente(t, x, y, i, ferro):

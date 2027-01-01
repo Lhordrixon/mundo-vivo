@@ -80,22 +80,93 @@ class EarTest {
         }
     }
 
+    private int birds() {
+        return count(Voice.BIRD_LOW) + count(Voice.BIRD_HIGH) + count(Voice.BIRD_TRILL) + count(Voice.BIRD_TWO)
+                + count(Voice.BIRD_WARBLE) + count(Voice.BIRD_RISE) + count(Voice.BIRD_COO);
+    }
+
+    private int work() {
+        return count(Voice.CHOP) + count(Voice.CHOP_SPLIT) + count(Voice.HAMMER) + count(Voice.HAMMER_PEG)
+                + count(Voice.SCYTHE) + count(Voice.SCYTHE_SHORT) + count(Voice.PICK) + count(Voice.PICK_CHIP);
+    }
+
     @Test
     @DisplayName("no mar se ouve o mar; na mata, os pássaros")
     void placesSoundLikeThemselves() {
         standOnMost(TileType.DEEP_OCEAN, 8f);
         listen(10f, true);
         float atSea = ear.loudnessOf(Voice.SEA);
-        int birdsAtSea = count(Voice.BIRD_LOW) + count(Voice.BIRD_HIGH) + count(Voice.BIRD_TRILL);
+        int birdsAtSea = birds();
 
         standOnMost(TileType.FOREST, 8f);
         listen(30f, true);
-        int birds = count(Voice.BIRD_LOW) + count(Voice.BIRD_HIGH) + count(Voice.BIRD_TRILL) - birdsAtSea;
+        int birds = birds() - birdsAtSea;
 
         assertTrue(atSea > 0.9f, "mar em alto-mar: " + atSea);
         assertEquals(0, birdsAtSea);
         assertTrue(ear.loudnessOf(Voice.SEA) < 0.5f * atSea);
         assertTrue(birds > 5, "pássaros em 30 s de mata: " + birds);
+    }
+
+    @Test
+    @DisplayName("o mesmo canto não volta logo em seguida, e há mais de três")
+    void songsDoNotRepeat() {
+        standOnMost(TileType.FOREST, 8f);
+        Voice[] last = new Voice[1];
+        int[] songs = new int[2];
+        java.util.Set<Voice> different = java.util.EnumSet.noneOf(Voice.class);
+        for (float t = 0f; t < 240f; t += STEP) {
+            ear.listen(STEP, true, (voice, volume, pan, pitch) -> {
+                if (pitch > 0.8f && voice.name().startsWith("BIRD")) {
+                    songs[0]++;
+                    songs[1] += voice == last[0] ? 1 : 0;
+                    last[0] = voice;
+                    different.add(voice);
+                }
+            });
+        }
+        assertTrue(songs[0] > 10, "cantos em 4 min de mata: " + songs[0]);
+        assertEquals(0, songs[1], "o mesmo canto duas vezes seguidas");
+        assertTrue(different.size() >= 5, "cantos diferentes: " + different);
+    }
+
+    @Test
+    @DisplayName("grilo é de noite e de perto, e se cala quando o tempo corre; de dia, na planície, o vento amaina")
+    void nightAndCalm() {
+        standOnMost(TileType.GRASSLAND, 8f);
+        while (simulation.climate().daylight() > 0.02f) {
+            simulation.step(STEP);
+        }
+        listen(3f, true);
+        float crickets = ear.loudnessOf(Voice.CRICKETS);
+        assertTrue(crickets > 0.2f, "grilos de noite: " + crickets);
+
+        ear.pace(10);
+        listen(3f, true);
+        assertTrue(ear.loudnessOf(Voice.CRICKETS) < 0.02f, "grilos em 10x: " + ear.loudnessOf(Voice.CRICKETS));
+
+        ear.pace(1);
+        float calm = 1f;
+        for (int i = 0; i < 4000 && calm > 0.1f; i++) {
+            simulation.step(STEP);
+            ear.listen(STEP, true, this::note);
+            calm = simulation.climate().daylight() > 0.98f ? ear.loudnessOf(Voice.WIND) : calm;
+        }
+        assertTrue(calm <= 0.1f, "o vento nunca amainou de dia (antes o piso era 0,18): " + calm);
+        assertTrue(ear.loudnessOf(Voice.CRICKETS) < 0.05f, "grilos de dia: " + ear.loudnessOf(Voice.CRICKETS));
+    }
+
+    @Test
+    @DisplayName("o raio do jogador soa do lado em que caiu, e mais fraco de longe")
+    void thunderHasASideAndADistance() {
+        ear.stand(50f, 30f, 20f, 11f);
+        float[] near = new float[2];
+        ear.at((voice, volume, pan, pitch) -> { near[0] = volume; near[1] = pan; }, Voice.THUNDER, 64f, 30f, 1f, 1f);
+        ear.stand(50f, 30f, 70f, 40f);
+        float[] far = new float[2];
+        ear.at((voice, volume, pan, pitch) -> { far[0] = volume; far[1] = pan; }, Voice.THUNDER, 64f, 30f, 1f, 1f);
+        assertTrue(near[1] > 0.4f, "o raio à direita soa à direita: " + near[1]);
+        assertTrue(far[0] < 0.7f * near[0] && far[0] > 0f, "de longe, mais fraco: " + near[0] + " e " + far[0]);
     }
 
     @Test
@@ -105,18 +176,17 @@ class EarTest {
         float middleY = simulation.world().height() / 2f;
         ear.stand(middleX, middleY, 100f, 60f);
         listen(120f, false);
-        assertEquals(0, count(Voice.CHOP) + count(Voice.HAMMER) + count(Voice.SCYTHE) + count(Voice.PICK));
+        assertEquals(0, work());
 
         Creature someone = simulation.creatures().activeAt(0);
         ear.stand(someone.x, someone.y, 20f, 20f);
         listen(30f, true);
-        assertEquals(0, count(Voice.CHOP) + count(Voice.HAMMER) + count(Voice.SCYTHE) + count(Voice.PICK));
+        assertEquals(0, work());
 
         ear.stand(middleX, middleY, 30f, 30f);
         listen(180f, false);
-        assertTrue(count(Voice.CHOP) > 0, "ninguém ouviu cortar lenha: " + heard);
-        assertTrue(count(Voice.CHOP) + count(Voice.HAMMER) + count(Voice.SCYTHE) + count(Voice.PICK) < 180 * 2,
-                "vira martelada sem fim: " + heard);
+        assertTrue(count(Voice.CHOP) + count(Voice.CHOP_SPLIT) > 0, "ninguém ouviu cortar lenha: " + heard);
+        assertTrue(work() < 180 * 2, "vira martelada sem fim: " + heard);
     }
 
     @Test

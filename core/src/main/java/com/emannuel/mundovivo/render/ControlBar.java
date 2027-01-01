@@ -462,16 +462,25 @@ public final class ControlBar {
         return t >= 1f ? 0f : 0.10f * (float) Math.sin(t * Math.PI) * (1f - t);
     }
 
+    /**
+     * Três passadas, e não botão por botão: placas, depois desenhos, depois nomes.
+     * Cada troca de textura é uma remessa à placa de vídeo, e com vinte e seis
+     * botões eram setenta e oito por quadro.
+     */
     public void render(SpriteBatch batch, LabelRenderer labels, Icons icons) {
         drawDock(batch, labels);
         for (int i = 0; i < BUTTONS.length; i++) {
-            if (!isVisible(BUTTONS[i]) || leftOf(i) > screenWidth || leftOf(i) + widths[i] < 0f) {
+            if (isDrawn(i)) {
+                float lift = liftOf(i);
+                labels.drawPlate(batch, leftOf(i), bottoms[i] + lift, widths[i], height, on[i] || lift < 0f);
+            }
+        }
+        float content = iconSize + gap + labelHeight;
+        for (int i = 0; i < BUTTONS.length; i++) {
+            if (!isDrawn(i)) {
                 continue;
             }
-            float lift = Math.round(height * bounceOf(BUTTONS[i]));
-            labels.drawPlate(batch, leftOf(i), bottoms[i] + lift, widths[i], height, on[i] || lift < 0f);
-            float content = iconSize + gap + labelHeight;
-            float base = bottoms[i] + lift + (height - content) / 2f;
+            float base = bottoms[i] + liftOf(i) + (height - content) / 2f;
             float iconLeft = (float) Math.floor(leftOf(i) + (widths[i] - iconSize) / 2f);
             float iconBottom = (float) Math.floor(base + labelHeight + gap);
             if (BUTTONS[i] == Button.SIZE) {
@@ -479,10 +488,22 @@ public final class ControlBar {
             } else {
                 icons.draw(batch, BUTTONS[i], on[i], iconLeft, iconBottom, iconSize);
             }
-            labels.drawPlain(batch, texts[i], LABEL_SCALE,
-                    leftOf(i) + widths[i] / 2f, base + labelHeight);
+        }
+        for (int i = 0; i < BUTTONS.length; i++) {
+            if (isDrawn(i)) {
+                float base = bottoms[i] + liftOf(i) + (height - content) / 2f;
+                labels.drawPlain(batch, texts[i], LABEL_SCALE, leftOf(i) + widths[i] / 2f, base + labelHeight);
+            }
         }
         drawArrows(batch, labels);
+    }
+
+    private boolean isDrawn(int i) {
+        return isVisible(BUTTONS[i]) && leftOf(i) <= screenWidth && leftOf(i) + widths[i] >= 0f;
+    }
+
+    private float liftOf(int i) {
+        return Math.round(height * bounceOf(BUTTONS[i]));
     }
 
     /** Uma seta em cada ponta em que ainda há poder escondido. */
