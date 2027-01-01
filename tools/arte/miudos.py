@@ -11,17 +11,17 @@ from atelie import Tela
 
 # A cabeça de cada povo: cinco linhas, a última encosta no ombro. O ponto é vazio.
 CABECAS = {
-    'orelhudo': (['...fff...', '..fFFFf..', 'sSfSSSsSs', '..sSkSk..', '..sSSSS..'], -4,
+    'orelhudo': (['.ff......', '..fFff...', '..fFFFf..', 'sSfSSSsSs', '..sSkSk..', '..sSSSS..'], -4,
                  {'f': 'mata2', 'F': 'mata3', 's': 'areia1', 'S': 'areia2', 'k': 'ink'}),
     'chifrudo': (['w.......w', 'ww.....ww', '.wpPPPPw.', '..pPyPy..', '..pPPPP..'], -4,
                  {'w': 'branco', 'p': 'roxo2', 'P': 'roxo3', 'y': 'fogo3'}),
-    'guelrudo': (['..bb.....', '.bBBb....', '.bBlLLL..', '..blLkLk.', '...lLLL..'], -4,
+    'guelrudo': (['bb.......', 'bBb......', '.bBBb....', '.bBlLLL..', '..blLkLk.', '...lLLL..'], -4,
                  {'b': 'mar2', 'B': 'mar4', 'l': 'lago2', 'L': 'mar4', 'k': 'ink'}),
-    'toupeiro': (['..cccc...', '.cCCCCc..', '.cyYkYk..', '.cCCCCrr.', '..cCCCr..'], -4,
+    'toupeiro': (['..cccc....', '.cCCCCCc..', 'cCyYkYkCc.', 'cCCCCCCrrr', '.cCCCCCr..'], -4,
                  {'c': 'cinza2', 'C': 'cinza3', 'y': 'fogo1', 'Y': 'fogo2', 'k': 'ink', 'r': 'rosa'}),
     'plumado': (['.o.f.....', '.rooff...', '..wWWW...', '..wWkWoo.', '..wWWW...'], -4,
                 {'o': 'fogo1', 'f': 'fogo2', 'r': 'rubro3', 'w': 'cinza3', 'W': 'branco', 'k': 'ink'}),
-    'chapeludo': (['...rRRr...', '.rRWRRWRr.', 'rRRRWRRRRr', '...sSkSk..', '...sSSSS..'], -4,
+    'chapeludo': (['...rRRRr...', '.rRWRRRRWRr.', 'rRRRRRWRRRRr', 'rr.sSkSk..rr', '...sSSSS....'], -5,
                   {'r': 'rubro2', 'R': 'rubro3', 'W': 'branco', 's': 'areia2', 'S': 'branco', 'k': 'ink'}),
 }
 # O elmo de quem tem ferro entra no lugar das duas primeiras linhas do meio.
@@ -149,7 +149,8 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     else:
         avanca, desce, (a, c), atras, frente, coisa = POSES[gesto][i]
         pe_a, pe_c = (a, 0), (c, 0)
-    alto = 2 if cria else 4  # do tronco
+    largo = nome == 'toupeiro'  # o povo que cava é baixo e largo
+    alto = 2 if cria else 3 if largo else 4  # do tronco
     perna = 1 if cria else 2
     topo = -perna - alto + 1 + desce   # a linha do ombro
     cor_perna = PERNA.get(nome, 'terra1')
@@ -159,7 +160,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         atras = atras and (atras[0], atras[1] + 3)
         frente = frente and (frente[0] - (1 if frente[0] > 2 else 0), frente[1] + 3)
     if nome == 'guelrudo':     # cauda de peixe
-        for x, y, c in ((-3, -2, 'lago2'), (-4, -2, 'lago2'), (-5, -3, 'mar4'), (-5, -1, 'mar4')):
+        for x, y, c in ((-3, -1, 'lago2'), (-4, -1, 'lago2'), (-5, -1, 'lago2'), (-6, -2, 'mar4'), (-6, 0, 'mar4')):
             t.px(x, y + desce, c)
     if nome == 'plumado':      # cauda em leque
         for x, y, c in ((-3, -3, 'rubro3'), (-4, -3, 'fogo1'), (-5, -4, 'fogo2'), (-4, -2, 'rubro3'), (-5, -2, 'fogo1')):
@@ -179,11 +180,11 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     for y in range(topo, barra + 1):
         d = avanca * (barra - y) / max(1, barra - topo)
         larga = 1 if y > topo + 1 else 0
-        for x in range(-2, 3 + (1 if larga and outro else 0)):
+        for x in range(-3 if largo else -2, 3 + (1 if larga and outro or largo else 0)):
             t.px(x + d, y, 'roupa4' if x < 0 and y < barra else 'roupa3' if x < 2 and y < barra else 'roupa2')
     linhas, dx, cores = CABECAS[nome]
     hx = dx + avanca + (1 if gesto == 'luto' else -1 if gesto == 'aponta' else 0)
-    hy = topo - 5 + (1 if gesto == 'luto' else 0)
+    hy = topo - len(linhas) + (1 if gesto == 'luto' else 0)
     t.troca = OUTRO[nome] if outro else None
     t.carimbo_reto = None
     for j, linha in enumerate(linhas):
@@ -195,7 +196,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         for j, linha in enumerate(ELMO[0]):
             for k, c in enumerate(linha):
                 if c != '.':
-                    t.px(hx + k + (1 if nome == 'chapeludo' else 0), hy + j + (0 if nome != 'chifrudo' else 1), ELMO[2][c])
+                    t.px(hx + k + (2 if nome == 'chapeludo' else 0), hy + len(linhas) - 5 + j + (0 if nome != 'chifrudo' else 1), ELMO[2][c])
     if gesto == 'agir' and i > 0 and not cria:
         arma(t, nome, *frente, i, ferro)
     if gesto == 'atira':

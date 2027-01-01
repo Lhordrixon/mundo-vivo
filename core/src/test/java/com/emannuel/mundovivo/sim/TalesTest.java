@@ -221,17 +221,22 @@ class TalesTest {
     @Test
     @DisplayName("sem barragem nenhuma, a roda que para no limite culpa quem bebe do rio, e isso se escreve uma vez só")
     void thirstUpstreamStopsTheWheelAndIsToldOnce() {
-        // É raro: das sementes 1 a 44, só a 44 chega a isto em 450 segundos.
-        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(44L)), new CreatureConfig()));
-        for (int i = 0; i < 60 * 450; i++) {
-            sim.step(1f / 60f);
+        Simulation sim = milling();
+        int mine = sim.villages().nameSeedOf(0);
+        PlayerPowers powers = new PlayerPowers(sim);
+        // Uma vila nova rio acima, que não para de receber gente: quem bebe demais tira a força da roda.
+        for (int i = 0; i < 400 && sim.tales().stoppedLineOf(0) == Tales.NONE; i++) {
+            powers.createAt(14 + i % 5, 23 + i / 5 % 4, Species.EARED);
+            run(sim, 1f);
         }
+        run(sim, 60f);
         int told = 0;
         for (int i = 0; i < sim.chronicle().historyCount(); i++) {
             Chronicle.Entry entry = sim.chronicle().history(i);
             if (entry.kind == Chronicle.Kind.WHEEL_STOPPED) {
                 told++;
                 assertEquals(Chronicle.Cause.THIRST, entry.cause);
+                assertEquals(mine, entry.village);
                 assertNotEquals(0, entry.amount, "não diz que vila bebeu");
             }
             assertNotEquals(Chronicle.Kind.WHEEL_TURNS, entry.kind);
