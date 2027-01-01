@@ -29,6 +29,7 @@ final class SceneSprites {
     final Sheet.Piece[] postern = new Sheet.Piece[4];
     final Sheet.Piece tower;
     final Sheet.Piece gateOpen;
+    final Sheet.Piece gateAside;
     final Sheet.Piece gateShut;
     final Sheet.Piece gateFallen;
     final Sheet.Piece bier;
@@ -71,6 +72,7 @@ final class SceneSprites {
         }
         tower = sheet.add(book.page("cena/torre").body);
         gateOpen = sheet.add(book.page("cena/portao.aberto").body);
+        gateAside = sheet.add(book.page("cena/portao.lado").body);
         gateShut = sheet.add(book.page("cena/portao.fechado").body);
         gateFallen = sheet.add(book.page("cena/portao.caido").body);
         bier = sheet.add(book.page("cena/esquife").body);

@@ -1074,14 +1074,15 @@ public final class Simulation {
     private void wander(Creature c, float dt) {
         // Quem passeia olha para a obra uma vez por segundo, cada um na sua hora: por uma casa caída larga o passeio.
         if (c.targetTile >= 0 && c.work == 0f && (int) (elapsedSeconds + (c.id & 15L) / 16f) != (int) (elapsedSeconds + (c.id & 15L) / 16f - dt)
-                && !climate.isBedtime(c.id)) {
+                && (!climate.isBedtime(c.id) || raisesRuin(c))) {
             int fallen = houseToRaise(c);
             if (fallen >= 0) {
                 c.targetTile = fallen;
             }
         }
         if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
-            boolean bedtime = c.state == CreatureState.WANDERING && climate.isBedtime(c.id);
+            // Com casa no chão, quem ainda está de pé adia o sono: a obra parava ao anoitecer.
+            boolean bedtime = c.state == CreatureState.WANDERING && climate.isBedtime(c.id) && !raisesRuin(c);
             if (bedtime && lieDown(c)) {
                 return;
             }
@@ -1146,6 +1147,11 @@ public final class Simulation {
             }
         }
         return Villages.NONE;
+    }
+
+    private boolean raisesRuin(Creature c) {
+        int site = siteFor(c);
+        return site != Villages.NONE && villages.ruins().levelAt(site) > 0 && houseToRaise(c) >= 0;
     }
 
     /** Aonde vai quem ajuda numa casa em obra, ou -1. */

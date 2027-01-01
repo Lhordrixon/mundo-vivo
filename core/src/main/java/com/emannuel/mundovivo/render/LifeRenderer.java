@@ -191,9 +191,6 @@ public final class LifeRenderer {
             if (customs.has(v) && showsVillage(view, v, 160f)) {
                 drawBridge(batch, v, width);
                 drawGraves(batch, v, width);
-                if (customs.hasWall(v)) {
-                    drawWall(batch, v, width, false);
-                }
                 if (customs.isFeasting(v) && simulation.works().fireOf(v) >= 0) {
                     int fire = simulation.works().fireOf(v);
                     art.table.draw(batch, px(fire % width + 0.5f), py(fire / width - 1.5f), 1f);
@@ -238,7 +235,7 @@ public final class LifeRenderer {
 
     /** As covas em fileiras; passando do que cabe, as mais antigas viram pedra alta com flor. */
     /** Além disto o cemitério deixa de ser um canto da vila e vira o assunto dela. */
-    private static final int MOST_GRAVES = 8;
+    private static final int MOST_GRAVES = 5;
 
     private void drawGraves(SpriteBatch batch, int v, int width) {
         int plot = customs.plotOf(v);
@@ -250,7 +247,7 @@ public final class LifeRenderer {
         int shown = Math.min(MOST_GRAVES, Math.min((graves + 1) / 2, room / 2)); // uma cova sim, um vão não: lugar de descanso, e não um muro de pedras
         int old = Math.min(room / 2, Math.max(0, graves - room));
         int mix = villages.nameSeedOf(v);
-        batch.setColor(0.86f, 0.86f, 0.88f, 1f);
+        batch.setColor(0.94f, 0.96f, 0.94f, 0.72f); // um pouco de chão por trás: lápide não compete com gente
         for (int k = 0; k < shown; k++) {
             int chance = Villages.scramble(mix, k) >>> 8;
             int kind = k < old && chance % 3 == 0 ? 3 : k == shown - 1 && graves < room ? 4 : (chance >>> 4) % 3;
@@ -266,20 +263,34 @@ public final class LifeRenderer {
         batch.setColor(1f, 1f, 1f, 1f);
     }
 
-    /** A muralha: o lado de cima e os lados antes das pessoas, o de baixo depois, para quem está dentro ficar atrás dela. */
-    private void drawWall(SpriteBatch batch, int v, int width, boolean front) {
-        int c = customs.wallCenter(v);
-        int cx = c % width;
-        int cy = c / width;
-        int gate = customs.gateTile(v);
-        int gateSide = customs.gateSide(v);
-        if (!front) {
-            for (int d = -R; d <= R; d++) {
-                if (customs.isWall(v, cx + d, cy - R)) {
-                    face(v, cx + d, cy - R).draw(batch, px(cx + d + 0.5f), py(cy - R + 1f), 1f);
+    /**
+     * O pedaço da muralha que cabe nesta linha do mapa: quem está atrás vem antes
+     * dela, e quem está à frente, depois. Desenhada inteira de uma vez, ou todos
+     * andavam por cima ou todos sumiam atrás.
+     */
+    private void drawWallRow(SpriteBatch batch, View view, int row) {
+        int width = world.width();
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v) || !customs.has(v) || !customs.hasWall(v)) {
+                continue;
+            }
+            int c = customs.wallCenter(v);
+            int cx = c % width;
+            int cy = c / width;
+            if (Math.abs(row - cy) > R || !showsVillage(view, v, 160f)) {
+                continue;
+            }
+            batch.setColor(1f, 1f, 1f, 1f);
+            if (Math.abs(row - cy) == R) {
+                for (int d = -R; d <= R; d++) {
+                    if (customs.isWall(v, cx + d, row)) {
+                        face(v, cx + d, row).draw(batch, px(cx + d + 0.5f), py(row + 1f), 1f);
+                    }
                 }
             }
-            for (int d = -R + 1; d < R; d++) {
+            // O muro de lado vai uma linha adiantado: a torre e o portão ficam por cima da ponta dele.
+            int d = row + 1 - cy;
+            if (d < R) {
                 if (customs.isWall(v, cx - R, cy + d)) {
                     side(v, cx - R, cy + d, d).draw(batch, px(cx - R + 0.5f), py(cy + d + 1f), 1f);
                 }
@@ -287,21 +298,17 @@ public final class LifeRenderer {
                     side(v, cx + R, cy + d, d).draw(batch, px(cx + R + 0.5f), py(cy + d + 1f), 1f);
                 }
             }
-            drawTower(batch, v, cx - R, cy - R);
-            drawTower(batch, v, cx + R, cy - R);
-        } else {
-            for (int d = -R; d <= R; d++) {
-                if (customs.isWall(v, cx + d, cy + R)) {
-                    face(v, cx + d, cy + R).draw(batch, px(cx + d + 0.5f), py(cy + R + 1f), 1f);
-                }
+            if (Math.abs(row - cy) == R) {
+                drawTower(batch, v, cx - R, row);
+                drawTower(batch, v, cx + R, row);
             }
-            drawTower(batch, v, cx - R, cy + R);
-            drawTower(batch, v, cx + R, cy + R);
-        }
-        if (gate != Customs.NONE && customs.isWalled(v) && front == (gateSide == 2)) {
-            Sheet.Piece piece = !customs.gateStands(v) ? art.gateFallen
-                    : customs.gateClosed(v) ? art.gateShut : art.gateOpen;
-            piece.draw(batch, px(gate % width + 0.5f), py(gate / width + 1f), 1f);
+            int gate = customs.gateTile(v);
+            if (gate != Customs.NONE && gate / width == row && customs.isWalled(v)) {
+                boolean aside = customs.gateSide(v) % 2 == 1;
+                Sheet.Piece piece = !customs.gateStands(v) ? art.gateFallen
+                        : customs.gateClosed(v) ? art.gateShut : aside ? art.gateAside : art.gateOpen;
+                piece.draw(batch, px(gate % width + 0.5f), py(row + 1f), 1f);
+            }
         }
     }
 
@@ -374,9 +381,6 @@ public final class LifeRenderer {
                 continue;
             }
             if (customs.has(v) && showsVillage(view, v, 160f)) {
-                if (customs.hasWall(v)) {
-                    drawWall(batch, v, width, true);
-                }
                 int fire = simulation.works().fireOf(v);
                 if (customs.isFeasting(v) && fire >= 0) {
                     float x = px(fire % width + 0.5f);
@@ -398,9 +402,10 @@ public final class LifeRenderer {
 
     /** O cortejo passa na ordem das linhas: por trás das casas que estão na frente dele. */
     void renderRow(SpriteBatch batch, View view, float scale, int row) {
+        drawWallRow(batch, view, row);
         float now = simulation.elapsedSeconds();
         for (int f = 0; f < Customs.FUNERALS; f++) {
-            if (!customs.isFuneral(f) || (int) customs.funeralY(f) != row) {
+            if (!customs.isFuneral(f) || (int) customs.funeralY(f) != row || people.isAtWall(customs.funeralX(f), customs.funeralY(f))) {
                 continue;
             }
             float x = px(customs.funeralX(f));

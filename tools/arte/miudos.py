@@ -279,7 +279,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         atras = atras and (atras[0], atras[1] + 3)
         frente = frente and (frente[0] - (1 if frente[0] > 2 else 0), frente[1] + 3)
     if nome == 'guelrudo' and not cria:     # a ponta da cauda, para baixo: deitada, parecia perna
-        for x, y, c in ((-3, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -2, 'mar3'), (-6, -3, 'mar4'), (-6, -1, 'mar4')):
+        for x, y, c in ((-3, -2, 'mar3'), (-4, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -3, 'mar4'), (-5, -2, 'mar3'), (-5, -1, 'mar3'), (-6, -3, 'mar4')):
             t.px(x, y + desce, c)
     if nome == 'plumado':      # cauda em leque
         for x, y, c in ((-3, -4, 'rubro3'), (-4, -4, 'fogo1'), (-4, -5, 'fogo2')):

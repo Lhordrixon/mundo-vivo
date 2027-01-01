@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.emannuel.mundovivo.sim.world.WorldGenerator;
+import com.emannuel.mundovivo.sim.world.WorldConfig;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreatureConfig;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
@@ -338,5 +340,21 @@ class JourneysTest {
         assertFalse(paths.find(start, goal, true));
         assertNotEquals(TileType.DEEP_OCEAN, world.tileAt(33, 20));
         assertNull(traveller(sim));
+    }
+
+    @Test
+    @DisplayName("em mundos comuns, uma vila com sobra ainda manda comida a outra que tem pouca")
+    void plentyStillTravels() {
+        int trips = 0;
+        for (long seed = 1L; seed <= 3L; seed++) {
+            Simulation world = new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig());
+            for (int i = 0; i < 20 * 900; i++) {
+                world.step(0.05f);
+            }
+            for (int p = 0; p < world.journeys().pairCount(); p++) {
+                trips += world.journeys().tripsOf(p);
+            }
+        }
+        assertTrue(trips >= 6, "só " + trips + " viagens em três mundos: o depósito secou");
     }
 }

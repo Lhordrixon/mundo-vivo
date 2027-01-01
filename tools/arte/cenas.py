@@ -263,6 +263,10 @@ def portao(estado):
         t.linha(15, 25, 17, 22, 'terra2')
         t.px(16, 26, 'terra3'); t.px(11, 24, 'ink')
         t.px(14, 16, 'terra2'); t.px(15, 17, 'terra1')
+    elif estado == 'lado':  # no muro de lado passa-se por dentro: escuro no fundo, chão batido na soleira
+        for y in range(14, 27):
+            for x in range(9, 18):
+                t.px(x, y, 'ink' if y < 21 or x in (9, 17) else 'terra1' if y < 23 else 'terra3' if y < 25 else 'areia1')
     else:
         t.linha(9, 14, 9, 26, 'terra2')
         t.linha(17, 14, 17, 26, 'terra2')
@@ -522,7 +526,7 @@ def todas():
     for i in range(4):
         yield ('cena/portinhola/%d' % i,) + portinhola(i)
     yield ('cena/torre',) + torre()
-    for estado in ('aberto', 'fechado', 'caido'):
+    for estado in ('aberto', 'lado', 'fechado', 'caido'):
         yield ('cena/portao.' + estado,) + portao(estado)
     for k in range(5):
         yield ('cena/cova/%d' % k,) + cova(k)

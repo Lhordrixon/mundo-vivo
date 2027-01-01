@@ -35,7 +35,21 @@ class ChronicleTextTest {
         for (int i = 0; i < 60 * 300; i++) {
             sim.step(1f / 60f);
         }
+        // Entre a morte de um rei e a coroação do seguinte passa até um segundo: a conferência é fora dele.
+        for (int i = 0; i < 300 && lacksAKing(); i++) {
+            sim.step(1f / 60f);
+        }
+        assertFalse(lacksAKing(), "um reino ficou sem rei");
         text = new ChronicleText(sim);
+    }
+
+    private static boolean lacksAKing() {
+        for (int f = 0; f < sim.factions().factionCount(); f++) {
+            if (!sim.factions().isExtinct(f) && sim.crowns().kingOf(f) < 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static String all(ChronicleText.Page page) {
@@ -463,17 +477,17 @@ class ChronicleTextTest {
                     seen++;
                 }
             }
-        }
-        assertTrue(seen > 20, "ninguém viajou: " + seen);
-        for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (world.villages().exists(v)) {
-                String page = all(words.villagePage(v));
-                assertTrue(page.startsWith(world.villages().nameOf(v)) && page.contains("Refeições")
-                        && page.contains("O que se conta aqui sobre o rio"), page);
-                assertFalse(page.contains("null") || page.contains("-1"), page);
-                trades += page.contains("Viagens com outras vilas") ? 1 : 0;
+            for (int v = 0; i % (30 * 60) == 30 * 60 - 1 && v < Villages.CAPACITY; v++) {
+                if (world.villages().exists(v)) {
+                    String page = all(words.villagePage(v));
+                    assertTrue(page.startsWith(world.villages().nameOf(v)) && page.contains("Refeições")
+                            && page.contains("O que se conta aqui sobre o rio"), page);
+                    assertFalse(page.contains("null") || page.contains("-1"), page);
+                    trades += page.contains("Viagens com outras vilas") ? 1 : 0;
+                }
             }
         }
+        assertTrue(seen > 20, "ninguém viajou: " + seen);
         assertTrue(trades > 0, "nenhuma página fala das viagens");
     }
 

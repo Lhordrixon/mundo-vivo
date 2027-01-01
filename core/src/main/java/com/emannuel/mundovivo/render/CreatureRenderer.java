@@ -178,6 +178,7 @@ public final class CreatureRenderer {
         hurtAt = new float[capacity];
         facesLeft = new boolean[capacity];
         walled = new boolean[simulation.world().tileCount()];
+        beside = new byte[simulation.world().tileCount()];
         thought = new String[capacity][];
         thoughtAt = new float[capacity];
         battleAt = new float[capacity];
@@ -526,6 +527,7 @@ public final class CreatureRenderer {
         }
         walledAt = second;
         Arrays.fill(walled, false);
+        Arrays.fill(beside, (byte) 0);
         int r = Customs.WALL_RADIUS;
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (!simulation.villages().exists(v) || !simulation.customs().hasWall(v)) {
@@ -539,6 +541,13 @@ public final class CreatureRenderer {
                 coverWith(v, cx - r, cy + d, false);
                 coverWith(v, cx + r, cy + d, false);
             }
+            int gate = simulation.customs().gateTile(v);
+            if (gate != Customs.NONE && simulation.customs().gateSide(v) % 2 == 1) {
+                // Quem passa por um portão de lado está debaixo dele, e ele é largo.
+                for (int x = Math.max(0, gate % world.width() - 1); x <= Math.min(world.width() - 1, gate % world.width() + 1); x++) {
+                    walled[world.index(x, gate / world.width())] = true;
+                }
+            }
         }
     }
 
@@ -548,7 +557,37 @@ public final class CreatureRenderer {
             if (tall && y > 0) {
                 walled[world.index(x, y - 1)] = true;
             }
+            if (!tall) {
+                coverSide(x, y);
+            }
         }
+    }
+
+    /** De que lado do muro está este tile, encostado nele: -1, 1, ou 0 se não encosta. */
+    private final byte[] beside;
+    private static final float FROM_WALL = 0.9f;
+
+    private void coverSide(int x, int y) {
+        walled[world.index(x, y)] = true;
+        if (x > 0) {
+            beside[world.index(x - 1, y)] = -1;
+        }
+        if (x < world.width() - 1) {
+            beside[world.index(x + 1, y)] = 1;
+        }
+    }
+
+    /** Debaixo do muro, ou tão encostado nele que dois de braço dado pisariam em cima. */
+    boolean isAtWall(float x, float y) {
+        int tile = world.index((int) x, (int) y);
+        return walled[tile] || beside[tile] != 0;
+    }
+
+    /** Ombro encostado no muro de lado parecia gente em pé em cima dele: desenha-se um pouco mais para fora. */
+    private float offTheWall(Creature c) {
+        int side = beside[world.index(c.tileX(), c.tileY())];
+        float into = c.x - c.tileX();
+        return side > 0 ? Math.max(0f, FROM_WALL - into) : side < 0 ? -Math.max(0f, into - 1f + FROM_WALL) : 0f;
     }
 
     private boolean isBehindWall(Creature c) {
@@ -556,8 +595,8 @@ public final class CreatureRenderer {
             return true;
         }
         // O bicho é comprido: encostado no muro, já pisa nele.
-        int left = (int) Math.max(0f, c.x - 1.1f);
-        int right = (int) Math.min(world.width() - 1f, c.x + 1.1f);
+        int left = (int) Math.max(0f, c.x - 2.2f);
+        int right = (int) Math.min(world.width() - 1f, c.x + 2.2f);
         return !c.species.isPerson() && (walled[world.index(left, c.tileY())] || walled[world.index(right, c.tileY())]);
     }
 
@@ -914,7 +953,7 @@ public final class CreatureRenderer {
     private void draw(SpriteBatch batch, Creature c, float now, float scale) {
         int slot = c.slot();
         Figure figure = lastFigure[slot];
-        float x = (c.x + ranks(c) + chatStep[c.slot()]) * TileMapping.TILE_SIZE;
+        float x = (c.x + ranks(c) + chatStep[c.slot()] + offTheWall(c)) * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         boolean left = facesLeft[slot];
         float shown = presence[slot];
@@ -1303,7 +1342,7 @@ public final class CreatureRenderer {
         spoken++;
         float bob = alternate(now + slot * 0.19f, 0.5f) ? scale : 0f;
         batch.setColor(Color.WHITE);
-        sprites.balloon(thought[slot]).draw(batch, (c.x + ranks(c) + chatStep[c.slot()]) * TileMapping.TILE_SIZE,
+        sprites.balloon(thought[slot]).draw(batch, (c.x + ranks(c) + chatStep[c.slot()] + offTheWall(c)) * TileMapping.TILE_SIZE,
                 worldPixelHeight - c.y * TileMapping.TILE_SIZE + lastFigure[slot].tall * scale + bob, scale);
     }
 

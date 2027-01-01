@@ -179,3 +179,21 @@ sementes 7 e 701 a 705).
   meteoro: 16 em 24 golpes, 13 deles com balde. População nos 12 mundos: 8.351.
 - Fica como está: o canteiro atrás do telhado, porque mudar o lugar das hortas
   mexeria em todas as vilas dos mundos salvos; e flores na neve.
+
+## Depois da 27ª leitura
+
+- **A muralha é desenhada linha a linha**, junto com as casas e as pessoas: quem
+  está atrás some atrás dela, quem está à frente passa à frente. O portão de lado
+  ganhou um vão de verdade, e quem passa por ele fica debaixo. Ninguém mais anda
+  encostado a ponto de parecer em pé na pedra, e o cortejo também respeita o muro.
+- **Com casa no chão, quem ainda está acordado adia o sono** e termina a obra.
+- **Por 40 segundos depois do golpe, notícia de outro canto fica só na crônica.**
+- **Lápides:** no máximo 5 por vila (eram 8), e mais claras que as pessoas.
+- **A cauda do povo da água** tem forma cheia, sem quadriculado.
+- Fica como está: a faixa com o resultado do golpe, que a leitura achou clara.
+- **Defeito achado no caminho: o depósito das vilas secava.** Desde que quem tem
+  fome passou a colher e comer na roça, comia o trigo cru, que moído valeria o
+  dobro, e nada ia para o depósito. Sem sobra, uma vila quase não ajudava outra:
+  em 8 mundos, as viagens de ajuda caíram de 92 (jogo publicado) para 24. Agora
+  quem colhe com fome come e ainda leva um feixe, e só faz isso com mais fome
+  (0,7 em vez de 0,55). Voltou a 82. Há um teste novo para isso não se repetir.

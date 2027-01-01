@@ -57,7 +57,7 @@ public final class Labour {
     private static final int MEAL_TILES = 10;
     private static final float TOO_HUNGRY = 0.7f;
     /** Antes desta fome, quem não acha refeição ainda procura no mato: o trigo enche o depósito. */
-    private static final float REAPS_TO_EAT = 0.55f;
+    private static final float REAPS_TO_EAT = 0.7f;
 
     /** O que a vila guarda para quem estiver com muita fome. */
     private static final int RESERVE = 20;
@@ -429,8 +429,8 @@ public final class Labour {
             default:
                 if (c.work >= FIELD_SECONDS && works.reap(tile)) {
                     if (c.hunger >= config.hungerSeekThreshold) {
-                        c.hunger = config.hungerFullThreshold; // um feixe, uma refeição
-                        rest(c);
+                        c.hunger = config.hungerFullThreshold; // come ali mesmo, e ainda leva um feixe: sem isso o depósito secava
+                        pickUp(c, Works.Good.GRAIN, SHEAF);
                         break;
                     }
                     pickUp(c, Works.Good.GRAIN, SHEAF);

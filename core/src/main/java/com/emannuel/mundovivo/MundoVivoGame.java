@@ -129,6 +129,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final float SAVE_WHEN_QUIET_SECONDS = 90f;
     private static final float SAVE_ANYWAY_SECONDS = 300f;
 
+    /** Depois do golpe, por quanto tempo nenhuma notícia de outro canto tapa a vila. */
+    private static final float QUIET_SECONDS = 40f;
+    private float quietUntil = -1f;
+
     /** Quanto de um quadro de 16,6 ms a simulação pode usar antes de parar. */
     private static final long SIMULATION_BUDGET_NANOS = 10_000_000L;
 
@@ -1839,7 +1843,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         String headline = chronicle.news();
         // Com a página aberta, a notícia já entra na história dela.
         if (headline != null && !news.isOpen() && !chronicle.isOpen() && messageSecondsLeft <= 0f) {
-            if (!toll.isCounting()) { // o balanço, no fim, já conta tudo o que o meteoro levou
+            // O balanço, no fim, conta o que o meteoro levou; e enquanto a vila se refaz, a notícia de longe fica só na crônica.
+            if (!toll.isCounting() && simulation.elapsedSeconds() > quietUntil) {
                 say(headline);
             }
             Gdx.app.log("MundoVivo", "notícia: " + headline);
@@ -1855,6 +1860,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                     impact / simulation.world().width(), 5);
             spellRenderer.shake(3.5f);
             toll.start(impact);
+            quietUntil = simulation.elapsedSeconds() + QUIET_SECONDS;
         }
         String counted = toll.update();
         if (counted != null) {
