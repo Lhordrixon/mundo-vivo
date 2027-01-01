@@ -623,12 +623,14 @@ public final class Villages {
         }
         declineSeconds[v] = 0;
         int wanted = Math.min(MAX_HOUSES, 1 + residents[v] / RESIDENTS_PER_HOUSE);
-        if (houses[v] >= wanted || siegeSeconds[v] > 0) {
+        // Casa que caiu, quem ficou reergue, mesmo sendo poucos, e depressa: o
+        // lugar está escolhido, e parte do material, ali.
+        boolean ruined = houses[v] < Math.min(MAX_HOUSES, 1 + residents[v]) && ruinFor(v, territory) != NONE;
+        if (houses[v] >= wanted && !ruined || siegeSeconds[v] > 0) {
             buildSeconds[v] = 0;
             return;
         }
-        // Sobre uma ruína recomeça-se depressa: o lugar está escolhido, e parte do material, ali.
-        if (++buildSeconds[v] >= BUILD_SECONDS || buildSeconds[v] >= REBUILD_SECONDS && ruinFor(v, territory) != NONE) {
+        if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
             buildSeconds[v] = 0;
             int spot = nextSpot(v, territory);
             if (spot >= 0) {

@@ -687,7 +687,7 @@ class SimulationTest {
     }
 
     @Test
-    @DisplayName("a terra só muda de dono no segundo em que uma vila muda")
+    @DisplayName("a terra só muda de dono no segundo em que uma vila, ou o chão, muda")
     void landOnlyMovesWhenVillagesDo() {
         Simulation sim = simulation(12345L);
         run(sim, 60f);
@@ -701,8 +701,9 @@ class SimulationTest {
                 owners[i] = sim.territory().ownerAt(i);
             }
             int villages = sim.villages().version();
+            int ground = sim.world().version(); // o monstro do mar alaga a costa, e o alagado deixa de ter dono
             run(sim, 1f);
-            boolean moved = sim.villages().version() != villages;
+            boolean moved = sim.villages().version() != villages || sim.world().version() != ground;
             boolean excused = moved || movedBefore;
             movedBefore = moved;
             if (excused) {

@@ -117,6 +117,8 @@ class CraftsTest {
             if (pupil != null && smith != null && pupil.work > 0f && smith.work > 0f) {
                 return pupil;
             }
+            // Se o mestre estava na obra, quem ia aprender começa sozinho: isso aqui não conta.
+            everyone(sim, c -> c.craft = c.craft < 1f ? 0f : c.craft);
             stock(sim, 30, 30, 30);
             run(sim, STEP);
         }

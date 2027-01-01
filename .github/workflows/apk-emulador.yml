@@ -108,6 +108,7 @@ jobs:
         with:
           api-level: 30
           arch: x86_64
+          profile: pixel_2 # tela grande o bastante para caber a de 1600x720
           cores: 4
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true

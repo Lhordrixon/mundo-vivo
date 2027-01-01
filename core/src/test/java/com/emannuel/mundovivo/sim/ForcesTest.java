@@ -93,7 +93,7 @@ class ForcesTest {
     void aMeteorLeavesACrater() {
         Simulation sim = land(TileType.GRASSLAND);
         unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
-        run(sim, 1f);
+        run(sim, Forces.FALL_SECONDS - 1f);
         assertEquals(0, sim.forces().impacts());
         assertEquals(TileType.GRASSLAND, sim.world().tileAt(MIDDLE, MIDDLE));
         run(sim, 1.5f);
@@ -118,7 +118,7 @@ class ForcesTest {
         long victim = under.id;
         float before = edge.x;
         unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
-        run(sim, 1f);
+        run(sim, Forces.FALL_SECONDS - 0.5f);
         assertTrue(edge.x > before + 0.3f, "não correu: " + before + " para " + edge.x);
         run(sim, 1.5f);
         Chronicle.Entry line = disaster(sim, Chronicle.Cause.METEOR);
@@ -383,7 +383,7 @@ class ForcesTest {
             assertTrue(powers.unleash(Forces.Kind.METEOR, i, i));
         }
         assertFalse(powers.unleash(Forces.Kind.METEOR, 5, 5));
-        run(sim, 3f);
+        run(sim, Forces.FALL_SECONDS + 0.5f);
         assertTrue(powers.unleash(Forces.Kind.METEOR, 5, 5));
         assertEquals(Forces.CAPACITY, sim.forces().impacts());
     }

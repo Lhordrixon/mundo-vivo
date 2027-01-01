@@ -154,12 +154,18 @@ class ScreenTest {
         bar.layout(labels, width, height, 48f * density);
         bar.showSize(com.emannuel.mundovivo.sim.PlayerPowers.Size.HUGE);
         String screen = width + "x" + height + ": ";
+        bar.hold(ControlBar.Button.EARED);
         for (ControlBar.Button button : ControlBar.Button.values()) {
-            bar.open(null);
-            if (button.isPower() && bar.at(bar.centerX(button), bar.centerY(button)) != null) {
-                buttonProblems.append(screen).append(button).append(" aparece com o grupo fechado. ");
+            if (button.isPower() || button.isGroup()) {
+                bar.unfold(false);
+                bar.open(button.group());
+                if (bar.at(bar.centerX(button), bar.centerY(button)) == button) {
+                    buttonProblems.append(screen).append(button).append(" aparece com a barra recolhida. ");
+                }
             }
-            bar.open(button.group());
+            bar.showMore(true);
+            bar.unfold(true);
+            bar.open(button == ControlBar.Button.BACK ? ControlBar.Button.PEOPLE : button.group());
             // A fileira que não cabe corre com o dedo: o botão vem para o meio da tela antes de ser procurado.
             boolean runs = bar.canScroll(width / 2f, bar.centerY(button));
             if (runs) {
@@ -177,10 +183,20 @@ class ScreenTest {
             }
         }
         bar.open(null);
+        bar.unfold(false);
+        bar.showMore(false);
+        for (int x = 0; x < width * 3 / 4; x += 10) { // recolhida, a barra só ocupa o canto
+            if (bar.at(x, 30f) != null) {
+                buttonProblems.append(screen).append("recolhida, a barra ainda ocupa o pé da tela em ").append(x).append(". ");
+                break;
+            }
+        }
+        bar.hold(null);
+        bar.showSize(null);
         WorldPlate plate = new WorldPlate();
         plate.layout(labels, bar, height, 48f * density);
         for (ControlBar.Button button : ControlBar.Button.values()) {
-            if (!button.isPower() && plate.contains(bar.centerX(button) - 20f, bar.centerY(button))) {
+            if (bar.isVisible(button) && plate.contains(bar.centerX(button) - 20f, bar.centerY(button))) {
                 buttonProblems.append(screen).append("a placa do mundo tapa ").append(button).append(". ");
             }
         }
@@ -189,7 +205,7 @@ class ScreenTest {
         panel.layout(labels, bar, height, 48f * density);
         panel.openPerson(simulation.creatures().activeAt(0));
         for (ControlBar.Button button : ControlBar.Button.values()) {
-            if (!button.isPower() && panel.contains(bar.centerX(button), bar.centerY(button))) {
+            if (bar.isVisible(button) && panel.contains(bar.centerX(button), bar.centerY(button))) {
                 buttonProblems.append(screen).append("a crônica tapa ").append(button).append(". ");
             }
         }

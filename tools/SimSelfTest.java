@@ -698,8 +698,9 @@ public final class SimSelfTest {
                 owners[i] = sim.territory().ownerAt(i);
             }
             int villages = sim.villages().version();
+            int ground = sim.world().version();
             run(sim, 1f);
-            if (sim.villages().version() == villages) {
+            if (sim.villages().version() == villages && sim.world().version() == ground) {
                 still++;
                 for (int i = 0; i < owners.length; i++) {
                     moved += owners[i] == sim.territory().ownerAt(i) ? 0 : 1;

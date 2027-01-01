@@ -85,7 +85,8 @@ class LifeTest {
                         ridingId[slot] = c.id;
                         ridingHealth[slot] = c.health;
                     }
-                    hurtAboard += c.health < ridingHealth[slot] - 0.001f ? 1 : 0;
+                    // O monstro do mar alcança o barco: isso é dele, não da travessia.
+                    hurtAboard += c.health < ridingHealth[slot] - 0.001f && c.lastDamageCause != Creature.CAUSE_MONSTER ? 1 : 0;
                 } else if (ridingId[slot] == c.id) {
                     // Acabou de desembarcar: tem de estar em terra firme.
                     ridingId[slot] = -1L;

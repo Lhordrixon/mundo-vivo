@@ -1055,7 +1055,7 @@ public final class Simulation {
     private boolean isAtLeisure(Creature c) {
         return c.state == CreatureState.WANDERING && c.work == 0f && c.factionId >= 0 && !c.soldier
                 && c.cargo == Works.Good.NONE && tileUnder(c).isFirm() && journeys.of(c) == Journeys.NONE
-                && !boats.carries(c) && customs.moodOf(c) == Customs.IDLE;
+                && !boats.carries(c) && customs.moodOf(c) == Customs.IDLE && !crafts.isOnCall(c);
     }
 
     /** Parada, de conversa com quem está ao lado. */

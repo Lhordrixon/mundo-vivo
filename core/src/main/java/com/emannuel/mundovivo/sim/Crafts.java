@@ -169,6 +169,19 @@ public final class Crafts {
         return c.craft > 0f;
     }
 
+    /** Mestre ou quem vai aprender com ele: de uma hora para outra a bancada o chama. */
+    boolean isOnCall(Creature c) {
+        if (counts(c)) {
+            return true;
+        }
+        for (long next : heir) {
+            if (next == c.id) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Este é quem aprende, e não quem faz. */
     boolean isFollowing(Creature c, int v) {
         return apprentice[v] == c.id;
