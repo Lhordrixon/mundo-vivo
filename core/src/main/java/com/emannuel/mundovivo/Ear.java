@@ -48,11 +48,26 @@ final class Ear {
     private static final int COLUMNS = 16;
     private static final int ROWS = 10;
 
-    /** Por segundo, com a tela toda de mata: cantos de pássaro. */
-    private static final float SONGS = 1.1f;
+    /** Por segundo, com a tela toda de mata: cantos de pássaro. Ao amanhecer, mais; no outono, menos. */
+    private static final float SONGS = 0.5f;
+    private static final float DAWN_UNTIL = 0.12f;
+    private static final float DAWN_SONGS = 1.8f;
+    /** Por segundo, de noite, com a tela toda de mata: a coruja. */
+    private static final float HOOTS = 0.06f;
+    /** Os grilos nunca passam disto, e somem quando o tempo corre: a noite de 10x dura seis segundos. */
+    private static final float CRICKETS_MOST = 0.8f;
+    private static final int CRICKETS_UNTIL_PACE = 5;
     /** Por olhada, a chance de se ouvir cada um que trabalha ou apanha. Vila cheia não vira martelada sem fim. */
     private static final float WORK_HEARD = 0.2f;
-    private static final float MOST_WORK_HEARD = 0.3f;
+    private static final float MOST_WORK_HEARD = 0.17f;
+
+    /** Cada canto e cada batida tem mais de uma gravação: a mesma não volta logo em seguida. */
+    private static final Voice[] SONG = {Voice.BIRD_LOW, Voice.BIRD_HIGH, Voice.BIRD_TRILL, Voice.BIRD_TWO,
+            Voice.BIRD_WARBLE, Voice.BIRD_RISE, Voice.BIRD_COO};
+    private static final Voice[] CHOPS = {Voice.CHOP, Voice.CHOP_SPLIT};
+    private static final Voice[] PICKS = {Voice.PICK, Voice.PICK_CHIP};
+    private static final Voice[] HAMMERS = {Voice.HAMMER, Voice.HAMMER_PEG};
+    private static final Voice[] SCYTHES = {Voice.SCYTHE, Voice.SCYTHE_SHORT};
     private static final float BLOW_HEARD = 0.35f;
     private static final float FORGE_HEARD = 0.3f;
     private static final float HOWL_HEARD = 0.5f;
@@ -66,6 +81,8 @@ final class Ear {
     private float untilLook;
     private int impacts;
     private int lastLine;
+    private int pace = 1;
+    private int lastSong = -1;
 
     private float centerX;
     private float centerY;
@@ -94,6 +111,19 @@ final class Ear {
         this.halfWidth = halfWidth;
         this.halfHeight = halfHeight;
         closeness = clamp((FAR_TILES - 2f * halfWidth) / (FAR_TILES - CLOSE_TILES));
+    }
+
+    /** Quantas vezes mais depressa o mundo anda: 1, 3 ou 10. */
+    void pace(int multiplier) {
+        pace = multiplier;
+    }
+
+    /**
+     * Um som que vem de um lugar do mundo e não da vida dele, como o raio do jogador:
+     * mais fraco de longe e de fora da tela, e do lado em que caiu.
+     */
+    void at(Stage stage, Voice voice, float x, float y, float volume, float pitch) {
+        playAt(stage, voice, x, y, volume * (0.45f + 0.55f * closeness), pitch);
     }
 
     /** De 0 a 1, o volume de um som contínuo agora. */
@@ -126,6 +156,7 @@ final class Ear {
         int woods = 0;
         int heights = 0;
         int rain = 0;
+        int clouds = 0;
         for (int row = 0; row < ROWS; row++) {
             for (int column = 0; column < COLUMNS; column++) {
                 int x = (int) Math.floor(centerX + halfWidth * (2f * (column + 0.5f) / COLUMNS - 1f));
@@ -139,20 +170,35 @@ final class Ear {
                 woods += tile == TileType.FOREST || tile == TileType.JUNGLE || tile == TileType.TAIGA ? 1 : 0;
                 heights += tile == TileType.MOUNTAIN || tile == TileType.SNOW_PEAK || tile == TileType.SNOW
                         || tile == TileType.TUNDRA ? 1 : 0;
-                rain += climate.isUnderCloud(x, y) && !climate.snowsAt(x, y) ? 1 : 0;
+                boolean cloud = climate.isUnderCloud(x, y);
+                clouds += cloud ? 1 : 0;
+                rain += cloud && !climate.snowsAt(x, y) ? 1 : 0;
             }
         }
         float points = ROWS * COLUMNS;
         float day = climate.daylight();
         boolean winter = climate.season() == Climate.Season.WINTER;
         aim(Voice.SEA, water / points * (0.35f + 0.65f * closeness));
-        aim(Voice.WIND, 0.18f + 0.30f * (1f - closeness) + 0.6f * heights / points + (winter ? 0.12f : 0f));
+        Climate.Season season = climate.season();
+        // O vento tem causa na tela: serra, nuvem que passa, inverno, ou ver o mundo lá de cima.
+        // Dia limpo na planície, de perto, é sem vento.
+        aim(Voice.WIND, 0.55f * heights / points + 0.40f * clouds / points + (winter ? 0.14f : 0f)
+                + (0.10f + 0.06f * day) * (1f - closeness));
         aim(Voice.RAIN, 2f * rain / points * (0.35f + 0.65f * closeness));
-        aim(Voice.CRICKETS, winter ? 0f : (1f - day) * closeness * (1f - water / points));
+        float summer = season == Climate.Season.SUMMER ? 1f : season == Climate.Season.SPRING ? 0.7f : 0.5f;
+        aim(Voice.CRICKETS, winter || pace >= CRICKETS_UNTIL_PACE ? 0f
+                : CRICKETS_MOST * summer * (1f - day) * closeness * (1f - water / points) / Math.max(1f, 0.5f * pace));
         aim(Voice.FIRE, (float) Math.sqrt(burningInView() / 30f) * (0.3f + 0.7f * closeness));
-        if (!winter && rng.chance(SONGS * LOOK_SECONDS * day * closeness * woods / points)) {
-            Voice song = Voice.VALUES[Voice.BIRD_LOW.ordinal() + rng.nextInt(3)];
-            stage.play(song, closeness * rng.range(0.4f, 1f), rng.range(-0.8f, 0.8f), rng.range(0.85f, 1.2f));
+        float chorus = (climate.hour() < DAWN_UNTIL ? DAWN_SONGS : 1f)
+                * (season == Climate.Season.SPRING ? 1.3f : season == Climate.Season.AUTUMN ? 0.6f : 1f);
+        if (!winter && rng.chance(SONGS * chorus * LOOK_SECONDS * day * closeness * woods / points)) {
+            int song = rng.nextInt(SONG.length - 1);
+            song += song >= lastSong && lastSong >= 0 ? 1 : 0; // nunca o mesmo canto duas vezes seguidas
+            lastSong = song;
+            stage.play(SONG[song], closeness * rng.range(0.35f, 1f), rng.range(-0.8f, 0.8f), rng.range(0.86f, 1.2f));
+        }
+        if (!winter && rng.chance(HOOTS * LOOK_SECONDS * (1f - day) * closeness * woods / points)) {
+            stage.play(Voice.BIRD_COO, 0.7f * closeness, rng.range(-0.8f, 0.8f), rng.range(0.5f, 0.58f));
         }
     }
 
@@ -225,10 +271,13 @@ final class Ear {
             }
         }
         if (worker != null && rng.chance(Math.min(MOST_WORK_HEARD, WORK_HEARD * working))) {
-            playAt(stage, soundOf(labour.jobOf(worker)), worker.x, worker.y, 0.7f * closeness, rng.range(0.9f, 1.12f));
+            Voice[] ways = soundOf(labour.jobOf(worker));
+            playAt(stage, ways[rng.nextInt(ways.length)], worker.x, worker.y,
+                    rng.range(0.45f, 0.8f) * closeness, rng.range(0.86f, 1.16f));
         }
         if (victim != null && rng.chance(BLOW_HEARD * hurt)) {
-            playAt(stage, Voice.CLASH, victim.x, victim.y, 0.8f * closeness, rng.range(0.85f, 1.2f));
+            playAt(stage, victim.soldier ? Voice.CLASH_IRON : Voice.CLASH, victim.x, victim.y,
+                    rng.range(0.6f, 0.85f) * closeness, rng.range(0.82f, 1.2f));
         }
         hearForge(stage);
         CreaturePool animals = simulation.wildlife().animals();
@@ -252,13 +301,13 @@ final class Ear {
         }
     }
 
-    private static Voice soundOf(Labour.Job job) {
+    private static Voice[] soundOf(Labour.Job job) {
         switch (job) {
-            case CHOP:  return Voice.CHOP;
-            case MINE:  return Voice.PICK;
+            case CHOP:  return CHOPS;
+            case MINE:  return PICKS;
             case BUILD:
-            case FORGE: return Voice.HAMMER;
-            case REAP:  return Voice.SCYTHE;
+            case FORGE: return HAMMERS;
+            case REAP:  return SCYTHES;
             default:    return null;
         }
     }

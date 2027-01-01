@@ -34,8 +34,15 @@ final class SoundPlayer implements Ear.Stage, Disposable {
     private static final float BURST = 5f;
     private static final float PER_SECOND = 9f;
 
-    /** O pincel arrasta a muitas pinceladas por segundo; o som dele, a poucas. */
-    private static final float BETWEEN_STROKES = 0.12f;
+    /**
+     * O que o dedo faz tem a sua conta, separada da do mundo: o pincel arrastado
+     * gastava quase todo o limite e calava o machado, o pássaro e a trompa.
+     */
+    private static final float HAND_BURST = 3f;
+    private static final float HAND_PER_SECOND = 7f;
+
+    /** O pincel arrasta a muitas pinceladas por segundo; o som dele, a poucas, e nenhuma igual à de antes. */
+    private static final float BETWEEN_STROKES = 0.17f;
 
     private static final long NOT_PLAYING = -1L;
 
@@ -47,7 +54,9 @@ final class SoundPlayer implements Ear.Stage, Disposable {
     private volatile int ready;
     private int loaded;
     private float allowance = BURST;
+    private float hand = HAND_BURST;
     private float untilStroke;
+    private int strokes;
     private boolean on;
     private boolean heard;
 
@@ -124,6 +133,7 @@ final class SoundPlayer implements Ear.Stage, Disposable {
         }
         untilStroke -= delta;
         allowance = Math.min(BURST, allowance + PER_SECOND * delta);
+        hand = Math.min(HAND_BURST, hand + HAND_PER_SECOND * delta);
         if (!on) {
             return;
         }
@@ -173,13 +183,23 @@ final class SoundPlayer implements Ear.Stage, Disposable {
 
     /** Um som que não vem de um lugar: o de um botão. */
     void play(Voice voice) {
+        Sound sound = sounds[voice.ordinal()];
+        if (!on || sound == null) {
+            return;
+        }
         if (voice == Voice.BRUSH) {
             if (untilStroke > 0f) {
                 return;
             }
             untilStroke = BETWEEN_STROKES;
+            strokes++;
+            sound.play(0.7f + 0.1f * (strokes * 3 % 4), 0.88f + 0.06f * (strokes * 7 % 5), 0f);
+            return;
         }
-        play(voice, 1f, 0f, 1f);
+        if (hand >= 1f) {
+            hand -= 1f;
+            sound.play(1f, 1f, 0f);
+        }
     }
 
     @Override

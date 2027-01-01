@@ -19,15 +19,18 @@ final class Synth {
     static final int RATE = 22050;
 
     /** Mudou uma receita, sobe: o aparelho refaz os arquivos que guardou. */
-    static final int VERSION = 4;
+    static final int VERSION = 5;
 
     enum Voice {
         // Os que não param: o fim emenda no começo.
         SEA(true), WIND(true), RAIN(true), FIRE(true), CRICKETS(true), RUMBLE(true),
         // Os que tocam uma vez.
-        BIRD_LOW(false), BIRD_HIGH(false), BIRD_TRILL(false), HOWL(false),
-        CHOP(false), PICK(false), HAMMER(false), ANVIL(false), SCYTHE(false),
-        BOW(false), CLASH(false), HORN(false),
+        BIRD_LOW(false), BIRD_HIGH(false), BIRD_TRILL(false), BIRD_TWO(false), BIRD_WARBLE(false),
+        BIRD_RISE(false), BIRD_COO(false), HOWL(false),
+        // O trabalho e a luta, cada um com dois jeitos de soar.
+        CHOP(false), CHOP_SPLIT(false), PICK(false), PICK_CHIP(false), HAMMER(false), HAMMER_PEG(false),
+        ANVIL(false), SCYTHE(false), SCYTHE_SHORT(false),
+        BOW(false), CLASH(false), CLASH_IRON(false), HORN(false),
         THUNDER(false), BOOM(false), SHOWER(false),
         CREATE(false), HEAL(false), BRUSH(false), CLICK(false), FALL(false),
         // O que responde ao dedo.
@@ -90,11 +93,13 @@ final class Synth {
                 crackle(16);
                 loop(0.13f);
                 break;
-            case CRICKETS:
-                start(4f + SEAM_SECONDS);
-                cricket(4300f, 0.5f, 3, 0f, 1f);
-                cricket(4750f, 0.8f, 4, 0.21f, 0.5f);
-                loop(0.06f);
+            case CRICKETS: // três grilos que se revezam: um canta, outro responde, e há um respiro entre eles
+                start(8f + SEAM_SECONDS);
+                cricket(2900f, 0.52f, 3, 0.2f, 3.1f, 1f);
+                cricket(3250f, 0.74f, 4, 1.9f, 5.4f, 0.55f);
+                cricket(2900f, 0.52f, 3, 5.0f, 6.8f, 0.8f);
+                cricket(2550f, 0.90f, 2, 6.4f, 7.9f, 0.4f);
+                loop(0.034f);
                 break;
             case RUMBLE:
                 start(5f + SEAM_SECONDS);
@@ -124,18 +129,67 @@ final class Synth {
                 }
                 peak(0.24f);
                 break;
+            case BIRD_TWO: // duas notas, a segunda mais baixa: chama e espera
+                start(0.62f);
+                chirp(0f, 0.16f, 3100f, 3000f, 1f);
+                chirp(0.30f, 0.26f, 2500f, 2350f, 0.9f);
+                peak(0.28f);
+                break;
+            case BIRD_WARBLE: // sobe e desce depressa, sem parar
+                start(0.9f);
+                for (int i = 0; i < 6; i++) {
+                    float up = i % 2 == 0 ? 1f : -1f;
+                    chirp(i * 0.13f, 0.11f, 3000f - 350f * up, 3000f + 350f * up + 60f * i, 0.7f + 0.05f * i);
+                }
+                peak(0.26f);
+                break;
+            case BIRD_RISE: // um assobio só, comprido, que sobe no fim
+                start(0.7f);
+                chirp(0f, 0.45f, 1900f, 2100f, 0.9f);
+                chirp(0.42f, 0.24f, 2100f, 3000f, 1f);
+                peak(0.26f);
+                break;
+            case BIRD_COO: // grave e redondo, três vezes; mais grave ainda, é a coruja
+                start(1.1f);
+                chirp(0f, 0.22f, 980f, 860f, 0.8f);
+                chirp(0.34f, 0.22f, 980f, 860f, 1f);
+                chirp(0.68f, 0.36f, 1000f, 800f, 0.9f);
+                peak(0.30f);
+                break;
             case HOWL:
                 start(2.6f);
                 howl();
                 peak(0.40f);
                 break;
-            case CHOP:
-                start(0.22f);
-                hit(0.004f, 1f);
-                ring(190f, 0.050f, 1f);
-                ring(330f, 0.035f, 0.7f);
-                ring(560f, 0.020f, 0.4f);
+            case CHOP: // o estalo da lâmina, e o tronco que responde
+                start(0.24f);
+                crack(0f, 0.0025f, 0.9f);
+                hit(0.004f, 0.7f);
+                ring(190f, 0.050f, 0.6f);
+                ring(520f, 0.034f, 0.9f);
+                ring(905f, 0.022f, 0.6f);
+                ring(1460f, 0.012f, 0.35f);
                 peak(0.50f);
+                break;
+            case CHOP_SPLIT: // o golpe que racha: mais seco, e a lasca estala logo depois
+                start(0.30f);
+                crack(0f, 0.002f, 1f);
+                hit(0.003f, 0.6f);
+                ring(240f, 0.040f, 0.5f);
+                ring(640f, 0.026f, 0.9f);
+                ring(1120f, 0.016f, 0.5f);
+                crack(0.07f, 0.004f, 0.5f);
+                crack(0.11f, 0.003f, 0.3f);
+                peak(0.46f);
+                break;
+            case PICK_CHIP: // a ponta escorrega e solta uma lasca
+                start(0.26f);
+                crack(0f, 0.002f, 0.7f);
+                ring(1420f, 0.035f, 0.6f);
+                ring(2240f, 0.028f, 0.5f);
+                ring(3380f, 0.016f, 0.3f);
+                crack(0.09f, 0.003f, 0.25f);
+                peak(0.32f);
                 break;
             case PICK:
                 start(0.30f);
@@ -147,10 +201,22 @@ final class Synth {
                 break;
             case HAMMER:
                 start(0.18f);
+                crack(0f, 0.002f, 0.6f);
                 hit(0.003f, 0.7f);
                 ring(410f, 0.040f, 1f);
                 ring(745f, 0.025f, 0.6f);
+                ring(1190f, 0.014f, 0.35f);
                 peak(0.42f);
+                break;
+            case HAMMER_PEG: // duas batidas na cavilha, a segunda mais fraca
+                start(0.32f);
+                crack(0f, 0.002f, 0.6f);
+                ringAt(0f, 520f, 0.030f, 1f);
+                ringAt(0f, 930f, 0.018f, 0.5f);
+                crack(0.14f, 0.002f, 0.4f);
+                ringAt(0.14f, 560f, 0.026f, 0.7f);
+                ringAt(0.14f, 990f, 0.016f, 0.35f);
+                peak(0.40f);
                 break;
             case ANVIL:
                 start(1.3f);
@@ -166,19 +232,36 @@ final class Synth {
                 whoosh(0.24f, 5000f, 1800f);
                 peak(0.20f);
                 break;
+            case SCYTHE_SHORT: // o corte curto, de quem pega só um feixe
+                start(0.18f);
+                whoosh(0.16f, 4200f, 2200f);
+                peak(0.18f);
+                break;
             case BOW:
                 start(0.32f);
                 ring(205f, 0.055f, 1f);
                 ring(412f, 0.035f, 0.5f);
+                ring(824f, 0.020f, 0.4f);
                 whoosh(0.26f, 3200f, 900f);
                 peak(0.42f);
                 break;
-            case CLASH:
+            case CLASH: // pancada em corpo e escudo de pau
                 start(0.24f);
+                crack(0f, 0.003f, 0.8f);
                 hit(0.018f, 1f);
-                ring(135f, 0.060f, 1f);
-                ring(290f, 0.030f, 0.6f);
+                ring(135f, 0.060f, 0.7f);
+                ring(430f, 0.034f, 0.8f);
+                ring(780f, 0.020f, 0.5f);
                 peak(0.50f);
+                break;
+            case CLASH_IRON: // ferro no ferro, entre soldados
+                start(0.34f);
+                crack(0f, 0.002f, 0.9f);
+                hit(0.006f, 0.6f);
+                ring(610f, 0.025f, 0.6f);
+                ring(1650f, 0.060f, 0.5f);
+                ring(2480f, 0.045f, 0.4f);
+                peak(0.40f);
                 break;
             case HORN:
                 start(1.9f);
@@ -189,7 +272,7 @@ final class Synth {
             case THUNDER:
                 start(3.4f);
                 thunder();
-                peak(0.85f);
+                peak(0.60f);
                 break;
             case BOOM:
                 start(2.4f);
@@ -223,6 +306,7 @@ final class Synth {
             case FALL:
                 start(0.24f);
                 sweep(0f, 0.22f, 420f, 105f, 1f);
+                sweep(0f, 0.22f, 1260f, 420f, 0.4f); // o que o celular toca da queda
                 peak(0.42f);
                 break;
             case CLICK:
@@ -251,6 +335,8 @@ final class Synth {
                 sweep(0f, 1.1f, 220f, 70f, 1f);
                 sweep(0.05f, 1.0f, 233f, 74f, 0.7f);
                 sweep(0.3f, 0.6f, 1400f, 300f, 0.15f);
+                sweep(0f, 1.1f, 660f, 210f, 0.55f); // o mesmo ronco, três vezes mais alto: o grave não sai no celular
+                sweep(0.05f, 1.0f, 932f, 296f, 0.3f);
                 peak(0.50f);
                 break;
             case SUMMON: // duas notas de buzina e um brilho
@@ -271,7 +357,7 @@ final class Synth {
                 bell(0.96f, 1175f, 0.5f, 1f);
                 horn(0f, 0.3f, 147f);
                 horn(0.64f, 0.3f, 220f);
-                peak(0.96f);
+                peak(0.50f);
                 break;
             case TOLL: // um sino grave, duas vezes, devagar
                 start(2.6f);
@@ -279,7 +365,7 @@ final class Synth {
                 bell(0f, 587f, 0.9f, 0.4f);
                 bell(1.2f, 294f, 1.3f, 0.9f);
                 bell(1.2f, 587f, 1.0f, 0.35f);
-                peak(0.95f);
+                peak(0.55f);
                 break;
             case MIX: // uma subida e dois sinos juntos
                 start(1.3f);
@@ -306,8 +392,11 @@ final class Synth {
                 break;
             case KNOCK:
                 start(0.30f);
-                ring(210f, 0.03f, 1f);
+                crack(0f, 0.002f, 0.5f);
+                ring(210f, 0.03f, 0.8f);
                 ring(340f, 0.02f, 0.5f);
+                ring(640f, 0.022f, 0.8f);
+                ring(980f, 0.014f, 0.4f);
                 peak(0.50f);
                 break;
             case CHIP:
@@ -414,10 +503,13 @@ final class Synth {
         }
     }
 
-    private void cricket(float hertz, float every, int pulses, float offset, float loud) {
-        for (float t = offset; t < out.length / (float) RATE; t += every) {
+    /** Um grilo canta de {@code from} a {@code until}; nenhum trilo sai igual ao outro em tom, força ou espera. */
+    private void cricket(float hertz, float every, int pulses, float from, float until, float loud) {
+        for (float t = from; t < until; t += every * rng.range(0.8f, 1.3f)) {
+            float tone = hertz * rng.range(0.97f, 1.03f);
+            float strength = loud * rng.range(0.45f, 1f);
             for (int p = 0; p < pulses; p++) {
-                sweep(t + p * 0.034f, 0.024f, hertz, hertz, loud);
+                sweep(t + p * 0.036f, 0.026f, tone, tone * 0.985f, strength * (0.6f + 0.4f * p / pulses));
             }
         }
     }
@@ -451,6 +543,21 @@ final class Synth {
     /** Uma coisa que vibra e se cala. */
     private void ring(float hertz, float decay, float loud) {
         add(0, out.length / (float) RATE, hertz, hertz, decay, loud);
+    }
+
+    private void ringAt(float at, float hertz, float decay, float loud) {
+        add(Math.round(at * RATE), out.length / (float) RATE - at, hertz, hertz, decay, loud);
+    }
+
+    /** O estalo seco do contato: só o agudo do ruído, e some num instante. É o que o celular toca de uma pancada. */
+    private void crack(float at, float decay, float loud) {
+        int first = Math.round(at * RATE);
+        float slow = 0f;
+        for (int i = 0; i < decay * RATE * 8 && first + i < out.length; i++) {
+            float w = white();
+            slow += cut(1400f) * (w - slow);
+            out[first + i] += (float) (loud * (w - slow) * Math.exp(-i / (decay * RATE)));
+        }
     }
 
     private void bell(float at, float hertz, float decay, float loud) {

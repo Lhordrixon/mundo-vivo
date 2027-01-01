@@ -77,7 +77,26 @@ toca() { # x, y, o que o jogo precisa responder, nome da captura
 }
 # Na primeira abertura a tela de novidades está por cima; o botão dela fecha.
 toca $((largura / 2)) $((altura - 30 * dp / 160)) "novidades fechadas" tela-novidades.png
-toca $((largura / 2)) $((altura / 2)) "nasceu pessoa" tela-nasce.png
+# O mundo abre onde há mais gente, mas perto da borda do mapa a câmera não chega até ela, e o
+# meio da tela pode ser mar ou pedra: medido, 12 em cada 100 mundos. Seis pontos do mapa, não um.
+nasceu=""
+for ponto in "4 4" "3 3" "5 3" "2 4" "6 4" "4 3"; do
+  read -r a b <<< "$ponto"
+  x=$((largura * a / 8))
+  y=$((altura * b / 8))
+  adb shell input tap "$x" "$y"
+  sleep 3
+  if adb logcat -d | grep -a "MundoVivo" | grep -a "nasceu pessoa"; then
+    nasceu="$x,$y"
+    break
+  fi
+done
+adb exec-out screencap -p > tela-nasce.png
+if [ -z "$nasceu" ]; then
+  echo "::error title=Emulador::nenhum de seis toques no mapa fez alguém nascer"
+  exit 1
+fi
+echo "::notice title=Emulador::toque em $nasceu respondeu: nasceu pessoa"
 toca $((60 * dp / 160)) $((20 * dp / 160)) "nica aberta" tela-cronica.png
 # A fileira de baixo tem nove grupos e o do terreno não fica mais no meio: procura da
 # esquerda para a direita. Tocar num grupo abre; tocar de novo no mesmo fecha, e tudo isso é na barra.

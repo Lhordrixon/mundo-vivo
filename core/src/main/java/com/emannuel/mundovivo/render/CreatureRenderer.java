@@ -84,6 +84,15 @@ public final class CreatureRenderer {
     /** Quadro em que alguém passou atrás deste tile: a copa dele é redesenhada. */
     private final int[] hidesSomeone;
     private int frame;
+
+    /** De longe, cada pedaço de chão mostra uma pessoa só: o resto da roda está ali, mas não tampa a vila. */
+    private final int[] crowdAt;
+    private final int[] lostAt;
+    private final int crowdWide;
+    private int crowdCell;
+    /** Até aqui, perto, todo mundo aparece. */
+    private static final float CROWD_FROM = 0.3f;
+    private static final float CROWD_FAR = 0.7f;
     private Color[] kingdomColor = new Color[0];
 
     // Memória do quadro anterior, por slot do pool.
@@ -131,6 +140,9 @@ public final class CreatureRenderer {
         this.lastKingdom = new int[pool.capacity()];
         this.indoors = new boolean[pool.capacity()];
         this.hidesSomeone = new int[world.tileCount()];
+        this.crowdWide = world.width() / 2 + 1;
+        this.crowdAt = new int[crowdWide * (world.height() / 2 + 1)];
+        this.lostAt = new int[pool.capacity()];
 
         int capacity = pool.capacity();
         seenId = new long[capacity];
@@ -161,6 +173,7 @@ public final class CreatureRenderer {
         float scale = Math.max(1f, minScale * FAR_SCALE);
         boolean near = minScale <= NEAR;
         frame++;
+        crowdCell = minScale < CROWD_FROM ? 0 : minScale < CROWD_FAR ? 2 : 3;
         int count = pool.activeCount();
         noticeNewKingdoms();
 
@@ -180,7 +193,7 @@ public final class CreatureRenderer {
             // Depois da ordenação, rowStart guarda onde cada linha acaba.
             for (; next < rowStart[row]; next++) {
                 Creature c = pool.activeAt(order[next]);
-                if (isSeen(view, c, scale)) {
+                if (isSeen(view, c, scale) && !isLostInTheCrowd(c)) {
                     draw(batch, c, now, scale);
                     if (near) {
                         markCrowns(c);
@@ -206,7 +219,7 @@ public final class CreatureRenderer {
         if (minScale * ICON_ZOOM <= 1f) {
             balloonFrame++;
             for (int i = 0; i < count; i++) {
-                if (isSeen(view, pool.activeAt(i), scale)) {
+                if (isSeen(view, pool.activeAt(i), scale) && !isHidden(pool.activeAt(i))) {
                     drawIcon(batch, pool.activeAt(i), now, scale);
                 }
             }
@@ -242,6 +255,37 @@ public final class CreatureRenderer {
             }
         }
         batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * Quem chega primeiro ao pedaço de chão aparece; os outros ficam na roda sem
+     * ser desenhados. Soldado em marcha, passageiro de balsa, rei, quem foi tocado
+     * e quem está na ficha aparecem sempre.
+     */
+    private boolean isLostInTheCrowd(Creature c) {
+        if (crowdCell == 0 || c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
+                || simulation.boats().carries(c)) {
+            return false;
+        }
+        int cell = c.tileY() / crowdCell * crowdWide + c.tileX() / crowdCell;
+        if (crowdAt[cell] == frame) {
+            lostAt[c.slot()] = frame;
+            return true;
+        }
+        crowdAt[cell] = frame;
+        return false;
+    }
+
+    private long watched = -1L;
+
+    /** Quem está na ficha aberta aparece sempre, mesmo no meio da roda. */
+    public void watch(Creature c) {
+        watched = c == null ? -1L : c.id;
+    }
+
+    /** Neste quadro, a pessoa ficou atrás de outra e não foi desenhada. */
+    public boolean isHidden(Creature c) {
+        return lostAt[c.slot()] == frame;
     }
 
     private boolean isSeen(View view, Creature c, float scale) {

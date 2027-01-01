@@ -21,7 +21,7 @@ import java.util.List;
 public final class NewsScreen {
 
     /** Sobe a cada etapa publicada: quem já viu a de antes vê de novo. */
-    public static final int EDITION = 5;
+    public static final int EDITION = 6;
 
     public static final String TITLE = "Era das Lendas";
     private static final String CLOSE = "Jogar";
@@ -80,6 +80,32 @@ public final class NewsScreen {
 
     public NewsScreen(Icons icons) {
         this.icons = icons;
+        section("Acabamento: o que mudou de ver e de ouvir");
+        being("Chifrudo roxo", "Não some mais na mata", icons.people().figure(Species.HORNED, false, false), CLOTH);
+        cards.add(new Card("Vila cheia, vila à vista", "De longe, a casa aparece", 32, (batch, x, y, pixel, now, hop) -> {
+            icons.drawHouse(batch, Species.EARED, (float) Math.floor(x - 14f * pixel), y, pixel, CLOTH);
+            // De dois em dois segundos a roda se junta e se abre: de longe só um aparece.
+            boolean far = now % 4f > 2f;
+            Figure one = icons.people().figure(Species.EARED, false, false);
+            stand(batch, one, (float) Math.floor(x + 14f * pixel), y, pixel, now, hop, CLOTH);
+            if (!far) {
+                stand(batch, icons.people().figure(Species.EARED, true, false), (float) Math.floor(x + 22f * pixel), y, pixel, now + 1.3f, 0f, CLOTH);
+                stand(batch, one, (float) Math.floor(x + 6f * pixel), y, pixel, now + 2.1f, 0f, CLOTH);
+            }
+        }));
+        cards.add(new Card("Som novo", "Sete cantos e a coruja", 26, (batch, x, y, pixel, now, hop) -> {
+            batch.setColor(Color.WHITE);
+            float size = 16f * pixel;
+            icons.draw(batch, ControlBar.Button.SOUND, true, x - 8f * pixel, y + (2f + hop) * pixel, size);
+            SceneSprites scenes = icons.scenes();
+            for (int i = 0; i < 2; i++) {
+                float t = (now * 0.7f + i * 0.5f) % 1f;
+                batch.setColor(1f, 1f, 1f, 1f - t);
+                scenes.note[i].draw(batch, (float) Math.floor(x + (10f + 6f * i) * pixel),
+                        (float) Math.floor(y + (8f + 14f * t) * pixel), pixel);
+            }
+            batch.setColor(Color.WHITE);
+        }));
         section("Oito cenas que o mundo faz sozinho, sem você mandar");
         scenes();
         section("Dez misturas: junte dois e veja o que nenhum faz sozinho");

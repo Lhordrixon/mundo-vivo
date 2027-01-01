@@ -58,6 +58,7 @@ class ScreenTest {
 
     /** O que se lê no peito de cada pessoa, com e sem ela, na ordem do pool. */
     private static int[] behindPeople;
+    private static boolean[] lostInTheCrowd;
     private static int[] people;
 
     /** Um céu que não pinta nada: para conferir o mapa e a gente na cor de sempre. */
@@ -92,6 +93,10 @@ class ScreenTest {
                 behindPeople = atPeople;
                 draw(terrain, null, creatures);
                 people = atPeople;
+                lostInTheCrowd = new boolean[simulation.population()];
+                for (int i = 0; i < lostInTheCrowd.length; i++) {
+                    lostInTheCrowd[i] = creatures.isHidden(simulation.creatures().activeAt(i));
+                }
                 drawTheSky();
                 territory.dispose();
                 checkButtons(1280, 720, 1f);
@@ -146,7 +151,7 @@ class ScreenTest {
         LabelRenderer labels = new LabelRenderer();
         labels.resize(height);
         ControlBar bar = new ControlBar();
-        bar.layout(labels, width, height, 54f * density);
+        bar.layout(labels, width, height, 48f * density);
         bar.showSize(com.emannuel.mundovivo.sim.PlayerPowers.Size.HUGE);
         String screen = width + "x" + height + ": ";
         for (ControlBar.Button button : ControlBar.Button.values()) {
@@ -173,7 +178,7 @@ class ScreenTest {
         }
         bar.open(null);
         WorldPlate plate = new WorldPlate();
-        plate.layout(labels, bar, height, 54f * density);
+        plate.layout(labels, bar, height, 48f * density);
         for (ControlBar.Button button : ControlBar.Button.values()) {
             if (!button.isPower() && plate.contains(bar.centerX(button) - 20f, bar.centerY(button))) {
                 buttonProblems.append(screen).append("a placa do mundo tapa ").append(button).append(". ");
@@ -181,7 +186,7 @@ class ScreenTest {
         }
         ChroniclePanel panel = new ChroniclePanel();
         panel.show(simulation);
-        panel.layout(labels, bar, height, 54f * density);
+        panel.layout(labels, bar, height, 48f * density);
         panel.openPerson(simulation.creatures().activeAt(0));
         for (ControlBar.Button button : ControlBar.Button.values()) {
             if (!button.isPower() && panel.contains(bar.centerX(button), bar.centerY(button))) {
@@ -354,14 +359,33 @@ class ScreenTest {
     }
 
     @Test
-    @DisplayName("cada criatura aparece onde está")
+    @DisplayName("cada criatura aparece onde está; de longe, a roda mostra um e guarda os outros")
     void creaturesAreDrawnOnTheirTile() {
         int hidden = 0;
+        int lost = 0;
+        int alone = 0;
         for (int i = 0; i < simulation.population(); i++) {
-            if (people[i] == behindPeople[i] && !isBehindAHouse(simulation.creatures().activeAt(i))) {
+            Creature c = simulation.creatures().activeAt(i);
+            if (lostInTheCrowd[i]) {
+                lost++;
+                alone += hasSomeoneShownNear(c) ? 0 : 1;
+            } else if (people[i] == behindPeople[i] && !isBehindAHouse(c)) {
                 hidden++;
             }
         }
         assertEquals(0, hidden, "criaturas que não apareceram");
+        assertEquals(0, alone, "escondidos sem ninguém à vista no mesmo pedaço de chão");
+        assertTrue(lost < simulation.population() / 2, "a roda escondeu gente demais: " + lost);
+    }
+
+    /** Quem a roda esconde tem alguém desenhado a menos de três tiles. */
+    private static boolean hasSomeoneShownNear(Creature c) {
+        for (int i = 0; i < simulation.population(); i++) {
+            Creature other = simulation.creatures().activeAt(i);
+            if (!lostInTheCrowd[i] && Math.abs(other.tileX() - c.tileX()) < 3 && Math.abs(other.tileY() - c.tileY()) < 3) {
+                return true;
+            }
+        }
+        return false;
     }
 }

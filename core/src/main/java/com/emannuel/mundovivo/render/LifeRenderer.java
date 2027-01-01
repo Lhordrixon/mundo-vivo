@@ -291,7 +291,7 @@ public final class LifeRenderer {
             Creature c = pool.activeAt(i);
             float x = px(c.x);
             float y = py(c.y);
-            if (!near || !c.species.isPerson() || !view.shows(x, y, 24f * scale)) {
+            if (!near || !c.species.isPerson() || people.isHidden(c) || !view.shows(x, y, 24f * scale)) {
                 continue;
             }
             int slot = c.slot();

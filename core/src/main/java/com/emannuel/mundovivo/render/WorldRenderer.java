@@ -51,11 +51,18 @@ public final class WorldRenderer implements Disposable {
     /** A parte da textura que tem mapa. */
     private final TextureRegion map;
 
-    /** Retângulo de tiles a repintar; vazio quando {@code dirtyLeft > dirtyRight}. */
-    private int dirtyLeft;
-    private int dirtyTop;
-    private int dirtyRight;
-    private int dirtyBottom;
+    /**
+     * Retângulos de tiles a repintar. Mudanças vizinhas se juntam; as distantes
+     * ficam separadas: um só retângulo em volta de duas pontas do mapa repintava
+     * o mapa inteiro e travava o quadro.
+     */
+    private static final int DIRTY = 24;
+    private static final int DIRTY_NEAR = 3;
+    private final int[] dirtyLeft = new int[DIRTY];
+    private final int[] dirtyTop = new int[DIRTY];
+    private final int[] dirtyRight = new int[DIRTY];
+    private final int[] dirtyBottom = new int[DIRTY];
+    private int dirtyCount;
 
     /** A volta do mapa, para a terra da beirada acabar em praia. */
     private final Rim[] rims;
@@ -276,24 +283,45 @@ public final class WorldRenderer implements Disposable {
      * @param reach até quantos tiles do centro a mudança chega
      */
     public void terrainChanged(int x, int y, int reach) {
-        dirtyLeft = Math.min(dirtyLeft, x - reach);
-        dirtyRight = Math.max(dirtyRight, x + reach);
-        dirtyTop = Math.min(dirtyTop, y - reach);
-        dirtyBottom = Math.max(dirtyBottom, y + reach);
+        int left = x - reach;
+        int right = x + reach;
+        int top = y - reach;
+        int bottom = y + reach;
+        int into = -1;
+        for (int i = 0; i < dirtyCount && into < 0; i++) {
+            if (left <= dirtyRight[i] + DIRTY_NEAR && right >= dirtyLeft[i] - DIRTY_NEAR
+                    && top <= dirtyBottom[i] + DIRTY_NEAR && bottom >= dirtyTop[i] - DIRTY_NEAR) {
+                into = i;
+            }
+        }
+        if (into < 0 && dirtyCount < DIRTY) {
+            into = dirtyCount++;
+            dirtyLeft[into] = left;
+            dirtyRight[into] = right;
+            dirtyTop[into] = top;
+            dirtyBottom[into] = bottom;
+            return;
+        }
+        if (into < 0) {
+            into = 0; // lista cheia: o primeiro cresce até alcançar
+        }
+        dirtyLeft[into] = Math.min(dirtyLeft[into], left);
+        dirtyRight[into] = Math.max(dirtyRight[into], right);
+        dirtyTop[into] = Math.min(dirtyTop[into], top);
+        dirtyBottom[into] = Math.max(dirtyBottom[into], bottom);
     }
 
     private void clearDirty() {
-        dirtyLeft = 2 * world.width();
-        dirtyTop = 2 * world.height();
-        dirtyRight = -world.width();
-        dirtyBottom = -world.height();
+        dirtyCount = 0;
     }
 
     /** @param sky dá a cor que faz o mapa sentir a estação */
     public void render(SpriteBatch batch, View view, SkyRenderer sky) {
-        if (dirtyLeft <= dirtyRight) {
+        if (dirtyCount > 0) {
             batch.flush();
-            repaint(dirtyLeft, dirtyTop, dirtyRight, dirtyBottom);
+            for (int i = 0; i < dirtyCount; i++) {
+                repaint(dirtyLeft[i], dirtyTop[i], dirtyRight[i], dirtyBottom[i]);
+            }
             makeSmallerCopies(texture);
             clearDirty();
         }
