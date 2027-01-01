@@ -365,6 +365,7 @@ public final class VillageRenderer implements Disposable {
                         int width = world.width();
                         int outside = (works.isFieldOf(v, tile - 1) ? 0 : 1) | (works.isFieldOf(v, tile + 1) ? 0 : 2)
                                 | (works.isFieldOf(v, tile - width) ? 0 : 4) | (works.isFieldOf(v, tile + width) ? 0 : 8);
+                        batch.setColor(sky.nature(1f, 1f - 0.8f * simulation.fire().ashAt(tile) / Fire.FRESH_ASH)); // roça queimada é chão preto
                         crops[(cropStage(works.growthAt(tile)) * WorkArt.CROP_VARIANTS + tile % WorkArt.CROP_VARIANTS) * WorkArt.CROP_EDGES + outside]
                                 .draw(batch, centerX(tile) + 0.5f, centerY(tile) - 0.5f, 1f);
                     }

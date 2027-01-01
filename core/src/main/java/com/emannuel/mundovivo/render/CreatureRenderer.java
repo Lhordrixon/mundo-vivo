@@ -45,7 +45,7 @@ public final class CreatureRenderer {
     private static final float FIGHT_SECONDS = 0.13f;
 
     /** Quanto tempo, em segundos do mundo, um golpe levado fica visível. */
-    private static final float HURT_SECONDS = 0.4f;
+    private static final float HURT_SECONDS = 0.15f;
 
     /** Quem parou há menos que isto ainda está com o passo no ar. */
     private static final float STILL_SECONDS = 0.12f;
@@ -77,7 +77,7 @@ public final class CreatureRenderer {
     private static final float NEVER = -1000f;
 
     private static final float BOW_DRAWN_SECONDS = 1.2f;
-    private static final Color HURT = new Color(1f, 0.45f, 0.45f, 1f);
+    private static final Color HURT = new Color(1f, 0.68f, 0.68f, 1f);
 
     private final CreatureSprites sprites;
     private final Simulation simulation;
@@ -441,7 +441,7 @@ public final class CreatureRenderer {
     /** O balão que diz de que a pessoa morreu; do que se viu cair do céu, nenhum. */
     private Sheet.Piece signOf(String cause) {
         if (cause == null) {
-            return sprites.balloon(WorkArt.AGE); // de velho: sem aviso, parecia que alguém o matou
+            return null; // de velho: a ampulheta ninguém lia
         }
         switch (cause) {
             case Creature.CAUSE_STARVATION: return sprites.balloon(WorkArt.BOWL);
@@ -965,8 +965,8 @@ public final class CreatureRenderer {
                 return;
             }
             if (crater < MOURNS_TILES && !isShaken(c, now)) {
-                // Perto do que caiu: uns de joelhos, outros de cabeça baixa. É o luto, antes de pegar no martelo.
-                show(Figure.Gesture.MOURN, c.id / 2 % 2);
+                // Perto do que caiu: cabeça baixa, mão no rosto e lágrima. É o luto, antes de pegar no martelo.
+                show(Figure.Gesture.MOURN, now / SOB_SECONDS + slot * 0.37f);
                 return;
             }
             int turn = (int) (now / 1.7f + c.id * 0.37f) % 4;
@@ -1012,6 +1012,7 @@ public final class CreatureRenderer {
     }
 
     private static final float SCARE_SECONDS = 0.14f;
+    private static final float SOB_SECONDS = 0.9f;
     private boolean comesDown;
     /** A que distância está o meteoro que esta pessoa olha. */
     private float crater;

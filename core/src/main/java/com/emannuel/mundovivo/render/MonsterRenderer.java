@@ -159,11 +159,23 @@ public final class MonsterRenderer {
                     : mode == Monsters.LEAVING ? 0.10f * Math.max(0f, 1f - in / Monsters.ENTRANCE_SECONDS)
                     : 0.10f;
             Color sky = kind == Monsters.Kind.CINZARRA ? EMBER_SKY : kind == Monsters.Kind.MAREGAO ? TIDE_SKY : BLOOM_SKY;
+            strength *= 0.5f * nearness(view, c);
+            if (strength < 0.004f) {
+                continue;
+            }
             tint.set(sky.r, sky.g, sky.b, strength);
             batch.setColor(tint);
             batch.draw(sprites.white().region(), view.left(), view.bottom(), view.right() - view.left(), view.top() - view.bottom());
         }
         batch.setColor(Color.WHITE);
+    }
+
+    /** O céu dela é dela: cheio quando está na tela, e nada a dez tiles da beira. De longe, a tela amarelava sem motivo à vista. */
+    private float nearness(View view, Creature c) {
+        float x = c.x * TileMapping.TILE_SIZE;
+        float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
+        float off = Math.max(Math.max(view.left() - x, x - view.right()), Math.max(view.bottom() - y, y - view.top()));
+        return Math.max(0f, Math.min(1f, 1f - off / (10f * TileMapping.TILE_SIZE)));
     }
 
     /** Sobe depressa e fica. */

@@ -171,13 +171,19 @@ public final class Fire {
     private final int[] alight = new int[ALIGHT];
     private int alightCount;
 
-    /** Antes de a gente se mexer: que construções ardem agora. Sai do próprio fogo, e por isso não se salva. */
+    /** Antes de a gente se mexer: que construções e que roças ardem agora. Sai do próprio fogo, e por isso não se salva. */
     void findHomes() {
         alightCount = 0;
         for (int i = 0; i < count && alightCount < ALIGHT; i++) {
             Works.Place place = simulation.works().placeAt(burning[i]);
             if (simulation.villages().villageAt(burning[i]) != Villages.NONE || place == Works.Place.DEPOT
                     || place == Works.Place.MILL || place == Works.Place.WATERMILL) {
+                alight[alightCount++] = burning[i];
+            }
+        }
+        // Depois das casas, a roça: é a comida da vila que está a arder.
+        for (int i = 0; i < count && alightCount < ALIGHT; i++) {
+            if (simulation.works().placeAt(burning[i]) == Works.Place.FIELD) {
                 alight[alightCount++] = burning[i];
             }
         }
@@ -189,6 +195,9 @@ public final class Fire {
     private static final float HELP_TILES = 11f;
     /** A chance por segundo de um balde só apagar: com vizinho por perto, a maior parte das casas se salva. */
     private static final float BUCKET_CHANCE = 0.05f;
+    /** Trigo em chamas apaga-se bem mais depressa do que telhado. */
+    private static final float FIELD_CHANCE = 0.3f;
+    private static final int WET = 45;
 
     /** A construção em chamas que esta pessoa pode ajudar a apagar, a mais perto, ou -1. */
     private int homeToSave(Creature c) {
@@ -248,8 +257,12 @@ public final class Fire {
     /** Mais um tanto de água na construção que esta pessoa ajuda a apagar. */
     void douse(Creature c, float dt) {
         int home = homeToSave(c);
-        if (home >= 0 && simulation.rng().chance(BUCKET_CHANCE * dt)) {
+        boolean field = home >= 0 && simulation.works().placeAt(home) == Works.Place.FIELD;
+        if (home >= 0 && simulation.rng().chance((field ? FIELD_CHANCE : BUCKET_CHANCE) * dt)) {
             water(home);
+            if (field) {
+                ash[home] = WET; // molhado, não torna a pegar
+            }
         }
     }
 

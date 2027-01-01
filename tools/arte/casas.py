@@ -172,7 +172,7 @@ def chapeludo(t, x, y, w, parede, telhado, var):
 # Por nível: largura, parede, telhado. A gente tem onze pixels: nenhuma casa tem menos do dobro, e por toda porta passa um corpo.
 MEDIDA = {
     'orelhudo': ((16, 9, 13), (18, 11, 14), (20, 14, 15)), 'chifrudo': ((16, 11, 7), (18, 13, 8), (20, 16, 9)),
-    'guelrudo': ((15, 9, 9), (18, 10, 11), (20, 12, 13)), 'toupeiro': ((17, 8, 13), (19, 10, 15), (21, 11, 18)),
+    'guelrudo': ((15, 9, 9), (18, 10, 11), (20, 12, 13)), 'toupeiro': ((15, 8, 13), (17, 10, 15), (19, 11, 18)),
     'plumado': ((16, 5, 10), (18, 7, 12), (21, 9, 13)), 'chapeludo': ((17, 12, 10), (19, 14, 11), (22, 17, 13)),
 }
 FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)}
@@ -181,7 +181,7 @@ FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, 
 def abre(povo, t, x, y, w, parede, nivel, var, chao):
     """Porta e janelas, onde cada povo as põe."""
     if povo == 'toupeiro':
-        alto = 9 if w < 21 else 11
+        alto = 9 if w < 19 else 11
         t.linha(x - 3, y - alto, x + 3, y - alto, 'roupa4'); t.linha(x - 2, y - alto + 1, x + 2, y - alto + 1, 'roupa2')
         if nivel > 1:
             janela(t, x - w * 0.40, y - 9)

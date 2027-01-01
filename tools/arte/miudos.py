@@ -62,8 +62,8 @@ POSES = {
              (0, 0, (-1, 1), (-5, -6), (6, -6), None), (-1, 0, (-1, 1), None, (2, -3), None)],
     'danca': [(-1, 0, (-3, 1), (-4, -8), (4, -4), None), (0, -2, (-1, 1), (-4, -9), (4, -9), None),
               (1, 0, (-1, 3), (-4, -4), (4, -8), None), (0, 1, (-2, 2), (-4, -4), (4, -4), None)],
-    # De pé com a cabeça caída, e de joelhos com a mão no rosto: quem perdeu a casa.
-    'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None), (1, 2, (-4, -3), (3, -3), (4, -4), None)],
+    # De pé com a cabeça caída, e curvado com as duas mãos no rosto: quem perdeu a casa.
+    'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None), (0, 0, (-1, 1), (3, -4), (4, -4), None)],
     # As duas mãos na cabeça, encolhido: medo, e não aceno.
     'balde': [(-1, 1, (-2, 2), (2, -3), (4, -3), ('balde', 0)), (0, 0, (-2, 2), (3, -5), (5, -6), ('balde', 1)),
               (1, 0, (-2, 2), (4, -5), (6, -6), ('balde', 2))],
@@ -216,7 +216,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
                 t.px(x + avanca * (barra - y) / max(1, barra - topo), y, avental)
     linhas, dx, cores = CABECAS[nome]
     hx = dx + avanca + (1 if gesto in ('luto', 'fala', 'foge') else -1 if gesto == 'aponta' else 0)
-    hy = topo - len(linhas) + (2 if gesto == 'luto' else 0)
+    hy = topo - len(linhas) + ((2, 1)[i % 2] if gesto == 'luto' else 0)
     t.troca = OUTRO[nome] if outro else None
     if gesto == 'luto':  # de olhos fechados
         cores = dict(cores, k=PELE[nome], y=PELE[nome])
@@ -255,6 +255,9 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     if frente:
         traco(t, 1 + avanca, topo + 1, frente[0], frente[1], 'roupa2')
         t.px(*frente, pele)
+    if gesto == 'luto' and i % 2 and not cria:  # a lágrima
+        for y in (0, 1):
+            t.px(hx + 7 + (1 if largo else 0), hy + len(linhas) - 2 + y, 'mar4')
     if largo and gesto == 'parado':   # a pata larga de quem cava
         for x in (-5, 5):
             t.px(x, -1 + desce, pele)

@@ -704,6 +704,17 @@ public final class Works {
         return false;
     }
 
+    /** Aqui já houve casa: ela volta, a não ser que uma obra tenha tomado o próprio chão dela. */
+    boolean tookThePlace(int x, int y) {
+        for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {
+            int what = place[world.index(column, y)];
+            if (what != 0 && (column == x || what != Place.FIELD.ordinal())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Uma casa aqui encostaria numa obra, ou a taparia. */
     boolean crowds(int x, int y) {
         for (int row = Math.max(0, y - FIRE_ROOM); row <= Math.min(world.height() - 1, y + 1); row++) {

@@ -45,7 +45,7 @@ public final class Forces {
     public static final float RUN_SECONDS = 1.8f;
     /** Depois da batida: por quantos segundos ainda se corre dela, e por quantos ninguém pensa em outra coisa. */
     public static final float SCATTER_SECONDS = 3.5f;
-    public static final float SHOCK_SECONDS = 14f;
+    public static final float SHOCK_SECONDS = 11f;
     /** A brasa no fundo da cratera: enquanto arde, todo mundo passa por fora. */
     public static final float EMBER_SECONDS = 45f;
     private static final float EMBER_TILES = 3.4f;

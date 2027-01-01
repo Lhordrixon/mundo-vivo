@@ -487,9 +487,9 @@ public final class Villages {
             }
         }
         siteCount = 0;
-        java.util.Arrays.fill(grieving, false);
         lookForFalling();
         foundWherePeopleGather(pool, config, now);
+        java.util.Arrays.fill(grieving, false);
     }
 
     /** Casa não fica de pé na água nem dentro da montanha. */
@@ -702,6 +702,17 @@ public final class Villages {
         }
     }
 
+    private static final float GRIEF_TILES = 26f;
+
+    private boolean isNearGrief(float x, float y) {
+        for (int v = 0; v < CAPACITY; v++) {
+            if (grieving[v] && exists(v) && squaredDistance(v, x, y) < GRIEF_TILES * GRIEF_TILES) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void foundWherePeopleGather(CreaturePool pool, CreatureConfig config, float now) {
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
@@ -715,6 +726,9 @@ public final class Villages {
                 continue;
             }
             int tile = world.index(c.tileX(), c.tileY());
+            if (isNearGrief(c.x, c.y)) {
+                continue; // quem acabou de fugir do meteoro não funda vila na mata ao lado
+            }
             boolean room = roomAround(c.x, c.y);
             // Quem está entre as ruínas recomeça nelas: o lugar que conta é o da ruína, não o dele.
             if (!room && (!ruins.areNear(tile) || ruins.nearest(tile, this) == NONE)) {
@@ -1068,7 +1082,7 @@ public final class Villages {
                 int y = center[v] / world.width() + dy;
                 if (dx * dx + dy * dy < bestDistance && world.inBounds(x, y)
                         && ruins.levelAt(world.index(x, y)) != 0
-                        && hasRoomForHouse(x, y, faction[v], territory, TIGHT_TILES, TIGHT_TILES)) {
+                        && hasRoomAgain(x, y, faction[v], territory)) {
                     best = world.index(x, y);
                     bestDistance = dx * dx + dy * dy;
                 }
@@ -1135,11 +1149,21 @@ public final class Villages {
         return Math.abs(x - center[v] % world.width()) < HALL_WIDE && Math.abs(y - center[v] / world.width()) < HALL_TALL;
     }
 
+    /** A casa que caiu já cabia ali, com a roça e o depósito ao lado: só não volta se lhe tomaram o chão. */
+    private boolean hasRoomAgain(int x, int y, int factionId, Territory territory) {
+        return world.tileAtUnsafe(x, y).isFirm() && territory.ownerAt(x, y) == factionId
+                && (works == null || !works.tookThePlace(x, y)) && isFarFromHouses(x, y, TIGHT_TILES, TIGHT_TILES);
+    }
+
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart, int behind) {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
                 || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)) {
             return false;
         }
+        return isFarFromHouses(x, y, apart, behind);
+    }
+
+    private boolean isFarFromHouses(int x, int y, int apart, int behind) {
         for (int dy = -behind; dy <= behind; dy++) {
             for (int dx = -apart; dx <= apart; dx++) {
                 if (world.inBounds(x + dx, y + dy) && houseOwner[world.index(x + dx, y + dy)] != NONE) {

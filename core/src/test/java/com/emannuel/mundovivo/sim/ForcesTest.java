@@ -12,6 +12,7 @@ import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
 import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
 import com.emannuel.mundovivo.sim.world.WorldConfig;
@@ -257,6 +258,29 @@ class ForcesTest {
         }
         assertTrue(gathered >= 9, "só " + gathered + " pessoas pararam diante de três crateras");
         assertTrue(raised > 0, "ninguém ergueu nada depois do luto");
+    }
+
+    @Test
+    @DisplayName("roça em chamas também chama os vizinhos com balde")
+    void neighboursSaveTheCrop() {
+        int lit = 0;
+        int helped = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            for (int tile = 0; tile < sim.world().tileCount(); tile++) {
+                if (sim.works().placeAt(tile) == Works.Place.FIELD && sim.fire().ignite(tile)) {
+                    lit++;
+                }
+            }
+            for (int step = 0; step < 240; step++) {
+                sim.step(STEP);
+                for (int i = 0; i < sim.population(); i++) {
+                    int saved = sim.fire().dousedBy(sim.creatures().activeAt(i));
+                    helped += saved >= 0 && sim.works().placeAt(saved) == Works.Place.FIELD ? 1 : 0;
+                }
+            }
+        }
+        assertTrue(lit > 0 && helped > 0, lit + " canteiros acesos, e ninguém jogou água em nenhum");
     }
 
     @Test
