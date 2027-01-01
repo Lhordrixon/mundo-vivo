@@ -1050,8 +1050,10 @@ public final class Simulation {
         if (ruin == Villages.NONE) {
             return -1;
         }
-        int x = ruin % world.width() + ((c.id & 2L) == 0L ? -2 : 2);
-        int y = ruin / world.width() + (int) (c.id >> 2 & 1L);
+        // De um lado, do outro, e à frente: quem trabalha atrás da obra ninguém vê.
+        int spot = (int) (c.id >> 2 & 3L);
+        int x = ruin % world.width() + (spot == 0 ? -2 : spot == 1 ? 2 : spot == 2 ? -1 : 1);
+        int y = ruin / world.width() + (spot < 2 ? 1 : 2);
         return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= HELP_TILES && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
                 ? world.index(x, y) : -1;
     }

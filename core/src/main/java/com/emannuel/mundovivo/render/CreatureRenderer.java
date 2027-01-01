@@ -702,6 +702,9 @@ public final class CreatureRenderer {
             show(Figure.Gesture.SHOOT, c.reload < BOW_DRAWN_SECONDS ? 1 : 0);
         } else if (simulation.isFleeing(c)) {
             show(Figure.Gesture.FLEE, walked[slot] / STRIDE_TILES);
+        } else if (!isComingDown(c) && now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
+            facesLeft[slot] = simulation.raises(c) % world.width() + 0.5f < c.x;
+            show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (watchesTheSky(c)) {
             // Aponta, comenta com quem está ao lado, baixa a cabeça: cada um na sua vez, e ninguém vira estátua.
             int turn = comesDown ? 0 : (int) (now / 1.7f + c.id * 0.37f) % 4;
@@ -709,9 +712,6 @@ public final class CreatureRenderer {
                     turn == 1 ? 0 : (now + slot * 0.11f) / (turn == 3 ? TALK_SECONDS : POINT_SECONDS));
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
-        } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
-            facesLeft[slot] = simulation.raises(c) % world.width() + 0.5f < c.x;
-            show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (simulation.isTalking(c)) {
             // Um fala e o outro escuta: trocam de vez.
             boolean turn = ((int) (now / 1.6f) + (facesLeft[slot] ? 1 : 0) & 1) == 0;
@@ -754,6 +754,10 @@ public final class CreatureRenderer {
     private boolean comesDown;
 
     /** Para que lado está o meteoro que cai, ou que caiu há pouco: -1, 1, ou 0 se não há. */
+    private boolean isComingDown(Creature c) {
+        return gawksAt(c) != 0f && comesDown;
+    }
+
     private float gawksAt(Creature c) {
         Forces forces = simulation.forces();
         comesDown = false;
