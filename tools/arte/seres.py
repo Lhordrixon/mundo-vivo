@@ -3,6 +3,7 @@
 Gestos: parado (2), andar (4), agir (3), morrer (2). Todos olham para a direita.
 """
 import math
+import os
 from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
@@ -208,9 +209,9 @@ def cascudo(gesto, i):
 
 def espuma(t, y, meios, i):
     """A tona da água: esconde a barriga de quem nada e abre um risco de espuma. Vai por cima do contorno."""
-    for (px, py) in [q for q in t.p if q[1] > y]:
+    for (px, py) in [q for q in t.p if q[1] > y * t.k]:
         del t.p[(px, py)]
-    t.tona = y
+    t.tona = int(round(y * t.k))
     t.espuma = []
     for meio, raio in meios:
         for k in range(-raio, raio + 1):
@@ -669,23 +670,41 @@ def pe_de(nome, t):
     return t.w // 2, t.h - 2
 
 
+# O tamanho do traço: a casa manda na cena, o bicho é menor que ela, e a gente, menor ainda.
+TAMANHO_GENTE = float(os.environ.get('GENTE_K', 0.56))
+TAMANHO_BICHO = float(os.environ.get('BICHO_K', 0.66))
+
+
+def tamanho(nome):
+    return 1.0 if nome in ('trolho', 'cinzarra') else TAMANHO_GENTE if SERES[nome] in GENTE else TAMANHO_BICHO
+
+
+def cru(nome, gesto, i, mais):
+    """O desenho sem contorno, já no tamanho dele e pisando no lugar."""
+    Tela.K = tamanho(nome)
+    try:
+        t = SERES[nome](gesto, i, **mais)
+    finally:
+        Tela.K = 1.0
+    if t.k != 1.0:
+        x, y = pe_de(nome, t)
+        t.assenta(x - t.ox, y - t.oy)
+    return t
+
+
 def quadro(nome, gesto, i, cria=False, **mais):
     """Um quadro pronto, com contorno. ``cria`` é o filhote: menor, sem arma."""
-    f = SERES[nome]
     if cria and nome in {g.__name__ for g in GENTE}:
         mais['arma'] = None
+    t = cru(nome, 'parado' if gesto == 'morrer' else gesto, 0 if gesto == 'morrer' else i, mais)
+    if cria:
+        t = t.menor(0.7)
+    t = t.contorno()
     if gesto == 'morrer':
-        t = f('parado', 0, **mais)
-        if cria:
-            t = t.menor(0.62)
-        t = t.contorno()
         if nome in DE_LADO:
             return t.deitado(-45 if i == 0 else -90)
         return t.deitado(-28) if i == 0 else t.virado()
-    t = f(gesto, i, **mais)
-    if cria:
-        t = t.menor(0.62)
-    return t.contorno()
+    return t
 
 
 def todos():

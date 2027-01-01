@@ -219,9 +219,7 @@ final class TerrainPainter {
             }
         }
         for (int i = 0; i < shaded.length; i++) {
-            if (shaded[i]) {
-                out[i] = Palette.shadowOf(out[i]);
-            }
+            out[i] = Land.calm(shaded[i] ? Palette.shadowOf(out[i]) : out[i]);
         }
         // De cima para baixo: a copa da árvore da frente cobre a de trás.
         for (int y = top - 1; y < top + height + REACH_UP; y++) {

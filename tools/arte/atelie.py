@@ -51,15 +51,21 @@ LUZ = (-0.58, -0.81)
 class Tela:
     """Uma grade de nomes de cor; None é vazio."""
 
+    K = 1.0  # o tamanho do traço: o mesmo desenho, refeito menor, e não uma imagem encolhida
+
     def __init__(self, w, h, ox=0, oy=0):
         """(ox, oy): onde cai o (0, 0) de quem desenha."""
         self.w, self.h, self.ox, self.oy = w, h, ox, oy
         self.p = {}
+        self.k = Tela.K
 
     def cabe(self, x, y):
         return -self.ox <= x < self.w - self.ox and -self.oy <= y < self.h - self.oy
 
     def px(self, x, y, cor):
+        self._px(x * self.k, y * self.k, cor)
+
+    def _px(self, x, y, cor):
         x, y = int(round(x)), int(round(y))
         if self.cabe(x, y):
             if cor is None:
@@ -82,6 +88,7 @@ class Tela:
 
     def bola(self, cx, cy, rx, ry, rampa, linha=True, gira=0.0):
         d = {}
+        cx, cy, rx, ry = cx * self.k, cy * self.k, max(0.7, rx * self.k), max(0.7, ry * self.k)
         c, s = math.cos(gira), math.sin(gira)
         m = int(max(rx, ry)) + 2
         for y in range(int(cy) - m, int(cy) + m + 1):
@@ -95,6 +102,8 @@ class Tela:
     def membro(self, pontos, larguras, rampa, linha=True):
         """Uma perna, um pescoço, uma cauda: linha quebrada que engrossa e afina."""
         d = {}
+        pontos = [(a * self.k, b * self.k) for a, b in pontos]
+        larguras = [max(1.0, a * self.k) if self.k < 1 else a for a in larguras]
         for y in range(-self.oy, self.h - self.oy):
             for x in range(-self.ox, self.w - self.ox):
                 melhor = None
@@ -115,6 +124,7 @@ class Tela:
     def forma(self, pontos, rampa, linha=True, luz=None):
         """Um polígono cheio: asa, orelha, vela. A luz cai de cima para baixo."""
         d = {}
+        pontos = [(a * self.k, b * self.k) for a, b in pontos]
         y0, y1 = min(p[1] for p in pontos), max(p[1] for p in pontos)
         x0, x1 = min(p[0] for p in pontos), max(p[0] for p in pontos)
         n = len(pontos)
@@ -131,15 +141,16 @@ class Tela:
         self._pinta(d, rampa, linha)
 
     def linha(self, x0, y0, x1, y1, cor):
+        x0, y0, x1, y1 = x0 * self.k, y0 * self.k, x1 * self.k, y1 * self.k
         n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
         for i in range(n + 1):
-            self.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, cor)
+            self._px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, cor)
 
     def carimbo(self, x, y, linhas, cores):
         for j, l in enumerate(linhas):
             for i, c in enumerate(l):
                 if c != '.':
-                    self.px(x + i, y + j, cores[c])
+                    self._px(x * self.k + i, y * self.k + j, cores[c])
 
     def contorno(self, cor='ink'):
         novo = {}
@@ -160,7 +171,7 @@ class Tela:
 
     def sobre(self, outra, dx=0, dy=0):
         for (x, y), c in outra.p.items():
-            self.px(x + dx, y + dy, c)
+            self._px(x + dx, y + dy, c)
         return self
 
     def deitado(self, graus):
@@ -179,7 +190,7 @@ class Tela:
         x1 = max(x for x, _ in g)
         y1 = max(y for _, y in g)
         for (x, y), cor in g.items():
-            t.px(x - (x0 + x1) // 2 + lado // 2, y - y1 + self.h - 1, cor)
+            t._px(x - (x0 + x1) // 2 + lado // 2, y - y1 + self.h - 1, cor)
         return t
 
     def menor(self, k):
@@ -193,12 +204,22 @@ class Tela:
                     t.p[(x, y)] = self.p[o]
         return t
 
+    def assenta(self, px, py):
+        """Quem foi desenhado menor volta a pisar no mesmo ponto (px, py) da tela grande."""
+        dx, dy = int(round(px * (1 - self.k))), int(round(py * (1 - self.k)))
+        self.p = {(x + dx, y + dy): c for (x, y), c in self.p.items()}
+        if getattr(self, 'tona', None) is not None:
+            self.tona += dy
+            self.espuma = [(x + dx, y + dy, c) for x, y, c in self.espuma]
+        self.k = 1.0
+        return self
+
     def virado(self):
         """De patas para o ar."""
         t = Tela(self.w, self.h)
         y0 = min(y for _, y in self.p)
         for (x, y), cor in self.p.items():
-            t.px(x + self.ox, self.h - 1 - (y - y0), cor)
+            t._px(x + self.ox, self.h - 1 - (y - y0), cor)
         return t
 
     def imagem(self):

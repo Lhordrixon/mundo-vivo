@@ -259,7 +259,7 @@ public final class WorldRenderer implements Disposable {
 
     /** O mar que cerca tudo, RGBA8888. */
     public static int seaColor() {
-        return TerrainPainter.baseColor(TileType.DEEP_OCEAN);
+        return Land.calm(TerrainPainter.baseColor(TileType.DEEP_OCEAN));
     }
 
     public World world() {

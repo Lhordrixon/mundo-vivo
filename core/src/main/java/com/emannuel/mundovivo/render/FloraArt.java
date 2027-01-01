@@ -82,8 +82,8 @@ final class FloraArt {
         }
         all[sprout(0)] = sproutDrawing(0);
         all[sprout(1)] = sproutDrawing(1);
-        for (int i = 0; i < SPROUTS; i++) {
-            all[i] = Palette.outline(all[i]);
+        for (int i = 0; i < COUNT; i++) {
+            all[i] = Land.calm(i < SPROUTS ? Palette.outline(all[i]) : all[i]);
         }
         return all;
     }

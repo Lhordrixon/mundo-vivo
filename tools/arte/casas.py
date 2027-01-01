@@ -51,12 +51,12 @@ def orelhudo(t, x, y, w, parede, telhado, var):
     riscos(t, x - m + 2, x + m - 2, y - parede, y, 'terra3', 3)
     topo = y - parede - telhado
     t.forma([(x - m - 1, y - parede + 3), (x - m * 0.42, y - parede - telhado * 0.45), (x - 0.6, topo), (x + 0.8, topo),
-             (x + m * 0.42, y - parede - telhado * 0.45), (x + m + 1.4, y - parede + 3)], 'folha' if var % 2 == 0 else ('mata1', 'lago1', 'lago2', 'mata4'))
+             (x + m * 0.42, y - parede - telhado * 0.45), (x + m + 1.4, y - parede + 3)], 'roupa')
     for k in range(1, 4):
         yy = topo + telhado * k / 4 + 1
         for xx in range(int(x - m), int(x + m) + 1):
             if (xx, int(yy) + (xx % 2)) in t.p and (xx + k) % 3:
-                t.px(xx, int(yy) + (xx % 2), 'mata1')
+                t.px(xx, int(yy) + (xx % 2), 'roupa1')
     t.linha(x - 2, topo - 2, x, topo + 1, 'terra3'); t.linha(x + 2, topo - 2, x, topo + 1, 'terra2')
 
 
