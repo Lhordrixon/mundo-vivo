@@ -653,6 +653,9 @@ public final class CreatureRenderer {
         boolean left = facesLeft[slot];
         float shown = presence[slot];
         Color cloth = clothNow.set(c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
+        if (!c.soldier && !crowns.isKing(c)) {
+            wear(cloth, c.id);
+        }
         cloth.a = shown;
         batch.setColor(1f, 1f, 1f, shown);
         TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
@@ -708,6 +711,32 @@ public final class CreatureRenderer {
             Figure.place(batch, sprites.crown(), x, head - scale, scale, left); // por cima da carga
         }
         batch.setColor(Color.WHITE);
+    }
+
+    /**
+     * Cada um tem a sua roupa: a cor do reino cheia, desbotada de sol, escura ou
+     * de linho tingido. O rei e a tropa vestem a cor inteira.
+     */
+    private static void wear(Color cloth, long id) {
+        switch ((int) ((id >> 1) * 5L % 4L)) {
+            case 1:
+                mix(cloth, 0.93f, 0.87f, 0.74f, 0.42f);
+                break;
+            case 2:
+                mix(cloth, 0.16f, 0.13f, 0.20f, 0.38f);
+                break;
+            case 3:
+                mix(cloth, 0.62f, 0.44f, 0.27f, 0.45f);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private static void mix(Color cloth, float r, float g, float b, float much) {
+        cloth.r += (r - cloth.r) * much;
+        cloth.g += (g - cloth.g) * much;
+        cloth.b += (b - cloth.b) * much;
     }
 
     /** A tropa anda em leque: todos pelo mesmo caminho, um atrás do outro, viravam um totem. */
