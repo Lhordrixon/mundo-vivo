@@ -1183,12 +1183,25 @@ public final class Simulation {
             int y = site / world.width() + RAISING_Y[spot];
             if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && works.placeAt(world.index(x, y)) == Works.Place.NONE
                     && !villages.isDoorstep(world.index(x, y)) // nem dentro do rio, nem em cima da fogueira ou da horta
-                    && !forces.isEmber(x + 0.5f, y + 0.5f) && !isTaken(x, y, c)
+                    && !forces.isEmber(x + 0.5f, y + 0.5f) && !isTaken(x, y, c) && !isBeyondWall(site, x, y)
                     && (turn >= RAISING_X.length || !villages.isHidden(world.index(x, y)))) {
                 return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES) ? world.index(x, y) : -1;
             }
         }
         return -1;
+    }
+
+    /** Entre a obra e este lugar passa a muralha: quem bate de fora não ergue nada. */
+    private boolean isBeyondWall(int site, int x, int y) {
+        int fromX = site % world.width();
+        int fromY = site / world.width();
+        int steps = Math.max(Math.abs(x - fromX), Math.abs(y - fromY));
+        for (int i = 1; i <= steps; i++) {
+            if (customs.isStone(world.index(fromX + Math.round((x - fromX) * i / (float) steps), fromY + Math.round((y - fromY) * i / (float) steps)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Já há alguém de pé neste lugar: dois no mesmo ponto viram um monte em que não se vê quem faz o quê. */
@@ -1310,7 +1323,7 @@ public final class Simulation {
         int x = middle % world.width();
         int y = middle / world.width();
         int side = c.x < other.x ? 1 : -1;
-        return isGoodForTalk(x - 1, y) && isGoodForTalk(x + 1, y)
+        return isGoodForTalk(x - 1, y) && isGoodForTalk(x, y) && isGoodForTalk(x + 1, y) // nem casa no meio dos dois
                 && goesStraight(c, world.index(x - side, y)) && goesStraight(other, world.index(x + side, y));
     }
 
@@ -1326,9 +1339,11 @@ public final class Simulation {
         return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && isInSight(world.index(x, y));
     }
 
-    /** Chão sem nada em cima, e sem casa à frente que o tape. */
+    /** Chão sem nada em cima, e sem casa à frente nem encostada que o tape: ela é mais larga que o tile dela. */
     boolean isInSight(int tile) {
-        return villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
+        int x = tile % world.width();
+        return (x == 0 || villages.villageAt(tile - 1) == Villages.NONE) && (x == world.width() - 1 || villages.villageAt(tile + 1) == Villages.NONE)
+                && villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
                 && !villages.isDoorstep(tile) && !villages.isHidden(tile) && !customs.isStone(tile);
     }
 

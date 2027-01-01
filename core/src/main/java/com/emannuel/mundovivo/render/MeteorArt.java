@@ -21,8 +21,8 @@ final class MeteorArt {
     private static final float FLYING = 1.1f;
 
     /** A cratera fica isto, no tempo do mundo, e some enquanto o chão volta. */
-    private static final float CRATER_STAYS = 105f;
-    private static final float CRATER_FADES = 35f;
+    private static final float CRATER_STAYS = 30f;
+    private static final float CRATER_FADES = 110f;
     private static final float CRATER_SMOKES = 45f;
 
     private static final int MOST = 6;
@@ -484,7 +484,7 @@ final class MeteorArt {
                     d.set(x, y, away > 0.86f ? between(0x8C7664, 0xA98F76, front)
                             : away > 0.74f ? between(0x6E5A50, 0xC4AB8C, front)
                             : deep > 0.52f ? between(0x3E3034, 0x5E4A46, front)
-                            : deep > 0.30f ? 0x332830FF : 0x241C26FF);
+                            : deep > 0.30f ? 0x46363AFF : 0x3A2C30FF);
                 }
             }
         }

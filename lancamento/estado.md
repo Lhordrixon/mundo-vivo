@@ -248,3 +248,24 @@ sementes 7 e 701 a 705).
 - **Lápides:** três por vila (eram cinco).
 - Fica como está: quem trabalha já procura o lado visível da obra. Em vila muito
   apertada todos os lados ficam atrás de alguma casa.
+
+## Depois da 30ª leitura
+
+- **Conversa:** o tile do meio também tem de estar livre, e ninguém conversa nem olha
+  a cratera encostado numa casa, que é mais larga que o lugar dela. Há menos prosa
+  nas vilas pequenas e mais na grande, e a que há aparece inteira.
+- **Cortejo:** um a cada três mortes, e nenhum onde caiu um meteoro há pouco. As
+  outras covas abrem sem cortejo. Fica a cena, sem virar rotina.
+- **Obra:** ninguém bate o martelo com a muralha no meio.
+- **Neve:** a do chão e a da copa escureceram; gente, fogo e casa são o mais claro da
+  tela.
+- **Cratera:** o fundo frio é cor de terra, não preto, e vai sumindo devagar a partir
+  dos 30 segundos.
+- População de 12 mundos: 8.860 (antes 8.885). Fome: 989 (antes 849; nas medições
+  anteriores foi de 832 a 953, então está um pouco acima da faixa, a vigiar). Casas
+  de pé aos 41 segundos: 2,7 de 4, igual. Dos 24 meteoros, 16 puseram fogo em algo, e
+  nos 16 alguém foi com o balde.
+- O teste "sem adulto nada se constrói" perdia uma casa para um monstro de passagem.
+  Agora roda com os desastres desligados, porque a conta dele é outra.
+- Ainda de fora: a água jogada em brasa que acabou de apagar e o fogo desenhado por
+  cima da muralha.

@@ -52,6 +52,8 @@ public final class Customs implements Wars.Barrier {
     static final int HOME_TILES = 14;
 
     public static final int FUNERALS = 8;
+    /** Um cortejo a cada tantas mortes: com um por morte, a vila vivia atrás de uma maca. */
+    private static final int DEATHS_PER_FUNERAL = 3;
     public static final int GATHER = 0;
     public static final int WALK = 1;
     public static final int BURY = 2;
@@ -441,7 +443,8 @@ public final class Customs implements Wars.Barrier {
             plot[v] = findPlot(v);
         }
         int slot = freeFuneral();
-        if (plot[v] == NONE || funeral[v] != NONE || slot == NONE || wars.isThreatened(v)) {
+        if (plot[v] == NONE || funeral[v] != NONE || slot == NONE || wars.isThreatened(v)
+                || graves[v] % DEATHS_PER_FUNERAL != 0 || simulation.forces().isMournful(c.x, c.y)) {
             // Sem cortejo: enterram depressa. O cemitério cresce do mesmo jeito.
             graves[v]++;
             return;

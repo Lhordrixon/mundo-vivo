@@ -157,6 +157,7 @@ class LabourTest {
         for (int i = 0; i < sim.population(); i++) {
             sim.creatures().activeAt(i).age = 0f;
         }
+        new PlayerPowers(sim).changeLaw(Laws.Law.DISASTERS); // monstro de passagem derruba casa, e a conta aqui é outra
         run(sim, 300f);
         assertTrue(sim.villages().housesOf(0) > 3);
         Works works = sim.works();

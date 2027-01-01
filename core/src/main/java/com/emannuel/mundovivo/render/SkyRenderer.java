@@ -113,7 +113,7 @@ public final class SkyRenderer implements Disposable {
             + "  float edge = sky.r + 0.018 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
             + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : ground * (0.45 * step(0.21, edge) + 0.55 * step(0.26, edge));\n"
             // Chão branco puro era o ponto mais claro da tela, e a gente sumia nele: neve de sombra azulada.
-            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : white * vec3(0.84, 0.89, 0.95), cover * (v_color.g < 0.98 ? 0.92 : 0.90));\n"
+            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : white * vec3(0.77, 0.83, 0.90), cover * (v_color.g < 0.98 ? 0.92 : 0.90));\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";
 
