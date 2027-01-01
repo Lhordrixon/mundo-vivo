@@ -15,7 +15,8 @@ CABECAS = {
                  {'f': 'mata2', 'F': 'mata3', 's': 'areia1', 'S': 'areia2', 'k': 'ink'}),
     'chifrudo': (['w.......w', 'ww.....ww', '.wpPPPPw.', '..pPyPy..', '..pPPPP..'], -4,
                  {'w': 'branco', 'p': 'terra2', 'P': 'terra3', 'y': 'fogo3'}),
-    'guelrudo': (['...b.....', '..bB.....', '..bBBb...', 'b.lLLLL.b', 'bBlLkLkBb', '.blLLLLb.'], -4,
+    # Crista de peixe da nuca à testa; a guelra é só um risco no rosto: nadadeira dos dois lados virava estrela.
+    'guelrudo': (['.bb......', 'bBBb.....', 'bBBBBb...', '.blLLLL..', '.blLkLkL.', '..bLLLL..'], -4,
                  {'b': 'rubro3', 'B': 'rosa', 'l': 'mar3', 'L': 'mar4', 'k': 'ink'}),
     'toupeiro': (['..cccc...', '.cCCCCc..', 'cCCkSkSc.', 'cCSSSSrrr', '.cSSSSSr.'], -4,
                  {'c': 'cinza1', 'C': 'cinza2', 'S': 'areia2', 'k': 'ink', 'r': 'rosa'}),
@@ -164,7 +165,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         atras = atras and (atras[0], atras[1] + 3)
         frente = frente and (frente[0] - (1 if frente[0] > 2 else 0), frente[1] + 3)
     if nome == 'guelrudo' and not cria:     # a ponta da cauda, para baixo: deitada, parecia perna
-        for x, y, c in ((-3, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -2, 'rosa'), (-6, -3, 'rubro3'), (-6, -1, 'rubro3')):
+        for x, y, c in ((-3, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -2, 'mar3'), (-6, -3, 'mar4'), (-6, -1, 'mar4')):
             t.px(x, y + desce, c)
     if nome == 'plumado':      # cauda em leque
         for x, y, c in ((-3, -4, 'rubro3'), (-4, -4, 'fogo1'), (-4, -5, 'fogo2')):

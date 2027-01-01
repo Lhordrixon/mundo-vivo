@@ -326,7 +326,7 @@ public final class LifeRenderer {
                 if (mood == Customs.FEASTING && (slot + (int) (now * 1.5f)) % 3 == 0) {
                     float rise = (now * 9f + slot * 3f) % 9f;
                     art.note[slot & 1].draw(batch, x + ((slot & 2) - 1) * 4f * scale, head + (6f + rise) * scale, scale);
-                } else if (mood == Customs.PLAYING && !simulation.forces().isShaken(c.x, c.y)) {
+                } else if (mood == Customs.PLAYING && !simulation.forces().isShaken(c.x, c.y) && !isFireNear(c)) {
                     int v = villages.nearestOf(c.factionId, c.x, c.y);
                     if (v != Villages.NONE && (kiteChild[v] < 0L || c.id < kiteChild[v])) {
                         kiteChild[v] = c.id;
@@ -414,6 +414,17 @@ public final class LifeRenderer {
         return false;
     }
 
+    /** Com casa ardendo por perto ninguém solta pipa. */
+    private boolean isFireNear(Creature c) {
+        for (int i = 0; i < simulation.fire().count(); i++) {
+            int tile = simulation.fire().burningAt(i);
+            if (Math.abs(tile % world.width() - c.x) < 12f && Math.abs(tile / world.width() - c.y) < 9f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void drawKite(SpriteBatch batch, float x, float y, float now, float scale) {
         float sway = (float) Math.sin(now * 1.7f);
         float topX = x + (10f + 3f * sway) * scale;
@@ -429,6 +440,7 @@ public final class LifeRenderer {
 
     private static final float TOWER_SECONDS = 3f;
     private final int[] towerAt = new int[Villages.CAPACITY];
+    private final int[] towerDock = new int[Villages.CAPACITY];
     private final float[] towerLooked = new float[Villages.CAPACITY];
 
     /** Ao lado do cais, numa ponta livre da praia: no meio da vila a torre taparia a praça. */
@@ -470,7 +482,7 @@ public final class LifeRenderer {
         for (int row = y - 2 - room; row <= y + 1; row++) {
             for (int column = x - room; column <= x + room; column++) {
                 int tile = world.index(column, row);
-                if (villages.villageAt(tile) != Villages.NONE || simulation.works().placeAt(tile) != com.emannuel.mundovivo.sim.faction.Works.Place.NONE) {
+                if (villages.villageAt(tile) != Villages.NONE || villages.ruins().levelAt(tile) != 0 || simulation.works().placeAt(tile) != com.emannuel.mundovivo.sim.faction.Works.Place.NONE) {
                     return false;
                 }
             }
@@ -487,7 +499,12 @@ public final class LifeRenderer {
         int pier = boats.pierOf(v);
         if (now >= towerLooked[v] || now < towerLooked[v] - TOWER_SECONDS) { // a praia muda devagar: olha de novo só de vez em quando
             towerLooked[v] = now + TOWER_SECONDS;
-            towerAt[v] = towerSpot(dock, pier, width);
+            // Torre não muda de lugar: só sai se alguém construiu ali, ou se o cais é outro.
+            if (towerDock[v] != dock + 1 || towerAt[v] == Boats.NONE
+                    || !isFreeShore(towerAt[v] % width, towerAt[v] / width, world.tileAtUnsafe(towerAt[v] % width, towerAt[v] / width).isWater(), 1)) {
+                towerAt[v] = towerSpot(dock, pier, width);
+                towerDock[v] = dock + 1;
+            }
         }
         int spot = towerAt[v];
         if (spot == Boats.NONE) {

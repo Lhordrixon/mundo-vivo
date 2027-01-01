@@ -230,7 +230,7 @@ public final class CreatureRenderer {
             spoken = 0;
             corpses.renderSigns(batch, view, now, scale);
             for (int i = 0; i < count; i++) {
-                if (isSeen(view, pool.activeAt(i), scale) && !isHidden(pool.activeAt(i))) {
+                if (isSeen(view, pool.activeAt(i), scale) && !isHidden(pool.activeAt(i)) && presence[pool.activeAt(i).slot()] > 0.5f) {
                     drawIcon(batch, pool.activeAt(i), now, scale);
                 }
             }
@@ -258,7 +258,7 @@ public final class CreatureRenderer {
                 int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) || c.soldier || simulation.isTalking(c) ? 1 : 2; // quem trabalha tem a vez
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
-                    takePlace(c, turn == 0, turn == 1 ? 0.7f : 1.25f);
+                    takePlace(c, turn == 0, turn == 1 ? (crowded ? 0.7f : 0.95f) : crowded ? 1.25f : 1.4f);
                 }
             }
         }

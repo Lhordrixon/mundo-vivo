@@ -89,6 +89,7 @@ public final class Villages {
     /** Entre uma casa e outra cabe uma rua. Só quando a terra aperta elas encostam mais. */
     private static final int STREET_TILES = 2;
     private static final int TIGHT_TILES = 1;
+    private static final int SETTLED_HOUSES = 5;
     private static final int HALL_WIDE = 5;
     private static final int HALL_TALL = 3;
 
@@ -937,7 +938,8 @@ public final class Villages {
     private int nextSpot(int v, Territory territory) {
         int airy = nextSpot(v, territory, STREET_TILES, STREET_TILES + 1);
         int roomy = airy != NONE ? airy : nextSpot(v, territory, STREET_TILES, STREET_TILES);
-        return roomy != NONE ? roomy : nextSpot(v, territory, TIGHT_TILES, TIGHT_TILES);
+        // Só a vila nova se aperta: a que já tem casas para de crescer quando acaba o vão.
+        return roomy != NONE || houses[v] >= SETTLED_HOUSES ? roomy : nextSpot(v, territory, TIGHT_TILES, TIGHT_TILES);
     }
 
     /** @param behind vão de cima para baixo: a casa é alta, e de perto demais uma tapa a porta da outra */

@@ -32,7 +32,9 @@ public final class Fire {
 
     /** Por segundo, a chance de o fogo passar para um vizinho, e quanto cada coisa queima. */
     private static final float[] CATCHES = {0f, 0.02f, 0.06f, 0.09f, 0.10f};
-    private static final int[] BURN_SECONDS = {2, 3, 6, 10, 14};
+    private static final int[] BURN_SECONDS = {2, 3, 6, 10, 11};
+    /** O mais que uma casa arde até cair. */
+    public static final int HOUSE_SECONDS = 13;
 
     /** Fagulha alcança telhado a esta distância; o resto só pega encostado. */
     private static final int SPARK_TILES = 3;
@@ -170,6 +172,9 @@ public final class Fire {
         if (left[tile] > 0) {
             for (int i = 0; i < count; i++) {
                 if (burning[i] == tile) {
+                    if (fuelAt(tile) == BUILDING) {
+                        ash[tile] = FRESH_ASH; // casa salva fica preta de fuligem, e não pega de novo tão cedo
+                    }
                     putOut(i);
                     break;
                 }

@@ -301,7 +301,7 @@ public final class VillageRenderer implements Disposable {
                 int tile = world.index(x, y);
                 Works.Place place = works.placeAt(tile);
                 boolean building = villages.villageAt(tile) != Villages.NONE || place != Works.Place.NONE && place != Works.Place.FIELD;
-                if (stood[tile] && !building && simulation.forces().isShaken(x, y)) {
+                if (stood[tile] && !building && (simulation.forces().isShaken(x, y) || simulation.fire().ashAt(tile) > 90)) {
                     debrisUntil[tile] = simulation.elapsedSeconds() + DEBRIS_SECONDS;
                 }
                 if (!stood[tile] && villages.villageAt(tile) != Villages.NONE && known) {
@@ -395,7 +395,7 @@ public final class VillageRenderer implements Disposable {
                 }
                 break;
             case DEPOT:
-                batch.setColor(sky.nature(1f, 0.96f));
+                batch.setColor(sky.nature(1f, 0.96f * (1f - sootAt(tile))));
                 store.draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 for (int i = 0; i < PILED.length; i++) {
@@ -411,7 +411,7 @@ public final class VillageRenderer implements Disposable {
                 break;
             case FORGE:
                 boolean hot = crafts.isForging(v);
-                batch.setColor(hot ? Color.WHITE : sky.nature(1f, 0.96f));
+                batch.setColor(hot ? Color.WHITE : sky.nature(1f, 0.96f * (1f - sootAt(tile))));
                 forge[hot ? 1 : 0].draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 if (works.villageOfSite(tile) != Villages.NONE) {
@@ -424,7 +424,7 @@ public final class VillageRenderer implements Disposable {
                 drawWaterMill(batch, sky, tile, v, scale, minScale);
                 break;
             default:
-                batch.setColor(sky.nature(1f, 0.96f));
+                batch.setColor(sky.nature(1f, 0.96f * (1f - sootAt(tile))));
                 mill.draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 if (works.villageOfSite(tile) != Villages.NONE) {
@@ -482,7 +482,8 @@ public final class VillageRenderer implements Disposable {
             float x = centerX(tile) + (hall ? 0 : (look >>> 4) % 5 - 2);
             float y = centerY(tile) - 3f + (hall ? 0 : (look >>> 8) % 4);
             // Cada casa tem a sua tinta, e metade delas olha para o outro lado: rua, e não carimbo.
-            float paint = hall ? 0.96f : 0.84f + 0.08f * ((look >>> 12) % 3);
+            float soot = sootAt(tile);
+            float paint = (hall ? 0.96f : 0.84f + 0.08f * ((look >>> 12) % 3)) * (1f - soot);
             boolean turned = !hall && (look >>> 15 & 1) == 1;
             batch.setColor(sky.nature(1f, paint));
             Color kingdom = kingdomColor[villages.factionOf(v)];
@@ -493,6 +494,15 @@ public final class VillageRenderer implements Disposable {
                 walls[drawing].drawRising(batch, x, y, scale, 0.1f + 0.9f * age / BUILDING_SECONDS);
                 batch.setColor(kingdom.r * paint, kingdom.g * paint, kingdom.b * paint, 1f);
                 cloth[drawing].drawRising(batch, x, y, scale, 0.1f + 0.9f * age / BUILDING_SECONDS);
+                batch.setColor(Color.WHITE);
+                continue;
+            }
+            if (simulation.fire().isBurning(tile) && soot > SINKS_FROM) {
+                // O telhado cede: a casa afunda aos poucos, e só depois é ruína.
+                float part = 1f - 0.9f * (soot - SINKS_FROM) / (MOST_SOOT - SINKS_FROM) * 0.6f;
+                walls[drawing].drawRising(batch, x, y, scale, part);
+                batch.setColor(0.13f, 0.11f, 0.12f, 1f);
+                cloth[drawing].drawRising(batch, x, y, scale, part);
                 batch.setColor(Color.WHITE);
                 continue;
             }
@@ -569,7 +579,7 @@ public final class VillageRenderer implements Disposable {
         int turn = turning ? (int) (simulation.elapsedSeconds() / pace) % wheel.length : 0;
         float wheelX = x + (side == 0 ? 9f : side == 1 ? -10f : 0f) * scale;
         float wheelY = y + (side == 2 ? -1f : side == 3 ? 16f : 4f) * scale;
-        Color light = sky.nature(1f, 0.96f);
+        Color light = sky.nature(1f, 0.96f * (1f - sootAt(tile)));
         if (side == 3) {
             batch.setColor(light);
             wheel[turn].draw(batch, wheelX, wheelY, scale);
@@ -620,6 +630,16 @@ public final class VillageRenderer implements Disposable {
                 batch.setColor(Color.WHITE);
             }
         }
+    }
+
+    private static final float MOST_SOOT = 0.75f;
+    private static final float SINKS_FROM = 0.5f;
+
+    /** Quanto a construção escureceu: mais a cada segundo de fogo, e aos poucos menos na que se salvou. */
+    private float sootAt(int tile) {
+        Fire fire = simulation.fire();
+        return fire.isBurning(tile) ? MOST_SOOT * Math.max(0.1f, 1f - fire.secondsLeftAt(tile) / (float) Fire.HOUSE_SECONDS)
+                : 0.5f * fire.ashAt(tile) / Fire.FRESH_ASH;
     }
 
     /** Quando cada casa apareceu, e quando a obra de uma ruína foi vista pela última vez. */
