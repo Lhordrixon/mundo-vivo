@@ -69,8 +69,14 @@ adb shell input tap 930 195    # a vila, que subiu quando a barra abriu
 sleep 2
 adb shell input tap 1427 664   # Soltar: mão livre
 wait "$gravacao"
-sleep 2
+# O índice do vídeo só se escreve quando o gravador fecha o arquivo: copiado antes disso, ele não abre.
+for _ in $(seq 1 30); do
+  [ -z "$(adb shell pidof screenrecord | tr -d '\r')" ] && break
+  sleep 1
+done
+sleep 3
 adb pull /sdcard/partida.mp4 partida.mp4
+grep -aq moov partida.mp4 || { sleep 10; adb pull /sdcard/partida.mp4 partida.mp4; }
 adb logcat -d | grep -a "MundoVivo" > partida.txt
 grep -a "quadros:" partida.txt | tail -n 2
 if [ -z "$(adb shell pidof "$PACOTE" | tr -d '\r')" ] || ! grep -aq "METEOR" partida.txt; then
