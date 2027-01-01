@@ -119,7 +119,7 @@ public final class TerritoryRenderer implements Disposable {
             for (int x = 0; x < world.width(); x++) {
                 int owner = territory.ownerAt(x, y);
                 colors[world.index(x, y)] = owner == Territory.UNCLAIMED
-                        ? 0 : factions.colorOf(owner) | 0xFF;
+                        ? 0 : KingdomColor.clear(factions.colorOf(owner)) | 0xFF;
                 if (owner != Territory.UNCLAIMED) {
                     addBorder(owner, x, y, LEFT, x - 1, y);
                     addBorder(owner, x, y, RIGHT, x + 1, y);
@@ -169,7 +169,7 @@ public final class TerritoryRenderer implements Disposable {
         nameColor = Arrays.copyOf(nameColor, total);
         for (int i = known; i < total; i++) {
             nameTile[i] = -1;
-            nameColor[i] = new Color(factions.colorOf(i));
+            nameColor[i] = new Color(KingdomColor.clear(factions.colorOf(i)));
         }
     }
 

@@ -797,6 +797,18 @@ public final class Forces {
 
     // --------------------------------------------------------- quem está perto
 
+    /** Um meteoro desce aqui, ou acabou de bater: ninguém brinca. Só olha. */
+    public boolean isShaken(float atX, float atY) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            float dx = atX - x[slot];
+            float dy = atY - y[slot];
+            if (kind[slot] == Kind.METEOR && dx * dx + dy * dy < 400f) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Para onde fugir, em {@link #awayX()} e {@link #awayY()}. @return se há perigo perto */
     boolean threatens(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {

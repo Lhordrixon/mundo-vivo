@@ -321,7 +321,7 @@ public final class LifeRenderer {
                 if (mood == Customs.FEASTING && (slot + (int) (now * 1.5f)) % 3 == 0) {
                     float rise = (now * 9f + slot * 3f) % 9f;
                     art.note[slot & 1].draw(batch, x + ((slot & 2) - 1) * 4f * scale, head + (6f + rise) * scale, scale);
-                } else if (mood == Customs.PLAYING) {
+                } else if (mood == Customs.PLAYING && !simulation.forces().isShaken(c.x, c.y)) {
                     int v = villages.nearestOf(c.factionId, c.x, c.y);
                     if (v != Villages.NONE && (kiteChild[v] < 0L || c.id < kiteChild[v])) {
                         kiteChild[v] = c.id;
@@ -398,7 +398,7 @@ public final class LifeRenderer {
     private void drawKite(SpriteBatch batch, float x, float y, float now, float scale) {
         float sway = (float) Math.sin(now * 1.7f);
         float topX = x + (10f + 3f * sway) * scale;
-        float topY = y + (36f + 2f * (float) Math.cos(now * 2.3f)) * scale;
+        float topY = y + (25f + 2f * (float) Math.cos(now * 2.3f)) * scale;
         float handY = y + 9f * scale;
         for (int k = 1; k < 9; k++) {
             float t = k / 9f;

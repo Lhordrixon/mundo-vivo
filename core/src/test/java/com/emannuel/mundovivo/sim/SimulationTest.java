@@ -696,7 +696,7 @@ class SimulationTest {
         // Um monstro ou um raio derruba casa no meio do segundo, e a terra só é
         // refeita na volta seguinte: a mudança de um segundo pode aparecer no outro.
         boolean movedBefore = false;
-        for (int second = 0; second < 240; second++) {
+        for (int second = 0; second < 600; second++) {
             for (int i = 0; i < owners.length; i++) {
                 owners[i] = sim.territory().ownerAt(i);
             }
