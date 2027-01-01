@@ -92,8 +92,9 @@ class SimulationTest {
 
                 assertTrue(world.inBounds(tx, ty),
                         "criatura fora do mundo em (" + c.x + "," + c.y + ")");
-                // O guelrudo nada no raso, o toupeiro passa por dentro da serra e o plumado voa.
-                assertTrue(Simulation.canStand(c.species, world.tileAtUnsafe(tx, ty)),
+                // O guelrudo nada no raso, o toupeiro passa por dentro da serra, o plumado voa,
+                // e quem vai na balsa está sobre o mar sem pisar nele.
+                assertTrue(sim.boats().carries(c) || Simulation.canStand(c.species, world.tileAtUnsafe(tx, ty)),
                         c.species + " sobre terreno em que não fica: " + world.tileAtUnsafe(tx, ty));
             }
         }
@@ -692,13 +693,19 @@ class SimulationTest {
         run(sim, 60f);
         int[] owners = new int[sim.world().tileCount()];
         int still = 0;
+        // Um monstro ou um raio derruba casa no meio do segundo, e a terra só é
+        // refeita na volta seguinte: a mudança de um segundo pode aparecer no outro.
+        boolean movedBefore = false;
         for (int second = 0; second < 240; second++) {
             for (int i = 0; i < owners.length; i++) {
                 owners[i] = sim.territory().ownerAt(i);
             }
             int villages = sim.villages().version();
             run(sim, 1f);
-            if (sim.villages().version() != villages) {
+            boolean moved = sim.villages().version() != villages;
+            boolean excused = moved || movedBefore;
+            movedBefore = moved;
+            if (excused) {
                 continue;
             }
             still++;

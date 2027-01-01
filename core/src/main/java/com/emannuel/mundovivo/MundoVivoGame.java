@@ -99,6 +99,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private MonsterRenderer monsterRenderer;
     private final GroundMarks marks = new GroundMarks();
     private SpellRenderer spellRenderer;
+    private com.emannuel.mundovivo.render.LifeRenderer lifeRenderer;
+    private int seenFeasts;
+    private int seenBurials;
+    private int seenGates;
     private int seenMixes;
     private int seenImpacts;
     private int seenGroundChanges;
@@ -409,6 +413,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         seenGroundChanges = simulation.monsters().changes();
         marks.clear();
         spellRenderer = new SpellRenderer(simulation, icons, effects, marks, worldRenderer.worldPixelHeight());
+        lifeRenderer = creatureRenderer.life(icons);
+        seenFeasts = simulation.customs().feasts();
+        seenBurials = simulation.customs().burials();
+        seenGates = simulation.customs().gatesFallen();
         seenMixes = simulation.spells().mixes();
         seenImpacts = simulation.forces().impacts();
         reply = new TouchReply(simulation, worldRenderer, villageRenderer, creatureRenderer, effects);
@@ -1249,6 +1257,52 @@ public final class MundoVivoGame extends ApplicationAdapter {
     }
 
     /** O que os poderes fizeram sozinhos desde o último quadro: a mistura, o meteoro que caiu, o ajudante que agiu. */
+    /** A festa tem música, o enterro tem sino e o portão que cai faz estrondo: só o que está na tela se ouve. */
+    private void followLife() {
+        com.emannuel.mundovivo.sim.Customs customs = simulation.customs();
+        int width = simulation.world().width();
+        if (customs.feasts() != seenFeasts) {
+            seenFeasts = customs.feasts();
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (customs.feastLeft(v) >= com.emannuel.mundovivo.sim.Customs.FEAST_SECONDS - 1.5f && isOnScreen(simulation.villages().centerOf(v))) {
+                    sounds.play(Voice.FEAST);
+                    Gdx.app.log("MundoVivo", "festa em " + simulation.villages().nameOf(v));
+                    break;
+                }
+            }
+        }
+        if (customs.burials() != seenBurials) {
+            seenBurials = customs.burials();
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (customs.plotOf(v) >= 0 && isOnScreen(customs.plotOf(v))) {
+                    sounds.play(Voice.TOLL, 0.7f, 0f, 1f);
+                    break;
+                }
+            }
+        }
+        if (customs.gatesFallen() != seenGates) {
+            seenGates = customs.gatesFallen();
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (customs.isWalled(v) && !customs.gateStands(v) && isOnScreen(customs.gateTile(v))) {
+                    int gate = customs.gateTile(v);
+                    spellRenderer.sparks(0x7A4630FF, 0xA3A5B5FF, gate % width, gate / width, 6f, 60, 70f, 1f);
+                    spellRenderer.shake(1.6f);
+                    sounds.play(Voice.CURSE, 0.8f, 0f, 1.6f);
+                    break;
+                }
+            }
+        }
+    }
+
+    private boolean isOnScreen(int tile) {
+        if (tile < 0) {
+            return false;
+        }
+        int width = simulation.world().width();
+        return view.shows((tile % width + 0.5f) * WorldRenderer.TILE_SIZE,
+                worldRenderer.worldPixelHeight() - (tile / width + 0.5f) * WorldRenderer.TILE_SIZE, 0f);
+    }
+
     private void followSpells() {
         Spells spells = simulation.spells();
         int width = simulation.world().width();
@@ -1698,6 +1752,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         sounds.update(delta, ear);
         followMonsters();
         followSpells();
+        followLife();
         float tremor = forces.tremor(view) + monsterRenderer.tremor(view) + spellRenderer.tremor(delta);
         if (tremor != 0f) {
             camera.position.x += tremor;
@@ -1713,8 +1768,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         forces.renderGround(batch, view);
         spellRenderer.renderGround(batch, view);
+        float lifeScale = Math.max(1f, camera.zoom * creaturePixelSize() * CreatureRenderer.FAR_SCALE);
+        lifeRenderer.renderGround(batch, view, lifeScale);
         creatureRenderer.render(batch, view, sky, camera.zoom * creaturePixelSize());
         villageRenderer.renderFire(batch, view, camera.zoom * creaturePixelSize());
+        lifeRenderer.renderFront(batch, view, lifeScale, camera.zoom * creaturePixelSize());
         monsterRenderer.render(batch, view, camera.zoom * creaturePixelSize(), delta);
         sky.renderWeather(batch, view, camera.zoom);
         sky.renderClouds(batch, view, camera.zoom);

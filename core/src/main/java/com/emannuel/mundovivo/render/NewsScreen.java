@@ -21,7 +21,7 @@ import java.util.List;
 public final class NewsScreen {
 
     /** Sobe a cada etapa publicada: quem já viu a de antes vê de novo. */
-    public static final int EDITION = 4;
+    public static final int EDITION = 5;
 
     public static final String TITLE = "Era das Lendas";
     private static final String CLOSE = "Jogar";
@@ -80,6 +80,8 @@ public final class NewsScreen {
 
     public NewsScreen(Icons icons) {
         this.icons = icons;
+        section("Oito cenas que o mundo faz sozinho, sem você mandar");
+        scenes();
         section("Dez misturas: junte dois e veja o que nenhum faz sozinho");
         mix(Spells.Mix.NEVOA, ControlBar.Button.RAIN, ControlBar.Button.FIRE, null, SpellSprites.Sign.BUBBLE);
         mix(Spells.Mix.MINERIO, ControlBar.Button.LIGHTNING, ControlBar.Button.SAND, GroundMarks.Mark.SCORCH, SpellSprites.Sign.STONE);
@@ -343,6 +345,97 @@ public final class NewsScreen {
                 icons.draw(batch, power, false, x - 8f * pixel, y + (6f + fall + hop) * pixel, 16f * pixel);
             }
         }));
+    }
+
+    private void scene(String name, String line, int tall, boolean sea, Act act) {
+        Card card = new Card(name, line, tall, act);
+        card.sea = sea;
+        cards.add(card);
+    }
+
+    /** As cenas de vida, cada uma com o seu desenho mexendo. */
+    private void scenes() {
+        SceneSprites art = icons.scenes();
+        scene("Barco", "Pesca; a balsa leva gente", 30, true, (batch, x, y, pixel, now, hop) -> {
+            int frame = (int) (now * 2f) & 1;
+            float drift = (float) Math.sin(now * 0.8f) * 6f;
+            boolean fishing = now % 8f > 5f;
+            (fishing ? art.net[frame] : art.boat[frame]).draw(batch, x + drift * pixel, y + (2f + hop) * pixel, pixel);
+        });
+        scene("Farol", "Aceso, pesca-se de noite", 48, false, (batch, x, y, pixel, now, hop) -> {
+            boolean lit = now % 6f > 2f;
+            art.lighthouse[lit ? 1 : 0].draw(batch, x, y + hop * pixel, pixel);
+            if (lit) {
+                batch.setColor(1f, 1f, 1f, 0.6f);
+                if ((int) (now / 1.5f) % 2 == 0) {
+                    art.beam.draw(batch, x + 4f * pixel, y + (40f + hop) * pixel, pixel * 0.6f);
+                } else {
+                    art.beam.drawMirrored(batch, x - 4f * pixel, y + (40f + hop) * pixel, pixel * 0.6f);
+                }
+                batch.setColor(Color.WHITE);
+            }
+        });
+        scene("Ponte", "A vila ergue a sua", 16, true, (batch, x, y, pixel, now, hop) -> {
+            int built = (int) (now % 6f);
+            for (int k = 0; k < 4; k++) {
+                float px = x + (k - 1.5f) * 8f * pixel;
+                if (k < built) {
+                    art.bridgeAcross[k == 0 || k == 3 ? 1 : 0].draw(batch, px, y + (4f + hop) * pixel, pixel);
+                } else {
+                    art.scaffold.draw(batch, px, y + 4f * pixel, pixel);
+                }
+            }
+        });
+        scene("Muralha", "Só o portão dá passagem", 28, false, (batch, x, y, pixel, now, hop) -> {
+            art.wall[0].draw(batch, x - 16f * pixel, y, pixel);
+            art.wall[1].draw(batch, x + 16f * pixel, y, pixel);
+            art.tower.draw(batch, x - 23f * pixel, y, pixel);
+            art.tower.draw(batch, x + 23f * pixel, y, pixel);
+            float t = now % 9f;
+            (t < 3f ? art.gateOpen : t < 6f ? art.gateShut : art.gateFallen).draw(batch, x, y + hop * pixel, pixel);
+        });
+        scene("Festa", "Colheita, coroa ou paz", 30, false, (batch, x, y, pixel, now, hop) -> {
+            int flutter = (int) (now * 3f) & 1;
+            art.lantern.draw(batch, x - 16f * pixel, y, pixel);
+            art.lantern.draw(batch, x + 16f * pixel, y, pixel);
+            art.bunting[flutter].draw(batch, x, y + 15f * pixel, pixel);
+            art.table.draw(batch, x, y + hop * pixel, pixel);
+            for (int k = 0; k < 2; k++) {
+                float rise = (now * 9f + k * 5f) % 10f;
+                art.note[k].draw(batch, x + (k * 14f - 7f) * pixel, y + (14f + rise) * pixel, pixel);
+            }
+        });
+        scene("Enterro", "O cemitério cresce", 26, false, (batch, x, y, pixel, now, hop) -> {
+            float t = now % 8f;
+            int graves = 2 + (int) (now / 8f) % 3;
+            for (int k = 0; k < graves; k++) {
+                art.grave[k % 3].draw(batch, x + (10f + k * 8f) * pixel, y + 2f * pixel, pixel);
+            }
+            if (t < 6f) {
+                float walk = -30f + t * 6f;
+                art.mourning.draw(batch, x + (walk + 12f) * pixel, y + hop * pixel, pixel);
+                art.bier.draw(batch, x + walk * pixel, y + (6f + hop) * pixel, pixel);
+            } else {
+                art.grave[4].draw(batch, x + (10f + graves * 8f) * pixel, y + 2f * pixel, pixel);
+            }
+        });
+        scene("Batalha", "Carga, feridos, restos", 16, false, (batch, x, y, pixel, now, hop) -> {
+            int shown = 1 + (int) (now / 1.5f) % 4;
+            for (int k = 0; k < shown; k++) {
+                art.remains[k + 1].draw(batch, x + (k * 10f - 12f) * pixel, y + (k % 2 * 3f + hop) * pixel, pixel);
+            }
+            art.dust[(int) (now * 6f) & 1].draw(batch, x + (now * 16f % 36f - 18f) * pixel, y, pixel);
+        });
+        scene("Pipa", "De dia, crianças na praça", 40, false, (batch, x, y, pixel, now, hop) -> {
+            float sway = (float) Math.sin(now * 1.7f) * 4f;
+            float topX = x + (8f + sway) * pixel;
+            float topY = y + (26f + hop) * pixel;
+            for (int k = 1; k < 9; k++) {
+                float t = k / 9f;
+                art.dot.draw(batch, x - 10f * pixel + (topX - x + 10f * pixel) * t, y + 4f * pixel + (topY - y - 4f * pixel) * t * t, pixel);
+            }
+            art.kite[(int) (now * 4f) & 1].draw(batch, topX, topY + 9f * pixel, pixel);
+        });
     }
 
     private void section(String name) {

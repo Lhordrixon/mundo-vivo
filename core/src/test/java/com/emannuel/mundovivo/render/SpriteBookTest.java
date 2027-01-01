@@ -2,6 +2,7 @@ package com.emannuel.mundovivo.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.emannuel.mundovivo.sim.Labour;
@@ -154,6 +155,40 @@ class SpriteBookTest {
             assertTrue(painted >= 40, name + " está quase vazio: " + painted);
             assertTrue(looks.add(Arrays.hashCode(icon.pixels)), name + " repete outro ícone");
         }
+    }
+
+    @Test
+    @DisplayName("as cenas de vida têm todos os desenhos, só com a paleta, e o barco, o farol e o portão se distinguem pelo tamanho")
+    void scenesAreDrawn() {
+        Set<Integer> palette = new HashSet<>();
+        for (int color : Palette.all()) {
+            palette.add(color);
+        }
+        String[] pairs = {"barco", "barco.rede", "balsa", "varal", "nota", "pipa", "muro.h", "ponte.h", "ponte.v", "poeira", "farol"};
+        String[] single = {"cais", "farol.obra", "clarao", "muro.v", "torre", "portao.aberto", "portao.fechado",
+            "portao.caido", "esquife", "luto", "mesa", "lanterna", "ponto", "andaime", "atadura"};
+        List<Drawing> all = new ArrayList<>();
+        for (String name : pairs) {
+            all.add(BOOK.page("cena/" + name + "/0").body);
+            all.add(BOOK.page("cena/" + name + "/1").body);
+        }
+        for (String name : single) {
+            all.add(BOOK.page("cena/" + name).body);
+        }
+        for (int i = 0; i < SceneSprites.GRAVES; i++) {
+            all.add(BOOK.page("cena/cova/" + i).body);
+            all.add(BOOK.page("cena/resto/" + i).body);
+        }
+        for (Drawing drawing : all) {
+            for (int pixel : drawing.pixels) {
+                assertTrue(pixel == 0 || palette.contains(pixel), "cor fora da paleta: " + Integer.toHexString(pixel));
+            }
+        }
+        assertTrue(BOOK.page("cena/balsa/0").body.width > BOOK.page("cena/barco/0").body.width + 6);
+        assertTrue(BOOK.page("cena/farol/0").body.height >= 44);
+        assertTrue(BOOK.page("cena/portao.fechado").body.width >= 24);
+        assertFalse(java.util.Arrays.equals(BOOK.page("cena/portao.aberto").body.pixels, BOOK.page("cena/portao.fechado").body.pixels));
+        assertFalse(java.util.Arrays.equals(BOOK.page("cena/portao.caido").body.pixels, BOOK.page("cena/portao.fechado").body.pixels));
     }
 
     @Test

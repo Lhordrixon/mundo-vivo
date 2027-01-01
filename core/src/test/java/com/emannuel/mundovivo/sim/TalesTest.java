@@ -221,8 +221,8 @@ class TalesTest {
     @Test
     @DisplayName("sem barragem nenhuma, a roda que para no limite culpa quem bebe do rio, e isso se escreve uma vez só")
     void thirstUpstreamStopsTheWheelAndIsToldOnce() {
-        // É raro: das sementes 1 a 40, só a 23 chega a isto em 450 segundos.
-        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(23L)), new CreatureConfig()));
+        // É raro: das sementes 1 a 44, só a 44 chega a isto em 450 segundos.
+        Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(44L)), new CreatureConfig()));
         for (int i = 0; i < 60 * 450; i++) {
             sim.step(1f / 60f);
         }

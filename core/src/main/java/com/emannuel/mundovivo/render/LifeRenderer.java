@@ -1,0 +1,440 @@
+package com.emannuel.mundovivo.render;
+
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.emannuel.mundovivo.sim.Boats;
+import com.emannuel.mundovivo.sim.Customs;
+import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
+import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.faction.Villages;
+import com.emannuel.mundovivo.sim.faction.Wars;
+import com.emannuel.mundovivo.sim.world.World;
+
+import java.util.Arrays;
+
+/**
+ * As cenas de vida que a simulação faz sozinha: o barco e o cais, o farol,
+ * a muralha com o portão, o cemitério e o cortejo, a festa, a pipa das
+ * crianças, a ponte da vila e o que sobra de uma batalha.
+ *
+ * <p>Desenha em duas camadas: o que fica no chão e atrás das pessoas, antes
+ * delas; e o que fica na frente ou no ar, depois.
+ */
+public final class LifeRenderer {
+
+    /** A que altura do casco fica o convés da balsa, em pixels do desenho. */
+    static final float DECK = 5f;
+
+    private static final float TILE = TileMapping.TILE_SIZE;
+    private static final int MOST_REMAINS = 64;
+    private static final float REMAINS_SECONDS = 150f;
+    private static final float WOUNDED = 0.5f;
+    private static final int R = Customs.WALL_RADIUS;
+
+    private final Simulation simulation;
+    private final World world;
+    private final Villages villages;
+    private final Customs customs;
+    private final Boats boats;
+    private final CreatureRenderer people;
+    private final SceneSprites art;
+    private final float height;
+
+    private final long[] seenId;
+    private final float[] seenX;
+    private final float[] seenY;
+    private final String[] seenCause;
+
+    private final float[] remainsX = new float[MOST_REMAINS];
+    private final float[] remainsY = new float[MOST_REMAINS];
+    private final float[] remainsAt = new float[MOST_REMAINS];
+    private final byte[] remainsKind = new byte[MOST_REMAINS];
+    private int nextRemains;
+    private int remainsCount;
+
+    private final float[] kiteX = new float[Villages.CAPACITY];
+    private final float[] kiteY = new float[Villages.CAPACITY];
+    private final long[] kiteChild = new long[Villages.CAPACITY];
+
+    LifeRenderer(Simulation simulation, Icons icons, CreatureRenderer people, float worldPixelHeight) {
+        this.simulation = simulation;
+        this.world = simulation.world();
+        this.villages = simulation.villages();
+        this.customs = simulation.customs();
+        this.boats = simulation.boats();
+        this.people = people;
+        this.art = icons.scenes();
+        this.height = worldPixelHeight;
+        int capacity = simulation.creatures().capacity();
+        seenId = new long[capacity];
+        seenX = new float[capacity];
+        seenY = new float[capacity];
+        seenCause = new String[capacity];
+        Arrays.fill(seenId, -1L);
+        Arrays.fill(remainsAt, -1000f);
+    }
+
+    /** Quantos restos de batalha há no chão agora. */
+    int remains() {
+        return remainsCount;
+    }
+
+    /** O chão livre mais perto: o que cai debaixo de árvore, pedra ou casa não se vê. */
+    private int openGround(int tileX, int tileY) {
+        int here = world.index(tileX, tileY);
+        for (int ring = 0; ring <= 2; ring++) {
+            for (int dy = -ring; dy <= ring; dy++) {
+                for (int dx = -ring; dx <= ring; dx++) {
+                    int x = tileX + dx;
+                    int y = tileY + dy;
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != ring || !world.inBounds(x, y)) {
+                        continue;
+                    }
+                    int tile = world.index(x, y);
+                    // A linha de baixo também conta: a copa e o telhado sobem um tile.
+                    int below = world.inBounds(x, y + 1) ? world.index(x, y + 1) : tile;
+                    if (world.tileAt(x, y).walkable() && isBare(tile) && isBare(below)) {
+                        return tile;
+                    }
+                }
+            }
+        }
+        return here;
+    }
+
+    private boolean isBare(int tile) {
+        return simulation.flora().kindAt(tile) == com.emannuel.mundovivo.sim.ecology.FloraMap.Kind.NONE
+                && villages.levelOf(tile) == 0
+                && simulation.works().placeAt(tile) == com.emannuel.mundovivo.sim.faction.Works.Place.NONE;
+    }
+
+    private float px(float tileX) {
+        return tileX * TILE;
+    }
+
+    private float py(float tileY) {
+        return height - tileY * TILE;
+    }
+
+    private boolean showsVillage(View view, int v, float margin) {
+        int c = villages.centerOf(v);
+        return view.shows(px(c % world.width() + 0.5f), py(c / world.width() + 0.5f), margin);
+    }
+
+    // ------------------------------------------------------------------ chão
+
+    /** O que fica no chão ou atrás das pessoas. Chamar antes das criaturas. */
+    public void renderGround(SpriteBatch batch, View view, float scale) {
+        float now = simulation.elapsedSeconds();
+        watchTheFallen(now);
+        int width = world.width();
+        batch.setColor(1f, 1f, 1f, 1f);
+        remainsCount = 0;
+        for (int i = 0; i < MOST_REMAINS; i++) {
+            float age = now - remainsAt[i];
+            if (age < 0f || age >= REMAINS_SECONDS) {
+                continue;
+            }
+            remainsCount++;
+            if (view.shows(remainsX[i], remainsY[i], 16f)) {
+                batch.setColor(1f, 1f, 1f, Math.min(1f, (REMAINS_SECONDS - age) / 40f));
+                art.remains[remainsKind[i]].draw(batch, remainsX[i], remainsY[i], scale);
+            }
+        }
+        batch.setColor(1f, 1f, 1f, 1f);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v)) {
+                continue;
+            }
+            if (customs.has(v) && showsVillage(view, v, 160f)) {
+                drawBridge(batch, v, width);
+                drawGraves(batch, v, width);
+                if (customs.hasWall(v)) {
+                    drawWall(batch, v, width, false);
+                }
+                if (customs.isFeasting(v) && simulation.works().fireOf(v) >= 0) {
+                    int fire = simulation.works().fireOf(v);
+                    art.table.draw(batch, px(fire % width + 0.5f), py(fire / width - 1.5f), 1f);
+                }
+            }
+            int pier = boats.pierOf(v);
+            if (pier != Boats.NONE) {
+                int dock = boats.dockOf(v);
+                float x = px((pier % width + dock % width) * 0.5f + 0.5f);
+                float y = py((pier / width + dock / width) * 0.5f + 0.5f);
+                if (view.shows(x, y, 40f)) {
+                    art.pier.draw(batch, x, y - 2f, 1f);
+                }
+            }
+        }
+        for (int b = 0; b < Boats.CAPACITY; b++) {
+            if (!boats.isActive(b)) {
+                continue;
+            }
+            float x = px(boats.xOf(b));
+            float y = py(boats.yOf(b));
+            if (!view.shows(x, y, 48f * scale)) {
+                continue;
+            }
+            int frame = (int) (now * 2f + b) & 1;
+            Sheet.Piece piece = boats.kindOf(b) == Boats.Kind.FERRY ? art.ferry[frame]
+                    : boats.legOf(b) == Boats.Leg.FISHING ? art.net[frame] : art.boat[frame];
+            if (boats.facesLeft(b)) {
+                piece.drawMirrored(batch, x, y - 2f * scale, scale);
+            } else {
+                piece.draw(batch, x, y - 2f * scale, scale);
+            }
+        }
+    }
+
+    private void drawBridge(SpriteBatch batch, int v, int width) {
+        int first = customs.bridgeOf(v);
+        if (first == Customs.NONE) {
+            return;
+        }
+        int length = customs.bridgeLength(v);
+        boolean across = customs.bridgeAxis(v) == 0;
+        for (int k = 0; k < length; k++) {
+            int tile = first + k * (across ? 1 : width);
+            float x = px(tile % width + 0.5f);
+            float y = py(tile / width + 1f);
+            boolean laid = customs.bridgeWork(v) * length >= k + 1;
+            int end = k == 0 || k == length - 1 ? 1 : 0;
+            if (!laid) {
+                art.scaffold.draw(batch, x, y, 1f);
+            } else if (across) {
+                art.bridgeAcross[end].draw(batch, x, y - 1f, 1f);
+            } else {
+                art.bridgeDown[end].draw(batch, x, y, 1f);
+            }
+        }
+    }
+
+    /** As covas em fileiras; passando do que cabe, as mais antigas viram pedra alta com flor. */
+    private void drawGraves(SpriteBatch batch, int v, int width) {
+        int plot = customs.plotOf(v);
+        int graves = customs.gravesOf(v);
+        if (plot == Customs.NONE || graves == 0) {
+            return;
+        }
+        int room = Customs.PLOT_WIDE * Customs.PLOT_TALL;
+        int shown = Math.min(graves, room);
+        int old = Math.min(room, Math.max(0, graves - room));
+        int mix = villages.nameSeedOf(v);
+        for (int k = 0; k < shown; k++) {
+            int kind = k < old ? 3 : k == shown - 1 && graves <= room ? 4 : (mix + k * 7 & 0x7FFFFFFF) % 3;
+            float x = px(plot % width + k % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + 0.5f);
+            float y = py(plot / width + k / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2 + 1f);
+            art.grave[kind].draw(batch, x, y + 1f, 1f);
+        }
+    }
+
+    /** A muralha: o lado de cima e os lados antes das pessoas, o de baixo depois, para quem está dentro ficar atrás dela. */
+    private void drawWall(SpriteBatch batch, int v, int width, boolean front) {
+        int c = villages.centerOf(v);
+        int cx = c % width;
+        int cy = c / width;
+        int gate = customs.gateTile(v);
+        int gateSide = customs.gateSide(v);
+        if (!front) {
+            for (int d = -R; d <= R; d++) {
+                if (customs.isWall(v, cx + d, cy - R)) {
+                    art.wall[cx + d & 1].draw(batch, px(cx + d + 0.5f), py(cy - R + 1f), 1f);
+                }
+            }
+            for (int d = -R + 1; d < R; d++) {
+                if (customs.isWall(v, cx - R, cy + d)) {
+                    art.wallSide.draw(batch, px(cx - R + 0.5f), py(cy + d + 1f), 1f);
+                }
+                if (customs.isWall(v, cx + R, cy + d)) {
+                    art.wallSide.draw(batch, px(cx + R + 0.5f), py(cy + d + 1f), 1f);
+                }
+            }
+            drawTower(batch, v, cx - R, cy - R);
+            drawTower(batch, v, cx + R, cy - R);
+        } else {
+            for (int d = -R; d <= R; d++) {
+                if (customs.isWall(v, cx + d, cy + R)) {
+                    art.wall[cx + d & 1].draw(batch, px(cx + d + 0.5f), py(cy + R + 1f), 1f);
+                }
+            }
+            drawTower(batch, v, cx - R, cy + R);
+            drawTower(batch, v, cx + R, cy + R);
+        }
+        if (gate != Customs.NONE && customs.isWalled(v) && front == (gateSide == 2)) {
+            Sheet.Piece piece = !customs.gateStands(v) ? art.gateFallen
+                    : customs.gateClosed(v) ? art.gateShut : art.gateOpen;
+            piece.draw(batch, px(gate % width + 0.5f), py(gate / width + 1f), 1f);
+        }
+    }
+
+    private void drawTower(SpriteBatch batch, int v, int x, int y) {
+        if (customs.isWall(v, x, y)) {
+            art.tower.draw(batch, px(x + 0.5f), py(y + 1f), 1f);
+        }
+    }
+
+    // ---------------------------------------------------------------- frente
+
+    /** O que fica na frente das pessoas ou no ar. Chamar depois das criaturas. */
+    public void renderFront(SpriteBatch batch, View view, float scale, float minScale) {
+        float now = simulation.elapsedSeconds();
+        int width = world.width();
+        boolean near = minScale <= 1.6f;
+        boolean night = simulation.climate().daylight() < 0.5f;
+        batch.setColor(1f, 1f, 1f, 1f);
+        Arrays.fill(kiteChild, -1L);
+        Wars wars = simulation.wars();
+        CreaturePool pool = simulation.creatures();
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            float x = px(c.x);
+            float y = py(c.y);
+            if (!near || !c.species.isPerson() || !view.shows(x, y, 24f * scale)) {
+                continue;
+            }
+            int slot = c.slot();
+            float head = y + (people.figureOf(c).tall - 2) * scale;
+            if (c.state == CreatureState.WANDERING) {
+                int mood = customs.moodOf(c);
+                if (mood == Customs.FEASTING && (slot + (int) (now * 1.5f)) % 3 == 0) {
+                    float rise = (now * 9f + slot * 3f) % 9f;
+                    art.note[slot & 1].draw(batch, x + ((slot & 2) - 1) * 4f * scale, head + (6f + rise) * scale, scale);
+                } else if (mood == Customs.PLAYING) {
+                    int v = villages.nearestOf(c.factionId, c.x, c.y);
+                    if (v != Villages.NONE && (kiteChild[v] < 0L || c.id < kiteChild[v])) {
+                        kiteChild[v] = c.id;
+                        kiteX[v] = x;
+                        kiteY[v] = y;
+                    }
+                }
+            }
+            if (c.health < WOUNDED && !c.soldier && c.state != CreatureState.SLEEPING && !people.isIndoors(c)) {
+                art.bandage.draw(batch, x, head - 2f * scale, scale);
+            }
+            if (c.soldier && c.state == CreatureState.MARCHING) {
+                int march = wars.marchOf(c.factionId);
+                if (march != Wars.NONE && wars.phaseOf(march) == Wars.Phase.MARCHING
+                        && wars.stepsToGoal(march, world.index(c.tileX(), c.tileY())) <= 7) {
+                    art.dust[(int) (now * 6f + slot) & 1].draw(batch, x, y, scale); // a carga levanta poeira
+                }
+            }
+        }
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (!villages.exists(v)) {
+                continue;
+            }
+            if (customs.has(v) && showsVillage(view, v, 160f)) {
+                if (customs.hasWall(v)) {
+                    drawWall(batch, v, width, true);
+                }
+                int fire = simulation.works().fireOf(v);
+                if (customs.isFeasting(v) && fire >= 0) {
+                    float x = px(fire % width + 0.5f);
+                    float y = py(fire / width + 0.5f);
+                    int flutter = (int) (now * 3f) & 1;
+                    art.lantern.draw(batch, x - 32f, y, 1f);
+                    art.lantern.draw(batch, x + 32f, y, 1f);
+                    art.lantern.draw(batch, x, y + 20f, 1f);
+                    art.bunting[flutter].draw(batch, x - 16f, y + 15f, 1f);
+                    art.bunting[1 - flutter].draw(batch, x + 16f, y + 15f, 1f);
+                }
+                if (kiteChild[v] >= 0L && near) {
+                    drawKite(batch, kiteX[v], kiteY[v], now + v, scale);
+                }
+            }
+            drawLighthouse(batch, view, v, width, now, night);
+        }
+        for (int f = 0; f < Customs.FUNERALS; f++) {
+            if (!customs.isFuneral(f)) {
+                continue;
+            }
+            float x = px(customs.funeralX(f));
+            float y = py(customs.funeralY(f));
+            if (view.shows(x, y, 24f * scale)) {
+                float lift = customs.funeralStage(f) == Customs.WALK ? 7f * scale : 0f;
+                art.bier.draw(batch, x, y + lift, scale);
+                art.mourning.draw(batch, x - 13f * scale, y + (lift > 0f ? Math.round((float) Math.sin(now * 6f)) * scale : 0f), scale);
+            }
+        }
+    }
+
+    private void drawKite(SpriteBatch batch, float x, float y, float now, float scale) {
+        float sway = (float) Math.sin(now * 1.7f);
+        float topX = x + (10f + 3f * sway) * scale;
+        float topY = y + (36f + 2f * (float) Math.cos(now * 2.3f)) * scale;
+        float handY = y + 9f * scale;
+        for (int k = 1; k < 9; k++) {
+            float t = k / 9f;
+            // O fio faz barriga.
+            art.dot.draw(batch, Math.round(x + (topX - x) * t), Math.round(handY + (topY - handY) * t * t), scale);
+        }
+        art.kite[(int) (now * 4f) & 1].draw(batch, topX, topY + 9f * scale, scale);
+    }
+
+    private void drawLighthouse(SpriteBatch batch, View view, int v, int width, float now, boolean night) {
+        float work = boats.lighthouse(v);
+        int dock = boats.dockOf(v);
+        if (work <= 0f || dock == Boats.NONE) {
+            return;
+        }
+        int pier = boats.pierOf(v);
+        // Um tile para dentro da terra, do lado oposto ao cais.
+        float x = px(dock % width + (dock % width - pier % width) + 0.5f);
+        float y = py(dock / width + (dock / width - pier / width) + 1f);
+        if (!view.shows(x, y, 64f)) {
+            return;
+        }
+        if (work < 1f) {
+            art.lighthouseWorks.draw(batch, x, y, 1f);
+            return;
+        }
+        art.lighthouse[night ? 1 : 0].draw(batch, x, y, 1f);
+        if (night) {
+            batch.setColor(1f, 1f, 1f, 0.55f + 0.2f * (float) Math.sin(now * 3f));
+            if (((int) (now / 2.5f) + v & 1) == 0) {
+                art.beam.draw(batch, x + 4f, y + 40f, 1f);
+            } else {
+                art.beam.drawMirrored(batch, x - 4f, y + 40f, 1f);
+            }
+            batch.setColor(1f, 1f, 1f, 1f);
+        }
+    }
+
+    // ---------------------------------------------------------------- restos
+
+    /** Quem estava vivo no quadro passado e caiu em combate deixa algo no chão: lança, escudo, flechas, elmo, estandarte. */
+    private void watchTheFallen(float now) {
+        CreaturePool pool = simulation.creatures();
+        for (int slot = 0; slot < seenId.length; slot++) {
+            if (seenId[slot] < 0L) {
+                continue;
+            }
+            Creature c = pool.isAlive(slot) ? pool.bySlot(slot) : null;
+            if (c != null && c.id == seenId[slot]) {
+                continue;
+            }
+            boolean arrow = Creature.CAUSE_ARROW.equals(seenCause[slot]);
+            if (arrow || Creature.CAUSE_COMBAT.equals(seenCause[slot])) {
+                int i = nextRemains++ % MOST_REMAINS;
+                int open = openGround((int) seenX[slot], (int) seenY[slot]);
+                boolean moved = open != world.index((int) seenX[slot], (int) seenY[slot]);
+                remainsX[i] = (moved ? px(open % world.width() + 0.5f) : px(seenX[slot])) + (seenId[slot] % 5L - 2L);
+                remainsY[i] = moved ? py(open / world.width() + 0.6f) : py(seenY[slot]);
+                remainsAt[i] = now;
+                remainsKind[i] = (byte) (arrow ? 2
+                        : seenId[slot] % 7L == 0L ? 4 : seenId[slot] % 3L == 0L ? 3 : seenId[slot] % 2L);
+            }
+            seenId[slot] = -1L;
+        }
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            int slot = c.slot();
+            seenId[slot] = c.id;
+            seenX[slot] = c.x;
+            seenY[slot] = c.y;
+            seenCause[slot] = c.health < 1f ? c.lastDamageCause : null;
+        }
+    }
+}

@@ -57,7 +57,7 @@ public final class View {
     }
 
     /** O ponto está na tela, ou a menos de {@code margin} dela? Tudo em unidades de mundo. */
-    boolean shows(float x, float y, float margin) {
+    public boolean shows(float x, float y, float margin) {
         return x >= left - margin && x <= right + margin && y >= bottom - margin && y <= top + margin;
     }
 }
