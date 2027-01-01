@@ -27,6 +27,18 @@ public final class GameSpeed {
         return paused ? 0 : multiplier();
     }
 
+    /** O maior atraso de um quadro que o mundo ainda recupera, em segundos: voltar ao jogo não é atraso. */
+    private static final float MOST_BEHIND = 0.4f;
+
+    /** Em quantos passos iguais se divide o tempo de um quadro lento: um passo só não passa de {@code longest}. */
+    static int slices(float delta, float longest) {
+        return Math.max(1, (int) Math.ceil(Math.min(delta, MOST_BEHIND) / longest - 1e-4f));
+    }
+
+    static float slice(float delta, float longest) {
+        return Math.min(delta, MOST_BEHIND) / slices(delta, longest);
+    }
+
     public void togglePause() {
         paused = !paused;
     }

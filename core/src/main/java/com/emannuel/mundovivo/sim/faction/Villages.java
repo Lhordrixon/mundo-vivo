@@ -1154,6 +1154,12 @@ public final class Villages {
         return Math.max(0f, Math.min(1f, (workedAt(v, site) - RUBBLE_SECONDS) / (float) (REBUILD_SECONDS - RUBBLE_SECONDS)));
     }
 
+    /** A vila está a reerguer o que caiu. */
+    public boolean hasFallenHouse(int v) {
+        int site = rebuilding[v * SITES];
+        return site != NONE && ruins.levelAt(site) > 0;
+    }
+
     /** O entulho já saiu e o andaime está de pé. */
     public boolean isScaffolded(int v, int site) {
         return workedAt(v, site) >= RUBBLE_SECONDS;

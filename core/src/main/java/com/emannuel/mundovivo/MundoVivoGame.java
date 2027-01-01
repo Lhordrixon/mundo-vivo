@@ -884,10 +884,15 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (news.isOpen()) {
             return; // o mundo espera
         }
+        // Em aparelho lento cada quadro cobre mais tempo que o maior passo: sem dividi-lo, o mundo inteiro andava em câmera lenta.
+        int slices = GameSpeed.slices(delta, Simulation.MAX_STEP_SECONDS);
+        float slice = GameSpeed.slice(delta, Simulation.MAX_STEP_SECONDS);
+        // Na velocidade normal vale alcançar o relógio, mas nunca com mais de um terço do quadro.
+        long budget = speed.multiplier() == 1 ? Math.max(SIMULATION_BUDGET_NANOS, (long) (delta * 0.33e9f)) : SIMULATION_BUDGET_NANOS;
         long start = System.nanoTime();
-        for (int i = speed.stepsPerFrame(); i > 0; i--) {
-            simulation.step(delta);
-            if (System.nanoTime() - start > SIMULATION_BUDGET_NANOS) {
+        for (int i = speed.stepsPerFrame() * slices; i > 0; i--) {
+            simulation.step(slice);
+            if (System.nanoTime() - start > budget) {
                 break;
             }
         }

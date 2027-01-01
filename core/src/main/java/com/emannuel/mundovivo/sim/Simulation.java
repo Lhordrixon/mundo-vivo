@@ -726,7 +726,8 @@ public final class Simulation {
         if (resolveDeathFromDamage(c)) {
             return;
         }
-        if (c.age >= (c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds)) {
+        // Com um meteoro a cair ali, a velhice espera: quem morria dela naquela hora parecia morto pelo golpe.
+        if (c.age >= (c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds) && !forces.isShaken(c.x, c.y)) {
             deathsByOldAge++;
             die(c, Chronicle.Cause.OLD_AGE);
             return;
@@ -1163,12 +1164,23 @@ public final class Simulation {
             int y = site / world.width() + RAISING_Y[spot];
             if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && works.placeAt(world.index(x, y)) == Works.Place.NONE
                     && !villages.isDoorstep(world.index(x, y)) // nem dentro do rio, nem em cima da fogueira ou da horta
-                    && !forces.isEmber(x + 0.5f, y + 0.5f)
+                    && !forces.isEmber(x + 0.5f, y + 0.5f) && !isTaken(x, y, c)
                     && (turn >= RAISING_X.length || !villages.isHidden(world.index(x, y)))) {
                 return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES) ? world.index(x, y) : -1;
             }
         }
         return -1;
+    }
+
+    /** Já há alguém de pé neste lugar: dois no mesmo ponto viram um monte em que não se vê quem faz o quê. */
+    private boolean isTaken(int x, int y, Creature except) {
+        for (int s = grid.firstIn(grid.columnOf(x + 0.5f), grid.rowOf(y + 0.5f)); s != CreatureGrid.NONE; s = grid.after(s)) {
+            Creature one = pool.bySlot(s);
+            if (one != except && one.tileX() == x && one.tileY() == y && one.factionId == except.factionId) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Parado junto de uma casa em obra da sua vila: está a erguê-la. Só olha: para o desenho. */

@@ -193,7 +193,8 @@ public final class Labour {
         if (urgent != Crafts.NONE) {
             return urgent;
         }
-        int site = isSparing(v) ? Villages.NONE : works.siteOf(v);
+        // Com casa no chão, ninguém aumenta a que está inteira: confundia qual delas caiu.
+        int site = isSparing(v) || villages.hasFallenHouse(v) || simulation.forces().grieves(villages.centerOf(v)) ? Villages.NONE : works.siteOf(v);
         if (site != Villages.NONE && isClear(c, site) && workersAt(site, c) < MOST_BUILDERS) {
             return site;
         }

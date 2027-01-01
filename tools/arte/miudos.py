@@ -76,7 +76,8 @@ POSES = {
     'balde': [(-1, 1, (-2, 2), (2, -3), (4, -3), ('balde', 0)), (0, 0, (-2, 2), (3, -5), (5, -6), ('balde', 1)),
               (1, 0, (-2, 2), (4, -5), (6, -6), ('balde', 2))],
     'susto': [(0, 1, (-2, 2), (-3, -7), (4, -7), None), (-1, 0, (-2, 2), (-4, -7), (3, -7), None)],
-    'aponta': [(-1, 0, (-1, 1), None, (4, -10), None), (-1, -1, (-1, 1), None, (5, -10), None)],
+    # De pé, com as mãos na cabeça: é espanto. De braço erguido, parecia acenar.
+    'aponta': [(0, 0, (-1, 1), (-4, -8), (5, -8), None), (0, 1, (-1, 2), (-4, -7), (5, -7), None)],
 }
 LAMINAS = {'machado', 'picareta', 'enxada', 'foice', 'martelo'}
 
@@ -317,7 +318,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
             t.px(-3 - largo, barra, 'areia2')
     linhas, dx, cores = CABECAS[nome]
     hx = dx + avanca + (1 if gesto in ('luto', 'foge') else -1 if gesto == 'aponta' else 0)
-    hy = topo - len(linhas) + ((2, 1)[i % 2] if gesto == 'luto' else 1 if velho else 0)
+    hy = topo - len(linhas) + (1 if gesto == 'luto' else 1 if velho else 0)
     t.troca = OUTRO[nome] if outro else None
     if velho:  # cabelo branco
         t.troca = {c: 'branco' if c in ('mata3', 'terra3', 'rosa', 'cinza2', 'fogo2', 'rubro3') else 'cinza3' for c in OUTRO[nome]}

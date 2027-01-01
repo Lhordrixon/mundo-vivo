@@ -51,14 +51,10 @@ final class CreatureSprites {
             cargo[good.ordinal()] = good == Works.Good.NONE ? null
                     : sheet.add(Palette.outline(Palette.repaint(WorkArt.load(good))));
         }
-        shoulder[Labour.Job.CHOP.ordinal()] = sheet.add(book.page("ombro/machado").body);
-        shoulder[Labour.Job.MINE.ordinal()] = sheet.add(book.page("ombro/picareta").body);
         shoulder[Labour.Job.SOW.ordinal()] = sheet.add(book.page("ombro/mudas").body);
-        shoulder[Labour.Job.REAP.ordinal()] = sheet.add(book.page("ombro/foice").body);
         shoulder[Labour.Job.BUILD.ordinal()] = sheet.add(book.page("ombro/tabua").body);
         shoulder[Labour.Job.NONE.ordinal()] = sheet.add(book.page("ombro/cesta").body);
         buckets = sheet.add(book.page("ombro/canga").body);
-        shoulder[Labour.Job.FORGE.ordinal()] = sheet.add(book.page("ombro/martelo").body);
         crown = sheet.add(book.page("coroa").body);
         stone = sheet.add(book.page("cena/cova/2").body);
         for (int i = 0; i < wings.length; i++) {
@@ -134,7 +130,7 @@ final class CreatureSprites {
         return buckets;
     }
 
-    /** A ferramenta no ombro de quem vai fazer isto, ou nulo se vai de mãos vazias. */
+    /** O que leva quem vai fazer isto, ou nulo. Machado, foice e picareta só se mostram a trabalhar: no ombro, pareciam golpes no ar. */
     Sheet.Piece onShoulder(Labour.Job job) {
         return shoulder[job.ordinal()];
     }

@@ -1059,7 +1059,7 @@ public final class CreatureRenderer {
             }
             show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (watchesTheSky(c)) {
-            // Aponta e baixa a cabeça: cada um na sua vez, e ninguém vira estátua.
+            // Mãos na cabeça, e cabeça baixa: cada um na sua vez, e ninguém vira estátua.
             if (comesDown) {
                 show(Figure.Gesture.SCARE, (now + slot * 0.07f) / SCARE_SECONDS);
                 return;

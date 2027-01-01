@@ -162,3 +162,20 @@ sementes 7 e 701 a 705).
   1.528 para 1.380.
 - Fica como está: casas juntas escondem quem passa atrás. Afastar casas mudaria
   todas as vilas dos mundos salvos.
+
+## Depois da 26ª leitura
+
+- **O mundo andava em câmera lenta em aparelho lento.** Quando um quadro levava
+  mais de 0,1 s, o tempo que sobrava se perdia. Agora ele é dividido em passos do
+  mesmo tamanho. Só vale em aparelho fraco e no emulador das gravações; num
+  celular que roda liso nada muda.
+- **Ferramenta só aparece trabalhando.** Levada no ombro, a foice e o machado
+  pareciam golpes no ar. No caminho, o ofício se lê pelo chapéu.
+- **Um lugar em volta da obra é de uma pessoa só.**
+- **Com casa no chão, ninguém aumenta a que está inteira.**
+- **A velhice espera o meteoro passar** para quem está por perto.
+- **Espanto é com as mãos na cabeça**, de pé, e não de braço erguido.
+- Casas de pé aos 41 s do golpe: 2,8 de cada 4 (antes, 2,6). Fogo perto do
+  meteoro: 16 em 24 golpes, 13 deles com balde. População nos 12 mundos: 8.351.
+- Fica como está: o canteiro atrás do telhado, porque mudar o lugar das hortas
+  mexeria em todas as vilas dos mundos salvos; e flores na neve.

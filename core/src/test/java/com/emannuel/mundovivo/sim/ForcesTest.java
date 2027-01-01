@@ -355,6 +355,30 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("com o meteoro caindo ninguém morre de velho por perto; passada a hora, morre")
+    void oldAgeWaitsForTheMeteor() {
+        Simulation sim = played(2L, 300f);
+        int center = biggestVillage(sim);
+        Creature old = null;
+        for (int i = 0; i < sim.population(); i++) {
+            Creature c = sim.creatures().activeAt(i);
+            float away = Math.abs(c.x - center % sim.world().width()) + Math.abs(c.y - center / sim.world().width());
+            if (c.factionId >= 0 && away > 7f && away < 11f) {
+                old = c;
+            }
+        }
+        long id = old.id;
+        unleash(sim, Forces.Kind.METEOR, center);
+        old.age = 10_000f;
+        sim.step(STEP);
+        assertTrue(old.id == id && sim.creatures().isAlive(old.slot()), "morreu de velho com o meteoro no ar");
+        for (float t = 0f; t < 60f && old.id == id && sim.creatures().isAlive(old.slot()); t += STEP) {
+            sim.step(STEP);
+        }
+        assertTrue(old.id != id || !sim.creatures().isAlive(old.slot()), "a velhice esqueceu desta pessoa");
+    }
+
+    @Test
     @DisplayName("no meio da vila o meteoro derruba mais de uma casa, e a fome depois dele é quase a de um mundo sem meteoro")
     void theWaveFellsHousesAndNobodyStarvesByTheRim() {
         int hungry = 0;
