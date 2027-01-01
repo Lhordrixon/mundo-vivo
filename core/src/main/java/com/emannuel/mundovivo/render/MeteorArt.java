@@ -100,18 +100,6 @@ final class MeteorArt {
         return Math.round(lift);
     }
 
-    /** Para que lado está a cratera quente que se vê daqui: -1, 1, ou 0 se não há. */
-    float talkedAt(float x, float y, float now) {
-        for (int i = 0; i < MOST; i++) {
-            float since = now - hitAt[i];
-            float away = (float) Math.hypot(x - hitX[i], y - hitY[i]);
-            if (since > 1.5f && since < 9f && away < 88f) {
-                return x > hitX[i] ? -1f : 1f;
-            }
-        }
-        return 0f;
-    }
-
     // ------------------------------------------------------------------ chão
 
     /** A cratera, por baixo de todo mundo. */
@@ -139,11 +127,17 @@ final class MeteorArt {
         float near = 1f - Math.max(0f, secondsLeft) / Forces.FALL_SECONDS;
         batch.setColor(1f, 0.62f, 0.26f, 0.12f + 0.55f * near * near);
         glow.draw(batch, x, y, 1f);
-        // O anel diz onde, desde o primeiro instante, e de noite também; a sombra dentro dele diz quanto falta.
-        batch.setColor(1f, 0.80f, 0.40f, Math.min(1f, 6f * near));
-        ring.draw(batch, x, y, 1f);
         batch.setColor(1f, 1f, 1f, 0.45f + 0.40f * near);
         shadow.draw(batch, x, y, near < 0.25f ? 0.5f : near < 0.6f ? 1f : 1.5f);
+    }
+
+    /** O anel diz onde, inteiro e por cima das casas, desde o primeiro instante; fecha um pouco a cada batida do relógio. */
+    void renderTarget(SpriteBatch batch, float x, float y, float secondsLeft) {
+        float near = 1f - Math.max(0f, secondsLeft) / Forces.FALL_SECONDS;
+        boolean late = secondsLeft < 1.2f;
+        batch.setColor(1f, late ? 0.50f : 0.84f, late ? 0.30f : 0.42f, Math.min(1f, 6f * near));
+        ring.draw(batch, x, y, 1f);
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
     /** A luz que o meteoro faz no escuro. Chamar depois da noite, somando luz. */
@@ -262,10 +256,14 @@ final class MeteorArt {
                         flat(batch, 0x1E1A26, atX, atY, size + 1f, scale);
                     } else if (layer == 1) {
                         flat(batch, heat > 0.5f ? 0xF27A26 : heat > 0.22f ? 0xB8381C : 0x4A3A42, atX, atY, size, scale);
-                    } else if (layer == 2) {
-                        flat(batch, heat > 0.5f ? 0xFFC94A : heat > 0.22f ? 0xF27A26 : 0x6A5660, atX, atY + scale, 0.70f * size, scale);
-                    } else if (heat > 0.22f) {
-                        flat(batch, heat > 0.5f ? 0xFFF8DC : 0xFFC94A, atX, atY + 2f * scale, 0.38f * size, scale);
+                    } else {
+                        // Por dentro, uma massa só: o amarelo no meio do laranja, e o branco no meio do amarelo.
+                        float core = 1f - 1.25f * part;
+                        float inner = layer == 2 ? 0.74f : 0.46f;
+                        if (i < (layer == 2 ? 14 : 9) && core > (layer == 2 ? 0.12f : 0.42f)) {
+                            flat(batch, layer == 3 ? 0xFFF8DC : core > 0.42f ? 0xFFC94A : 0xF27A26,
+                                    x + (atX - x) * inner, y + (atY - y) * (inner + 0.16f), (layer == 2 ? 0.78f : 0.60f) * size, scale);
+                        }
                     }
                 }
             }
@@ -455,8 +453,8 @@ final class MeteorArt {
                 float away = (float) Math.hypot(dx, dy);
                 int ray = (int) ((Math.atan2(dy, dx) + Math.PI) / (2d * Math.PI) * 26d);
                 float reach = 0.52f + 0.46f * FloraArt.unit(ray, 12, 7);
-                if (away < 0.50f || away < reach && (away < reach - 0.18f || (x + y) % 2 == 0)) {
-                    d.set(x, y, away < 0.56f ? 0x3A2C2CF0 : 0x4A3834B0);
+                if (away < 0.50f || away < reach) { // a fuligem clareia em degraus, sem xadrez
+                    d.set(x, y, away < 0.56f ? 0x3A2C2CF0 : away < reach - 0.18f ? 0x4A3834A0 : 0x4A383458);
                 }
             }
         }
@@ -480,15 +478,26 @@ final class MeteorArt {
                         d.set(x, y, deep < 0.13f ? 0xFFF0B0FF : deep < 0.26f ? 0xFFB23EFF : 0xE8602AFF);
                     }
                 } else if (away <= 1f) {
-                    boolean back = dy < 0f;
-                    d.set(x, y, away > 0.86f ? back ? 0x8C7664FF : 0xA98F76FF
-                            : away > 0.74f ? back ? 0x6E5A50FF : 0xC4AB8CFF
-                            : deep > 0.52f ? back ? 0x3E3034FF : 0x5E4A46FF
+                    // A luz vira aos poucos, do fundo sombreado à beira da frente, sem corte no meio.
+                    float front = Math.round((dy * 0.9f + 0.5f + (FloraArt.unit(x / 2, y, 46) - 0.5f) * 0.16f) * 4f) / 4f;
+                    d.set(x, y, away > 0.86f ? between(0x8C7664, 0xA98F76, front)
+                            : away > 0.74f ? between(0x6E5A50, 0xC4AB8C, front)
+                            : deep > 0.52f ? between(0x3E3034, 0x5E4A46, front)
                             : deep > 0.30f ? 0x332830FF : 0x241C26FF);
                 }
             }
         }
         return d;
+    }
+
+    private static int between(int from, int to, float part) {
+        float t = Math.max(0f, Math.min(1f, part));
+        int mixed = 0;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int a = from >> shift & 255;
+            mixed |= Math.round(a + ((to >> shift & 255) - a) * t) << shift;
+        }
+        return mixed << 8 | 0xFF;
     }
 
     private static Drawing bit(int width, int height, int dark, int light) {

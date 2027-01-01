@@ -229,10 +229,14 @@ public final class EffectRenderer implements Disposable {
         for (int i = 0; i < 7; i++) {
             float side = ((i * 0.618034f) % 1f - 0.5f) * (8f + 8f * progress) * scale;
             float up = (3f + (i * 0.414f) % 1f * 7f + 20f * progress) * scale;
-            float puff = (5f - 3f * progress) * scale;
+            float puff = (float) Math.ceil(4f - 3f * progress) * scale;
             float shade = i % 2 == 0 ? 0.95f : 0.78f;
-            batch.setColor(shade, shade, shade, 0.9f * fade);
-            batch.draw(pixel, x + side - puff / 2f, y + up, puff, puff);
+            batch.setColor(shade, shade, shade, 0.7f * fade);
+            float atX = (float) Math.floor(x + side - puff / 2f);
+            float atY = (float) Math.floor(y + up);
+            batch.draw(pixel, atX, atY, puff, puff); // em cruz, para a bolinha não ser um quadrado
+            batch.draw(pixel, atX - scale, atY + scale, scale, Math.max(0f, puff - 2f * scale));
+            batch.draw(pixel, atX + puff, atY + scale, scale, Math.max(0f, puff - 2f * scale));
         }
     }
 

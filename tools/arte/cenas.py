@@ -3,6 +3,7 @@ festa, pipa, ponte e o que sobra de uma batalha.
 
 Cada desenho: nome -> (Tela, pé). Luz de cima à esquerda, contorno escuro.
 """
+import miudos
 from atelie import Tela
 
 MADEIRA = ('terra1', 'terra2', 'terra3', 'areia1')
@@ -250,29 +251,32 @@ def cova(k):
     else:
         t.bola(4.5, 8, 3.5, 1.8, TERRA)
         t.linha(4, 6, 4, 3, 'terra3')
-    t.contorno()
+    t.contorno(borda=miudos.BORDA)
     return t, (4, 9)
 
 
 def esquife():
     """O corpo envolto em pano claro, numa tábua levada por dois varais."""
-    t = Tela(14, 7)
-    t.linha(0, 4, 13, 4, 'terra2')
-    t.linha(2, 3, 11, 3, 'terra3')
-    t.bola(6.4, 2, 3.8, 1.3, PANO)
-    t.bola(10.2, 2, 1.1, 1.1, PANO)
-    t.contorno()
-    return t, (7, 5)
+    t = Tela(13, 6)
+    t.linha(1, 4, 11, 4, 'terra3')
+    t.linha(3, 3, 9, 3, 'areia2')
+    t.linha(3, 2, 8, 2, 'branco')
+    t.px(9, 2, 'areia2')
+    for x, c in ((4, 'rosa'), (6, 'fogo3'), (8, 'rosa')):
+        t.px(x, 1, c)
+    t.contorno(borda=miudos.BORDA)
+    return t, (6, 5)
 
 
 def luto():
     """O pano escuro que vai à frente do cortejo, numa vara alta."""
-    t = Tela(9, 18)
-    t.linha(2, 16, 2, 1, 'terra2')
-    t.forma([(3, 2), (8, 3), (7, 9), (5, 7), (4, 9), (3, 8)], ('ink', 'roxo1', 'roxo2', 'roxo3'))
-    t.px(2, 0, 'cinza3')
-    t.contorno()
-    return t, (2, 16)
+    t = Tela(7, 14)
+    t.linha(1, 12, 1, 1, 'terra3')
+    for y, n in ((2, 4), (3, 4), (4, 3), (5, 3), (6, 1)):
+        for x in range(2, 2 + n):
+            t.px(x, y, 'roxo2' if x < 4 else 'roxo1')
+    t.contorno(borda=miudos.BORDA)
+    return t, (1, 12)
 
 
 # ---------------------------------------------------------------- a festa

@@ -77,6 +77,7 @@ public final class SkyRenderer implements Disposable {
             + "varying vec2 v_place;\n"
             + "uniform sampler2D u_texture;\n"
             + "uniform sampler2D u_climate;\n"
+            + "uniform vec2 u_size;\n"
             + "uniform float u_autumn;\n"
             + "uniform float u_bare;\n"
             + "void main() {\n"
@@ -85,7 +86,9 @@ public final class SkyRenderer implements Disposable {
             + "    gl_FragColor = c * v_color;\n"
             + "    return;\n"
             + "  }\n"
-            + "  vec4 sky = texture2D(u_climate, v_place);\n"
+            // O clima em quadradinhos do tamanho do desenho: nada de mancha borrada.
+            + "  vec2 grain = u_size * 0.5;\n"
+            + "  vec4 sky = texture2D(u_climate, (floor(v_place * grain) + 0.5) / grain);\n"
             + "  float light = dot(c.rgb, vec3(0.30, 0.59, 0.11));\n"
             + "  float leaf = clamp((c.g - max(c.r, c.b) - 0.10) * 8.0, 0.0, 1.0) * sky.g;\n"
             + "  vec3 fall = light * mix(vec3(2.05, 0.82, 0.38), vec3(1.75, 1.12, 0.36), sky.a);\n"
@@ -99,6 +102,7 @@ public final class SkyRenderer implements Disposable {
             // Casa fica com a cara dela embaixo da neve: só o alto branqueia.
             + "  cover *= v_color.g < 0.98 ? 0.55 * smoothstep(0.25, 0.55, light) : 0.85;\n"
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
+            + "  cover = floor(cover * 4.0 + 0.5) / 4.0;\n"
             + "  c.rgb = mix(c.rgb, white, cover * 0.92);\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";
@@ -381,8 +385,22 @@ public final class SkyRenderer implements Disposable {
         }
         Fire fire = simulation.fire();
         for (int i = 0; i < fire.count(); i++) {
-            light(batch, view, fire.burningAt(i), 0.30f * strength, 3f * scale, 3f);
+            // Fogo junto de fogo não soma luz sem fim: vira um clarão só, e não uma mancha branca.
+            light(batch, view, fire.burningAt(i), 0.30f * strength / (1f + 0.8f * fireBeside(fire, fire.burningAt(i))), 3f * scale, 3f);
         }
+    }
+
+    private int fireBeside(Fire fire, int tile) {
+        int width = world.width();
+        int beside = 0;
+        for (int dy = -2; dy <= 2; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                int x = tile % width + dx;
+                int y = tile / width + dy;
+                beside += (dx != 0 || dy != 0) && world.inBounds(x, y) && fire.isBurning(y * width + x) ? 1 : 0;
+            }
+        }
+        return beside;
     }
 
     private void light(SpriteBatch batch, View view, int tile, float alpha, float scale, float lift) {

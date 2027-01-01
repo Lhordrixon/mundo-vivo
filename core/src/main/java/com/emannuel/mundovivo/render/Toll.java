@@ -42,7 +42,7 @@ public final class Toll {
     private int falling() {
         Forces forces = simulation.forces();
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
-            if (forces.kindOf(slot) == Forces.Kind.METEOR) {
+            if (forces.kindOf(slot) == Forces.Kind.METEOR && forces.isActive(slot)) {
                 return slot;
             }
         }
@@ -75,7 +75,7 @@ public final class Toll {
         countAt = 0f;
         Chronicle.Entry entry = simulation.chronicle().find(simulation.forces().lastImpactLine());
         return sentence(entry == null ? 0 : entry.amount, before[HOUSES] - least[HOUSES], before[MILLS] - least[MILLS],
-                before[DEPOTS] - least[DEPOTS], before[FORGES] - least[FORGES], before[FIELDS] - least[FIELDS], now[HOUSES] - least[HOUSES]);
+                before[DEPOTS] - least[DEPOTS], before[FORGES] - least[FORGES], before[FIELDS] - least[FIELDS]);
     }
 
     private void count(int middle, int[] into) {
@@ -99,8 +99,8 @@ public final class Toll {
         }
     }
 
-    /** @param raised quantas das casas caídas já estão de pé outra vez */
-    static String sentence(int dead, int houses, int mills, int depots, int forges, int fields, int raised) {
+    /** O que se perdeu, gente primeiro; a vila se refazendo, quem conta é a tela. */
+    static String sentence(int dead, int houses, int mills, int depots, int forges, int fields) {
         StringBuilder lost = new StringBuilder();
         add(lost, dead, " morte", " mortes");
         add(lost, houses, " casa no chão", " casas no chão");
@@ -111,7 +111,7 @@ public final class Toll {
         if (lost.length() == 0) {
             return "O meteoro não levou nada além do chão";
         }
-        return "O meteoro levou: " + lost + (raised > 0 ? ". " + raised + " já de pé outra vez" : houses > 0 ? ". Quem ficou reergue" : "");
+        return "O meteoro levou: " + lost + (dead == 0 ? ". Ninguém morreu" : houses > 0 ? ". Quem ficou reergue" : "");
     }
 
     private static void add(StringBuilder text, int count, String one, String many) {

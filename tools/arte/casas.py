@@ -170,8 +170,8 @@ def chapeludo(t, x, y, w, parede, telhado, var):
 
 # Por nível: largura, parede, telhado.
 MEDIDA = {
-    'orelhudo': ((17, 4, 12), (20, 9, 13), (22, 13, 15)), 'chifrudo': ((17, 6, 6), (20, 10, 7), (22, 14, 8)),
-    'guelrudo': ((16, 4, 7), (19, 6, 9), (22, 9, 11)), 'toupeiro': ((17, 5, 7), (20, 7, 9), (23, 9, 11)),
+    'orelhudo': ((17, 4, 12), (20, 9, 13), (22, 13, 15)), 'chifrudo': ((17, 7, 7), (20, 11, 8), (22, 15, 9)),
+    'guelrudo': ((16, 5, 9), (19, 8, 11), (22, 11, 13)), 'toupeiro': ((17, 6, 9), (20, 8, 12), (23, 10, 15)),
     'plumado': ((16, 4, 6), (18, 9, 8), (21, 14, 9)), 'chapeludo': ((16, 6, 8), (19, 9, 10), (22, 13, 12)),
 }
 FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)}

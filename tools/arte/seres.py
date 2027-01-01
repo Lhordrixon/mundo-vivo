@@ -9,7 +9,7 @@ from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
 # Gente faz mais coisas: trabalha, atira e come.
-QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=1, aponta=2)
+QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=1, aponta=2, dorme=2)
 
 
 def quatro_patas(t, gesto, i, atras, frente, chao, w, rampa, longe, passada=2.2, altura=1.8):
@@ -102,21 +102,19 @@ def ursao(gesto, i):
 
 
 def gaivao(gesto, i):
-    """Ar: asas compridas em M, corpo claro, ponta escura."""
-    t = Tela(22, 16)
-    fase = i % 4 if gesto == 'andar' else (1, 2)[i % 2] if gesto == 'parado' else (0, 3, 3)[i % 3]
-    ponta = (-6, -2, 3, -1)[fase]
-    meio = (-4, -2, 1, -2)[fase]
-    y = 9 - (0, 1, 2, 1)[fase] * 0.5
-    d = 2 if gesto == 'agir' else 0
-    t.forma([(10, y - 1), (6, y + meio), (0, y + ponta), (3, y + ponta + 2.6), (7, y + meio + 3), (11, y + 1.6)], 'pano')
-    t.px(1, y + ponta + 1, 'ink'); t.px(2, y + ponta + 1, 'cinza1')
-    t.bola(11, y + 0.6, 4.4, 2, 'la', gira=0.25 if d else 0)
-    t.forma([(6, y), (3, y - 0.4), (3, y + 2.4), (7, y + 1.8)], 'la')
-    t.forma([(12, y - 1), (13, y + meio - 1), (17, y + ponta - 1), (17, y + ponta + 2), (14, y + meio + 3), (11, y + 1.6)], 'la')
-    t.px(17, y + ponta, 'cinza1'); t.px(17, y + ponta + 1, 'cinza1')
-    t.bola(15.4, y + d, 2, 1.8, 'la')
-    t.px(18, y + d, 'fogo1'); t.px(19, y + 0.6 + d, 'fogo1'); t.px(16, y - 0.4 + d, 'ink')
+    """Ar: ave pequena e clara, asas em V que batem."""
+    t = Tela(13, 11)
+    fase = i % 4 if gesto == 'andar' else 1 if gesto == 'parado' else (0, 3, 3)[i % 3]
+    ponta = (-4, -2, 2, -1)[fase]
+    y = 6
+    d = 1 if gesto == 'agir' else 0
+    for x0, x1, c in ((5, 1, 'cinza3'), (7, 10, 'branco')):
+        for k in range(5):
+            x, yy = x0 + (x1 - x0) * k / 4, y + ponta * k / 4
+            t.px(x, yy, 'cinza2' if k == 4 else c); t.px(x, yy + 1, 'cinza3')
+    for x in range(3, 9):
+        t.px(x, y + 1, 'branco')
+    t.px(8, y + d, 'branco'); t.px(9, y + d, 'branco'); t.px(9, y + d - 1, 'branco'); t.px(10, y + d, 'fogo2')
     return t
 
 
@@ -764,7 +762,7 @@ BICHOS = (cervo, galhudo, lobo, lanudo, bisonho, ursao, gaivao, rasante, saltico
 BRAVOS = {'lobo', 'ursao', 'barbatao', 'rasante', 'trolho', 'cinzarra'}
 SERES = {f.__name__: f for f in GENTE + BICHOS + (trolho, cinzarra)}
 # Quem cai de lado; os de quatro patas ficam de patas para cima.
-DE_LADO = {f.__name__ for f in GENTE + (trolho, gaivao, rasante, saltico)}
+DE_LADO = {f.__name__ for f in GENTE + (trolho, rasante, saltico)}
 
 
 def pe_de(nome, t):
@@ -800,6 +798,8 @@ def cru(nome, gesto, i, mais, cria=False):
 
 def quadro(nome, gesto, i, cria=False, **mais):
     """Um quadro pronto, com contorno. ``cria`` é o filhote: menor, sem arma."""
+    if gesto == 'dorme':
+        return miudos.contorno(miudos.dorme(nome, i, cria, **mais))
     vivo, n = ('parado', 0) if gesto == 'morrer' else (gesto, i)
     if nome in miudos.CABECAS:
         t = miudos.contorno(miudos.pessoa(nome, vivo, n, cria, **mais))

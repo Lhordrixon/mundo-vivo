@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Customs;
+import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.Simulation;
@@ -241,7 +242,8 @@ public final class CreatureRenderer {
                 Creature c = pool.activeAt(i);
                 int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f ? 1 : 2;
                 if (mine == turn && isSeen(view, c, scale)) {
-                    takePlace(c, turn == 0);
+                    // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
+                    takePlace(c, turn == 0, turn == 1 ? 0.7f : 1.25f);
                 }
             }
         }
@@ -254,14 +256,14 @@ public final class CreatureRenderer {
         }
     }
 
-    private void takePlace(Creature c, boolean always) {
+    private void takePlace(Creature c, boolean always, float room) {
         int size = crowded ? CROWD_CELL : 1;
         int cellX = c.tileX() / size;
         int cellY = c.tileY() / size;
         for (int y = cellY - 1; y <= cellY + 1 && !always; y++) {
             for (int x = cellX - 1; x <= cellX + 1; x++) {
                 int cell = Math.max(0, y) * crowdWide + Math.max(0, x);
-                if (crowdAt[cell] == frame && Math.abs(crowdX[cell] - c.x) < ELBOW_X * size && Math.abs(crowdY[cell] - c.y) < ELBOW_Y * size) {
+                if (crowdAt[cell] == frame && Math.abs(crowdX[cell] - c.x) < ELBOW_X * room * size && Math.abs(crowdY[cell] - c.y) < ELBOW_Y * room * size) {
                     lostAt[c.slot()] = frame;
                     return;
                 }
@@ -562,13 +564,14 @@ public final class CreatureRenderer {
         if (aboard) {
             y += LifeRenderer.DECK * scale; // de pé no convés, não dentro d'água
         }
-        if ((!ground.walkable() || flies) && !aboard) {
+        boolean wades = ground == TileType.RIVER && !simulation.trails().isRoad(world.index(c.tileX(), c.tileY()));
+        if ((!ground.walkable() || flies || wades) && !aboard) {
             if (c.species == Species.FEATHERED) {
                 figure.shadow().draw(batch, x, y, scale);
                 y += ((ground.walkable() ? LOW_FLIGHT : FLIGHT) + Math.round(1.5f * (float) Math.sin(now * 5f + slot))) * scale;
                 sprites.wings((int) (now / WING_SECONDS + slot)).draw(batch, x, y, scale);
             } else {
-                boolean digs = c.species == Species.DELVER;
+                boolean digs = c.species == Species.DELVER && !ground.isWater();
                 float jump = c.id == poked ? hop(pokedAt) * scale : 0f;
                 figure.drawSunk(batch, Figure.Gesture.WALK, (int) (walked[slot] / STRIDE_TILES), x, y + jump, scale, left,
                         cloth, digs ? DUG_IN : SWIMMING);
@@ -586,7 +589,7 @@ public final class CreatureRenderer {
             y += meteor.jolt(x, y) * scale;
         }
         if (c.state == CreatureState.SLEEPING) {
-            figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, tintNow.set(1f, 1f, 1f, shown), cloth);
+            figure.draw(batch, Figure.Gesture.SLEEP, (int) ((now + slot * 0.37f) / 1.4f), x, y, scale, left, tintNow.set(1f, 1f, 1f, shown), cloth);
             return;
         }
         choose(c, now);
@@ -653,26 +656,50 @@ public final class CreatureRenderer {
 
     private MeteorArt meteor;
 
-    /** Há um meteoro vindo, ou um que acabou de cair, e daqui se vê: a pessoa larga o que fazia e aponta. */
+    /** Há um meteoro vindo, um que acabou de cair ou um incêndio, e daqui se vê: a pessoa larga o que fazia e aponta. */
     private boolean watchesTheSky(Creature c) {
-        float side = meteor == null || simulation.labour().isAtWork(c) ? 0f
-                : meteor.talkedAt(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE, simulation.elapsedSeconds());
-        if (side != 0f && c.id % 3 != 0 && simulation.elapsedSeconds() - movedAt[c.slot()] >= STILL_SECONDS) {
-            facesLeft[c.slot()] = side < 0f;
-            return true;
+        float side = gawksAt(c);
+        if (side == 0f && c.id % 3 != 0) {
+            side = fireSeenFrom(c);
         }
+        if (side == 0f || simulation.elapsedSeconds() - movedAt[c.slot()] < STILL_SECONDS && !comesDown) {
+            return false;
+        }
+        facesLeft[c.slot()] = side < 0f;
+        return true;
+    }
+
+    private boolean comesDown;
+
+    /** Para que lado está o meteoro que cai, ou que caiu há pouco: -1, 1, ou 0 se não há. */
+    private float gawksAt(Creature c) {
         Forces forces = simulation.forces();
+        comesDown = false;
         for (int i = 0; i < Forces.CAPACITY; i++) {
             if (forces.kindOf(i) == Forces.Kind.METEOR) {
                 float dx = forces.xOf(i) - c.x;
                 float dy = forces.yOf(i) - c.y;
                 if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {
-                    facesLeft[c.slot()] = dx < 0f;
-                    return true;
+                    comesDown = forces.isActive(i);
+                    return dx < 0f ? -1f : 1f;
                 }
             }
         }
-        return false;
+        return 0f;
+    }
+
+    private static final float SEES_FIRE_TILES = 7f;
+
+    private float fireSeenFrom(Creature c) {
+        Fire fire = simulation.fire();
+        for (int i = 0, n = fire.count(); i < n; i++) {
+            float dx = fire.burningAt(i) % world.width() + 0.5f - c.x;
+            float dy = fire.burningAt(i) / world.width() + 0.5f - c.y;
+            if (dx * dx + dy * dy <= SEES_FIRE_TILES * SEES_FIRE_TILES) {
+                return dx < 0f ? -1f : 1f;
+            }
+        }
+        return 0f;
     }
 
     private static Figure.Gesture gestureOf(Labour.Job job) {
@@ -725,6 +752,9 @@ public final class CreatureRenderer {
         int slot = c.slot();
         if (now - battleAt[slot] < BATTLE_SECONDS) {
             return; // na luta, o balão taparia o gesto
+        }
+        if (gawksAt(c) != 0f) {
+            return; // com uma cratera fumegando ali, ninguém pensa em namoro nem em jantar
         }
         // Fome grande é sempre dita; o resto, só quando a pessoa muda de ideia.
         if (thought[slot] == null || thought[slot] != WorkArt.BOWL && now - thoughtAt[slot] > BALLOON_SECONDS) {

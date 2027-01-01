@@ -85,10 +85,10 @@ def utensilio(t, x, y, nome, graus, ferro):
         return
     g = math.radians(graus)
     u, v = math.cos(g), math.sin(g)
-    n = 3.4 if nome in ('martelo', 'foice') else 4.6
+    n = 4.2 if nome in ('martelo', 'foice') else 5.4
     a, b = x + u * n, y + v * n
     traco(t, x - u, y - v, a, b, 'terra3')
-    claro, escuro = ('branco', 'cinza3') if ferro else ('cinza3', 'cinza2')
+    claro, escuro = ('branco', 'cinza3') if ferro else ('branco', 'cinza2')
     # A lâmina fica do lado para onde se bate.
     for k, l, c in {'machado': ((1, 0, claro), (2, 0, claro), (1, -1, claro), (2, -1, escuro), (0, 0, escuro)),
                     'picareta': ((3, -1, escuro), (2, 0, claro), (1, 0, claro), (0, 0, claro), (-1, 0, claro), (-2, 0, claro), (-3, -1, escuro)),
@@ -150,7 +150,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         avanca, desce, (a, c), atras, frente, coisa = POSES[gesto][i]
         pe_a, pe_c = (a, 0), (c, 0)
     largo = nome == 'toupeiro'  # o povo que cava é baixo e largo
-    alto = 2 if cria else 3 if largo else 4  # do tronco
+    alto = 2 if cria or largo else 3  # do tronco
     perna = 1 if cria else 2
     topo = -perna - alto + 1 + desce   # a linha do ombro
     cor_perna = PERNA.get(nome, 'terra1')
@@ -192,6 +192,14 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
             if c != '.':
                 t.px(hx + k, hy + j, cores[c])
     t.troca = None
+    if gesto in ('planta', 'colhe') and nome != 'chapeludo':  # na roça, chapéu de palha
+        base = hy + len(linhas) - 5
+        for y, x0, x1, c in ((0, 3, 6, 'areia2'), (1, 2, 7, 'areia2'), (2, 0, 9, 'areia1')):
+            for x in range(x0, x1):
+                t.px(hx + x, base + y, 'fogo2' if y == 1 and x % 2 else c)
+    if gesto == 'ergue' and nome != 'chapeludo':  # na obra, faixa clara na testa
+        for x in range(2, 7):
+            t.px(hx + x, hy + len(linhas) - 4, 'branco')
     if ferro and not coisa:
         for j, linha in enumerate(ELMO[0]):
             for k, c in enumerate(linha):
@@ -214,6 +222,25 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         t.px(*frente, pele)
     if gesto == 'come':
         t.px(frente[0] + 1, frente[1], 'rubro3')
+    return t
+
+
+def dorme(nome, i, cria=False, ferro=False, outro=False):
+    """De lado numa esteira, com a manta até o ombro, que sobe e desce com a respiração."""
+    deitada = pessoa(nome, 'parado', 0, cria, ferro, outro).deitado(-90)
+    xs = [x for x, _ in deitada.p]
+    x0, x1, y1 = min(xs), max(xs), max(y for _, y in deitada.p)
+    t = Tela(deitada.w, deitada.h, deitada.ox, deitada.oy)
+    for x in range(x0 - 1, x1 + 2):
+        t.px(x, y1, 'areia1'); t.px(x, y1 - 1, 'areia2' if x % 3 else 'areia1')
+    meio = x0 + (x1 - x0) // 2
+    for (x, y), c in deitada.p.items():
+        if y < y1:
+            t.px(x, y, c)
+    for x in range(meio, x1 + 1):
+        alto = y1 - (6 if cria else 7) - i % 2 + (1 if x == x1 or x == meio else 0)
+        for y in range(alto, y1):
+            t.px(x, y, 'branco' if x == meio or x == meio + 1 and y == alto and i % 2 else 'roupa4' if y == alto else 'roupa3' if x < x1 - 2 else 'roupa2')
     return t
 
 

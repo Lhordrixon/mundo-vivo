@@ -107,7 +107,9 @@ public final class ForceRenderer implements Disposable {
         meteor.renderGround(batch, view, now);
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
             if (forces.kindOf(slot) == Forces.Kind.METEOR) {
-                meteor.renderWarning(batch, forces.xOf(slot) * TILE, worldHeight - forces.yOf(slot) * TILE, forces.secondsLeft(slot));
+                if (forces.isActive(slot)) {
+                    meteor.renderWarning(batch, forces.xOf(slot) * TILE, worldHeight - forces.yOf(slot) * TILE, forces.secondsLeft(slot));
+                }
             } else if (forces.kindOf(slot) == Forces.Kind.VOLCANO) {
                 batch.setColor(Color.WHITE);
                 (forces.isActive(slot) ? craterLit : crater).draw(batch, forces.xOf(slot) * TILE,
@@ -144,11 +146,11 @@ public final class ForceRenderer implements Disposable {
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
             float x = forces.xOf(slot) * TILE;
             float y = worldHeight - forces.yOf(slot) * TILE;
-            if (forces.kindOf(slot) == Forces.Kind.NONE || !view.shows(x, y, 36f * TILE * scale)) {
+            if (forces.kindOf(slot) == Forces.Kind.NONE || forces.kindOf(slot) == Forces.Kind.METEOR && !forces.isActive(slot) || !view.shows(x, y, 36f * TILE * scale)) {
                 continue;
             }
             switch (forces.kindOf(slot)) {
-                case METEOR:       meteor.renderFall(batch, x, y, forces.secondsLeft(slot), scale, seconds); break;
+                case METEOR:       meteor.renderTarget(batch, x, y, forces.secondsLeft(slot)); meteor.renderFall(batch, x, y, forces.secondsLeft(slot), scale, seconds); break;
                 case TORNADO:      drawTornado(batch, slot, x, y, scale); break;
                 case QUAKE:        drawDust(batch, slot, x, y); break;
                 case VOLCANO:      drawPlume(batch, slot, x, y, scale); break;
@@ -169,7 +171,7 @@ public final class ForceRenderer implements Disposable {
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         meteor.renderLight(batch, view, simulation.elapsedSeconds(), darkness);
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
-            if (forces.kindOf(slot) == Forces.Kind.METEOR) {
+            if (forces.kindOf(slot) == Forces.Kind.METEOR && forces.isActive(slot)) {
                 meteor.renderFallLight(batch, forces.xOf(slot) * TILE, worldHeight - forces.yOf(slot) * TILE,
                         forces.secondsLeft(slot), scale, darkness);
             }

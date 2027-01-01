@@ -42,6 +42,9 @@ public final class Forces {
     public static final float FALL_SECONDS = 4f;
     /** Primeiro se vê e se aponta; quando falta isto, corre-se. */
     public static final float RUN_SECONDS = 1.8f;
+    /** Depois da batida: por quantos segundos ainda se corre dela, e por quantos ninguém pensa em outra coisa. */
+    public static final float SCATTER_SECONDS = 3.5f;
+    public static final float SHOCK_SECONDS = 11f;
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
@@ -103,6 +106,7 @@ public final class Forces {
 
     /** De quão longe se foge. */
     private static final float FEAR_OF_METEOR = 5.5f;
+    private static final float FEAR_OF_BLAST = 7.5f;
     private static final float FEAR_OF_TORNADO = 5f;
     private static final int FEAR_OF_LAVA = 2;
 
@@ -157,7 +161,7 @@ public final class Forces {
         return left[slot];
     }
 
-    /** Acontece agora. Só o vulcão pode ocupar uma vaga sem estar ativo. */
+    /** Acontece agora. O vulcão que dorme e o meteoro que já bateu ocupam a vaga sem estar ativos. */
     public boolean isActive(int slot) {
         return kind[slot] != Kind.NONE && left[slot] > 0f;
     }
@@ -195,7 +199,7 @@ public final class Forces {
     /** @return a vaga, ou -1 se não cabe mais nada */
     int start(Kind what, float atX, float atY, boolean player) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            if (kind[slot] == Kind.NONE) {
+            if (kind[slot] == Kind.NONE || kind[slot] == Kind.METEOR && left[slot] <= 0f) {
                 kind[slot] = what;
                 x[slot] = atX;
                 y[slot] = atY;
@@ -270,6 +274,12 @@ public final class Forces {
     void step(float dt) {
         for (int slot = 0; slot < CAPACITY; slot++) {
             if (!isActive(slot)) {
+                if (kind[slot] == Kind.METEOR) { // já bateu: o susto ainda dura
+                    left[slot] -= dt;
+                    if (left[slot] <= -SHOCK_SECONDS) {
+                        end(slot);
+                    }
+                }
                 continue;
             }
             left[slot] -= dt;
@@ -290,7 +300,11 @@ public final class Forces {
                     break;
             }
             if (left[slot] <= 0f) {
-                end(slot);
+                if (kind[slot] == Kind.METEOR) {
+                    left[slot] = 0f;
+                } else {
+                    end(slot);
+                }
             }
         }
     }
@@ -786,7 +800,8 @@ public final class Forces {
     /** Para onde fugir, em {@link #awayX()} e {@link #awayY()}. @return se há perigo perto */
     boolean threatens(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            float fear = kind[slot] == Kind.METEOR ? left[slot] <= RUN_SECONDS ? FEAR_OF_METEOR : 0f
+            float fear = kind[slot] == Kind.METEOR ? left[slot] > RUN_SECONDS || left[slot] < -SCATTER_SECONDS ? 0f
+                    : left[slot] > 0f ? FEAR_OF_METEOR : FEAR_OF_BLAST
                     : kind[slot] == Kind.TORNADO ? FEAR_OF_TORNADO : 0f;
             float dx = c.x - x[slot];
             float dy = c.y - y[slot];

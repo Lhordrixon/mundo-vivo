@@ -69,7 +69,9 @@ public final class Villages {
 
     static final int RESIDENTS_PER_HOUSE = 2;
     static final int BUILD_SECONDS = 12;
-    static final int REBUILD_SECONDS = 4;
+    static final int REBUILD_SECONDS = 15;
+    /** Antes do andaime, a ruína fica à vista: primeiro se olha o que caiu. */
+    static final int RUBBLE_SECONDS = 7;
     static final int DECLINE_SECONDS = 25;
 
     /** Inimigos a mais que defensores, a que distância do centro e por quanto tempo. */
@@ -632,7 +634,7 @@ public final class Villages {
             buildSeconds[v] = 0;
             return;
         }
-        if (ruined) {
+        if (ruined && buildSeconds[v] >= RUBBLE_SECONDS) {
             rebuilding[v] = nextSpot(v, territory);
         }
         if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {

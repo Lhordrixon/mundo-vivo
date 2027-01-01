@@ -112,7 +112,7 @@ final class Habits {
         bear.herdTiles = 24f;
         bear.manEater = true;
 
-        Habits gull = put(Species.GULL, new Habits(0.4f, 1.4f, 9, 40f, 4, 7, 60, 0.75f)).pace(0.9f, 1.7f, 0.7f);
+        Habits gull = put(Species.GULL, new Habits(0.4f, 1.4f, 9, 40f, 3, 5, 26, 0.75f)).pace(0.9f, 1.7f, 0.7f);
         gull.home = Home.AIR;
 
         Habits falcon = put(Species.FALCON, new Habits(0.14f, 2f, 2, 90f, 1, 2, 14, 0.2f))

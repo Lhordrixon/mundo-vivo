@@ -7,6 +7,7 @@ import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.CreatureState;
+import com.emannuel.mundovivo.sim.ecology.FloraMap;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Wars;
 import com.emannuel.mundovivo.sim.world.World;
@@ -211,6 +212,17 @@ public final class LifeRenderer {
         }
     }
 
+    /** Há uma árvore aqui, ou logo abaixo, e a copa dela cobre este chão. */
+    private boolean isUnderLeaves(int tile, int width) {
+        FloraMap flora = simulation.flora();
+        for (int t = tile, rows = 0; rows < 2 && t < simulation.world().tileCount(); t += width, rows++) {
+            if (t >= 0 && flora.kindAt(t) == FloraMap.Kind.TREE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** As covas em fileiras; passando do que cabe, as mais antigas viram pedra alta com flor. */
     private void drawGraves(SpriteBatch batch, int v, int width) {
         int plot = customs.plotOf(v);
@@ -227,6 +239,10 @@ public final class LifeRenderer {
             int chance = Villages.scramble(mix, k) >>> 8;
             int kind = k < old && chance % 3 == 0 ? 3 : k == shown - 1 && graves < room ? 4 : (chance >>> 4) % 3;
             int at = 2 * k + (Customs.PLOT_WIDE % 2 == 0 ? 2 * k / Customs.PLOT_WIDE % 2 : 0);
+            int tile = plot + at % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + (at / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2) * width;
+            if (isUnderLeaves(tile, width)) {
+                continue;
+            }
             float x = px(plot % width + at % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + 0.5f);
             float y = py(plot / width + at / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2 + 1f);
             art.grave[kind].draw(batch, x + (chance >>> 8) % 3 - 1, y + (chance >>> 10) % 3, 1f);
@@ -357,11 +373,26 @@ public final class LifeRenderer {
             float x = px(customs.funeralX(f));
             float y = py(customs.funeralY(f));
             if (view.shows(x, y, 24f * scale)) {
-                float lift = customs.funeralStage(f) == Customs.WALK ? 7f * scale : 0f;
+                boolean attended = isAttended(customs.funeralX(f), customs.funeralY(f));
+                float lift = attended && customs.funeralStage(f) == Customs.WALK ? 5f * scale : 0f;
                 art.bier.draw(batch, x, y + lift, scale);
-                art.mourning.draw(batch, x - 13f * scale, y + (lift > 0f ? Math.round((float) Math.sin(now * 6f)) * scale : 0f), scale);
+                if (!attended) {
+                    continue; // largaram tudo e correram: a tábua fica no chão, e ninguém leva a bandeira
+                }
+                art.mourning.draw(batch, x - 10f * scale, y + (lift > 0f ? Math.round((float) Math.sin(now * 6f)) * scale : 0f), scale);
             }
         }
+    }
+
+    private boolean isAttended(float x, float y) {
+        CreaturePool pool = simulation.creatures();
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            if (Math.abs(c.x - x) < 2.5f && Math.abs(c.y - y) < 2.5f && customs.moodOf(c) == Customs.MOURNING && !simulation.isFleeing(c)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void drawKite(SpriteBatch batch, float x, float y, float now, float scale) {

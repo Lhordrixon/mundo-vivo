@@ -27,7 +27,7 @@ final class FloraArt {
             {Palette.LEAF_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4},
             {Palette.LEAF_2, Palette.LEAF_3, Palette.LEAF_3, Palette.MEADOW, Palette.LEAF_4},
     };
-    private static final int[] AUTUMN = {Palette.RED_2, Palette.RED_3, Palette.FIRE_1, Palette.FIRE_2, Palette.FIRE_3};
+    private static final int[] AUTUMN = {Palette.EARTH_1, Palette.EARTH_2, Palette.EARTH_3, Palette.SAND_1, Palette.SAND_2};
     private static final int[][] WET = {
             {Palette.LEAF_1, Palette.LAKE_1, Palette.LEAF_2, Palette.LEAF_3, Palette.MEADOW},
             {Palette.LEAF_1, Palette.LAKE_1, Palette.LAKE_1, Palette.LAKE_2, Palette.LEAF_4},
