@@ -91,7 +91,7 @@ final class Habits {
     private static final Habits[] OF = new Habits[Species.VALUES.length];
 
     static {
-        Habits deer = put(Species.DEER, new Habits(0.5f, 1.3f, 8, 38f, 4, 6, 130, 0f));
+        Habits deer = put(Species.DEER, new Habits(0.5f, 1.3f, 8, 38f, 5, 8, 170, 0f));
         deer.sight = 0f;
 
         Habits wolf = put(Species.WOLF, new Habits(0.16f, 2f, 4, 90f, 2, 3, 40, 0f))
@@ -122,7 +122,7 @@ final class Habits {
         falcon.rest = 0.2f;
         falcon.herdTiles = 26f;
 
-        Habits rabbit = put(Species.RABBIT, new Habits(0.4f, 0.8f, 9, 20f, 3, 5, 40, 0.45f)).pace(0.8f, 1.7f, 1.4f);
+        Habits rabbit = put(Species.RABBIT, new Habits(0.4f, 0.8f, 9, 20f, 5, 8, 60, 0.45f)).pace(0.8f, 1.7f, 1.4f);
         rabbit.returns = true;
 
         Habits boar = put(Species.BOAR, new Habits(0.4f, 1.5f, 5, 50f, 2, 4, 26, 0.3f)).pace(0.5f, 1.4f, 2f);

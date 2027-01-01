@@ -727,6 +727,9 @@ public final class Simulation {
         if (comesToSee(c)) {
             int rim = forces.rimFor(c);
             if (rim != -1) {
+                if (c.state == CreatureState.SLEEPING) {
+                    c.state = CreatureState.WANDERING; // com um estrondo desses ninguém dorme
+                }
                 if (rim >= 0) {
                     moveToTile(c, rim, dt);
                 }
@@ -751,7 +754,8 @@ public final class Simulation {
     /** Três em cada quatro largam o que faziam para ver a cratera. Quem carrega, luta ou viaja segue. */
     private boolean comesToSee(Creature c) {
         return c.species.isPerson() && !c.soldier && (c.id & 3L) != 0L && c.cargo == Works.Good.NONE
-                && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING || c.state == CreatureState.SEEKING_MATE)
+                && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING || c.state == CreatureState.SEEKING_MATE
+                        || c.state == CreatureState.SLEEPING)
                 && !boats.carries(c) && journeys.of(c) == Journeys.NONE;
     }
 

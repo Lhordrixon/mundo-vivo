@@ -53,6 +53,8 @@ adb logcat -c
 adb shell am start -n "$PACOTE/$ATIVIDADE"
 espera "mundo carregado" 60
 sleep 4
+# A partida gravada começa quando amanhece, para o dia inteiro caber nela.
+espera "dia claro" 200
 
 adb shell screenrecord --time-limit 62 --bit-rate 16000000 /sdcard/partida.mp4 &
 gravacao=$!

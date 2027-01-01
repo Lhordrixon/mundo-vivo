@@ -673,17 +673,27 @@ class SimulationTest {
         Simulation sim = simulation(909L);
         run(sim, 5f * 60f);
 
-        World world = sim.world();
-        Territory territory = sim.territory();
+        // O monstro do mar alaga a costa no meio do segundo, e a terra é refeita na volta seguinte:
+        // dentro de um segundo há de haver um passo sem água nenhuma com dono.
+        int fewest = Integer.MAX_VALUE;
+        for (int step = 0; step < 30 && fewest > 0; step++) {
+            fewest = Math.min(fewest, claimedWater(sim));
+            sim.step(1f / 30f);
+        }
+        assertEquals(0, fewest, "água reivindicada");
+    }
 
+    private static int claimedWater(Simulation sim) {
+        World world = sim.world();
+        int claimed = 0;
         for (int y = 0; y < world.height(); y++) {
             for (int x = 0; x < world.width(); x++) {
-                if (!world.tileAtUnsafe(x, y).walkable()) {
-                    assertEquals(Territory.UNCLAIMED, territory.ownerAt(x, y),
-                            "água reivindicada em (" + x + "," + y + ")");
+                if (!world.tileAtUnsafe(x, y).walkable() && sim.territory().ownerAt(x, y) != Territory.UNCLAIMED) {
+                    claimed++;
                 }
             }
         }
+        return claimed;
     }
 
     @Test

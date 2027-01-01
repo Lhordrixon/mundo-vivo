@@ -221,6 +221,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private final View view = new View();
 
     private final FrameMeter meter = new FrameMeter();
+    private boolean seenLight = true;
 
     /** Quando o jogo começou a abrir; zero depois da primeira imagem. */
     private long openingSince;
@@ -1287,6 +1288,11 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** O que os poderes fizeram sozinhos desde o último quadro: a mistura, o meteoro que caiu, o ajudante que agiu. */
     /** A festa tem música, o enterro tem sino e o portão que cai faz estrondo: só o que está na tela se ouve. */
     private void followLife() {
+        boolean light = simulation.climate().daylight() >= 1f;
+        if (light && !seenLight) {
+            Gdx.app.log("MundoVivo", "dia claro"); // a gravação do emulador começa aqui
+        }
+        seenLight = light;
         com.emannuel.mundovivo.sim.Customs customs = simulation.customs();
         int width = simulation.world().width();
         if (customs.feasts() != seenFeasts) {

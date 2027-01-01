@@ -261,7 +261,7 @@ class PoliticsTest {
             run(sim, 9f);
             for (int i = 0; i < sim.population(); i++) {
                 Creature c = sim.creatures().activeAt(i);
-                if (c.factionId == 2 && sim.villages().squaredDistance(village, c.x, c.y) < 100f) {
+                if (c.factionId == 2 && sim.villages().squaredDistance(village, c.x, c.y) < 64f) {
                     helpers[allied]++;
                 }
             }
