@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.input.GestureDetector;
@@ -115,6 +116,23 @@ public final class CameraController extends InputAdapter implements GestureDetec
 
         clampPosition();
         camera.update();
+    }
+
+    private float lifted;
+
+    /**
+     * A barra de baixo abriu: o mundo sobe o que ela tapa, e desce quando ela
+     * fecha. Chamar a cada quadro, antes de {@link #update}.
+     *
+     * @param pixels quanto do pé da tela está coberto, ou 0
+     */
+    public void makeRoom(float pixels) {
+        float step = (pixels - lifted) * SETTLE;
+        if (Math.abs(pixels - lifted) < 1f) {
+            step = pixels - lifted;
+        }
+        lifted += step;
+        camera.position.y -= step * camera.zoom * camera.viewportHeight / Gdx.graphics.getHeight();
     }
 
     /** Aplica os limites e atualiza a matriz. Chamar uma vez por frame. */

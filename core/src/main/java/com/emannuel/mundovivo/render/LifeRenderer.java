@@ -273,15 +273,15 @@ public final class LifeRenderer {
         if (!front) {
             for (int d = -R; d <= R; d++) {
                 if (customs.isWall(v, cx + d, cy - R)) {
-                    art.wall[cx + d & 1].draw(batch, px(cx + d + 0.5f), py(cy - R + 1f), 1f);
+                    face(v, cx + d, cy - R).draw(batch, px(cx + d + 0.5f), py(cy - R + 1f), 1f);
                 }
             }
             for (int d = -R + 1; d < R; d++) {
                 if (customs.isWall(v, cx - R, cy + d)) {
-                    art.wallSide.draw(batch, px(cx - R + 0.5f), py(cy + d + 1f), 1f);
+                    side(v, cx - R, cy + d, d).draw(batch, px(cx - R + 0.5f), py(cy + d + 1f), 1f);
                 }
                 if (customs.isWall(v, cx + R, cy + d)) {
-                    art.wallSide.draw(batch, px(cx + R + 0.5f), py(cy + d + 1f), 1f);
+                    side(v, cx + R, cy + d, d).draw(batch, px(cx + R + 0.5f), py(cy + d + 1f), 1f);
                 }
             }
             drawTower(batch, v, cx - R, cy - R);
@@ -289,7 +289,7 @@ public final class LifeRenderer {
         } else {
             for (int d = -R; d <= R; d++) {
                 if (customs.isWall(v, cx + d, cy + R)) {
-                    art.wall[cx + d & 1].draw(batch, px(cx + d + 0.5f), py(cy + R + 1f), 1f);
+                    face(v, cx + d, cy + R).draw(batch, px(cx + d + 0.5f), py(cy + R + 1f), 1f);
                 }
             }
             drawTower(batch, v, cx - R, cy + R);
@@ -300,6 +300,15 @@ public final class LifeRenderer {
                     : customs.gateClosed(v) ? art.gateShut : art.gateOpen;
             piece.draw(batch, px(gate % width + 0.5f), py(gate / width + 1f), 1f);
         }
+    }
+
+    private Sheet.Piece face(int v, int x, int y) {
+        return customs.isPostern(v, x, y) ? art.postern[customs.gateClosed(v) ? 2 : 0] : art.wall[x & 1];
+    }
+
+    /** O muro de lado: uma torrinha de quatro em quatro tiles, e a portinhola no meio. */
+    private Sheet.Piece side(int v, int x, int y, int d) {
+        return customs.isPostern(v, x, y) ? art.postern[customs.gateClosed(v) ? 3 : 1] : Math.abs(d) == 4 ? art.turret : art.wallSide;
     }
 
     private void drawTower(SpriteBatch batch, int v, int x, int y) {
@@ -334,7 +343,7 @@ public final class LifeRenderer {
                 if (mood == Customs.FEASTING && (slot + (int) (now * 1.5f)) % 3 == 0) {
                     float rise = (now * 9f + slot * 3f) % 9f;
                     art.note[slot & 1].draw(batch, x + ((slot & 2) - 1) * 4f * scale, head + (6f + rise) * scale, scale);
-                } else if (mood == Customs.PLAYING && !simulation.forces().isShaken(c.x, c.y) && !isFireNear(c)) {
+                } else if (mood == Customs.PLAYING && people.isPlain(c) && !simulation.forces().isShaken(c.x, c.y) && !isFireNear(c)) {
                     int v = villages.nearestOf(c.factionId, c.x, c.y);
                     if (v != Villages.NONE && (kiteChild[v] < 0L || c.id < kiteChild[v])) {
                         kiteChild[v] = c.id;
@@ -433,7 +442,7 @@ public final class LifeRenderer {
     private void drawKite(SpriteBatch batch, float x, float y, float now, float scale) {
         float sway = (float) Math.sin(now * 1.7f);
         float topX = x + (10f + 3f * sway) * scale;
-        float topY = y + (25f + 2f * (float) Math.cos(now * 2.3f)) * scale;
+        float topY = y + (17f + 2f * (float) Math.cos(now * 2.3f)) * scale;
         float handY = y + 9f * scale;
         for (int k = 1; k < 22; k++) { // inteiro, da mão da criança até ela: é o fio que diz que é pipa
             float t = k / 22f;

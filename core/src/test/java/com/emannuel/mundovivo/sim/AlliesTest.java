@@ -250,13 +250,17 @@ class AlliesTest {
         assertTrue(march == Wars.NONE || sim.wars().phaseOf(march) == Wars.Phase.RETURNING);
     }
 
+    /** A ajuda vem, em média, em pouco mais de metade dos mundos: em tantos, ela tem de aparecer. */
+    private static final long MOST_WORLDS = 12L;
+
     @Test
     @DisplayName("em mundos de verdade há ajuda e recusa, toda ajuda tem fim, e o save no meio dela segue igual")
     void helpInRealWorlds() throws IOException {
         int helped = 0;
         int refused = 0;
         int ended = 0;
-        for (long seed : new long[] {611L, 621L}) {
+        // Da semente 1 em diante, na ordem, até a história acontecer: nenhuma é escolhida a dedo.
+        for (long seed = 1L; seed <= MOST_WORLDS && (helped < 2 || refused < 2); seed++) {
             Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.medium(seed)), new CreatureConfig()));
             boolean compared = false;
             Musters musters = new Musters();

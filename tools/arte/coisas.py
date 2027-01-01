@@ -50,8 +50,8 @@ def miudo(faz, i):
 
 def todas():
     yield 'coroa', coroa(), (4, 4)
-    for nome in ('machado', 'picareta', 'enxada', 'foice', 'martelo'):
-        yield 'ombro/' + nome, miudos.no_ombro(nome), (14, 20)
+    for nome in ('machado', 'picareta', 'enxada', 'foice', 'martelo', 'tabua', 'cesta'):
+        yield 'ombro/' + nome, miudos.no_ombro(nome), (miudos.PE_X, miudos.PE_Y)
     for i in range(4):
         yield 'asa/%d' % i, miudo(asa, i), (18, 24)
     for i in range(2):

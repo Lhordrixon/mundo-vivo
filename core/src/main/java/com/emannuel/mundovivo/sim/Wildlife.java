@@ -874,7 +874,8 @@ public final class Wildlife {
 
     private boolean moveTo(Creature c, float x, float y) {
         if (x < 0f || y < 0f || !world.inBounds((int) x, (int) y)
-                || !Habits.of(c.species).lives(world.tileAtUnsafe((int) x, (int) y))) {
+                || !Habits.of(c.species).lives(world.tileAtUnsafe((int) x, (int) y))
+                || simulation.customs().keepsOut(c, (int) x, (int) y)) {
             return false;
         }
         c.x = x;

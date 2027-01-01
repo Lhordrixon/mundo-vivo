@@ -120,6 +120,11 @@ public final class Customs implements Wars.Barrier {
     private final boolean[] alarmed = new boolean[Villages.CAPACITY];
     private final int[] rams = new int[Villages.CAPACITY];
     private int walls;
+    /** As vilas que têm ou erguem muralha, da menor vaga à maior; refeita a cada segundo. */
+    private final int[] ringed = new int[Villages.CAPACITY];
+    private int ringedCount;
+    private float wayX;
+    private float wayY;
 
     private final int[] bridge = new int[Villages.CAPACITY];
     private final byte[] bridgeLength = new byte[Villages.CAPACITY];
@@ -149,6 +154,7 @@ public final class Customs implements Wars.Barrier {
         Arrays.fill(fVillage, NONE);
         Arrays.fill(bridge, NONE);
         wars.setBarrier(this);
+        villages.setWalls(this::crowds);
     }
 
     /** Mundo de antes dos costumes: não festeja o que já passou. */
@@ -523,7 +529,11 @@ public final class Customs implements Wars.Barrier {
         float dy = goalY - fY[slot];
         float distance = (float) Math.sqrt(dx * dx + dy * dy);
         float stride = BIER_SPEED * dt;
-        if (distance <= stride) {
+        if (findWay(fX[slot], fY[slot], goalX, goalY, NONE)) { // o cortejo também sai pela porta
+            dx = wayX - fX[slot];
+            dy = wayY - fY[slot];
+            distance = Math.max(stride, (float) Math.sqrt(dx * dx + dy * dy));
+        } else if (distance <= stride) {
             fX[slot] = goalX;
             fY[slot] = goalY;
             fStage[slot] = BURY;
@@ -704,6 +714,206 @@ public final class Customs implements Wars.Barrier {
         return isGround(x, y);
     }
 
+    private void listWalls() {
+        ringedCount = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (hasWall(v)) {
+                ringed[ringedCount++] = v;
+            }
+        }
+    }
+
+    /** A portinhola: no meio de cada lado que não é o do portão. Só a gente passa por ela. */
+    public boolean isPostern(int v, int x, int y) {
+        int c = wallCenter(v);
+        int dx = Math.abs(x - c % world.width());
+        int dy = Math.abs(y - c / world.width());
+        return (dx == 0 && dy == WALL_RADIUS || dy == 0 && dx == WALL_RADIUS) && isWall(v, x, y);
+    }
+
+    /** Há muralha pronta neste tile, e não é porta. */
+    boolean isStone(int tile) {
+        int width = world.width();
+        int x = tile % width;
+        int y = tile / width;
+        for (int i = 0; i < ringedCount; i++) {
+            if (blocks(ringed[i], tile) && !isPostern(ringed[i], x, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Casa nova não encosta no muro. */
+    private boolean crowds(int x, int y) {
+        int width = world.width();
+        for (int i = 0; i < ringedCount; i++) {
+            int v = ringed[i];
+            if (!hasWall(v)) {
+                continue;
+            }
+            int dx = Math.abs(x - wallCenter(v) % width);
+            int dy = y - wallCenter(v) / width;
+            if (dx <= WALL_RADIUS + 1 && Math.abs(dy) <= WALL_RADIUS + 2
+                    && (dx >= WALL_RADIUS - 1 || dy <= -WALL_RADIUS || dy >= WALL_RADIUS)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** O bicho não entra em vila murada; quem já está dentro pode sair. */
+    boolean keepsOut(Creature c, int x, int y) {
+        if (walls == 0) {
+            return false;
+        }
+        int width = world.width();
+        for (int i = 0; i < ringedCount; i++) {
+            int v = ringed[i];
+            if (isWalled(v) && ringOf(v, x, y, width) == WALL_RADIUS
+                    && ringOf(v, c.tileX(), c.tileY(), width) > WALL_RADIUS) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int ringOf(int v, int x, int y, int width) {
+        int c = wallCenter(v);
+        return Math.max(Math.abs(x - c % width), Math.abs(y - c / width));
+    }
+
+    /**
+     * Entre quem anda e o lugar aonde vai há uma muralha: o caminho é pela
+     * porta, e não por cima dela. Só olha quem já chegou perto.
+     *
+     * @param enemyOf a vila que esta pessoa ataca: para ela não há porta, há {@link #bars}
+     * @return se há desvio; o ponto fica em {@link #wayX} e {@link #wayY}
+     */
+    boolean findWay(float x, float y, float goalX, float goalY, int enemyOf) {
+        if (walls == 0) {
+            return false;
+        }
+        int width = world.width();
+        for (int i = 0; i < ringedCount; i++) {
+            int v = ringed[i];
+            if (v == enemyOf || !isWalled(v)) {
+                continue;
+            }
+            int here = ringOf(v, (int) x, (int) y, width);
+            int there = ringOf(v, (int) goalX, (int) goalY, width);
+            if (here > WALL_RADIUS + 2 || there == WALL_RADIUS || here < WALL_RADIUS && there < WALL_RADIUS) {
+                continue;
+            }
+            int c = wallCenter(v);
+            float cx = c % width + 0.5f;
+            float cy = c / width + 0.5f;
+            if (here == WALL_RADIUS) {
+                if (there > WALL_RADIUS && world.index((int) x, (int) y) != gateTile(v) && !isPostern(v, (int) x, (int) y)) {
+                    // Parou em cima do muro: desce para o lado em que está o que quer, e não para o de onde veio.
+                    boolean onSide = Math.abs(goalX - cx) > Math.abs(goalY - cy);
+                    wayX = onSide ? cx + Math.signum(goalX - cx) * (WALL_RADIUS + 1) : x;
+                    wayY = onSide ? y : cy + Math.signum(goalY - cy) * (WALL_RADIUS + 1);
+                    return true;
+                }
+                // Quem só está de passagem entra por uma porta e sai por outra.
+                stepOff(x, y, cx, cy, false);
+                if (there < WALL_RADIUS || crosses(wayX - cx, wayY - cy, goalX - cx, goalY - cy)) {
+                    stepOff(x, y, cx, cy, true);
+                }
+                return true;
+            }
+            if (here > WALL_RADIUS && there > WALL_RADIUS && !crosses(x - cx, y - cy, goalX - cx, goalY - cy)) {
+                continue;
+            }
+            int side = chooseDoor(x - cx, y - cy, goalX - cx, goalY - cy, here < WALL_RADIUS, c, width);
+            if (side == NONE) {
+                continue;
+            }
+            goTo(side, x, y, cx, cy, here < WALL_RADIUS);
+            return true;
+        }
+        return false;
+    }
+
+    float wayX() {
+        return wayX;
+    }
+
+    float wayY() {
+        return wayY;
+    }
+
+    /** Em cima do muro não se anda: desce para o lado aonde se vai. */
+    private void stepOff(float x, float y, float cx, float cy, boolean inward) {
+        float by = inward ? WALL_RADIUS - 1 : WALL_RADIUS + 1;
+        boolean onSide = Math.abs(x - cx) > Math.abs(y - cy);
+        wayX = onSide ? cx + Math.signum(x - cx) * by : x;
+        wayY = onSide ? y : cy + Math.signum(y - cy) * by;
+    }
+
+    /** A porta que faz a volta menor, entre as que dão para o lado de fora em questão. */
+    private int chooseDoor(float x, float y, float goalX, float goalY, boolean leaving, int c, int width) {
+        int best = NONE;
+        float bestWay = Float.MAX_VALUE;
+        for (int side = 0; side < 4; side++) {
+            int nx = side == 1 ? 1 : side == 3 ? -1 : 0;
+            int ny = side == 2 ? 1 : side == 0 ? -1 : 0;
+            float out = leaving ? goalX * nx + goalY * ny : x * nx + y * ny;
+            if (out < WALL_RADIUS) {
+                continue;
+            }
+            boolean clear = true;
+            for (int r = WALL_RADIUS - 1; r <= WALL_RADIUS + 1 && clear; r++) {
+                int tx = c % width + nx * r;
+                int ty = c / width + ny * r;
+                clear = world.inBounds(tx, ty) && world.tileAtUnsafe(tx, ty).walkable();
+            }
+            float fromX = nx * WALL_RADIUS - x;
+            float fromY = ny * WALL_RADIUS - y;
+            float toX = nx * WALL_RADIUS - goalX;
+            float toY = ny * WALL_RADIUS - goalY;
+            float way = (float) (Math.sqrt(fromX * fromX + fromY * fromY) + Math.sqrt(toX * toX + toY * toY));
+            if (clear && way < bestWay) {
+                bestWay = way;
+                best = side;
+            }
+        }
+        return best;
+    }
+
+    /** Primeiro a frente da porta, depois a porta: em linha reta se entraria pelo muro ao lado. */
+    private void goTo(int side, float x, float y, float cx, float cy, boolean inside) {
+        int nx = side == 1 ? 1 : side == 3 ? -1 : 0;
+        int ny = side == 2 ? 1 : side == 0 ? -1 : 0;
+        float along = nx != 0 ? Math.abs(y - cy) : Math.abs(x - cx);
+        float r = along < 0.4f ? WALL_RADIUS : inside ? WALL_RADIUS - 1 : WALL_RADIUS + 1;
+        wayX = cx + nx * r;
+        wayY = cy + ny * r;
+    }
+
+    /** O trecho reto passa por dentro da muralha. Tudo a partir do centro dela. */
+    private static boolean crosses(float x, float y, float toX, float toY) {
+        float r = WALL_RADIUS + 0.5f;
+        float from = 0f;
+        float to = 1f;
+        for (int axis = 0; axis < 2; axis++) {
+            float p = axis == 0 ? x : y;
+            float d = axis == 0 ? toX - x : toY - y;
+            if (Math.abs(d) < 1e-4f) {
+                if (Math.abs(p) >= r) {
+                    return false;
+                }
+                continue;
+            }
+            float a = (-r - p) / d;
+            float b = (r - p) / d;
+            from = Math.max(from, Math.min(a, b));
+            to = Math.min(to, Math.max(a, b));
+        }
+        return from < to;
+    }
+
     @Override
     public boolean blocks(int village, int tile) {
         return walls > 0 && isWalled(village) && tile != gateTile(village)
@@ -867,6 +1077,7 @@ public final class Customs implements Wars.Barrier {
             }
         }
         walls = built;
+        listWalls();
         readChronicle();
     }
 
@@ -986,6 +1197,7 @@ public final class Customs implements Wars.Barrier {
                 walls++;
             }
         }
+        listWalls();
         for (int i = 0; i < FUNERALS; i++) {
             fVillage[i] = in.readInt();
             fX[i] = in.readFloat();

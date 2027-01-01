@@ -182,19 +182,48 @@ def muro_h(k):
 
 
 def muro_v():
-    """Um tile de muralha que vai de cima para baixo: o passeio em cima, e um parapeito de cada lado."""
-    t = Tela(12, 14)
-    for y in range(14):
-        for x in range(12):
-            # Liso e contínuo: junta de lado a lado, ou ameia branca, fazia dele um trilho de trem.
-            t.px(x, y, 'ink' if x in (0, 11) else 'cinza3' if x < 3 else 'cinza1' if x > 7 else 'cinza2')
-        t.px(3, y, 'cinza1')
-    for x, y in ((4, 3), (5, 3), (6, 10), (7, 10), (5, 4), (6, 9)):  # as lajes do passeio
+    """Um tile de muralha que vai de cima para baixo: as mesmas pedras do lado de frente, vistas de cima, e a sombra dela no chão."""
+    t = Tela(12, 9)
+    for y in range(9):
+        for x in range(2, 10):
+            t.px(x, y, 'ink' if x in (2, 9) else 'cinza3' if x < 5 else 'cinza2')
+        t.px(8, y, 'cinza1')
+    # A junta é curta e desencontrada: de lado a lado, dava um trilho de trem.
+    for x, y in ((3, 2), (4, 2), (5, 2), (5, 3), (6, 6), (7, 6), (6, 7), (4, 5), (7, 0), (3, 7)):
         t.px(x, y, 'cinza1')
-    for y in (5, 12):  # a fresta entre as ameias, só na beirada
-        t.px(1, y, 'cinza1'); t.px(2, y, 'cinza2'); t.px(10, y, 'ink')
-    t.px(9, 8, 'cinza2'); t.px(9, 1, 'cinza2')
-    return t, (6, 13)
+    return t, (6, 8)
+
+
+def torrinha():
+    """A torre baixa no meio do muro de lado."""
+    t = Tela(12, 17)
+    t.forma([(1, 16), (11, 16), (11, 6), (1, 6)], PEDRA)
+    t.forma([(0, 6), (12, 6), (12, 3), (0, 3)], PEDRA_CLARA)
+    for x in (1, 5, 9):
+        t.px(x, 2, 'cinza3'); t.px(x + 1, 2, 'cinza3')
+    t.px(6, 9, 'ink'); t.px(6, 10, 'ink')
+    for x, y in ((3, 12), (8, 13), (4, 8)):
+        t.px(x, y, 'cinza1'); t.px(x + 1, y, 'cinza1')
+    t.contorno()
+    return t, (6, 15)
+
+
+def portinhola(k):
+    """A porta da gente da casa. 0 e 1 aberta, de frente e de lado; 2 e 3 trancada."""
+    t = Tela(14, 19)
+    t.forma([(1, 17), (13, 17), (13, 6), (1, 6)], PEDRA)
+    t.forma([(0, 6), (14, 6), (14, 4), (0, 4)], PEDRA_CLARA)
+    for x in (1, 6, 11):
+        t.px(x, 3, 'cinza3'); t.px(x + 1, 3, 'cinza3')
+    for y in range(9, 18):
+        for x in range(4, 10):
+            if y > 9 or 4 < x < 9:
+                t.px(x, y, ('terra3' if x % 2 else 'terra2') if k > 1 else 'ink' if y < 12 or x == 4 else 'areia1' if k == 0 else 'terra3')
+    if k > 1:
+        for x in range(4, 10):
+            t.px(x, 13, 'cinza1')
+    t.contorno()
+    return t, (7, 17)
 
 
 def torre():
@@ -344,16 +373,17 @@ def nota(k):
 
 
 def pipa(i):
-    """Um losango pequeno de pano claro, sem contorno preto: é brinquedo no céu, não coisa para pegar."""
-    t = Tela(11, 14)
-    for y in range(6):
-        half = y if y < 3 else 5 - y
+    """Um losango de pano vermelho e amarelo, com rabo de laços."""
+    t = Tela(13, 17)
+    for y in range(7):
+        half = y if y < 4 else 6 - y
         for x in range(-half, half + 1):
-            t.px(5 + x, 1 + y, 'rosa' if (x < 0) == (y < 3) and x else 'areia2' if x else 'terra3')
-    for k in range(5):  # o rabo comprido, com laços
-        x = 5 + ((k // 2 + i) % 2)
-        t.px(x, 7 + k, 'rosa' if k % 2 else 'areia2')
-    return t, (5, 7)
+            t.px(6 + x, 1 + y, 'rubro3' if (x < 0) == (y < 3) and x else 'fogo2' if x else 'terra2')
+    t.contorno()
+    for k in range(6):
+        x = 6 + ((k // 2 + i) % 2)
+        t.px(x, 9 + k, 'rubro3' if k % 2 else 'areia2')
+    return t, (6, 8)
 
 
 def ponto(cor):
@@ -488,6 +518,9 @@ def todas():
     yield ('cena/farol.obra',) + menor(0.72, farol_obra)
     yield ('cena/clarao',) + clarao()
     yield ('cena/muro.v',) + muro_v()
+    yield ('cena/torrinha',) + torrinha()
+    for i in range(4):
+        yield ('cena/portinhola/%d' % i,) + portinhola(i)
     yield ('cena/torre',) + torre()
     for estado in ('aberto', 'fechado', 'caido'):
         yield ('cena/portao.' + estado,) + portao(estado)
@@ -498,7 +531,7 @@ def todas():
     yield ('cena/luto',) + luto()
     yield ('cena/mesa',) + mesa()
     yield ('cena/lanterna',) + lanterna()
-    yield ('cena/ponto',) + ponto('ink')
+    yield ('cena/ponto',) + ponto('terra2')
     yield ('cena/andaime',) + andaime()
     yield ('cena/atadura',) + atadura()
 

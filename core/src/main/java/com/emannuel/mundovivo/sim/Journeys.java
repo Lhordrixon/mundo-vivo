@@ -189,7 +189,7 @@ public final class Journeys {
         this.relations = simulation.relations();
         this.chronicle = simulation.chronicle();
         this.trails = simulation.trails();
-        this.paths = new Paths(world, trails, simulation.waters());
+        this.paths = new Paths(world, trails, simulation.waters(), simulation);
         of = new byte[pool.capacity()];
         Arrays.fill(errand, Errand.FREE);
         Arrays.fill(leg, Leg.GOING);

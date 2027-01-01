@@ -46,6 +46,8 @@ public final class Forces {
     /** Depois da batida: por quantos segundos ainda se corre dela, e por quantos ninguém pensa em outra coisa. */
     public static final float SCATTER_SECONDS = 3.5f;
     public static final float SHOCK_SECONDS = 11f;
+    /** Ninguém ergue nada antes disto: correr, voltar e olhar. Depois, só um em cada quatro fica na beira. */
+    public static final float GRIEF_SECONDS = 7f;
     /** A brasa no fundo da cratera: enquanto arde, todo mundo passa por fora. */
     public static final float EMBER_SECONDS = 45f;
     private static final float EMBER_TILES = 3.4f;
@@ -410,6 +412,7 @@ public final class Forces {
         Rng rng = simulation.rng();
         tell(slot, Chronicle.Cause.METEOR);
         impacts++;
+        housesDown = 0;
         impactTile = tileOf(slot);
         impactLine = line[slot];
         // Antes do chão: quem está ali morre do meteoro, e não da lava que ele deixa.
@@ -447,7 +450,38 @@ public final class Forces {
                 }
             }
         }
+        shakeDown(slot, middleX, middleY);
     }
+
+    /** A onda do golpe: no largo aberto de uma vila a pedra cai longe das casas, e mesmo assim as mais próximas vêm abaixo. */
+    private static final int FALL_TOGETHER = 4;
+    private static final int WAVE_TILES = 7;
+    /** Vila pequena não perde tudo de uma vez. */
+    private static final int STILL_STANDING = 4;
+
+    private void shakeDown(int slot, int middleX, int middleY) {
+        for (int fallen = housesDown; fallen < FALL_TOGETHER; fallen++) {
+            int nearest = -1;
+            int best = WAVE_TILES * WAVE_TILES + 1;
+            for (int row = Math.max(0, middleY - WAVE_TILES); row <= Math.min(world.height() - 1, middleY + WAVE_TILES); row++) {
+                for (int column = Math.max(0, middleX - WAVE_TILES); column <= Math.min(world.width() - 1, middleX + WAVE_TILES); column++) {
+                    int distance = (column - middleX) * (column - middleX) + (row - middleY) * (row - middleY);
+                    int village = simulation.villages().villageAt(world.index(column, row));
+                    if (distance < best && village >= 0 && simulation.villages().housesOf(village) > STILL_STANDING) {
+                        best = distance;
+                        nearest = world.index(column, row);
+                    }
+                }
+            }
+            if (nearest < 0) {
+                return;
+            }
+            wreckAt(slot, nearest, Chronicle.Cause.METEOR);
+        }
+    }
+
+    /** Quantas casas este golpe já derrubou. */
+    private int housesDown;
 
     /**
      * A casa é mais larga que o tile dela, e mais alta: a que está à frente da
@@ -496,8 +530,9 @@ public final class Forces {
     private void wreckAt(int slot, int tile, Chronicle.Cause cause) {
         if (simulation.villages().destroyHouse(tile, cause, line[slot])) {
             simulation.chronicle().addLoss(line[slot], 0, 1);
+            housesDown++;
         }
-        simulation.works().strike(tile);
+        simulation.works().crush(tile);
     }
 
     // --------------------------------------------------------------- tornado
@@ -826,7 +861,8 @@ public final class Forces {
     int rimFor(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
             // Quem correu longe demora a voltar: a roda fica até o luto acabar, e se desfaz aos poucos.
-            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS || left[slot] < -SHOCK_SECONDS + 0.5f * (c.id % 4L)
+            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS
+                    || left[slot] < ((c.id & 3L) == 3L ? -SHOCK_SECONDS : -GRIEF_SECONDS)
                     || guest(slot, c)) {
                 continue;
             }
@@ -876,7 +912,7 @@ public final class Forces {
     /** Um meteoro acabou de bater aqui perto: a vila olha o que perdeu antes de erguer de novo. */
     boolean grieves(int tile) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            if (isShaking(slot) && awayFrom(slot, tile % world.width() + 0.5f, tile / world.width() + 0.5f) < GRIEF_TILES) {
+            if (isShaking(slot) && left[slot] > -GRIEF_SECONDS && awayFrom(slot, tile % world.width() + 0.5f, tile / world.width() + 0.5f) < GRIEF_TILES) {
                 return true;
             }
         }
@@ -929,8 +965,8 @@ public final class Forces {
         float out = now < EMBER_TILES - 0.3f ? 1f : 0f;
         if (out == 0f && c.targetTile >= 0 && awayFrom(slot, c.targetTile % world.width() + 0.5f, c.targetTile / world.width() + 0.5f) < EMBER_TILES) {
             awayX = c.x; // o que queria está no meio da brasa: em vez de dar voltas, desiste
-            if (c.state == CreatureState.WANDERING) {
-                c.targetTile = -1;
+            if (c.state == CreatureState.WANDERING || c.state == CreatureState.SEEKING_FOOD) {
+                c.targetTile = -1; // quem tinha fome ficava ali até morrer, olhando o capim do outro lado
             }
             awayY = c.y;
             return true;

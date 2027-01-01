@@ -25,11 +25,15 @@ public final class Paths {
     private static final int PLAIN = 10;
     /** Um tile de ponte por erguer vale a volta de tantos passos. */
     private static final int FORD = 80;
+    /** Passar por cima de muralha, e não pela porta: só se a volta for enorme. */
+    private static final int OVER_WALL = 60;
     private static final int MOST_COST = MOST * PLAIN;
 
     private final World world;
     private final TrailMap trails;
     private final Waters waters;
+
+    private final Simulation simulation;
 
     private final int[] cost;
     private final int[] from;
@@ -46,7 +50,8 @@ public final class Paths {
     private int length;
     private int fords;
 
-    Paths(World world, TrailMap trails, Waters waters) {
+    Paths(World world, TrailMap trails, Waters waters, Simulation simulation) {
+        this.simulation = simulation;
         this.world = world;
         this.trails = trails;
         this.waters = waters;
@@ -116,6 +121,7 @@ public final class Paths {
                     continue;
                 }
                 int step = ford ? FORD : trails.isRoad(next) ? ROAD : trails.levelAt(next) == 2 ? TRAIL : PLAIN;
+                step += simulation.customs().isStone(next) ? OVER_WALL : 0;
                 int total = cost[tile] + (straight ? step : step * 14 / 10);
                 if (total <= MOST_COST) {
                     reach(next, tile, total, goal);

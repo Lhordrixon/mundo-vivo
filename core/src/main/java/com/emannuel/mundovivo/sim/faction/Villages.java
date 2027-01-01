@@ -68,6 +68,8 @@ public final class Villages {
     static final int GATHERING_TILES = 8;
 
     static final int RESIDENTS_PER_HOUSE = 2;
+    /** Mais uma obra ao mesmo tempo a cada tantos moradores. */
+    private static final int RESIDENTS_PER_SITE = 4;
     static final int BUILD_SECONDS = 12;
     static final int REBUILD_SECONDS = 11;
     /** Antes do andaime, a ruína fica à vista: primeiro se olha o que caiu. */
@@ -86,6 +88,8 @@ public final class Villages {
 
     /** Até onde do centro cabe uma casa. */
     private static final int HOUSE_REACH = 7;
+    /** A casa caída pode estar mais longe: se caiu a principal, o centro da vila mudou de lugar. */
+    private static final int RUIN_REACH = 11;
     /** Entre uma casa e outra cabe uma rua. Só quando a terra aperta elas encostam mais. */
     private static final int STREET_TILES = 2;
     private static final int TIGHT_TILES = 1;
@@ -97,7 +101,9 @@ public final class Villages {
     private final Chronicle chronicle;
     private final Relations relations;
 
-    private final int[] rebuilding = new int[CAPACITY];
+    /** As obras de cada vila, {@link #SITES} vagas por vila: várias casas caídas sobem ao mesmo tempo. */
+    public static final int SITES = 4;
+    private final int[] rebuilding = new int[CAPACITY * SITES];
     private final int[] faction = new int[CAPACITY];
     private final int[] center = new int[CAPACITY];
     private final int[] houses = new int[CAPACITY];
@@ -675,31 +681,69 @@ public final class Villages {
         int wanted = Math.min(MAX_HOUSES, 1 + residents[v] / RESIDENTS_PER_HOUSE);
         // Casa que caiu, quem ficou reergue, mesmo sendo poucos, e depressa: o
         // lugar está escolhido, e parte do material, ali.
-        boolean ruined = houses[v] < Math.min(MAX_HOUSES, 1 + 2 * residents[v]) && ruinFor(v, territory) != NONE;
-        rebuilding[v] = NONE;
+        boolean ruined = houses[v] < Math.min(MAX_HOUSES, 1 + 2 * residents[v]) && ruinFor(v, territory, 0) != NONE;
+        clearSites(v);
         if (houses[v] >= wanted && !ruined || siegeSeconds[v] > 0) {
             buildSeconds[v] = 0;
             return;
         }
-        if (grieving[v]) {
-            buildSeconds[v] = RUBBLE_SECONDS - 1; // acabado o luto, o andaime vem logo
+        if (ruined) {
+            buildSeconds[v] = 0;
+            raiseRuins(v, territory, now);
             return;
         }
-        // O lugar já está escolhido: na ruína primeiro se tira o entulho, e em casa nova a gente já se junta ali.
-        rebuilding[v] = nextSpot(v, territory);
-        int helping = ruined ? handsAt(rebuilding[v]) : 1;
-        if (helping == 0 && (int) now % SLOW_SECONDS != 0) {
-            return; // sem gente na obra, ela quase não anda: casa que sobe sozinha parece truque
+        if (grieving[v]) {
+            return;
         }
-        buildSeconds[v] += helping >= MANY_HANDS ? 2 : 1;
-        if (buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
+        // O lugar já está escolhido, e a gente já se junta ali.
+        int spot = nextSpot(v, territory);
+        rebuilding[v * SITES] = spot;
+        if (++buildSeconds[v] >= BUILD_SECONDS) {
             buildSeconds[v] = 0;
-            int spot = rebuilding[v];
-            rebuilding[v] = NONE;
+            clearSites(v);
             if (spot >= 0) {
                 addHouse(v, spot);
             }
         }
+    }
+
+    /** As casas caídas sobem juntas, a começar pelas do meio da vila: uma obra para cada punhado de gente. */
+    private void raiseRuins(int v, Territory territory, float now) {
+        int most = Math.min(SITES, 1 + residents[v] / RESIDENTS_PER_SITE);
+        for (int k = 0; k < most; k++) {
+            int site = ruinFor(v, territory, k);
+            if (site == NONE) {
+                break;
+            }
+            if (grieving[v]) {
+                // Acabado o luto, os andaimes sobem juntos.
+                ruins.raise(site, Math.max(ruins.raisedAt(site), RUBBLE_SECONDS));
+            }
+            rebuilding[v * SITES + k] = site;
+        }
+        for (int k = 0; k < most && !grieving[v]; k++) {
+            int site = rebuilding[v * SITES + k];
+            if (site == NONE) {
+                break;
+            }
+            int helping = handsAt(site);
+            if (helping == 0 && (int) now % SLOW_SECONDS != 0) {
+                continue; // sem gente na obra, ela quase não anda: casa que sobe sozinha parece truque
+            }
+            ruins.raise(site, ruins.raisedAt(site) + (helping >= MANY_HANDS ? 2 : 1));
+            if (ruins.raisedAt(site) >= REBUILD_SECONDS) {
+                ruins.raise(site, 0);
+                rebuilding[v * SITES + k] = NONE;
+                addHouse(v, site);
+            }
+        }
+        if (grieving[v]) {
+            clearSites(v);
+        }
+    }
+
+    private void clearSites(int v) {
+        Arrays.fill(rebuilding, v * SITES, (v + 1) * SITES, NONE);
     }
 
     private static final float GRIEF_TILES = 26f;
@@ -906,7 +950,7 @@ public final class Villages {
             foundedAt[v] = now;
             nameSeed[v] = scramble((int) world.seed() ^ (int) (world.seed() >>> 32), ++founded);
             buildSeconds[v] = 0;
-            rebuilding[v] = NONE;
+            clearSites(v);
             declineSeconds[v] = 0;
             siegeSeconds[v] = 0;
             besieger[v] = NONE;
@@ -1021,7 +1065,7 @@ public final class Villages {
     private int nextSpot(int v, Territory territory, int apart, int behind) {
         int centerX = center[v] % world.width();
         int centerY = center[v] / world.width();
-        int ruin = ruinFor(v, territory);
+        int ruin = ruinFor(v, territory, 0);
         if (ruin != NONE) {
             return ruin;
         }
@@ -1058,30 +1102,48 @@ public final class Villages {
         return NONE;
     }
 
-    /** Onde a vila ergue uma casa agora, numa ruína ou em terra livre, ou {@link #NONE}. Refeito a cada segundo. */
-    public int rebuildingOf(int v) {
-        return faction[v] < 0 ? NONE : rebuilding[v];
+    /** Onde a vila ergue uma casa agora, numa ruína ou em terra livre, ou {@link #NONE}: uma por vaga. Refeito a cada segundo. */
+    public int siteOf(int v, int slot) {
+        return faction[v] < 0 ? NONE : rebuilding[v * SITES + slot];
     }
 
-    /** Quanto da casa que se reergue já subiu, de 0 a 1. */
-    public float raisedPart(int v) {
-        return Math.max(0f, Math.min(1f, (buildSeconds[v] - RUBBLE_SECONDS) / (float) (REBUILD_SECONDS - RUBBLE_SECONDS)));
+    /** Há quantos segundos se trabalha nesta obra. */
+    private int workedAt(int v, int site) {
+        return ruins.levelAt(site) != 0 ? ruins.raisedAt(site) : buildSeconds[v];
+    }
+
+    /** Quanto da casa já subiu, de 0 a 1. */
+    public float raisedPart(int v, int site) {
+        return Math.max(0f, Math.min(1f, (workedAt(v, site) - RUBBLE_SECONDS) / (float) (REBUILD_SECONDS - RUBBLE_SECONDS)));
     }
 
     /** O entulho já saiu e o andaime está de pé. */
-    public boolean isScaffolded(int v) {
-        return rebuilding[v] != NONE && buildSeconds[v] >= RUBBLE_SECONDS;
+    public boolean isScaffolded(int v, int site) {
+        return workedAt(v, site) >= RUBBLE_SECONDS;
     }
 
-    private int ruinFor(int v, Territory territory) {
+    /** Duas obras não se encostam: a segunda espera a primeira acabar. */
+    private boolean isClearOfSites(int v, int x, int y, int slots) {
+        for (int k = 0; k < slots; k++) {
+            int other = rebuilding[v * SITES + k];
+            if (other != NONE && Math.abs(other % world.width() - x) <= TIGHT_TILES
+                    && Math.abs(other / world.width() - y) <= TIGHT_TILES) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A ruína mais perto do meio da vila em que dá para erguer, fora as que já são obra nas vagas de antes de {@code slot}. */
+    private int ruinFor(int v, Territory territory, int slot) {
         int best = NONE;
         int bestDistance = Integer.MAX_VALUE;
-        for (int dy = -HOUSE_REACH; dy <= HOUSE_REACH; dy++) {
-            for (int dx = -HOUSE_REACH; dx <= HOUSE_REACH; dx++) {
+        for (int dy = -RUIN_REACH; dy <= RUIN_REACH; dy++) {
+            for (int dx = -RUIN_REACH; dx <= RUIN_REACH; dx++) {
                 int x = center[v] % world.width() + dx;
                 int y = center[v] / world.width() + dy;
                 if (dx * dx + dy * dy < bestDistance && world.inBounds(x, y)
-                        && ruins.levelAt(world.index(x, y)) != 0
+                        && ruins.levelAt(world.index(x, y)) != 0 && isClearOfSites(v, x, y, slot)
                         && hasRoomAgain(x, y, faction[v], territory)) {
                     best = world.index(x, y);
                     bestDistance = dx * dx + dy * dy;
@@ -1155,9 +1217,21 @@ public final class Villages {
                 && (works == null || !works.tookThePlace(x, y)) && isFarFromHouses(x, y, TIGHT_TILES, TIGHT_TILES);
     }
 
+    /** Onde há muralha de pé ou subindo, e a beira dela. */
+    public interface Walls {
+        boolean crowds(int x, int y);
+    }
+
+    private Walls walls;
+
+    public void setWalls(Walls walls) {
+        this.walls = walls;
+    }
+
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart, int behind) {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
-                || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)) {
+                || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)
+                || walls != null && walls.crowds(x, y)) {
             return false;
         }
         return isFarFromHouses(x, y, apart, behind);
@@ -1195,7 +1269,9 @@ public final class Villages {
             out.writeFloat(foundedAt[v]);
             out.writeInt(nameSeed[v]);
             out.writeByte(buildSeconds[v]);
-            out.writeInt(rebuilding[v]);
+            for (int k = 0; k < SITES; k++) {
+                out.writeInt(rebuilding[v * SITES + k]);
+            }
             out.writeByte(declineSeconds[v]);
             out.writeByte(siegeSeconds[v]);
             out.writeInt(besieger[v]);
@@ -1243,8 +1319,12 @@ public final class Villages {
             foundedAt[v] = in.readFloat();
             nameSeed[v] = in.readInt();
             buildSeconds[v] = in.readByte();
-            rebuilding[v] = version >= 27 ? in.readInt() : NONE;
-            require(rebuilding[v] >= NONE && rebuilding[v] < houseOwner.length, "obra em " + rebuilding[v]);
+            clearSites(v);
+            for (int k = 0; k < (version >= 28 ? SITES : version >= 27 ? 1 : 0); k++) {
+                int site = in.readInt();
+                require(site >= NONE && site < houseOwner.length, "obra em " + site);
+                rebuilding[v * SITES + k] = site;
+            }
             declineSeconds[v] = in.readByte();
             siegeSeconds[v] = in.readByte();
             besieger[v] = in.readInt();
@@ -1288,7 +1368,7 @@ public final class Villages {
             }
         }
         if (version >= 13) {
-            ruins.readFrom(in);
+            ruins.readFrom(in, version);
         }
         lookForFalling();
     }

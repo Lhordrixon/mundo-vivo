@@ -65,7 +65,7 @@ adb shell input tap 1113 664   # Perigo
 sleep 2
 adb shell input tap 748 664    # Meteoro
 sleep 1
-adb shell input tap 930 300    # a vila, um pouco ao lado do meio
+adb shell input tap 930 195    # a vila, que subiu quando a barra abriu
 sleep 2
 adb shell input tap 1427 664   # Soltar: mão livre
 wait "$gravacao"

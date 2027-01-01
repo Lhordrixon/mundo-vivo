@@ -91,6 +91,7 @@ public final class Works {
     /** Segundos de martelo, somando os de todo mundo. */
     private static final float HOUSE_LABOUR = 14f;
     private static final float MILL_LABOUR = 24f;
+    private static final float DEPOT_LABOUR = 12f;
     private static final float FORGE_LABOUR = 20f;
 
     /** Folga de fogueira, depósito e moinho: dos lados, e à frente, para nada os tapar. */
@@ -263,7 +264,7 @@ public final class Works {
     /** Moinho ou forja: o que se ergue e não é casa. */
     private boolean isWorkshop(int tile) {
         return place[tile] == Place.MILL.ordinal() || place[tile] == Place.FORGE.ordinal()
-                || place[tile] == Place.WATERMILL.ordinal();
+                || place[tile] == Place.WATERMILL.ordinal() || place[tile] == Place.DEPOT.ordinal();
     }
 
     /** O canto de uma das lavouras da vila, ou {@link Villages#NONE}. */
@@ -385,13 +386,24 @@ public final class Works {
 
     /** Um raio, ou o chão que mudou: o que não aguenta some. */
     public void strike(int tile) {
+        strike(tile, 0);
+    }
+
+    /** A casa do depósito caiu, mas não virou cinza: metade se tira dos escombros, e espera o depósito novo. */
+    public void crush(int tile) {
+        strike(tile, 2);
+    }
+
+    private void strike(int tile, int part) {
         if (place[tile] == Place.NONE.ordinal()) {
             return;
         }
         int v = owner[tile];
         if (tile == depot[v]) {
             depot[v] = Villages.NONE;
-            Arrays.fill(stock, v * Good.VALUES.length, (v + 1) * Good.VALUES.length, 0);
+            for (int good = v * Good.VALUES.length; good < (v + 1) * Good.VALUES.length; good++) {
+                stock[good] = part == 0 ? 0 : stock[good] / part;
+            }
         } else if (tile == fire[v]) {
             fire[v] = Villages.NONE;
         } else if (tile == mill[v]) {
@@ -454,6 +466,10 @@ public final class Works {
         // Vila nova ergue o depósito na hora; a que perdeu o dela leva um tempo para se ajeitar.
         if (depot[v] == Villages.NONE && (villages.housesOf(v) < 3 || (seconds + v) % DEPOT_SECONDS == 0)) {
             depot[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.DEPOT);
+            if (depot[v] != Villages.NONE && villages.housesOf(v) >= 3 && (site[v] == Villages.NONE || !isWorkshop(site[v]))) {
+                // Já guarda comida desde o primeiro dia, mas a coberta se ergue com andaime e martelo.
+                begin(v, depot[v], DEPOT_LABOUR);
+            }
         }
         if ((seconds + v) % FIREWOOD_SECONDS == 0 && isLit(v) && stockOf(v, Good.WOOD) > 0) {
             spend(v, Good.WOOD, 1);
@@ -541,6 +557,12 @@ public final class Works {
                 (tent ? HOUSE_WOOD : tall ? TALL_HOUSE_WOOD : HOUSE_STONE) / part)) {
             begin(v, house, HOUSE_LABOUR / part);
         }
+    }
+
+    /** Quanto do depósito já está de pé, de 0 a 1: menos de 1 só enquanto ele é a obra da vila. */
+    public float depotRaised(int village) {
+        return depot[village] == Villages.NONE || site[village] != depot[village] ? 1f
+                : Math.max(0f, Math.min(1f, 1f - siteLabour[village] / DEPOT_LABOUR));
     }
 
     private void begin(int v, int tile, float labour) {

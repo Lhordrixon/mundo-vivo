@@ -29,6 +29,8 @@ public final class Ruins {
     private final byte[] level;
     private final byte[] left;
     private final int[] name;
+    /** Há quantos segundos de obra a casa que caiu aqui sobe de novo. */
+    private final byte[] raised;
     /** Quantas ruínas há em cada quadrado de {@link #REFOUND_TILES} de lado. */
     private static final int BLOCK = REFOUND_TILES;
     private final int across;
@@ -41,6 +43,7 @@ public final class Ruins {
         level = new byte[tiles];
         left = new byte[tiles];
         name = new int[tiles];
+        raised = new byte[tiles];
         across = (width + BLOCK - 1) / BLOCK;
         blocks = new int[across * ((tiles / width + BLOCK - 1) / BLOCK)];
     }
@@ -53,6 +56,14 @@ public final class Ruins {
     /** O nome, em número, da vila de que ela era. */
     int nameAt(int tile) {
         return name[tile];
+    }
+
+    int raisedAt(int tile) {
+        return raised[tile];
+    }
+
+    void raise(int tile, int workSeconds) {
+        raised[tile] = (byte) workSeconds;
     }
 
     /** De 0 a 1, o quanto ainda está de pé. */
@@ -70,6 +81,7 @@ public final class Ruins {
             count(tile, level[tile] == 0 ? 1 : 0);
             level[tile] = (byte) houseLevel;
             left[tile] = (byte) WHOLE;
+            raised[tile] = 0;
             name[tile] = villageName;
             version++;
         }
@@ -158,11 +170,12 @@ public final class Ruins {
                 out.writeByte(level[tile]);
                 out.writeByte(left[tile]);
                 out.writeInt(name[tile]);
+                out.writeByte(raised[tile]);
             }
         }
     }
 
-    void readFrom(DataInput in) throws IOException {
+    void readFrom(DataInput in, int saved) throws IOException {
         seconds = in.readInt();
         version++;
         for (int count = in.readInt(); count > 0; count--) {
@@ -177,6 +190,10 @@ public final class Ruins {
             level[tile] = (byte) was;
             left[tile] = (byte) still;
             name[tile] = in.readInt();
+            raised[tile] = saved >= 28 ? in.readByte() : 0;
+            if (raised[tile] < 0) {
+                throw new IOException("obra impossível no save");
+            }
         }
     }
 }

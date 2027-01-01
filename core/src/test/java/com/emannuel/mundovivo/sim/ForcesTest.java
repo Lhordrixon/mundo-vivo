@@ -24,6 +24,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 class ForcesTest {
 
@@ -223,7 +225,7 @@ class ForcesTest {
                 saved += sim.villages().villageAt(house) != Villages.NONE ? 1 : 0;
             }
         }
-        assertTrue(helped * 3 > lit, "só em " + helped + " de " + lit + " fogos veio alguém");
+        assertTrue(helped * 2 > lit, "só em " + helped + " de " + lit + " fogos veio alguém");
         assertTrue(saved > 0 && saved < lit, saved + " casas salvas de " + lit);
     }
 
@@ -231,7 +233,7 @@ class ForcesTest {
     @DisplayName("depois do meteoro, a vila se junta em volta da cratera e só depois ergue de novo")
     void griefComesBeforeTheScaffold() {
         int gathered = 0;
-        int raised = 0;
+        int together = 0;
         for (long seed : new long[] {1L, 2L, 3L}) {
             Simulation sim = played(seed, 300f);
             int center = biggestVillage(sim);
@@ -243,11 +245,15 @@ class ForcesTest {
             int most = 0;
             for (float t = 0f; t < 60f; t += STEP) {
                 sim.step(STEP);
-                boolean scaffold = sim.villages().exists(village) && sim.villages().isScaffolded(village);
-                if (t > 1f && t < Forces.SHOCK_SECONDS - 1f) {
-                    assertFalse(scaffold, "andaime " + t + " s depois da batida");
+                int sites = 0;
+                for (int k = 0; k < Villages.SITES && sim.villages().exists(village); k++) {
+                    int site = sim.villages().siteOf(village, k);
+                    sites += site != Villages.NONE && sim.villages().isScaffolded(village, site) ? 1 : 0;
                 }
-                raised += scaffold ? 1 : 0;
+                if (t > 1f && t < Forces.GRIEF_SECONDS - 1f) {
+                    assertEquals(0, sites, "andaime " + t + " s depois da batida");
+                }
+                together = Math.max(together, sites);
                 int still = 0;
                 for (int i = 0; i < sim.population(); i++) {
                     still += sim.forces().rimFor(sim.creatures().activeAt(i)) == -2 ? 1 : 0;
@@ -257,7 +263,66 @@ class ForcesTest {
             gathered += most;
         }
         assertTrue(gathered >= 9, "só " + gathered + " pessoas pararam diante de três crateras");
-        assertTrue(raised > 0, "ninguém ergueu nada depois do luto");
+        assertTrue(together > 1, "no máximo " + together + " obra de cada vez");
+    }
+
+    @Test
+    @DisplayName("no meio da vila o meteoro derruba mais de uma casa, e a fome depois dele é quase a de um mundo sem meteoro")
+    void theWaveFellsHousesAndNobodyStarvesByTheRim() {
+        int hungry = 0;
+        int alive = 0;
+        int hungryWithout = 0;
+        for (long seed = 1L; seed <= 6L; seed++) {
+            Simulation sim = played(seed, 300f);
+            Simulation calm = played(seed, 300f); // o mesmo mundo, sem o golpe
+            int center = biggestVillage(sim);
+            int village = sim.villages().villageAt(center);
+            int houses = sim.villages().housesOf(village);
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+                calm.step(STEP);
+            }
+            assertTrue(houses - sim.villages().housesOf(village) >= 3, houses + " casas, e sobraram " + sim.villages().housesOf(village));
+            List<Creature> near = around(sim, village);
+            int before = near.size();
+            hungry += starvedIn45Seconds(sim, near);
+            alive += before;
+            hungryWithout += starvedIn45Seconds(calm, around(calm, village));
+        }
+        assertTrue(hungry <= hungryWithout + alive / 8,
+                hungry + " de fome em " + alive + ", e sem meteoro " + hungryWithout);
+    }
+
+    private static List<Creature> around(Simulation sim, int village) {
+        List<Creature> near = new ArrayList<>();
+        for (int i = 0; i < sim.population(); i++) {
+            Creature c = sim.creatures().activeAt(i);
+            if (sim.villages().squaredDistance(village, c.x, c.y) < 100f) {
+                near.add(c);
+            }
+        }
+        return near;
+    }
+
+    private static int starvedIn45Seconds(Simulation sim, List<Creature> near) {
+        List<Long> ids = new ArrayList<>();
+        for (Creature c : near) {
+            ids.add(c.id);
+        }
+        int starved = 0;
+        for (float t = 0f; t < 45f; t += STEP) {
+            sim.step(STEP);
+            for (int i = near.size() - 1; i >= 0; i--) {
+                Creature c = near.get(i);
+                if (c.id != ids.get(i) || c.health <= 0f) {
+                    starved += Creature.CAUSE_STARVATION.equals(c.lastDamageCause) ? 1 : 0;
+                    near.remove(i);
+                    ids.remove(i);
+                }
+            }
+        }
+        return starved;
     }
 
     @Test

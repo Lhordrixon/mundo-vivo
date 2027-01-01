@@ -399,8 +399,9 @@ public final class VillageRenderer implements Disposable {
             case DEPOT:
                 batch.setColor(sky.nature(1f, 0.96f * (1f - sootAt(tile))));
                 float since = now - bornAt[tile];
-                if (since >= 0f && since < BUILDING_SECONDS) {
-                    store.drawRising(batch, x, y, scale, 0.1f + 0.9f * since / BUILDING_SECONDS);
+                boolean inWorks = works.villageOfSite(tile) != Villages.NONE;
+                if (inWorks || since >= 0f && since < BUILDING_SECONDS) {
+                    store.drawRising(batch, x, y, scale, 0.1f + 0.9f * (inWorks ? works.depotRaised(v) : since / BUILDING_SECONDS));
                     batch.setColor(Color.WHITE);
                     scaffold.draw(batch, x, y, scale);
                     break;
@@ -627,8 +628,10 @@ public final class VillageRenderer implements Disposable {
         ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
         batch.setColor(Color.WHITE);
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            if (villages.exists(v) && villages.rebuildingOf(v) == tile) {
-                drawSite(batch, sky, v, scale);
+            for (int k = 0; k < Villages.SITES && villages.exists(v); k++) {
+                if (villages.siteOf(v, k) == tile) {
+                    drawSite(batch, sky, v, tile, scale);
+                }
             }
         }
     }
@@ -636,22 +639,21 @@ public final class VillageRenderer implements Disposable {
     /** As casas novas que sobem nesta linha em terra livre: o andaime vem antes da casa. */
     private void drawNewSites(SpriteBatch batch, View view, SkyRenderer sky, int row, float scale) {
         for (int v = 0; v < Villages.CAPACITY; v++) {
-            int tile = villages.rebuildingOf(v);
+            int tile = villages.siteOf(v, 0); // em terra livre, uma de cada vez
             if (tile != Villages.NONE && tile / world.width() == row && villages.ruins().levelAt(tile) == 0
                     && villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
                     && view.shows(centerX(tile), centerY(tile), OVERHANG * scale)) {
-                drawSite(batch, sky, v, scale);
+                drawSite(batch, sky, v, tile, scale);
             }
         }
     }
 
-    private void drawSite(SpriteBatch batch, SkyRenderer sky, int v, float scale) {
-        int tile = villages.rebuildingOf(v);
-        if (villages.isScaffolded(v)) {
+    private void drawSite(SpriteBatch batch, SkyRenderer sky, int v, int tile, float scale) {
+        if (villages.isScaffolded(v, tile)) {
             // A casa sobe atrás do andaime, do chão para o telhado: vê-se quanto falta.
             int drawing = villages.peopleOf(v).people * DRAWINGS + (hallTile[v] == tile ? HOUSES + hallOf(v)
                     : (Villages.scramble(tile, 7) >>> 8) % HouseArt.VARIANTS);
-            float part = 0.25f + 0.7f * villages.raisedPart(v);
+            float part = 0.25f + 0.7f * villages.raisedPart(v, tile);
             raisedAt[tile] = simulation.elapsedSeconds();
             batch.setColor(sky.nature(1f));
             walls[drawing].drawRising(batch, centerX(tile), centerY(tile) - 3f, scale, part);

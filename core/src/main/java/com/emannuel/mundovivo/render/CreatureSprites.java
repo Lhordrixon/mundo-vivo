@@ -11,7 +11,11 @@ final class CreatureSprites {
     static final String[] NAMES = {"orelhudo", "chifrudo", "cervo", "lobo", "guelrudo", "toupeiro", "plumado", "chapeludo", "lanudo",
             "bisonho", "ursao", "gaivao", "rasante", "saltico", "javardo", "cascudo", "barbatao", "prateado"};
 
-    private static final int LOOKS = 4;
+    /** A roupa de cada ofício, na ordem em que fica na folha: quem a tem anda com ela, trabalhando ou não. */
+    private static final String[] TRADES = {"roca", "lenha", "pedra", "obra", "forja"};
+    private static final int ELDER = 4;
+    private static final int FIRST_TRADE = 5;
+    private static final int LOOKS = FIRST_TRADE + TRADES.length;
 
     private final Figure[] figures = new Figure[Species.VALUES.length * LOOKS];
     private final Sheet.Piece crown;
@@ -30,6 +34,11 @@ final class CreatureSprites {
             figures[species.ordinal() * LOOKS + 1] = new Figure(sheet, name + ".cria");
             figures[species.ordinal() * LOOKS + 2] = new Figure(sheet, name + ".ferro");
             figures[species.ordinal() * LOOKS + 3] = new Figure(sheet, name + ".outro");
+            Figure plain = figures[species.ordinal() * LOOKS];
+            figures[species.ordinal() * LOOKS + ELDER] = new Figure(sheet, name + ".velho", plain);
+            for (int i = 0; i < TRADES.length; i++) {
+                figures[species.ordinal() * LOOKS + FIRST_TRADE + i] = new Figure(sheet, name + "." + TRADES[i], plain);
+            }
         }
         SpriteBook book = SpriteBook.get();
         for (int i = 0; i < balloons.length; i++) {
@@ -43,8 +52,9 @@ final class CreatureSprites {
         shoulder[Labour.Job.MINE.ordinal()] = sheet.add(book.page("ombro/picareta").body);
         shoulder[Labour.Job.SOW.ordinal()] = sheet.add(book.page("ombro/enxada").body);
         shoulder[Labour.Job.REAP.ordinal()] = sheet.add(book.page("ombro/foice").body);
-        shoulder[Labour.Job.BUILD.ordinal()] = sheet.add(book.page("ombro/martelo").body);
-        shoulder[Labour.Job.FORGE.ordinal()] = shoulder[Labour.Job.BUILD.ordinal()];
+        shoulder[Labour.Job.BUILD.ordinal()] = sheet.add(book.page("ombro/tabua").body);
+        shoulder[Labour.Job.NONE.ordinal()] = sheet.add(book.page("ombro/cesta").body);
+        shoulder[Labour.Job.FORGE.ordinal()] = sheet.add(book.page("ombro/martelo").body);
         crown = sheet.add(book.page("coroa").body);
         for (int i = 0; i < wings.length; i++) {
             wings[i] = sheet.add(book.page("asa/" + i).body);
@@ -63,6 +73,26 @@ final class CreatureSprites {
     /** O outro jeito do mesmo povo: túnica mais comprida e outras cores na cabeça. */
     Figure other(Species species) {
         return figures[species.ordinal() * LOOKS + 3];
+    }
+
+    /** Cabelo branco e bengala. */
+    Figure elder(Species species) {
+        return figures[species.ordinal() * LOOKS + ELDER];
+    }
+
+    /** O chapéu, o avental e o corpo de quem faz isto, ou nulo se o trabalho não tem roupa. */
+    Figure dressedFor(Species species, Labour.Job job) {
+        int trade;
+        switch (job) {
+            case SOW:
+            case REAP:  trade = 0; break;
+            case CHOP:  trade = 1; break;
+            case MINE:  trade = 2; break;
+            case BUILD: trade = 3; break;
+            case FORGE: trade = 4; break;
+            default:    return null;
+        }
+        return figures[species.ordinal() * LOOKS + FIRST_TRADE + trade];
     }
 
     /** As asas abertas, atrás do corpo de quem voa. */

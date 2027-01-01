@@ -12,8 +12,8 @@ final class Figure {
     enum Gesture {
         STAND("parado"), WALK("andar"), ACT("agir"), DIE("morrer"), SHOOT("atira"), EAT("come"),
         // Cada ofício tem o seu, com a ferramenta já na mão.
-        CHOP("corta"), MINE("quebra"), SOW("planta"), REAP("colhe"), BUILD("ergue"), CARRY("leva"),
-        TALK("fala"), FLEE("foge"), DANCE("danca"), MOURN("luto"), POINT("aponta"), SLEEP("dorme"), SCARE("susto"), DOUSE("balde");
+        CHOP("corta"), MINE("quebra"), SOW("planta"), REAP("colhe"), BUILD("ergue"), FORGE("forja"), CARRY("leva"),
+        TALK("fala"), FLEE("foge"), DANCE("danca"), MOURN("luto"), POINT("aponta"), SLEEP("dorme"), SCARE("susto"), DOUSE("balde"), SWEEP("varre");
 
         private static final Gesture[] VALUES = values();
         final String art;
@@ -33,6 +33,11 @@ final class Figure {
 
     /** @param name o nome no ateliê, com {@code .cria}, {@code .ferro} ou {@code .outro} se for o caso */
     Figure(Sheet sheet, String name) {
+        this(sheet, name, null);
+    }
+
+    /** @param plain de quem vêm os gestos que este jeito não tem: o mesmo povo, sem a roupa do ofício */
+    Figure(Sheet sheet, String name, Figure plain) {
         SpriteBook book = SpriteBook.get();
         for (Gesture gesture : Gesture.VALUES) {
             int frames = 0;
@@ -40,6 +45,11 @@ final class Figure {
                 frames++;
             }
             int g = gesture.ordinal();
+            if (frames == 0 && plain != null) {
+                bodies[g] = plain.bodies[g];
+                clothes[g] = plain.clothes[g];
+                continue;
+            }
             bodies[g] = new Sheet.Piece[frames];
             clothes[g] = new Sheet.Piece[frames];
             for (int i = 0; i < frames; i++) {

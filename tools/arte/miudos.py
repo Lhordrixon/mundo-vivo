@@ -10,6 +10,9 @@ import math
 from atelie import Tela
 
 # A cabeça de cada povo: cinco linhas, a última encosta no ombro. O ponto é vazio.
+# A tela de uma pessoa, e onde cai o pé: larga, porque a ferramenta passa por cima da cabeça.
+LADO, ALTO, PE_X, PE_Y = 44, 32, 20, 28
+
 CABECAS = {
     'orelhudo': (['.ff......', '..fFff...', '..fFFFf..', 'sSfSSSsSs', '..sSkSk..', '..sSSSS..'], -4,
                  {'f': 'mata2', 'F': 'mata3', 's': 'areia1', 'S': 'areia2', 'k': 'ink'}),
@@ -47,19 +50,24 @@ BORDA = {'roupa1': 'roupa1', 'roupa2': 'roupa1', 'roupa3': 'roupa1', 'roupa4': '
 
 # Por quadro: o tronco para a frente, quanto abaixa, os dois pés, a mão de trás, a da frente, e a ferramenta e o ângulo.
 POSES = {
-    'corta': [(-1, 0, (-2, 1), (-4, -7), (-4, -8), ('machado', -125)), (0, 0, (-2, 1), (2, -7), (3, -7), ('machado', -70)),
-              (1, 0, (-2, 2), (3, -3), (4, -3), ('machado', 10)), (1, 0, (-2, 2), (3, -3), (4, -3), ('machado', 0))],
-    'quebra': [(-1, 0, (-2, 1), (-4, -8), (-3, -9), ('picareta', -115)), (0, 0, (-2, 1), (2, -9), (3, -9), ('picareta', -60)),
-               (2, 1, (-2, 2), (3, -2), (4, -2), ('picareta', 30)), (1, 1, (-2, 2), (3, -3), (4, -3), ('picareta', 10))],
-    'planta': [(0, 0, (-1, 1), (1, -5), (3, -6), ('enxada', -50)), (2, 1, (-2, 2), (2, -3), (4, -3), ('enxada', 40)),
-               (1, 1, (-2, 2), (1, -2), (3, -2), ('enxada', 45)), (0, 0, (-1, 1), (-2, -3), (4, -5), ('semente', 0)),
-               (0, 0, (-1, 1), (-2, -3), (5, -4), ('semente', 1))],
-    'colhe': [(1, 1, (-2, 2), (3, -2), (5, -5), ('foice', -60)), (2, 1, (-2, 2), (3, -2), (4, -2), ('foice', 0)),
-              (0, 0, (-1, 1), (1, -9), (3, -9), ('feixe', 0)), (0, -1, (-1, 1), (1, -9), (3, -9), ('feixe', 0))],
-    'ergue': [(-1, 0, (-1, 1), (3, -3), (-4, -8), ('martelo', -110)), (1, 0, (-1, 1), (3, -3), (4, -4), ('martelo', 10)),
-              (0, 0, (-1, 1), (3, -3), (3, -6), ('martelo', -45))],
-    'fala': [(1, 0, (-1, 1), None, (6, -5), None), (1, -1, (-1, 1), (-3, -4), (6, -9), None),
-             (0, 0, (-1, 1), (-5, -6), (6, -6), None), (-1, 0, (-1, 1), None, (2, -3), None)],
+    'corta': [(-1, 0, (-3, 1), (-3, -7), (-3, -8), ('machado', -150)), (0, 0, (-2, 1), (1, -8), (2, -9), ('machado', -85)),
+              (1, 0, (-3, 2), (4, -4), (5, -4), ('machado', -40)), (1, 1, (-3, 2), (4, -4), (5, -4), ('machado', -34))],
+    'quebra': [(-1, 0, (-2, 1), (-2, -9), (-1, -10), ('picareta', -120)), (0, -1, (-2, 1), (2, -10), (3, -10), ('picareta', -60)),
+               (3, 2, (-3, 2), (4, -3), (5, -3), ('picareta', 40)), (2, 1, (-3, 2), (4, -4), (5, -4), ('picareta', 15))],
+    'planta': [(0, 0, (-2, 1), (1, -7), (3, -8), ('enxada', -60)), (3, 2, (-3, 2), (3, -5), (5, -6), ('enxada', 24)),
+               (2, 2, (-3, 2), (1, -5), (3, -6), ('enxada', 24)), (1, 0, (-2, 2), (-2, -3), (5, -5), ('semente', 0)),
+               (1, 1, (-2, 2), (-2, -3), (6, -4), ('semente', 1))],
+    'colhe': [(0, 1, (-3, 2), (1, -4), (4, -5), ('foice', -35)), (2, 2, (-3, 2), (2, -4), (4, -5), ('foice', 5)),
+              (1, 2, (-3, 3), (-1, -4), (1, -5), ('foice', 5)), (0, -1, (-1, 1), (-3, -9), (3, -9), ('feixe', 0))],
+    'ergue': [(-1, 0, (-2, 1), (4, -3), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (4, -3), (1, -10), ('martelo', -20)),
+              (0, 0, (-2, 1), (4, -3), (0, -9), ('martelo', -70))],
+    'forja': [(-1, 0, (-2, 1), (5, -4), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (5, -5), (3, -9), ('martelo', -5)),
+              (0, 0, (-2, 1), (5, -4), (1, -9), ('martelo', -70))],
+    'fala': [(0, 0, (-1, 1), (-3, -2), (5, -4), 'voz'), (0, -1, (-1, 1), (-3, -2), (5, -7), 'voz2'),
+             (0, 0, (-1, 1), (-4, -4), (5, -3), 'voz'), (0, 0, (-1, 1), (-3, -2), (2, -4), None)],
+    # Quem não tem ofício varre a frente da casa.
+    'varre': [(0, 0, (-2, 1), (1, -5), (3, -7), ('vassoura', 62)), (1, 1, (-2, 1), (2, -5), (4, -6), ('vassoura', 42)),
+              (1, 0, (-2, 1), (2, -5), (3, -7), ('vassoura', 80))],
     'danca': [(-1, 0, (-3, 1), (-4, -8), (4, -4), None), (0, -2, (-1, 1), (-4, -9), (4, -9), None),
               (1, 0, (-1, 3), (-4, -4), (4, -8), None), (0, 1, (-2, 2), (-4, -4), (4, -4), None)],
     # De pé com a cabeça caída, e curvado com as duas mãos no rosto: quem perdeu a casa.
@@ -79,47 +87,84 @@ def traco(t, x0, y0, x1, y1, cor):
         t.px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, cor)
 
 
+def solta(t, x, y, cor):
+    """O que está no ar, como a semente e a voz: sem fio em volta, que juntaria tudo num borrão."""
+    x, y = int(round(x)), int(round(y))
+    t.no_ar = getattr(t, 'no_ar', {})
+    t.no_ar[(x, y)] = cor
+
+
 def utensilio(t, x, y, nome, graus, ferro):
     if nome == 'semente':
-        for k in range(3):
-            t.px(x + 1 + k, y + 1 + k + (2 if graus else 0), 'fogo3')
+        # Um punhado que se abre em leque e cai no sulco.
+        for dx, dy in (((1, -1), (3, -2), (5, -1), (3, 1), (6, 1)) if not graus else ((2, 2), (4, 1), (6, 3), (4, 4), (7, 4))):
+            solta(t, x + dx, y + dy, 'fogo3')
+        for dx in range(-9, -5):  # a sacola de sementes, a tiracolo
+            for dy in range(1, 5):
+                t.px(x + dx, y + dy, 'terra2' if dy == 1 else 'terra3')
         return
     if nome == 'balde':  # cheio, virando, e a água no ar
-        corpo = ((-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1), (-1, 2), (0, 2), (1, 2)) if graus == 0 else \
-            ((0, -1), (0, 0), (0, 1), (1, -1), (1, 0), (1, 1), (2, -1), (2, 0), (2, 1))
-        for dx, dy in corpo:
-            boca = dy == 0 if graus == 0 else dx == 2
-            t.px(x + dx, y + dy, 'mar4' if boca else 'terra3' if (dy if graus == 0 else dx) == 1 else 'cinza3')
-        for dx, dy, c in {0: (), 1: ((3, -1, 'mar4'), (3, 0, 'mar3'), (4, -2, 'mar4')),
-                          2: ((3, 0, 'mar3'), (4, -1, 'mar4'), (5, -2, 'mar4'), (5, -1, 'mar3'), (6, -3, 'branco'), (6, -2, 'mar4'), (7, -2, 'mar3'), (7, -4, 'mar4'))}[graus]:
-            t.px(x + dx, y + dy, c)
+        if graus == 0:
+            for dy in range(5):
+                for dx in range(-2, 3):
+                    if dy < 4 or abs(dx) < 2:
+                        t.px(x + dx, y + dy, 'mar4' if dy == 0 else 'cinza2' if dy in (1, 3) else 'terra3')
+            return
+        for dx in range(5):
+            for dy in range(-2, 3):
+                if dx or abs(dy) < 2:
+                    t.px(x + dx, y + dy, 'mar4' if dx == 4 else 'cinza2' if dx in (1, 3) else 'terra3')
+        jato = ((5, -2), (6, -2), (5, -1), (6, -1), (7, -2), (5, 0)) if graus == 1 else \
+            tuple((5 + k, round(-1 - 4 * math.sin(k / 9 * math.pi)) + e) for k in range(10) for e in ((0, 1, 2) if k > 2 else (0, 1)))
+        for k, (dx, dy) in enumerate(jato):
+            t.px(x + dx, y + dy, ('mar4', 'branco', 'mar3')[k % 3])
         return
-    if nome == 'feixe':
-        for dx, dy, c in ((-2, -3, 'fogo2'), (-1, -3, 'fogo3'), (0, -3, 'fogo3'), (1, -3, 'fogo2'), (-1, -2, 'fogo2'), (0, -2, 'fogo3'), (-1, -1, 'terra3'),
-                          (0, -1, 'terra3'), (-2, 0, 'fogo1'), (-1, 0, 'fogo2'), (0, 0, 'fogo2'), (1, 0, 'fogo1')):
-            t.px(x - 1 + dx, y + dy, c)
+    if nome == 'feixe':  # a braçada de trigo, por cima da cabeça
+        for dy, x0, x1 in ((-6, -5, 6), (-5, -4, 5), (-4, -3, 4), (-3, -2, 3), (-2, -3, 4), (-1, -4, 5)):
+            for dx in range(x0, x1):
+                t.px(x - 3 + dx, y + dy, 'terra3' if dy == -3 else ('fogo2', 'fogo3', 'fogo1')[(dx + dy) % 3])
         return
     g = math.radians(graus)
     u, v = math.cos(g), math.sin(g)
-    n = 5.2 if nome in ('martelo', 'foice') else 6.2
+    if nome == 'vassoura':
+        traco(t, x - 5 * u, y - 5 * v, x + 5 * u, y + 5 * v, 'terra3')
+        for k in range(5, 9):
+            for l in range(-(k - 3) // 2, (k - 3) // 2 + 1):
+                t.px(x + u * k - v * l, y + v * k + u * l, 'rubro2' if k == 5 else 'fogo2' if l % 2 else 'fogo1')
+        if graus < 60:
+            for dx, dy in ((8, 4), (10, 3), (11, 5), (9, 1)):  # a poeira
+                solta(t, x + dx, y + dy, 'areia2')
+        return
+    n = {'martelo': 6.2, 'foice': 8.5, 'enxada': 8.5}.get(nome, 7.5)
     a, b = x + u * n, y + v * n
     traco(t, x - u, y - v, a, b, 'terra3')
     claro, escuro = ('branco', 'cinza3') if ferro else ('branco', 'cinza2')
     # A lâmina fica do lado para onde se bate.
-    for k, l, c in {'machado': ((1, 0, claro), (2, 0, claro), (3, 0, claro), (1, -1, claro), (2, -1, claro), (3, -1, escuro), (3, 1, claro), (0, 0, escuro)),
-                    'picareta': ((3, -1, escuro), (2, 0, claro), (1, 0, claro), (0, 0, claro), (-1, 0, claro), (-2, 0, claro), (-3, -1, escuro)),
-                    'martelo': ((2, 0, claro), (1, 0, claro), (0, 0, claro), (-1, 0, claro), (-2, 0, escuro), (2, 1, claro), (1, 1, claro), (0, 1, claro), (-1, 1, claro), (-2, 1, escuro)),
-                    'enxada': ((0, 0, escuro), (1, 0, claro), (2, 0, claro), (3, 0, claro), (3, -1, claro), (2, -1, escuro), (4, -1, claro)),
-                    'foice': ((0, 0, escuro), (1, 1, claro), (2, 1, claro), (3, 1, claro), (4, 0, claro))}[nome]:
+    # Grande, mais do que seria: a esta distância é pela lâmina que se sabe o que a pessoa faz.
+    for k, l, c in {'machado': [(k, l, 'cinza2' if k < 2 else claro) for k, a, b in ((-1, -1, 0), (0, -1, 1), (1, -1, 1), (2, -2, 1), (3, -3, 2), (4, -4, 2)) for l in range(a, b + 1)],
+                    'picareta': [(k, -abs(k) // 2 + 1, escuro if abs(k) > 3 else claro) for k in range(-5, 6)] + [(k, -abs(k) // 2, claro) for k in range(-3, 4)],
+                    'martelo': [(k, l, 'cinza3' if l == -1 else 'cinza2') for k in range(-2, 4) for l in (-1, 0, 1)],
+                    'enxada': [(0, 0, escuro)] + [(k, l, claro if k < 4 else 'branco') for k in (1, 2, 3, 4) for l in (-1, 0, 1)],
+                    'foice': [(0, 0, escuro)] + [(k, round(2.2 - (k - 3.5) ** 2 / 5.5), claro) for k in range(1, 9)] + [(k, round(1.2 - (k - 3.5) ** 2 / 5.5), 'branco') for k in range(2, 7)]}[nome]:
         t.px(a - v * k + u * l, b + u * k + v * l, c)
 
 
 def no_ombro(nome):
     """A ferramenta de quem vai para o trabalho: o cabo some atrás da pessoa, e a lâmina sobra por cima do ombro."""
-    t = Tela(32, 24, 14, 20)
+    t = Tela(LADO, ALTO, PE_X, PE_Y)
+    if nome == 'tabua':  # quem vai para a obra leva as tábuas
+        for k, c in enumerate(('areia2', 'areia1', 'terra3')):
+            for x in range(-11, 9):
+                t.px(x, -6 + k - (1 if x < -3 else 0), 'terra2' if x in (-11, 8) else c)
+        return contorno(t)
+    if nome == 'cesta':  # quem vai à feira ou à horta: a cesta cheia nas costas
+        for y, x0, x1 in ((-10, -9, -4), (-9, -10, -3), (-8, -10, -3), (-7, -10, -3), (-6, -9, -3), (-5, -9, -4)):
+            for x in range(x0, x1):
+                t.px(x, y, ('rubro3', 'fogo2', 'mata3')[x % 3] if y == -10 else 'areia2' if (x + y) % 2 else 'terra3')
+        return contorno(t)
     for k in range(2):  # cabo grosso: fino, sumia na rua
-        traco(t, 2, -5 + k, -7, -10 + k, 'terra3' if k else 'areia1')
-    utensilio(t, -3, -8, nome, -151, False)
+        traco(t, 3, -4 + k, -6, -10 + k, 'terra3' if k else 'areia1')
+    utensilio(t, -1, -8, nome, -146, False)
     return contorno(t)
 
 
@@ -145,8 +190,23 @@ def arma(t, nome, x, y, i, ferro):
             t.px(a + dx, b + dy, c[k])
 
 
-def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
-    t = Tela(32, 24, 14, 20)
+# A roupa de cada ofício: anda com a pessoa, trabalhando ou não. (cor do avental, cor do chapéu)
+TRAJES = {'roca': ('areia2', 'areia1'), 'lenha': ('terra1', 'rubro2'), 'pedra': ('cinza1', 'cinza2'),
+          'obra': ('terra2', 'fogo2'), 'forja': ('ink', 'terra1')}
+TRAJE_DE = {'planta': 'roca', 'colhe': 'roca', 'corta': 'lenha', 'quebra': 'pedra', 'ergue': 'obra', 'forja': 'forja'}
+# Por linha, a partir do alto da cabeça: de onde a onde vai o chapéu, e a cor.
+CHAPEUS = {
+    'roca': ((-1, 3, 6, 'areia2'), (0, 2, 7, 'areia1'), (1, 1, 8, 'rubro2'), (2, -2, 11, 'areia2')),
+    'lenha': ((-1, 2, 6, 'rubro3'), (0, 1, 7, 'rubro2'), (1, 0, 8, 'rubro1'), (2, -1, 1, 'terra3'), (3, -1, 1, 'terra3')),
+    'pedra': ((-1, 2, 6, 'cinza3'), (0, 1, 7, 'cinza2'), (1, 0, 8, 'cinza2'), (1, 7, 9, 'fogo3'), (0, 7, 9, 'fogo3'), (2, 0, 8, 'cinza1')),
+    'obra': ((-1, 3, 6, 'fogo3'), (0, 2, 7, 'fogo2'), (1, 1, 8, 'fogo2'), (2, 1, 11, 'fogo1')),
+    'forja': ((0, 1, 7, 'terra2'), (1, 1, 8, 'terra1'), (1, -2, 1, 'terra1'), (2, -3, -1, 'terra1')),
+}
+
+
+def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, velho=False):
+    t = Tela(LADO, ALTO, PE_X, PE_Y)
+    traje = None if cria else traje or TRAJE_DE.get(gesto)
     desce = avanca = 0
     pe_a, pe_c = (-1, 0), (1, 0)
     atras, frente, coisa = None, None, None
@@ -176,6 +236,12 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     else:
         avanca, desce, (a, c), atras, frente, coisa = POSES[gesto][i]
         pe_a, pe_c = (a, 0), (c, 0)
+    if velho:  # curvado, de bengala
+        avanca += 1
+        if gesto in ('parado', 'andar'):
+            atras, frente = None, (5, -4)
+    voz = coisa if isinstance(coisa, str) else None
+    coisa = None if voz else coisa
     largo = nome == 'toupeiro'  # o povo que cava é baixo e largo
     alto = 2 if cria or largo else 3  # do tronco
     perna = 1 if cria else 2
@@ -209,15 +275,32 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         larga = 1 if y > topo + 1 else 0
         for x in range(-3 if largo else -2, 3 + (1 if larga and outro or largo else 0)):
             t.px(x + d, y, 'roupa4' if x < 0 and y < barra else 'roupa3' if x < 2 and y < barra else 'roupa2')
-    avental = {'ergue': 'terra2', 'quebra': 'cinza1', 'corta': 'terra1', 'planta': 'areia2', 'colhe': 'areia2'}.get(gesto)
-    if avental and not cria:  # cada ofício tem o seu avental por cima da roupa
+    if traje:  # cada ofício tem o seu avental por cima da roupa, e o seu corpo
         for y in range(topo + 1, barra + 1):
             for x in (0, 1, 2):
-                t.px(x + avanca * (barra - y) / max(1, barra - topo), y, avental)
+                t.px(x + avanca * (barra - y) / max(1, barra - topo), y, TRAJES[traje][0])
+        if traje in ('lenha', 'forja'):  # ombros largos, de pele ou de couro
+            for x in range(-4 - largo, 5 + largo):
+                t.px(x + avanca, topo, 'terra3' if traje == 'lenha' else 'terra1')
+                if abs(x) > 2:
+                    t.px(x + avanca, topo + 1, 'terra2' if traje == 'lenha' else 'ink')
+        elif traje == 'pedra':  # o saco nas costas
+            for x, y, c in ((-4, 0, 'terra2'), (-5, 0, 'terra2'), (-4, 1, 'terra3'), (-5, 1, 'terra3'), (-6, 1, 'terra2'), (-4, 2, 'terra3'), (-5, 2, 'terra2')):
+                t.px(x - largo + avanca, topo + y, c)
+        elif traje == 'roca':  # a saia do avental abre embaixo
+            t.px(3 + largo, barra, 'areia2')
+            t.px(-3 - largo, barra, 'areia2')
     linhas, dx, cores = CABECAS[nome]
-    hx = dx + avanca + (1 if gesto in ('luto', 'fala', 'foge') else -1 if gesto == 'aponta' else 0)
-    hy = topo - len(linhas) + ((2, 1)[i % 2] if gesto == 'luto' else 0)
+    hx = dx + avanca + (1 if gesto in ('luto', 'foge') else -1 if gesto == 'aponta' else 0)
+    hy = topo - len(linhas) + ((2, 1)[i % 2] if gesto == 'luto' else 1 if velho else 0)
     t.troca = OUTRO[nome] if outro else None
+    if velho:  # cabelo branco
+        t.troca = {c: 'branco' if c in ('mata3', 'terra3', 'rosa', 'cinza2', 'fogo2', 'rubro3') else 'cinza3' for c in OUTRO[nome]}
+        if nome == 'chifrudo':
+            t.troca = {'terra2': 'cinza2', 'terra3': 'cinza3'}
+    elif traje and nome == 'chapeludo':  # o chapéu já é dele: muda a cor
+        claro = TRAJES[traje][1]
+        t.troca = {'rubro3': claro, 'rubro2': {'areia1': 'terra3', 'rubro2': 'rubro1', 'cinza2': 'cinza1', 'fogo2': 'fogo1', 'terra1': 'ink'}[claro]}
     if gesto == 'luto':  # de olhos fechados
         cores = dict(cores, k=PELE[nome], y=PELE[nome])
     t.carimbo_reto = None
@@ -226,15 +309,14 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
             if c != '.':
                 t.px(hx + k, hy + j, cores[c])
     t.troca = None
-    if gesto in ('planta', 'colhe') and nome != 'chapeludo':  # na roça, chapéu de palha
+    if traje and nome != 'chapeludo':
         base = hy + len(linhas) - 5
-        # Aba larga e reta, e uma fita escura: chapéu, e nunca coroa.
-        for y, x0, x1, c in ((0, 3, 6, 'areia1'), (1, 2, 7, 'terra3'), (2, -1, 10, 'areia2')):
+        for y, x0, x1, c in CHAPEUS[traje]:
             for x in range(x0, x1):
                 t.px(hx + x, base + y, c)
-    if gesto == 'ergue' and nome != 'chapeludo':  # na obra, faixa clara na testa
-        for x in range(2, 7):
-            t.px(hx + x, hy + len(linhas) - 4, 'branco')
+    elif traje == 'pedra':
+        for x, y in ((9, 2), (10, 2), (9, 3), (10, 3)):
+            t.px(hx + x, hy + y, 'fogo3')
     if ferro and not coisa:
         for j, linha in enumerate(ELMO[0]):
             for k, c in enumerate(linha):
@@ -250,8 +332,36 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
             t.px(x + 1, y + d, 'terra3')
         if i:
             traco(t, x - 3, y, x + 3, y, 'areia2'); t.px(x + 3, y, 'branco')
+    if gesto == 'ergue':  # a estaca que se prega
+        for x in range(6, 16):
+            for y in range(-6, 1):
+                t.px(x, y, 'terra2' if x in (6, 15) else 'terra3' if y % 2 else 'areia2')
+        for y in range(-10, 1):
+            t.px(7, y, 'areia1'); t.px(8, y, 'terra3')
+            if y > -9:
+                t.px(13, y, 'areia1'); t.px(14, y, 'terra3')
+    if gesto == 'corta' and i >= 2:  # as lascas de madeira
+        for x, y in ((14, -10), (16, -8), (13, -12), (17, -11)) if i == 2 else ((15, -6), (17, -4), (13, -13), (18, -8)):
+            solta(t, x, y, 'areia2')
+            solta(t, x + 1, y, 'areia1')
+    if gesto == 'forja':  # a bigorna, com a peça em brasa
+        for y, x0, x1, c in ((-5, 5, 14, 'cinza3'), (-4, 6, 13, 'cinza2'), (-3, 8, 12, 'cinza2'), (-2, 8, 12, 'cinza1'), (-1, 7, 13, 'cinza1'), (0, 6, 14, 'cinza1'), (-6, 7, 12, 'fogo1')):
+            for x in range(x0, x1):
+                t.px(x, y, c)
+        for x, y in ((8, -6), (9, -6), (10, -6)):
+            t.px(x, y, 'fogo3')
+        if i == 1:
+            for x, y in ((6, -9), (13, -9), (15, -7), (5, -7), (14, -11)):
+                solta(t, x, y, 'fogo2')
+    if velho and gesto in ('parado', 'andar'):
+        for y in range(-5, 1):
+            t.px(6, y, 'terra3')
+        t.px(5, -5, 'terra3')
     if coisa and not por_tras:
         utensilio(t, *frente, *coisa, ferro)
+    if voz:  # a fala sai da boca em riscos: quem só ouve não tem nenhum
+        for x, y in ((9, 3), (10, 4), (10, 5), (9, 6)) + (((11, 1), (12, 2), (13, 3), (13, 4), (13, 5), (13, 6), (12, 7), (11, 8)) if voz == 'voz2' else ()):
+            solta(t, hx + x + (1 if largo else 2 if nome == 'chapeludo' else 0), hy + len(linhas) - 6 + y, 'branco')
     if frente:
         traco(t, 1 + avanca, topo + 1, frente[0], frente[1], 'roupa2')
         t.px(*frente, pele)
@@ -261,12 +371,18 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     if largo and gesto == 'parado':   # a pata larga de quem cava
         for x in (-5, 5):
             t.px(x, -1 + desce, pele)
+    if gesto == 'foge':  # a poeira que fica e o suor que voa: isto é pressa, e não festa
+        for x, y in (((-7, 0), (-8, -1), (-10, 0), (-9, 0), (-12, -1)), ((-8, 0), (-9, -2), (-11, 0), (-13, -2)),
+                     ((-7, 0), (-7, -1), (-9, -1), (-11, 0), (-12, 0)), ((-9, 0), (-8, -1), (-12, -2), (-14, -1)))[i]:
+            solta(t, x, y, 'areia2')
+        for x, y in ((-5, topo - 4), (-7, topo - 2 - i % 2)):
+            solta(t, x, y, 'mar4')
     if gesto == 'come':
         t.px(frente[0] + 1, frente[1], 'rubro3')
     return t
 
 
-def dorme(nome, i, cria=False, ferro=False, outro=False):
+def dorme(nome, i, cria=False, ferro=False, outro=False, traje=None, velho=False):
     """De lado numa esteira, com a manta até o ombro, que sobe e desce com a respiração."""
     deitada = pessoa(nome, 'parado', 0, cria, ferro, outro).deitado(-90)
     xs = [x for x, _ in deitada.p]
@@ -296,6 +412,8 @@ def contorno(t):
                 if q not in novo or novo[q] == 'roupa1':
                     novo[q] = fio
     t.p.update(novo)
+    for (x, y), c in getattr(t, 'no_ar', {}).items():
+        t.px(x, y, c)
     return t
 
 

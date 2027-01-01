@@ -750,7 +750,7 @@ public final class Simulation {
                 return;
             }
         }
-        if (comesToSee(c)) {
+        if (comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE) { // com fome, vai comer
             int rim = forces.rimFor(c);
             if (rim != -1) {
                 if (c.state == CreatureState.SLEEPING) {
@@ -779,8 +779,11 @@ public final class Simulation {
 
     /** Três em cada quatro largam o que faziam para ver a cratera. Quem carrega, luta ou viaja segue. */
     /** Casa do vizinho em chamas: metade dos adultos larga o que faz e vai jogar água. */
+    private static final float TOO_HUNGRY_TO_HELP = 0.75f;
+    private static final float TOO_HUNGRY_TO_STARE = 0.6f;
+
     boolean canHelp(Creature c) {
-        return (c.id & 1L) != 0L && c.isAdult(config) && comesToSee(c);
+        return (c.id & 1L) != 0L && c.isAdult(config) && c.hunger < TOO_HUNGRY_TO_HELP && comesToSee(c);
     }
 
     private boolean comesToSee(Creature c) {
@@ -853,6 +856,9 @@ public final class Simulation {
         return awayY;
     }
 
+    /** Quantos tiles à frente quem foge procura a saída do muro. */
+    private static final float FLEES_FOR = 5f;
+
     /** Larga o que fazia e corre; barrado pela água ou pela montanha, vai pela beira. */
     private void flee(Creature c, float dt) {
         if (c.state != CreatureState.CARRYING) {
@@ -864,6 +870,13 @@ public final class Simulation {
         float y = awayY * speed * PANIC_SPEED * dt;
         float fromX = c.x;
         float fromY = c.y;
+        if (customs.findWay(fromX, fromY, fromX + awayX * FLEES_FOR, fromY + awayY * FLEES_FOR, attacked(c))) {
+            float dx = customs.wayX() - fromX;
+            float dy = customs.wayY() - fromY;
+            float way = Math.max(0.01f, (float) Math.sqrt(dx * dx + dy * dy));
+            x = dx / way * speed * PANIC_SPEED * dt;
+            y = dy / way * speed * PANIC_SPEED * dt;
+        }
         moveTo(c, fromX + x, fromY + y);
         if (c.x == fromX && c.y == fromY) {
             moveTo(c, fromX - y, fromY + x);
@@ -1091,8 +1104,17 @@ public final class Simulation {
             return Villages.NONE;
         }
         int v = villages.nearestOf(c.factionId, c.x, c.y);
-        int site = v == Villages.NONE ? Villages.NONE : villages.rebuildingOf(v);
-        return site == Villages.NONE || villages.ruins().levelAt(site) == 0 && (c.id & 7L) != 2L ? Villages.NONE : site;
+        if (v == Villages.NONE) {
+            return Villages.NONE;
+        }
+        // Com várias obras, cada um tem a sua; acabada ela, passa à seguinte.
+        for (int k = 0; k < Villages.SITES; k++) {
+            int site = villages.siteOf(v, (int) ((c.id >> 4) + k & 0x7fffffff) % Villages.SITES);
+            if (site != Villages.NONE) {
+                return villages.ruins().levelAt(site) == 0 && (c.id & 7L) != 2L ? Villages.NONE : site;
+            }
+        }
+        return Villages.NONE;
     }
 
     /** Aonde vai quem ajuda numa casa em obra, ou -1. Por casa nova ninguém larga a roça; por uma caída, sim. */
@@ -1848,6 +1870,14 @@ public final class Simulation {
                         : config.speedTilesPerSecond) * dt
                         * (c.cargo == Works.Good.NONE ? 1f : LOADED_SPEED)
                         * c.species.pace * paceOf(c);
+        if (customs.findWay(c.x, c.y, targetX, targetY, attacked(c))) {
+            dx = customs.wayX() - c.x;
+            dy = customs.wayY() - c.y;
+            float way = (float) Math.sqrt(dx * dx + dy * dy);
+            float part = stride >= way ? 1f : stride / way;
+            moveTo(c, c.x + dx * part, c.y + dy * part);
+            return false;
+        }
         if (stride >= distance) {
             moveTo(c, targetX, targetY);
             return true;
@@ -1868,6 +1898,15 @@ public final class Simulation {
         }
         moveTo(c, c.x + dx * stride, c.y + dy * stride);
         return false;
+    }
+
+    /** A vila contra a qual este soldado marcha, ou {@link Villages#NONE}. */
+    private int attacked(Creature c) {
+        if (!c.soldier || c.factionId < 0) {
+            return Villages.NONE;
+        }
+        int march = wars.marchOf(c.factionId);
+        return march == Wars.NONE || wars.isRelief(march) ? Villages.NONE : wars.targetOf(march);
     }
 
     /** Quem nada não se atrasa na água, e quem voa, em chão nenhum. */
@@ -2048,7 +2087,7 @@ public final class Simulation {
             for (int x = Math.max(0, centerX - BERRY_TILES); x <= Math.min(world.width() - 1, centerX + BERRY_TILES); x++) {
                 int distance = (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY);
                 if (distance < bestDistance && flora.isRipe(world.index(x, y))
-                        && world.tileAtUnsafe(x, y).walkable()) {
+                        && world.tileAtUnsafe(x, y).walkable() && !isOffLimits(world.index(x, y))) {
                     bestDistance = distance;
                     best = world.index(x, y);
                 }
@@ -2067,7 +2106,15 @@ public final class Simulation {
             return false;
         }
         // Lavoura não é capim: quem tem fome espera a colheita.
-        return foodMap.isEdible(world.index(x, y)) && works.placeAt(world.index(x, y)) != Works.Place.FIELD;
+        return foodMap.isEdible(world.index(x, y)) && works.placeAt(world.index(x, y)) != Works.Place.FIELD
+                && !isOffLimits(world.index(x, y));
+    }
+
+    /** Embaixo de uma muralha ou na brasa de uma cratera não se come nem se passeia. */
+    private boolean isOffLimits(int tile) {
+        // Na fundação do mundo ainda não há costumes nem forças.
+        return customs != null && customs.isStone(tile)
+                || forces != null && forces.isEmber(tile % world.width() + 0.5f, tile / world.width() + 0.5f);
     }
 
     /** Tile caminhável sorteado perto do ponto, ou -1 se não houver nenhum. */
@@ -2075,7 +2122,7 @@ public final class Simulation {
         for (int attempt = 0; attempt < 12; attempt++) {
             int x = centerX + rng.range(-radius, radius);
             int y = centerY + rng.range(-radius, radius);
-            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm()) {
+            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && !isOffLimits(world.index(x, y))) {
                 return world.index(x, y);
             }
         }

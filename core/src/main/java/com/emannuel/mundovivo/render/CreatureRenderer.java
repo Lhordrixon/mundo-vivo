@@ -147,6 +147,9 @@ public final class CreatureRenderer {
         this.lastFigure = new Figure[pool.capacity()];
         this.lastKingdom = new int[pool.capacity()];
         this.indoors = new boolean[pool.capacity()];
+        this.trade = new Labour.Job[pool.capacity()];
+        java.util.Arrays.fill(trade, Labour.Job.NONE);
+        this.tradeOwner = new long[pool.capacity()];
         this.crowdWide = world.width() + 1;
         this.crowdAt = new int[crowdWide * (world.height() + 1)];
         this.crowdX = new float[crowdAt.length];
@@ -400,6 +403,11 @@ public final class CreatureRenderer {
     }
 
     /** Neste quadro, ela deu lugar a outra. */
+    /** À vista por inteiro: nem saindo de cena, nem atrás de nada. */
+    boolean isPlain(Creature c) {
+        return !isHidden(c) && !isIndoors(c) && presence[c.slot()] > 0.9f;
+    }
+
     public boolean isHidden(Creature c) {
         return (c.species.isPerson() ? lostAt : beastLost)[c.slot()] == frame;
     }
@@ -557,8 +565,33 @@ public final class CreatureRenderer {
                 || simulation.elapsedSeconds() - battleAt[c.slot()] < BATTLE_SECONDS)) {
             return sprites.figure(c.species, false, true);
         }
-        return (c.id & 2L) == 0L ? sprites.figure(c.species, false, false) : sprites.other(c.species);
+        // A roupa do último ofício fica na pessoa: na rua, de folga ou fugindo, ainda se sabe quem é quem.
+        Labour.Job now = simulation.raises(c) >= 0 ? Labour.Job.BUILD : c.state == CreatureState.WORKING ? labour.jobOf(c) : Labour.Job.NONE;
+        int slot = c.slot();
+        if (tradeOwner[slot] != c.id) {
+            tradeOwner[slot] = c.id;
+            trade[slot] = Labour.Job.NONE;
+        }
+        if (now != Labour.Job.NONE && sprites.dressedFor(c.species, now) != null) {
+            trade[slot] = now;
+        }
+        Figure dressed = c.soldier || crowns.isKing(c) ? null : sprites.dressedFor(c.species, trade[slot]);
+        if (dressed != null && (now != Labour.Job.NONE || !isOld(c))) {
+            return dressed;
+        }
+        return isOld(c) && !c.soldier ? sprites.elder(c.species)
+                : (c.id & 2L) == 0L ? sprites.figure(c.species, false, false) : sprites.other(c.species);
     }
+
+    private final Labour.Job[] trade;
+    private final long[] tradeOwner;
+
+    /** Do último quinto da vida em diante. */
+    private boolean isOld(Creature c) {
+        return c.age >= OLD * (c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds);
+    }
+
+    private static final float OLD = 0.8f;
 
     /** A que distância da casa, em tiles, se entra nela, e a que distância já se saiu. */
     private static final float DOOR_TILES = 1.5f;
@@ -629,12 +662,18 @@ public final class CreatureRenderer {
         return false;
     }
 
+    private static final float ROOF_TILES = 1.3f;
+
     /** Logo atrás de uma casa: dela para baixo nada se vê. */
     private boolean isBehindRoof(Creature c) {
         for (int down = 1; down <= 3; down++) {
             int y = c.tileY() + down;
-            if (y < world.height() && simulation.villages().villageAt(world.index(c.tileX(), y)) != Villages.NONE) {
-                return true;
+            // A casa tem três tiles de largura: atrás da ponta do telhado também só se viam os chifres.
+            for (int x = Math.max(0, c.tileX() - 1); x <= Math.min(world.width() - 1, c.tileX() + 1); x++) {
+                if (y < world.height() && Math.abs(x + 0.5f - c.x) < ROOF_TILES
+                        && simulation.villages().villageAt(world.index(x, y)) != Villages.NONE) {
+                    return true;
+                }
             }
         }
         return false;
@@ -885,6 +924,9 @@ public final class CreatureRenderer {
         Sheet.Piece tool = gesture == Figure.Gesture.WALK && !c.soldier && c.isAdult(config)
                 ? sprites.onShoulder(c.state == CreatureState.WORKING ? labour.jobOf(c)
                         : simulation.raises(c) >= 0 ? Labour.Job.BUILD : Labour.Job.NONE) : null;
+        if (tool != null && labour.jobOf(c) == Labour.Job.NONE && simulation.raises(c) < 0 && !(c.id % 2 == 0 && isAtEase(c))) {
+            tool = null; // só parte dos que não têm ofício leva cesta, e só quem anda por casa
+        }
         if (tool != null) { // a caminho já se vê o ofício; o cabo some atrás da pessoa
             Figure.place(batch, tool, x, y, scale, left);
         }
@@ -986,9 +1028,33 @@ public final class CreatureRenderer {
             show(Figure.Gesture.MOURN, 0);
         } else if (c.state == CreatureState.EATING) {
             show(Figure.Gesture.EAT, (now + slot * 0.13f) / EAT_SECONDS);
+        } else if (isAtEase(c) && isNearHouse(c) && (c.id + (int) (now / SWEEPS_FOR)) % 3 != 0) {
+            show(Figure.Gesture.SWEEP, (now + slot * 0.21f) / SWEEP_SECONDS); // quem não tem ofício varre a frente da casa
         } else {
             show(Figure.Gesture.STAND, (now + slot * 0.17f) / IDLE_SECONDS);
         }
+    }
+
+    private static final float SWEEP_SECONDS = 0.28f;
+    private static final float SWEEPS_FOR = 6f;
+
+    /** Gente grande da vila, sem ofício, farda nem recado agora. */
+    private boolean isAtEase(Creature c) {
+        return c.species.isPerson() && c.state == CreatureState.WANDERING && !c.soldier && c.isAdult(config) && !isOld(c)
+                && c.cargo == Works.Good.NONE && !crowns.isKing(c) && simulation.customs().moodOf(c) == Customs.IDLE;
+    }
+
+    private boolean isNearHouse(Creature c) {
+        for (int dy = -2; dy <= 1; dy++) {
+            for (int dx = -2; dx <= 2; dx++) {
+                int x = c.tileX() + dx;
+                int y = c.tileY() + dy;
+                if (simulation.world().inBounds(x, y) && simulation.villages().villageAt(simulation.world().index(x, y)) != Villages.NONE) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** O meteoro na tela: quem está perto pula com a batida e depois aponta a cratera. */
@@ -1065,6 +1131,7 @@ public final class CreatureRenderer {
             case MINE: return Figure.Gesture.MINE;
             case SOW:  return Figure.Gesture.SOW;
             case REAP: return Figure.Gesture.REAP;
+            case FORGE: return Figure.Gesture.FORGE;
             default:   return Figure.Gesture.BUILD;
         }
     }

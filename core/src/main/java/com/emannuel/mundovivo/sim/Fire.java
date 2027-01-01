@@ -187,6 +187,28 @@ public final class Fire {
                 alight[alightCount++] = burning[i];
             }
         }
+        // Por fim a mata encostada nas casas: é por ela que o fogo entra e torna a entrar.
+        for (int i = 0; i < Math.min(count, LOOKS_AT) && alightCount < ALIGHT; i++) {
+            if (simulation.flora().kindAt(burning[i]) == FloraMap.Kind.TREE && isByAHouse(burning[i])) {
+                alight[alightCount++] = burning[i];
+            }
+        }
+    }
+
+    private static final int LOOKS_AT = 200;
+    private static final int BY_A_HOUSE = 3;
+
+    private boolean isByAHouse(int tile) {
+        int x = tile % world.width();
+        int y = tile / world.width();
+        for (int row = Math.max(0, y - BY_A_HOUSE); row <= Math.min(world.height() - 1, y + BY_A_HOUSE); row++) {
+            for (int column = Math.max(0, x - BY_A_HOUSE); column <= Math.min(world.width() - 1, x + BY_A_HOUSE); column++) {
+                if (simulation.villages().villageAt(world.index(column, row)) != Villages.NONE) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** De onde se joga o balde: logo fora do alcance do medo. */
@@ -195,7 +217,7 @@ public final class Fire {
     private static final float HELP_TILES = 11f;
     /** A chance por segundo de um balde só apagar: com vizinho por perto, a maior parte das casas se salva. */
     private static final float BUCKET_CHANCE = 0.05f;
-    /** Trigo em chamas apaga-se bem mais depressa do que telhado. */
+    /** Trigo e mata em chamas apagam-se bem mais depressa do que telhado. */
     private static final float FIELD_CHANCE = 0.3f;
     private static final int WET = 45;
 
@@ -257,11 +279,23 @@ public final class Fire {
     /** Mais um tanto de água na construção que esta pessoa ajuda a apagar. */
     void douse(Creature c, float dt) {
         int home = homeToSave(c);
-        boolean field = home >= 0 && simulation.works().placeAt(home) == Works.Place.FIELD;
-        if (home >= 0 && simulation.rng().chance((field ? FIELD_CHANCE : BUCKET_CHANCE) * dt)) {
-            water(home);
-            if (field) {
-                ash[home] = WET; // molhado, não torna a pegar
+        boolean building = home >= 0 && fuelAt(home) == BUILDING;
+        if (home >= 0 && simulation.rng().chance((building ? BUCKET_CHANCE : FIELD_CHANCE) * dt)) {
+            if (building) {
+                water(home);
+                return;
+            }
+            // A água se espalha: apaga o que arde encostado, e molhado não torna a pegar.
+            int x = home % world.width();
+            int y = home / world.width();
+            for (int row = Math.max(0, y - 1); row <= Math.min(world.height() - 1, y + 1); row++) {
+                for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {
+                    int near = world.index(column, row);
+                    if (left[near] > 0 && fuelAt(near) != BUILDING) {
+                        water(near);
+                        ash[near] = WET;
+                    }
+                }
             }
         }
     }

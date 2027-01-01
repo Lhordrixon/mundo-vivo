@@ -9,7 +9,7 @@ from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
 # Gente faz mais coisas: trabalha, atira e come.
-QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=2, aponta=2, dorme=2, susto=2, balde=3)
+QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, forja=3, leva=4, fala=4, foge=4, danca=4, luto=2, aponta=2, dorme=2, susto=2, balde=3, varre=3)
 
 
 def quatro_patas(t, gesto, i, atras, frente, chao, w, rampa, longe, passada=2.2, altura=1.8):
@@ -358,7 +358,7 @@ POSES = {
     'luto': [(1, 1, (0, 0), (10, 11), (11, 11), None)],
     'aponta': [(-1, 0, (-1, 1), (4, 11), (14, -2), None), (-1, -1, (-1, 1), (4, 11), (15, -3), None)],
 }
-SO_ADULTO = {'corta', 'quebra', 'planta', 'colhe', 'ergue', 'atira'}
+SO_ADULTO = {'corta', 'quebra', 'planta', 'colhe', 'ergue', 'forja', 'atira', 'varre'}
 LAMINA = {'machado', 'picareta', 'enxada', 'foice', 'martelo'}
 
 
@@ -769,7 +769,9 @@ def pe_de(nome, t):
     """O ponto que fica na posição do ser no mapa, contado do canto da tela."""
     if nome in PE:
         return PE[nome]
-    if nome in miudos.CABECAS or nome in miudos.BICHOS:
+    if nome in miudos.CABECAS:
+        return miudos.PE_X, miudos.PE_Y
+    if nome in miudos.BICHOS:
         return 14, 20
     return t.w // 2, t.h - 2
 
@@ -825,11 +827,16 @@ def todos():
         if nome != 'galhudo' and nome not in ('trolho', 'cinzarra'):
             grupos.append(('.cria', {'cria': True}))
         if nome in gente:
-            grupos += [('.ferro', {'ferro': True}), ('.outro', {'outro': True})]
+            grupos += [('.ferro', {'ferro': True}), ('.outro', {'outro': True}), ('.velho', {'velho': True})]
+            grupos += [('.' + traje, {'traje': traje}) for traje in miudos.TRAJES]
         for sufixo, mais in grupos:
             for gesto, n in (QUADROS_GENTE if nome in gente else QUADROS).items():
                 if sufixo == '.cria' and gesto in SO_ADULTO:
                     continue
+                if sufixo == '.velho' and gesto not in ('parado', 'andar', 'fala', 'come', 'luto'):
+                    continue
+                if sufixo[1:] in miudos.TRAJES and gesto not in ('parado', 'andar', 'leva', 'fala', 'foge', 'balde', 'susto', 'aponta', 'come'):
+                    continue  # no trabalho, a roupa do ofício já está no desenho de todos
                 for i in range(n):
                     t = quadro(nome, gesto, i, **mais)
                     yield '%s%s/%s/%d' % (nome, sufixo, gesto, i), t, pe_de(nome, t)

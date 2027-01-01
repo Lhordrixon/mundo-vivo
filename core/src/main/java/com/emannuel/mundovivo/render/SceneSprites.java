@@ -24,6 +24,9 @@ final class SceneSprites {
     final Sheet.Piece reef;
     final Sheet.Piece beam;
     final Sheet.Piece wallSide;
+    final Sheet.Piece turret;
+    /** A portinhola: de frente, de lado, e as duas trancadas. */
+    final Sheet.Piece[] postern = new Sheet.Piece[4];
     final Sheet.Piece tower;
     final Sheet.Piece gateOpen;
     final Sheet.Piece gateShut;
@@ -62,6 +65,10 @@ final class SceneSprites {
         lighthouseWorks = sheet.add(book.page("cena/farol.obra").body);
         beam = sheet.add(book.page("cena/clarao").body);
         wallSide = sheet.add(book.page("cena/muro.v").body);
+        turret = sheet.add(book.page("cena/torrinha").body);
+        for (int i = 0; i < postern.length; i++) {
+            postern[i] = sheet.add(book.page("cena/portinhola/" + i).body);
+        }
         tower = sheet.add(book.page("cena/torre").body);
         gateOpen = sheet.add(book.page("cena/portao.aberto").body);
         gateShut = sheet.add(book.page("cena/portao.fechado").body);

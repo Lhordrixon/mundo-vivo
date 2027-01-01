@@ -1796,6 +1796,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
         ScreenUtils.clear(SEA);
 
+        controller.makeRoom(controls.isUnfolded() ? controls.top() * 0.5f : 0f);
         controller.update();
         int impact = forces.newImpact();
         if (impact >= 0) {

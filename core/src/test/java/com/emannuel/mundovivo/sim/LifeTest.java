@@ -127,6 +127,58 @@ class LifeTest {
         assertTrue(moved > 0, "nenhuma vila murada mudou de centro");
     }
 
+    @Test
+    @DisplayName("na vila murada, três em cada quatro passagens são pela porta, e nenhum bicho entra")
+    void peopleUseTheDoors() throws IOException {
+        Simulation copy = WorldSave.fromBytes(WorldSave.toBytes(sim), new CreatureConfig());
+        Customs customs = copy.customs();
+        CreaturePool pool = copy.creatures();
+        CreaturePool beasts = copy.wildlife().animals();
+        int width = copy.world().width();
+        int[] was = new int[pool.capacity()];
+        long[] who = new long[pool.capacity()];
+        int[] beastRing = new int[beasts.capacity()];
+        long[] beastWho = new long[beasts.capacity()];
+        int byDoor = 0;
+        int overStone = 0;
+        int beastsIn = 0;
+        for (int i = 0; i < 1200; i++) {
+            copy.step(STEP);
+            for (int k = 0; k < pool.activeCount(); k++) {
+                Creature c = pool.activeAt(k);
+                int tile = c.tileY() * width + c.tileX();
+                if (!c.soldier && !copy.boats().carries(c) && who[c.slot()] == c.id && was[c.slot()] != tile) {
+                    for (int v = 0; v < Villages.CAPACITY; v++) {
+                        if (customs.isWalled(v) && ring(customs, v, tile, width) == Customs.WALL_RADIUS) {
+                            byDoor += tile == customs.gateTile(v) || customs.isPostern(v, c.tileX(), c.tileY()) ? 1 : 0;
+                            overStone += customs.isStone(tile) ? 1 : 0;
+                        }
+                    }
+                }
+                who[c.slot()] = c.id;
+                was[c.slot()] = tile;
+            }
+            for (int k = 0; k < beasts.activeCount(); k++) {
+                Creature c = beasts.activeAt(k);
+                int tile = c.tileY() * width + c.tileX();
+                for (int v = 0; v < Villages.CAPACITY && beastWho[c.slot()] == c.id; v++) {
+                    beastsIn += customs.isWalled(v) && ring(customs, v, tile, width) <= Customs.WALL_RADIUS
+                            && ring(customs, v, beastRing[c.slot()], width) > Customs.WALL_RADIUS ? 1 : 0;
+                }
+                beastWho[c.slot()] = c.id;
+                beastRing[c.slot()] = tile;
+            }
+        }
+        assertEquals(0, beastsIn, "bichos que entraram");
+        assertTrue(byDoor >= 20, "pela porta: " + byDoor);
+        assertTrue(overStone * 3 <= byDoor, "pela porta " + byDoor + ", por cima do muro " + overStone);
+    }
+
+    private static int ring(Customs customs, int v, int tile, int width) {
+        int c = customs.wallCenter(v);
+        return Math.max(Math.abs(tile % width - c % width), Math.abs(tile / width - c / width));
+    }
+
     private static void besiege() throws IOException {
         Simulation war = WorldSave.fromBytes(reloadedEnd, new CreatureConfig());
         PlayerPowers powers = new PlayerPowers(war);
@@ -203,8 +255,8 @@ class LifeTest {
             }
             plots++;
             assertTrue(world.tileAt(plot % world.width(), plot / world.width()).walkable());
-            assertTrue(sim.villages().squaredDistance(v, plot % world.width() + 0.5f, plot / world.width() + 0.5f)
-                    > Customs.WALL_RADIUS * Customs.WALL_RADIUS);
+            // O centro da vila pode mudar de casa; cova e muralha ficam onde foram feitas.
+            assertTrue(!customs.hasWall(v) || ring(customs, v, plot, world.width()) > Customs.WALL_RADIUS);
         }
         assertTrue(plots >= 10, "cemitérios: " + plots);
     }
@@ -212,6 +264,7 @@ class LifeTest {
     @Test
     @DisplayName("a ponte da vila cruza o rio de margem a margem, e por ela se anda")
     void theBridgeSpansTheRiver() {
+        int whole = 0;
         Customs customs = sim.customs();
         World world = sim.world();
         int width = world.width();
@@ -221,6 +274,12 @@ class LifeTest {
                 continue;
             }
             int step = customs.bridgeAxis(v) == 0 ? 1 : width;
+            int last = first + customs.bridgeLength(v) * step;
+            if (world.tileAt((first - step) % width, (first - step) / width) == TileType.SHALLOW_WATER
+                    || world.tileAt(last % width, last / width) == TileType.SHALLOW_WATER) {
+                continue; // a maré de um monstro do mar levou a margem depois
+            }
+            whole++;
             int length = customs.bridgeLength(v);
             assertTrue(length >= 1 && length <= 4);
             for (int k = 0; k < length; k++) {
@@ -233,6 +292,7 @@ class LifeTest {
                 assertTrue(type.walkable() && type != TileType.RIVER, "margem " + type);
             }
         }
+        assertTrue(whole >= 2, "pontes inteiras: " + whole);
     }
 
     @Test
