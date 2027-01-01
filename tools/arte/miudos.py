@@ -17,8 +17,8 @@ CABECAS = {
                  {'w': 'branco', 'p': 'terra2', 'P': 'terra3', 'y': 'fogo3'}),
     'guelrudo': (['...b.....', '..bB.....', '..bBBb...', 'b.lLLLL.b', 'bBlLkLkBb', '.blLLLLb.'], -4,
                  {'b': 'rubro3', 'B': 'rosa', 'l': 'mar3', 'L': 'mar4', 'k': 'ink'}),
-    'toupeiro': (['..cccc....', '.cCCCCCc..', 'cCyYkYkCc.', 'cCCCCCCrrr', '.cCCCCCr..'], -4,
-                 {'c': 'cinza2', 'C': 'cinza3', 'y': 'fogo1', 'Y': 'fogo2', 'k': 'ink', 'r': 'rosa'}),
+    'toupeiro': (['..cccc...', '.cCCCCc..', 'cCCkSkSc.', 'cCSSSSrrr', '.cSSSSSr.'], -4,
+                 {'c': 'cinza1', 'C': 'cinza2', 'S': 'areia2', 'k': 'ink', 'r': 'rosa'}),
     'plumado': (['.o.f.....', '.rooff...', '..wWWW...', '..wWkWoo.', '..wWWW...'], -4,
                 {'o': 'fogo1', 'f': 'fogo2', 'r': 'rubro3', 'w': 'cinza3', 'W': 'branco', 'k': 'ink'}),
     'chapeludo': (['...rRRRr...', '.rRWRRRRWRr.', 'rRRRRRWRRRRr', 'rr.sSkSk..rr', '...sSSSS....'], -5,
@@ -32,7 +32,7 @@ OUTRO = {
     'orelhudo': {'mata2': 'terra2', 'mata3': 'terra3'},
     'chifrudo': {'terra2': 'cinza1', 'terra3': 'cinza2'},
     'guelrudo': {'rubro3': 'roxo2', 'rosa': 'roxo3'},
-    'toupeiro': {'cinza2': 'terra3', 'cinza3': 'areia2'},
+    'toupeiro': {'cinza1': 'terra2', 'cinza2': 'terra3'},
     'plumado': {'fogo1': 'mar3', 'fogo2': 'mar4', 'rubro3': 'mar2'},
     'chapeludo': {'rubro2': 'terra3', 'rubro3': 'areia1'},
 }
@@ -127,6 +127,8 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     atras, frente, coisa = None, None, None
     if gesto == 'parado':
         desce = -(i % 2)
+        lado = 5 if nome == 'toupeiro' else 3
+        atras, frente = (-lado, -2 + desce), (lado, -2 + desce)   # os braços ao longo do corpo
     elif gesto in ('andar', 'leva'):
         pe_a, pe_c = (((-2, 0), (2, 0)), ((-1, -1), (1, 0)), ((2, 0), (-2, 0)), ((1, 0), (-1, -1)))[i]
         desce = -(i % 2)
@@ -160,7 +162,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         atras = atras and (atras[0], atras[1] + 3)
         frente = frente and (frente[0] - (1 if frente[0] > 2 else 0), frente[1] + 3)
     if nome == 'guelrudo' and not cria:     # a ponta da cauda, para baixo: deitada, parecia perna
-        for x, y, c in ((-3, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -1, 'rosa'), (-5, -2, 'rubro3')):
+        for x, y, c in ((-3, -2, 'mar3'), (-4, -1, 'mar3'), (-5, -2, 'rosa'), (-6, -3, 'rubro3'), (-6, -1, 'rubro3')):
             t.px(x, y + desce, c)
     if nome == 'plumado':      # cauda em leque
         for x, y, c in ((-3, -4, 'rubro3'), (-4, -4, 'fogo1'), (-4, -5, 'fogo2')):
@@ -226,8 +228,24 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     if frente:
         traco(t, 1 + avanca, topo + 1, frente[0], frente[1], 'roupa2')
         t.px(*frente, pele)
+    if largo and gesto == 'parado':   # a pata larga de quem cava
+        for x in (-5, 5):
+            t.px(x, -1 + desce, pele)
     if gesto == 'come':
         t.px(frente[0] + 1, frente[1], 'rubro3')
+    return t
+
+
+def coberto(cria=False):
+    """Quem morreu, debaixo de um lençol: a cabeça de um lado, os pés do outro, e uma barra da cor do reino."""
+    t = Tela(32, 24, 14, 20)
+    n = 4 if cria else 6
+    for x in range(-n, n + 1):
+        t.px(x, 0, 'cinza3')
+        t.px(x, -1, 'roupa3' if abs(x) < 2 else 'branco')
+        if x <= -n + 2 or abs(x) < 2 or x == n:
+            t.px(x, -2, 'roupa3' if abs(x) < 2 else 'branco')
+    t.px(-n + 1, -3, 'branco'); t.px(-n + 2, -3, 'branco')   # a cabeça
     return t
 
 

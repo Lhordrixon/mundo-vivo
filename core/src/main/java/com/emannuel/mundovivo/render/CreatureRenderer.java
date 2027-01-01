@@ -211,7 +211,7 @@ public final class CreatureRenderer {
             }
             for (; nextAnimal < animals.endOf(row); nextAnimal++) {
                 Creature c = animals.at(nextAnimal);
-                if (isSeen(view, c, scale) && !isBehindWall(c)) { // bicho não anda em cima do muro
+                if (isSeen(view, c, scale) && !isBehindWall(c) && !isOnBuilding(c)) { // bicho não anda em cima do muro nem da casa
                     animals.draw(batch, c, scale);
                 }
             }
@@ -350,7 +350,7 @@ public final class CreatureRenderer {
     /** O balão que diz de que a pessoa morreu; do que se viu cair do céu, nenhum. */
     private Sheet.Piece signOf(String cause) {
         if (cause == null) {
-            return sprites.balloon(WorkArt.HOURGLASS);
+            return null; // morreu de velho: não há o que avisar
         }
         switch (cause) {
             case Creature.CAUSE_STARVATION: return sprites.balloon(WorkArt.BOWL);
@@ -416,8 +416,8 @@ public final class CreatureRenderer {
             return true;
         }
         // O bicho é comprido: encostado no muro, já pisa nele.
-        int left = (int) Math.max(0f, c.x - 0.7f);
-        int right = (int) Math.min(world.width() - 1f, c.x + 0.7f);
+        int left = (int) Math.max(0f, c.x - 1.1f);
+        int right = (int) Math.min(world.width() - 1f, c.x + 1.1f);
         return !c.species.isPerson() && (walled[world.index(left, c.tileY())] || walled[world.index(right, c.tileY())]);
     }
 

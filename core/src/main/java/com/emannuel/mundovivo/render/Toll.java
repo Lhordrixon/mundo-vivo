@@ -111,7 +111,7 @@ public final class Toll {
         if (lost.length() == 0) {
             return "O meteoro não levou nada além do chão";
         }
-        return "O meteoro levou: " + lost + (dead == 0 ? ". O golpe não matou ninguém" : houses > 0 ? ". Quem ficou reergue" : "");
+        return "O meteoro levou: " + lost + (dead == 0 ? ". Ninguém morreu no golpe" : houses > 0 ? ". Quem ficou reergue" : "");
     }
 
     private static void add(StringBuilder text, int count, String one, String many) {

@@ -241,12 +241,13 @@ final class MeteorArt {
         }
         if (t < FIREBALL) { // o fogo, em camadas: fio escuro, laranja, amarelo, branco; depois esfria e vira fumaça
             float part = t / FIREBALL;
-            float open = 1f - (float) Math.pow(1f - Math.min(1f, t / 0.55f), 3);
+            // Já nasce grande: pequena, deixava ver as ruínas antes do golpe que as fez.
+            float open = 1f - 0.45f * (float) Math.pow(1f - Math.min(1f, t / 0.45f), 3);
             for (int layer = 0; layer < 4; layer++) {
                 for (int i = 0; i < 17; i++) {
                     double angle = i * 2.39996d;
                     float away = (3f + 27f * (float) Math.sqrt(i / 17f)) * open;
-                    float born = Math.min(1f, 0.35f + t / 0.16f);
+                    float born = Math.min(1f, 0.85f + t / 0.16f);
                     float dies = part < 0.5f ? 1f : Math.max(0f, 1f - (part - 0.5f) * 2f * (0.85f + 1.3f * i / 17f));
                     float size = (13f - 6f * i / 17f + 3f * FloraArt.unit(i, 4, 9)) * born * dies;
                     float heat = 1f - 1.15f * part - 0.28f * FloraArt.unit(i, 2, 9);
@@ -260,8 +261,8 @@ final class MeteorArt {
                         // Por dentro, uma massa só: o amarelo no meio do laranja, e o branco no meio do amarelo.
                         float core = 1f - 1.25f * part;
                         float inner = layer == 2 ? 0.74f : 0.46f;
-                        if (i < (layer == 2 ? 14 : 9) && core > (layer == 2 ? 0.12f : 0.42f)) {
-                            flat(batch, layer == 3 ? 0xFFF8DC : core > 0.42f ? 0xFFC94A : 0xF27A26,
+                        if (i < (layer == 2 ? 14 : 9) && core > (layer == 2 ? 0.05f : 0.34f)) {
+                            flat(batch, layer == 3 ? 0xFFF8DC : core > 0.28f ? 0xFFC94A : 0xFF9A3A,
                                     x + (atX - x) * inner, y + (atY - y) * (inner + 0.16f), (layer == 2 ? 0.78f : 0.60f) * size, scale);
                         }
                     }

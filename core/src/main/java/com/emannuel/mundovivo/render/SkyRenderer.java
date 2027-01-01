@@ -102,7 +102,8 @@ public final class SkyRenderer implements Disposable {
             // Casa fica com a cara dela embaixo da neve: só o alto branqueia.
             + "  cover *= v_color.g < 0.98 ? 0.55 * smoothstep(0.25, 0.55, light) : 0.85;\n"
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
-            + "  cover = floor(cover * 4.0 + 0.5) / 4.0;\n"
+            // No chão, ou há neve ou não há: meia neve por cima da grama parecia defeito de cor.
+            + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : 0.85 * step(0.45, cover);\n"
             + "  c.rgb = mix(c.rgb, white, cover * 0.92);\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";

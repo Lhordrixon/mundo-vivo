@@ -48,6 +48,7 @@ public final class VillageRenderer implements Disposable {
 
     /** De mais longe que isto o nome da vila some e fica só o do reino. */
     private static final float NAME_ZOOM = 0.62f;
+    private static final float CLOSE_TILES = 20f;
 
     /** 14 casas de cada uma das 64 vilas, e fogueira, depósito, moinho e forja. */
     private static final int MAX_BUILDINGS = Villages.CAPACITY * (Villages.MAX_HOUSES + 4);
@@ -386,7 +387,7 @@ public final class VillageRenderer implements Disposable {
                 }
                 break;
             case DEPOT:
-                batch.setColor(sky.nature(1f));
+                batch.setColor(sky.nature(1f, 0.96f));
                 store.draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 for (int i = 0; i < PILED.length; i++) {
@@ -402,7 +403,7 @@ public final class VillageRenderer implements Disposable {
                 break;
             case FORGE:
                 boolean hot = crafts.isForging(v);
-                batch.setColor(hot ? Color.WHITE : sky.nature(1f));
+                batch.setColor(hot ? Color.WHITE : sky.nature(1f, 0.96f));
                 forge[hot ? 1 : 0].draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 if (works.villageOfSite(tile) != Villages.NONE) {
@@ -415,7 +416,7 @@ public final class VillageRenderer implements Disposable {
                 drawWaterMill(batch, sky, tile, v, scale, minScale);
                 break;
             default:
-                batch.setColor(sky.nature(1f));
+                batch.setColor(sky.nature(1f, 0.96f));
                 mill.draw(batch, x, y, scale);
                 batch.setColor(Color.WHITE);
                 if (works.villageOfSite(tile) != Villages.NONE) {
@@ -550,7 +551,7 @@ public final class VillageRenderer implements Disposable {
         int turn = turning ? (int) (simulation.elapsedSeconds() / pace) % wheel.length : 0;
         float wheelX = x + (side == 0 ? 9f : side == 1 ? -10f : 0f) * scale;
         float wheelY = y + (side == 2 ? -1f : side == 3 ? 16f : 4f) * scale;
-        Color light = sky.nature(1f);
+        Color light = sky.nature(1f, 0.96f);
         if (side == 3) {
             batch.setColor(light);
             wheel[turn].draw(batch, wheelX, wheelY, scale);
@@ -798,8 +799,8 @@ public final class VillageRenderer implements Disposable {
     /** Os nomes, em pixels de tela, quando a câmera está perto. */
     public void renderNames(SpriteBatch batch, OrthographicCamera camera, LabelRenderer labels,
                             float minScale) {
-        if (minScale > NAME_ZOOM) {
-            return;
+        if (minScale > NAME_ZOOM || camera.viewportHeight * camera.zoom < CLOSE_TILES * TileMapping.TILE_SIZE) {
+            return; // de perto a tela é da vila, e o nome dela taparia alguém
         }
         for (int v = 0; v < Villages.CAPACITY; v++) {
             if (names[v] == null || !villages.exists(v)) {

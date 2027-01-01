@@ -11,7 +11,7 @@ public final class WorldPlate {
     private static final float LINE_GAP = 1.4f;
 
     /** Reserva a largura: a placa não muda de tamanho quando o texto muda. */
-    private static final String WIDEST = "0000 pessoas";
+    private static final String WIDEST = "0000 no mundo";
 
     private Simulation simulation;
     private WorldNumbers numbers;
@@ -98,7 +98,7 @@ public final class WorldPlate {
         }
         written = moment;
         writtenPeople = numbers.people();
-        people = writtenPeople == 0 ? "Ninguém" : writtenPeople + (writtenPeople == 1 ? " pessoa" : " pessoas");
+        people = (writtenPeople == 0 ? "Ninguém" : String.valueOf(writtenPeople)) + " no mundo";
         String season = ChronicleText.season(simulation.climate().season());
         detail = Character.toUpperCase(season.charAt(0)) + season.substring(1) + (moment % 2 == 1 ? ", noite" : ", dia");
     }
