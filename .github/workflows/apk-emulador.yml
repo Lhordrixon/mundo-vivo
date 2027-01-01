@@ -14,6 +14,8 @@ on:
     workflows: ["Compilar APK"]
     types: [completed]
     branches: [main]
+  # À mão, na main: o mesmo teste. À mão, em outro ramo: compila o APK do
+  # ramo, joga um minuto e guarda a gravação em lancamento/vila/, no ramo.
   workflow_dispatch:
 
 permissions:
@@ -23,8 +25,9 @@ jobs:
   emulador:
     name: Abrir o jogo no emulador
     if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event.workflow_run.conclusion == 'success'
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -70,3 +73,59 @@ jobs:
             logcat-volta.txt
           if-no-files-found: warn
           retention-days: 14
+
+  gravar:
+    name: Gravar um minuto de jogo deste ramo
+    if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write # só para guardar a gravação no próprio ramo
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Compilar o APK do ramo
+        run: |
+          ./gradlew android:assembleDebug
+          cp android/build/outputs/apk/debug/*.apk mundo-vivo.apk
+
+      - name: Ligar o KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Jogar e gravar
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash .github/scripts/gravar.sh
+
+      - name: Tirar os quadros e guardar no ramo
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          pasta=lancamento/vila/partida
+          rm -rf "$pasta"
+          mkdir -p "$pasta"
+          ffprobe -v error -show_entries stream=width,height,nb_frames,duration -of csv partida.mp4
+          ffmpeg -v error -i partida.mp4 -vf fps=1 -q:v 5 "$pasta/quadro-%02d.jpg"
+          ffmpeg -v error -i partida.mp4 -vf "scale=1280:-2,fps=20" -c:v libx264 -crf 27 -preset slow -pix_fmt yuv420p -movflags +faststart "$pasta/partida.mp4"
+          ls -la "$pasta" | tail -5
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$pasta"
+          git commit -m "Gravação de um minuto do APK deste ramo no emulador"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

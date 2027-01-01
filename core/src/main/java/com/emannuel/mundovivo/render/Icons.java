@@ -31,7 +31,7 @@ public final class Icons implements Disposable {
         SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
         METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN,
         SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE,
-        SOUND, NO_SOUND, DAM }
+        SOUND, NO_SOUND, DAM, POWERS, MORE, BACK, CLOSE }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -664,6 +664,78 @@ public final class Icons implements Disposable {
             "......c.........",
             "................",
         },
+        { // POWERS
+            "................",
+            ".......w........",
+            ".......w........",
+            "......www.......",
+            "..w...www...w...",
+            "...w.wwwww.w....",
+            "....wwwwwww.....",
+            "..wwwwwwwwwww...",
+            "wwwwwwwwwwwwwww.",
+            "..ggwwwwwwwgg...",
+            "....wwwwwww.....",
+            "...w.ggwgg.w....",
+            "..g...gwg...g...",
+            ".......w........",
+            ".......g........",
+            "................",
+        },
+        { // MORE
+            "................",
+            "................",
+            "................",
+            "..wwwwwwwwwwww..",
+            "..gggggggggggg..",
+            "................",
+            "................",
+            "..wwwwwwwwwwww..",
+            "..gggggggggggg..",
+            "................",
+            "................",
+            "..wwwwwwwwwwww..",
+            "..gggggggggggg..",
+            "................",
+            "................",
+            "................",
+        },
+        { // BACK
+            "................",
+            ".......w........",
+            "......ww........",
+            ".....www........",
+            "....wwww........",
+            "...wwwwwwwwwww..",
+            "..wwwwwwwwwwww..",
+            ".wwwwwwwwwwwww..",
+            "..gwwwwwwwwwww..",
+            "...gwwwggggggg..",
+            "....gwww........",
+            ".....gww........",
+            "......gw........",
+            ".......g........",
+            "................",
+            "................",
+        },
+        { // CLOSE
+            "................",
+            "................",
+            "..ww........ww..",
+            "..www......www..",
+            "...www....www...",
+            "....www..www....",
+            ".....wwwwww.....",
+            "......wwww......",
+            "......wwww......",
+            ".....wwwwww.....",
+            "....www..www....",
+            "...www....www...",
+            "..www......www..",
+            "..gg........gg..",
+            "................",
+            "................",
+        },
     };
 
     /** Na ordem de {@link Climate.Season}. */
@@ -825,9 +897,10 @@ public final class Icons implements Disposable {
         }
         switch (button) {
             case PAUSE:     draw(batch, on ? Icon.PLAY : Icon.PAUSE, left, bottom, size); break;
-            case SPEED_1:   draw(batch, Icon.PLAY, left, bottom, size); break;
-            case SPEED_3:   draw(batch, Icon.FAST, left, bottom, size); break;
-            case SPEED_10:  draw(batch, Icon.FASTER, left, bottom, size); break;
+            case POWERS:    draw(batch, on ? Icon.CLOSE : Icon.POWERS, left, bottom, size); break;
+            case MORE:      draw(batch, on ? Icon.CLOSE : Icon.MORE, left, bottom, size); break;
+            case BACK:      draw(batch, Icon.BACK, left, bottom, size); break;
+            case RELEASE:   draw(batch, Icon.CLOSE, left, bottom, size); break;
             case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
             case SOUND:     draw(batch, on ? Icon.SOUND : Icon.NO_SOUND, left, bottom, size); break;
             case MENU:      draw(batch, Icon.WORLD, left, bottom, size); break;
@@ -857,6 +930,12 @@ public final class Icons implements Disposable {
                         left, bottom, size, size);
                 break;
         }
+    }
+
+    /** Uma seta, duas ou três: o passo do tempo sem ler o número. */
+    void drawSpeed(SpriteBatch batch, String times, float left, float bottom, float size) {
+        batch.setColor(Color.WHITE);
+        draw(batch, times.equals("1x") ? Icon.PLAY : times.equals("3x") ? Icon.FAST : Icon.FASTER, left, bottom, size);
     }
 
     /** A mancha que o pincel deixa, dentro da maior delas. */

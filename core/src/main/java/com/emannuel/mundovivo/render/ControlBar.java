@@ -20,14 +20,13 @@ import com.emannuel.mundovivo.sim.creature.Species;
  */
 public final class ControlBar {
 
-    private enum Row { CLOCK, GAME, GROUPS, POWERS, TOOL }
+    private enum Row { CLOCK, GAME, GROUPS, POWERS, HAND }
 
     /** Os botões de cada fileira, da esquerda para a direita. */
     public enum Button {
         PAUSE(Row.CLOCK, null, "Continuar"),
-        SPEED_1(Row.CLOCK, null, "1x"),
-        SPEED_3(Row.CLOCK, null, "3x"),
-        SPEED_10(Row.CLOCK, null, "10x"),
+        SPEED(Row.CLOCK, null, "10x"),
+        MORE(Row.CLOCK, null, "Mais"),
         KINGDOMS(Row.GAME, null, "Reinos"),
         SOUND(Row.GAME, null, "Som"),
         MENU(Row.GAME, null, "Menu"),
@@ -118,7 +117,10 @@ public final class ControlBar {
         DEMOLISH(Row.POWERS, ERASE, "Construção"),
         ERASE_LIFE(Row.POWERS, ERASE, "Vida"),
 
-        SIZE(Row.TOOL, null, "Pincel 15");
+        BACK(Row.HAND, null, "Voltar"),
+        SIZE(Row.HAND, null, "Pincel 15"),
+        RELEASE(Row.HAND, null, "Soltar"),
+        POWERS(Row.HAND, null, "Barragem....");
 
         private final Row row;
 
@@ -260,6 +262,15 @@ public final class ControlBar {
     /** O grupo aberto, ou nulo. */
     private Button open;
 
+    /** A fileira dos poderes está à mostra? Recolhida, só fica o botão que a abre. */
+    private boolean unfolded;
+
+    /** Som, reinos e menu estão à mostra? */
+    private boolean more;
+
+    /** O poder na mão, ou nulo: recolhida a barra, é ele que aparece no botão. */
+    private Button held;
+
     /** O tamanho do pincel, ou nulo se o que está na mão não tem. */
     private PlayerPowers.Size size;
 
@@ -286,6 +297,24 @@ public final class ControlBar {
         open = group;
     }
 
+    /** Mostra ou recolhe os poderes. Recolhida, a barra não tapa o mapa. */
+    public void unfold(boolean value) {
+        unfolded = value;
+    }
+
+    public boolean isUnfolded() {
+        return unfolded;
+    }
+
+    public void showMore(boolean value) {
+        more = value;
+    }
+
+    public void hold(Button power) {
+        held = power;
+        setText(Button.POWERS, power == null ? "Poderes" : power.label());
+    }
+
     /** Quanto a fileira de poderes já correu para a esquerda. */
     private float offset;
 
@@ -302,7 +331,7 @@ public final class ControlBar {
 
     /** O dedo está na fileira de poderes, e ela não cabe na tela? */
     public boolean canScroll(float x, float y) {
-        return open != null && hidden() > 0f && y > height + 1.5f * gap && y < 2f * (height + gap) + 0.5f * gap;
+        return unfolded && open != null && hidden() > 0f && y < height + 1.5f * gap;
     }
 
     /** @param pixels quanto o dedo andou para a esquerda */
@@ -324,7 +353,20 @@ public final class ControlBar {
     }
 
     private float leftOf(int i) {
-        return BUTTONS[i].row == Row.POWERS ? lefts[i] - offset : lefts[i];
+        if (BUTTONS[i].row != Row.HAND) {
+            return BUTTONS[i].row == Row.POWERS ? lefts[i] - offset : lefts[i];
+        }
+        // Encostados no canto: quem está escondido não deixa buraco.
+        float left = screenWidth - gap - widths[i];
+        for (int j = i + 1; j < BUTTONS.length; j++) {
+            left -= isVisible(BUTTONS[j]) ? widths[j] + gap : 0f;
+        }
+        return left;
+    }
+
+    /** A fileira da mão fica no pé da tela, e sobe quando os poderes se abrem. */
+    private float bottomOf(int i) {
+        return BUTTONS[i].row == Row.HAND && unfolded ? height + 2f * gap : bottoms[i];
     }
 
     /** @param size o tamanho do pincel na mão; nulo esconde o botão dele */
@@ -353,10 +395,10 @@ public final class ControlBar {
         layoutRow(labels, Row.CLOCK, null, screenHeight - gap - height);
         layoutRow(labels, Row.GAME, null, screenHeight - 2f * (gap + height));
         layoutRow(labels, Row.GROUPS, null, gap);
-        layoutRow(labels, Row.TOOL, null, 2f * height + 3f * gap);
+        layoutRow(labels, Row.HAND, null, gap);
         for (Button button : BUTTONS) {
             if (button.isGroup()) {
-                layoutRow(labels, Row.POWERS, button, height + 2f * gap);
+                layoutRow(labels, Row.POWERS, button, gap);
             }
         }
     }
@@ -370,7 +412,7 @@ public final class ControlBar {
                 total += widths[i] + gap;
             }
         }
-        float left = row == Row.CLOCK || row == Row.GAME || row == Row.TOOL ? screenWidth - total - gap : Math.max(gap, (screenWidth - total) / 2f);
+        float left = row == Row.CLOCK || row == Row.GAME ? screenWidth - total - gap : Math.max(gap, (screenWidth - total) / 2f);
         for (int i = 0; i < BUTTONS.length; i++) {
             if (BUTTONS[i].row == row && BUTTONS[i].group == group) {
                 lefts[i] = left;
@@ -380,7 +422,19 @@ public final class ControlBar {
     }
 
     public boolean isVisible(Button button) {
-        return button == Button.SIZE ? size != null : !button.isPower() || button.group == open;
+        switch (button.row) {
+            case CLOCK:  return true;
+            case GAME:   return more;
+            case GROUPS: return unfolded && open == null;
+            case POWERS: return unfolded && button.group == open;
+            default:     break;
+        }
+        switch (button) {
+            case BACK:    return unfolded && open != null;
+            case SIZE:    return size != null;
+            case RELEASE: return held != null;
+            default:      return true;
+        }
     }
 
     /** O botão sob o ponto, ou {@code null} se não há nenhum ali. */
@@ -388,7 +442,7 @@ public final class ControlBar {
         for (int i = 0; i < BUTTONS.length; i++) {
             if (isVisible(BUTTONS[i])
                     && x >= leftOf(i) && x <= leftOf(i) + widths[i]
-                    && y >= bottoms[i] && y <= bottoms[i] + height) {
+                    && y >= bottomOf(i) && y <= bottomOf(i) + height) {
                 return BUTTONS[i];
             }
         }
@@ -397,21 +451,21 @@ public final class ControlBar {
 
     /** Onde os botões de baixo acabam: avisos entram daqui para cima. */
     public float top() {
-        return open != null ? 2f * (height + gap) : height + gap;
+        return unfolded ? 2f * (height + gap) : height + gap;
     }
 
     float screenWidth() {
         return screenWidth;
     }
 
-    /** Onde acaba a segunda fileira do alto; abaixo dela a direita é livre. */
+    /** Onde acabam os botões do alto; abaixo deles a direita é livre. */
     float gameRowBottom() {
-        return bottoms[Button.MENU.ordinal()];
+        return bottoms[(more ? Button.MENU : Button.PAUSE).ordinal()];
     }
 
     /** Onde começa a fileira do alto; à esquerda dela o canto é livre. */
     public float gameRowLeft() {
-        return lefts[Button.PAUSE.ordinal()];
+        return Math.min(lefts[Button.PAUSE.ordinal()], lefts[Button.KINGDOMS.ordinal()]);
     }
 
     public float centerX(Button button) {
@@ -419,7 +473,7 @@ public final class ControlBar {
     }
 
     public float centerY(Button button) {
-        return bottoms[button.ordinal()] + height / 2f;
+        return bottomOf(button.ordinal()) + height / 2f;
     }
 
     /** A tábua em que os botões de baixo se apoiam: larga como a fileira mais larga à vista. */
@@ -432,7 +486,7 @@ public final class ControlBar {
                 right = Math.max(right, leftOf(i) + widths[i]);
             }
         }
-        labels.drawPlate(batch, left - 2f * gap, -2f * gap, right - left + 4f * gap, top() + 3f * gap, false);
+        labels.drawPlate(batch, left - 2f * gap, -2f * gap, right - left + 4f * gap, height + 4f * gap, false);
     }
 
     /** O dedo desceu neste botão, ou nulo: ele afunda enquanto o dedo está nele, e volta com um pulo. */
@@ -468,11 +522,13 @@ public final class ControlBar {
      * botões eram setenta e oito por quadro.
      */
     public void render(SpriteBatch batch, LabelRenderer labels, Icons icons) {
-        drawDock(batch, labels);
+        if (unfolded) {
+            drawDock(batch, labels);
+        }
         for (int i = 0; i < BUTTONS.length; i++) {
             if (isDrawn(i)) {
                 float lift = liftOf(i);
-                labels.drawPlate(batch, leftOf(i), bottoms[i] + lift, widths[i], height, on[i] || lift < 0f);
+                labels.drawPlate(batch, leftOf(i), bottomOf(i) + lift, widths[i], height, on[i] || lift < 0f);
             }
         }
         float content = iconSize + gap + labelHeight;
@@ -480,18 +536,22 @@ public final class ControlBar {
             if (!isDrawn(i)) {
                 continue;
             }
-            float base = bottoms[i] + liftOf(i) + (height - content) / 2f;
+            float base = bottomOf(i) + liftOf(i) + (height - content) / 2f;
             float iconLeft = (float) Math.floor(leftOf(i) + (widths[i] - iconSize) / 2f);
             float iconBottom = (float) Math.floor(base + labelHeight + gap);
             if (BUTTONS[i] == Button.SIZE) {
                 icons.drawSize(batch, size, iconLeft, iconBottom, iconSize);
+            } else if (BUTTONS[i] == Button.POWERS && held != null && !unfolded) {
+                icons.draw(batch, held, true, iconLeft, iconBottom, iconSize);
+            } else if (BUTTONS[i] == Button.SPEED) {
+                icons.drawSpeed(batch, texts[i], iconLeft, iconBottom, iconSize);
             } else {
                 icons.draw(batch, BUTTONS[i], on[i], iconLeft, iconBottom, iconSize);
             }
         }
         for (int i = 0; i < BUTTONS.length; i++) {
             if (isDrawn(i)) {
-                float base = bottoms[i] + liftOf(i) + (height - content) / 2f;
+                float base = bottomOf(i) + liftOf(i) + (height - content) / 2f;
                 labels.drawPlain(batch, texts[i], LABEL_SCALE, leftOf(i) + widths[i] / 2f, base + labelHeight);
             }
         }
@@ -508,8 +568,11 @@ public final class ControlBar {
 
     /** Uma seta em cada ponta em que ainda há poder escondido. */
     private void drawArrows(SpriteBatch batch, LabelRenderer labels) {
-        float bottom = height + 2f * gap;
+        float bottom = gap;
         float wide = 5f * gap;
+        if (!unfolded) {
+            return;
+        }
         if (offset > 1f) {
             labels.drawPlate(batch, -gap, bottom, wide, height, true);
             labels.drawPlain(batch, "<", 1.6f, wide / 2f - gap / 2f, bottom + height / 2f + labels.capHeight(1.6f) / 2f);

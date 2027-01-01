@@ -45,7 +45,7 @@ public final class Forces {
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
-    private static final float SPARKS = 0.35f;
+    private static final float SPARKS = 0.16f;
     private static final int CRATER_HEAT = 9;
     /** O fundo de uma cratera ou de uma fenda. */
     public static final float PIT_HEIGHT = 0.30f;

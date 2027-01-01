@@ -542,6 +542,32 @@ class WorldSaveTest {
         assertTrue(world.boats().caught() > 0, "nenhum peixe chegou");
     }
 
+    @Test
+    @DisplayName("um mundo da versão 24, de casas coladas, abre com as mesmas casas e com rua entre elas")
+    void twentyFourthVersionGetsStreets() throws IOException {
+        Simulation world = opened("mundo-versao-24.save.gz");
+        int width = world.world().width();
+        int houses = 0;
+        int glued = 0;
+        for (int tile = width + 1; tile < world.world().tileCount() - width - 1; tile++) {
+            if (world.villages().villageAt(tile) == Villages.NONE) {
+                continue;
+            }
+            houses++;
+            glued += world.villages().villageAt(tile + 1) != Villages.NONE || world.villages().villageAt(tile + width) != Villages.NONE ? 1 : 0;
+        }
+        int counted = 0;
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            counted += world.villages().exists(v) ? world.villages().housesOf(v) : 0;
+        }
+        assertEquals(counted, houses);
+        assertTrue(houses > 100 && glued * 20 < houses, glued + " casas coladas em " + houses);
+        Simulation again = reload(world);
+        run(world, 60f);
+        run(again, 60f);
+        assertArrayEquals(WorldSave.toBytes(world), WorldSave.toBytes(again));
+    }
+
     private static Simulation opened(String resource) throws IOException {
         try (InputStream in = new GZIPInputStream(WorldSaveTest.class.getResourceAsStream("/" + resource))) {
             return WorldSave.fromBytes(in.readAllBytes(), new CreatureConfig());

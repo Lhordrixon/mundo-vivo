@@ -69,6 +69,7 @@ public final class Villages {
 
     static final int RESIDENTS_PER_HOUSE = 2;
     static final int BUILD_SECONDS = 12;
+    static final int REBUILD_SECONDS = 4;
     static final int DECLINE_SECONDS = 25;
 
     /** Inimigos a mais que defensores, a que distância do centro e por quanto tempo. */
@@ -626,7 +627,8 @@ public final class Villages {
             buildSeconds[v] = 0;
             return;
         }
-        if (++buildSeconds[v] >= BUILD_SECONDS) {
+        // Sobre uma ruína recomeça-se depressa: o lugar está escolhido, e parte do material, ali.
+        if (++buildSeconds[v] >= BUILD_SECONDS || buildSeconds[v] >= REBUILD_SECONDS && ruinFor(v, territory) != NONE) {
             buildSeconds[v] = 0;
             int spot = nextSpot(v, territory);
             if (spot >= 0) {
@@ -1003,6 +1005,44 @@ public final class Villages {
             }
         }
         return shore;
+    }
+
+    /**
+     * Num mundo salvo de antes das ruas, as casas ficavam coladas: as que têm
+     * vizinha encostada se mudam para onde há vão, com o tamanho que tinham. A
+     * principal não sai do lugar, nem as que não têm para onde ir.
+     */
+    public void spreadOut(Territory territory) {
+        for (int tile = 0; tile < houseOwner.length; tile++) {
+            int v = houseOwner[tile];
+            if (v == NONE || tile == center[v] || isOnWater(tile) || !isCrowded(tile, v)) {
+                continue;
+            }
+            houseOwner[tile] = (byte) NONE;
+            int spot = nextSpot(v, territory, STREET_TILES);
+            if (spot == NONE) {
+                spot = nextSpot(v, territory, TIGHT_TILES);
+            }
+            int to = spot == NONE ? tile : spot;
+            houseOwner[to] = (byte) v;
+            houseLevel[to] = houseLevel[tile];
+            builtBy[to] = builtBy[tile];
+            version++;
+        }
+    }
+
+    /** Há uma casa encostada nesta, ou ela está no largo em volta da principal? */
+    private boolean isCrowded(int tile, int v) {
+        int x = tile % world.width();
+        int y = tile / world.width();
+        for (int dy = -STREET_TILES; dy <= STREET_TILES; dy++) {
+            for (int dx = -STREET_TILES; dx <= STREET_TILES; dx++) {
+                if ((dx != 0 || dy != 0) && world.inBounds(x + dx, y + dy) && houseOwner[world.index(x + dx, y + dy)] != NONE) {
+                    return true;
+                }
+            }
+        }
+        return Math.abs(x - center[v] % world.width()) < HALL_WIDE && Math.abs(y - center[v] / world.width()) < HALL_TALL;
     }
 
     private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart) {

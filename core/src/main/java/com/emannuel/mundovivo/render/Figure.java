@@ -16,10 +16,10 @@ final class Figure {
         TALK("fala"), FLEE("foge"), DANCE("danca"), MOURN("luto"), POINT("aponta");
 
         private static final Gesture[] VALUES = values();
-        private final String name;
+        final String art;
 
         Gesture(String name) {
-            this.name = name;
+            this.art = name;
         }
     }
 
@@ -36,14 +36,14 @@ final class Figure {
         SpriteBook book = SpriteBook.get();
         for (Gesture gesture : Gesture.VALUES) {
             int frames = 0;
-            while (book.has(name + "/" + gesture.name + "/" + frames)) {
+            while (book.has(name + "/" + gesture.art + "/" + frames)) {
                 frames++;
             }
             int g = gesture.ordinal();
             bodies[g] = new Sheet.Piece[frames];
             clothes[g] = new Sheet.Piece[frames];
             for (int i = 0; i < frames; i++) {
-                SpriteBook.Page page = book.page(name + "/" + gesture.name + "/" + i);
+                SpriteBook.Page page = book.page(name + "/" + gesture.art + "/" + i);
                 bodies[g][i] = sheet.add(page.body);
                 clothes[g][i] = page.cloth == null ? null : sheet.add(page.cloth);
             }

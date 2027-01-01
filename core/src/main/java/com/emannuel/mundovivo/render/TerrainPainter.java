@@ -433,7 +433,7 @@ final class TerrainPainter {
             return Palette.SEA_4;
         }
         int dash = hash(px >> 1, py >> 2, 3) & 15;
-        return dash == 0 ? Palette.WHITE : dash == 1 ? Palette.SEA_4 : dash < 4 ? Palette.SEA_2 : Palette.SEA_3;
+        return dash == 0 ? Palette.SEA_4 : dash < 3 ? Palette.SEA_2 : Palette.SEA_3;
     }
 
     /** Há tábua neste pixel de rio: gente demais atravessa ali, ou uma ponte foi erguida. */
@@ -578,7 +578,7 @@ final class TerrainPainter {
         float ash = smoothLevel(burnt, px, py);
         if (ash > 0.6f || ash > 0.25f && checker) {
             int bit = stamp(PEBBLE, px, py, 8, 3, 77);
-            return bit == 'l' ? Palette.GREY_2 : bit != 0 ? Palette.INK : Palette.GREY_1;
+            return bit == 'l' ? Palette.GREY_1 : bit != 0 ? Palette.INK : Palette.EARTH_1;
         }
         float patch = smooth(px >> 1, py >> 1, 11f, 9);
         int mark;

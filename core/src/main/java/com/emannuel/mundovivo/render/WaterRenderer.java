@@ -127,7 +127,7 @@ public final class WaterRenderer implements Disposable {
         float side = (random >>> 12 & 3) - 1.5f;
         float x = centerX(tile) + acrossX * (phase - 0.5f) * TileMapping.TILE_SIZE + acrossY * side;
         float y = centerY(tile) + acrossY * (phase - 0.5f) * TileMapping.TILE_SIZE + acrossX * side;
-        batch.setColor(0.82f, 0.94f, 1f, 0.75f * (float) Math.sin(phase * Math.PI));
+        batch.setColor(0.82f, 0.94f, 1f, 0.45f * (float) Math.sin(phase * Math.PI));
         batch.draw(dot, (float) Math.floor(x), (float) Math.floor(y), acrossX == 0 ? 1f : 3f, acrossX == 0 ? 3f : 1f);
     }
 

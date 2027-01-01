@@ -621,9 +621,7 @@ public final class Simulation {
             if (village == Villages.NONE) {
                 continue;
             }
-            // Orelhudo mora na mata: derruba só o que está em cima da casa e na porta.
-            boolean narrow = place == Works.Place.FIELD
-                    || place == Works.Place.NONE && villages.builtBy(tile) == Species.EARED;
+            boolean narrow = place == Works.Place.FIELD;
             int side = narrow ? 0 : YARD_SIDE;
             int front = narrow ? 1 : YARD_FRONT;
             int x = tile % world.width();
@@ -2311,6 +2309,9 @@ public final class Simulation {
             if (version >= 9) {
                 works.readFrom(in, version);
                 trails.readFrom(in);
+            }
+            if (version < 25) {
+                villages.spreadOut(territory);
             }
             clearYards();
         } else {

@@ -438,6 +438,17 @@ def poeira(i):
     return t, (4, 5)
 
 
+def menor(k, faz, *mais):
+    """O mesmo desenho com traço menor: o que é enfeite não disputa com a casa."""
+    Tela.K = k
+    try:
+        t, pe = faz(*mais)
+    finally:
+        Tela.K = 1.0
+    t.assenta(*pe)
+    return t, pe
+
+
 def todas():
     for i in range(2):
         yield ('cena/barco/%d' % i,) + barco(i)
@@ -451,16 +462,16 @@ def todas():
         yield ('cena/ponte.v/%d' % i,) + ponte_v(i)
         yield ('cena/poeira/%d' % i,) + poeira(i)
     yield ('cena/cais',) + cais()
-    yield ('cena/farol/0',) + farol(False)
-    yield ('cena/farol/1',) + farol(True)
-    yield ('cena/farol.obra',) + farol_obra()
+    yield ('cena/farol/0',) + menor(0.72, farol, False)
+    yield ('cena/farol/1',) + menor(0.72, farol, True)
+    yield ('cena/farol.obra',) + menor(0.72, farol_obra)
     yield ('cena/clarao',) + clarao()
     yield ('cena/muro.v',) + muro_v()
     yield ('cena/torre',) + torre()
     for estado in ('aberto', 'fechado', 'caido'):
         yield ('cena/portao.' + estado,) + portao(estado)
     for k in range(5):
-        yield ('cena/cova/%d' % k,) + cova(k)
+        yield ('cena/cova/%d' % k,) + menor(0.66, cova, k)
         yield ('cena/resto/%d' % k,) + resto(k)
     yield ('cena/esquife',) + esquife()
     yield ('cena/luto',) + luto()

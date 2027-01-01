@@ -24,9 +24,6 @@ public final class ForceRenderer implements Disposable {
     private static final int TURNS = 4;
     private static final float RING_RISE = 5f;
 
-    private static final float BLAST_SECONDS = 1.4f;
-    private static final int BLASTS = 6;
-
     /** O tremor da tela, em unidades de mundo: pouco, para não enjoar. */
     private static final float TREMOR = 1.4f;
 
@@ -37,7 +34,7 @@ public final class ForceRenderer implements Disposable {
 
     private final Sheet sheet = new Sheet();
     private final Sheet.Piece[] funnel = new Sheet.Piece[RINGS * TURNS];
-    private final Sheet.Piece rock;
+    private final MeteorArt meteor;
     private final Sheet.Piece shadow;
     private final Sheet.Piece crater;
     private final Sheet.Piece craterLit;
@@ -45,10 +42,6 @@ public final class ForceRenderer implements Disposable {
     private final Sheet.Piece cloud;
     private final Sheet.Piece white;
 
-    private final float[] blastX = new float[BLASTS];
-    private final float[] blastY = new float[BLASTS];
-    private final float[] blastAge = new float[BLASTS];
-    private int nextBlast;
     private int seenImpacts;
     private float seconds;
 
@@ -60,7 +53,7 @@ public final class ForceRenderer implements Disposable {
         for (int i = 0; i < funnel.length; i++) {
             funnel[i] = sheet.add(ring(i / TURNS, i % TURNS));
         }
-        rock = sheet.add(rockDrawing());
+        meteor = new MeteorArt(sheet);
         shadow = sheet.add(oval(21, 9, 0x10141AFF, 0x10141AFF));
         crater = sheet.add(craterDrawing(false));
         craterLit = sheet.add(craterDrawing(true));
@@ -71,7 +64,6 @@ public final class ForceRenderer implements Disposable {
         white = sheet.add(dot);
         sheet.build();
         seenImpacts = forces.impacts();
-        java.util.Arrays.fill(blastAge, BLAST_SECONDS);
     }
 
     /**
@@ -84,10 +76,7 @@ public final class ForceRenderer implements Disposable {
             return -1;
         }
         seenImpacts = forces.impacts();
-        blastX[nextBlast] = centerX(forces.lastImpact());
-        blastY[nextBlast] = centerY(forces.lastImpact());
-        blastAge[nextBlast] = 0f;
-        nextBlast = (nextBlast + 1) % BLASTS;
+        meteor.hit(centerX(forces.lastImpact()), centerY(forces.lastImpact()), simulation.elapsedSeconds());
         return forces.lastImpact();
     }
 
@@ -114,8 +103,11 @@ public final class ForceRenderer implements Disposable {
                 }
             }
         }
+        meteor.renderGround(batch, view, now);
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
-            if (forces.kindOf(slot) == Forces.Kind.VOLCANO) {
+            if (forces.kindOf(slot) == Forces.Kind.METEOR) {
+                meteor.renderWarning(batch, forces.xOf(slot) * TILE, worldHeight - forces.yOf(slot) * TILE, forces.secondsLeft(slot));
+            } else if (forces.kindOf(slot) == Forces.Kind.VOLCANO) {
                 batch.setColor(Color.WHITE);
                 (forces.isActive(slot) ? craterLit : crater).draw(batch, forces.xOf(slot) * TILE,
                         worldHeight - forces.yOf(slot) * TILE - 5f, 1f);
@@ -151,69 +143,24 @@ public final class ForceRenderer implements Disposable {
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
             float x = forces.xOf(slot) * TILE;
             float y = worldHeight - forces.yOf(slot) * TILE;
-            if (forces.kindOf(slot) == Forces.Kind.NONE || !view.shows(x, y, 16f * TILE * scale)) {
+            if (forces.kindOf(slot) == Forces.Kind.NONE || !view.shows(x, y, 36f * TILE * scale)) {
                 continue;
             }
             switch (forces.kindOf(slot)) {
-                case METEOR:       drawMeteor(batch, slot, x, y, scale); break;
+                case METEOR:       meteor.renderFall(batch, x, y, forces.secondsLeft(slot), scale, seconds); break;
                 case TORNADO:      drawTornado(batch, slot, x, y, scale); break;
                 case QUAKE:        drawDust(batch, slot, x, y); break;
                 case VOLCANO:      drawPlume(batch, slot, x, y, scale); break;
                 default:           drawHealing(batch, slot, x, y); break;
             }
         }
-        for (int i = 0; i < BLASTS; i++) {
-            if (blastAge[i] < BLAST_SECONDS) {
-                blastAge[i] += deltaSeconds;
-                drawBlast(batch, blastX[i], blastY[i], scale, Math.min(1f, blastAge[i] / BLAST_SECONDS));
-            }
-        }
+        meteor.renderBlasts(batch, view, scale, simulation.elapsedSeconds(), deltaSeconds);
         batch.setColor(Color.WHITE);
     }
 
-    /** Vem do alto, à direita; a sombra no chão cresce e mostra onde vai bater. */
-    private void drawMeteor(SpriteBatch batch, int slot, float x, float y, float scale) {
-        float far = Math.max(0f, forces.secondsLeft(slot)) / Forces.FALL_SECONDS;
-        batch.setColor(1f, 1f, 1f, 0.65f * (1f - far));
-        shadow.draw(batch, x, y, (0.6f + 1.4f * (1f - far)) * scale);
-        float atX = x + far * 110f * scale;
-        float atY = y + far * 190f * scale + 4f;
-        for (int i = 11; i >= 1; i--) {
-            float back = i * 5f * scale;
-            float wobble = (FloraArt.unit(i, (int) (seconds * 20f), 3) - 0.5f) * i * scale;
-            float size = (12 - i) * 0.14f * scale;
-            batch.setColor(1f, i < 4 ? 0.88f : i < 8 ? 0.55f : 0.35f, i < 4 ? 0.45f : 0.18f, 0.9f - i * 0.065f);
-            puff.draw(batch, atX + back * 0.5f + wobble, atY + back * 0.86f, size);
-        }
-        batch.setColor(Color.WHITE);
-        rock.draw(batch, atX, atY, scale);
-    }
-
-    /** Fogo que abre, pedra que voa, poeira que corre rente ao chão e uma coluna de fumaça. */
-    private void drawBlast(SpriteBatch batch, float x, float y, float scale, float progress) {
-        float fade = 1f - progress;
-        for (int i = 0; i < 20; i++) { // a onda de poeira
-            double angle = i * Math.PI / 10d;
-            float reach = (10f + 44f * (float) Math.sqrt(progress)) * scale;
-            batch.setColor(0.72f, 0.64f, 0.52f, 0.75f * fade);
-            puff.draw(batch, x + (float) Math.cos(angle) * reach, y + (float) Math.sin(angle) * reach * 0.6f,
-                    (0.5f + progress) * scale);
-        }
-        for (int i = 0; i < 10; i++) { // a coluna
-            float rise = progress * (14f + i * 6f) * scale;
-            float dark = 0.22f + 0.04f * (i % 3);
-            boolean hot = progress < 0.35f;
-            batch.setColor(hot ? 1f : dark, hot ? 0.66f - 0.04f * i : dark, hot ? 0.24f : dark, 0.85f * fade);
-            puff.draw(batch, x + (FloraArt.unit(i, 1, 1) - 0.5f) * 18f * scale, y + rise,
-                    (0.9f + 1.1f * progress) * scale);
-        }
-        batch.setColor(0.24f, 0.20f, 0.18f, Math.min(1f, 2f * fade));
-        for (int i = 0; i < 12; i++) { // as pedras
-            double angle = FloraArt.unit(i, 7, 2) * Math.PI;
-            float reach = (18f + 34f * FloraArt.unit(i, 3, 4)) * progress * scale;
-            float high = 50f * scale * progress * (1f - progress) * 2f * (float) Math.sin(angle);
-            white.draw(batch, x + (float) Math.cos(angle) * reach, y + high, 2f * scale);
-        }
+    /** O meteoro que caiu, para a gente reagir a ele. */
+    MeteorArt meteor() {
+        return meteor;
     }
 
     private void drawTornado(SpriteBatch batch, int slot, float x, float y, float scale) {
@@ -336,21 +283,6 @@ public final class ForceRenderer implements Disposable {
                 int tone = stripe < 0.35f ? 0xE2DCD2FF : stripe < 0.9f ? 0xB4AEA8FF : 0x8B8786FF;
                 d.set(x, y, dx > 0.62f ? TerrainPainter.shade(tone, -24) : dx < -0.7f
                         ? TerrainPainter.shade(tone, 10) : tone);
-            }
-        }
-        return d;
-    }
-
-    private static Drawing rockDrawing() {
-        Drawing d = new Drawing(13, 13, 6, 6);
-        for (int y = 0; y < 13; y++) {
-            for (int x = 0; x < 13; x++) {
-                float away = (float) Math.hypot(x - 6f, y - 6f) + (FloraArt.unit(x / 3, y / 3, 41) - 0.5f) * 1.8f;
-                if (away < 5.6f) {
-                    boolean hot = x + 12 - y < 9;
-                    d.set(x, y, away > 4.6f ? hot ? 0xFFB23EFF : 0x8A3A1EFF
-                            : FloraArt.unit(x / 2, y / 2, 43) > 0.72f ? 0xE8702AFF : hot ? 0x7A4430FF : 0x4A3530FF);
-                }
             }
         }
         return d;

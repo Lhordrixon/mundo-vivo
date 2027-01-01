@@ -776,11 +776,11 @@ def pe_de(nome, t):
 
 # O tamanho do traço: a casa manda na cena, o bicho é menor que ela, e a gente, menor ainda.
 TAMANHO_GENTE = float(os.environ.get('GENTE_K', 0.52))
-TAMANHO_BICHO = float(os.environ.get('BICHO_K', 0.66))
+TAMANHO_BICHO = float(os.environ.get('BICHO_K', 0.52))
 
 
 def tamanho(nome):
-    return 1.0 if nome in ('trolho', 'cinzarra') else TAMANHO_GENTE if SERES[nome] in GENTE else TAMANHO_BICHO
+    return 1.0 if nome in ('trolho', 'cinzarra') else 0.42 if nome == 'saltico' else TAMANHO_GENTE if SERES[nome] in GENTE else TAMANHO_BICHO
 
 
 def cru(nome, gesto, i, mais, cria=False):

@@ -41,11 +41,11 @@ public final class TerritoryRenderer implements Disposable {
     private static final float FAR_TILES = 90f;
 
     /** Opacidade da linha contra outro reino, e contra terra sem dono. */
-    private static final float BORDER_ALPHA = 0.95f;
-    private static final float EDGE_ALPHA = 0.75f;
+    private static final float BORDER_ALPHA = 0.7f;
+    private static final float EDGE_ALPHA = 0.4f;
 
     /** Largura da linha, em unidades de mundo e, no mínimo, em pixels de desenho. */
-    private static final float LINE_UNITS = 1.2f;
+    private static final float LINE_UNITS = 0.8f;
     private static final float LINE_PIXELS = 2f;
 
     /** Lados de um tile, na ordem dos bits de {@link #borders}. */

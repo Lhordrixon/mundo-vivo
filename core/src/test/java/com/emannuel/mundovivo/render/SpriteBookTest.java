@@ -262,18 +262,26 @@ class SpriteBookTest {
     }
 
     @Test
-    @DisplayName("todo ofício que usa a mão tem ferramenta, erguida e baixada, de pau e de ferro")
-    void handyJobsHaveTools() {
-        for (Labour.Job job : Labour.Job.values()) {
-            boolean handy = job != Labour.Job.NONE && job != Labour.Job.CARRY && job != Labour.Job.ARM
-                    && job != Labour.Job.LEARN;
-            for (int i = 0; i < 4; i++) {
-                assertEquals(handy, BOOK.has("lida/" + job + "/" + i), job + " " + i);
+    @DisplayName("cada povo planta, colhe, corta, constrói, carrega, conversa e foge com um corpo diferente")
+    void everyTradeHasItsOwnBody() {
+        for (Species species : Species.PEOPLE) {
+            String name = CreatureSprites.NAMES[species.ordinal()];
+            Set<Integer> first = new HashSet<>();
+            int gestures = 0;
+            for (Figure.Gesture gesture : Figure.Gesture.values()) {
+                if (gesture == Figure.Gesture.DIE || frames(name, gesture.art) == 0) {
+                    continue;
+                }
+                Set<Integer> looks = new HashSet<>();
+                for (int i = 0; i < frames(name, gesture.art); i++) {
+                    looks.add(Arrays.hashCode(BOOK.page(name + "/" + gesture.art + "/" + i).body.pixels));
+                }
+                assertTrue(looks.size() >= 2, name + " está parado ao " + gesture.art);
+                first.addAll(looks);
+                gestures++;
             }
-            if (handy) {
-                assertNotEquals(Arrays.hashCode(BOOK.page("lida/" + job + "/0").body.pixels),
-                        Arrays.hashCode(BOOK.page("lida/" + job + "/1").body.pixels), job + "");
-            }
+            assertTrue(gestures >= 12, name + " só sabe " + gestures + " gestos");
+            assertTrue(first.size() >= 2 * gestures, name + " repete o corpo de um gesto em outro");
         }
     }
 }

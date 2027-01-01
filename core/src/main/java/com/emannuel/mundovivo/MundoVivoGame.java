@@ -169,9 +169,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** A última gravação com o jogo aberto, que pode ainda estar em curso. */
     private Thread writing;
 
-    private static final String HINT_READ = "Mundo novo. Toque ou arraste no chão, e alguém nasce ali";
+    private static final String HINT_READ = "Mundo novo. Toque em alguém para conhecer, ou abra os poderes";
     private static final String HINT_EMPTY = "Ninguém vive mais aqui. Crie gente, ou abra outro mundo no menu";
-    private static final String HINT_CHOOSE = "Escolha um poder, ou toque de novo para fechar";
+    private static final String HINT_CHOOSE = "Escolha um poder";
     private static final String HINT_CREATE = "Toque ou arraste no chão para criar. Dois dedos movem o mapa";
     private static final String HINT_MONSTER = "Toque no mapa para chamar o monstro. Os seus raios o ferem";
     private static final String HINT_LEGEND = "Toque no mapa para chamar a lendária. Só uma por vez, e ela vai embora sozinha";
@@ -183,7 +183,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final String HINT_LIGHTNING = "Toque no mapa para soltar um raio";
     private static final String HINT_RAIN = "Toque no mapa para fazer chover";
     private static final String HINT_HEALING_RAIN = "Toque no mapa: sara aos poucos quem ficar embaixo";
-    private static final String HINT_METEOR = "Toque onde ele vai cair. Quem vê corre";
+    private static final String HINT_METEOR = "Toque onde ele vai cair. Quem vê o clarão corre";
     private static final String HINT_TORNADO = "Toque para soltar. Depois ele anda sozinho";
     private static final String HINT_QUAKE = "Toque no centro. Casa de pedra cai mais";
     private static final String HINT_VOLCANO = "Toque para erguer um, ou para acordar o que dorme";
@@ -410,6 +410,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
         creatureRenderer.shedInto(effects);
         forces = new ForceRenderer(simulation);
+        creatureRenderer.fear(forces);
         monsterRenderer = new MonsterRenderer(simulation, icons, effects, worldRenderer.worldPixelHeight());
         seenGroundChanges = simulation.monsters().changes();
         marks.clear();
@@ -598,18 +599,23 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (button.isGroup() || button.isPower() || button == ControlBar.Button.MENU) {
             card.close();
         }
-        if (button == ControlBar.Button.SIZE) {
+        if (button == ControlBar.Button.POWERS) {
+            unfold(!controls.isUnfolded());
+            chronicle.close();
+        } else if (button == ControlBar.Button.BACK) {
+            group = null;
+        } else if (button == ControlBar.Button.RELEASE) {
+            letGo();
+            say(HINT_FREE);
+        } else if (button == ControlBar.Button.SIZE) {
             size = size.next();
             Gdx.app.log("MundoVivo", "pincel de " + size.width());
         } else if (button.isGroup()) {
-            group = button == group ? null : button; // tocar de novo fecha
-            power = group == null ? null : group.first();
+            group = button;
+            power = group.first();
             Gdx.app.log("MundoVivo", "grupo aberto: " + group);
             chronicle.close();
             messageSecondsLeft = 0f; // a dica vale mais que o aviso
-            if (group == null) {
-                say(HINT_FREE);
-            }
         } else if (button.isPower()) {
             power = button == power ? null : button; // tocar de novo solta
             Gdx.app.log("MundoVivo", "poder na mão: " + power);
@@ -631,14 +637,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private static final float CROWD_TILES = 8f;
 
     /**
-     * Quem abre um mundo cai no meio de onde há mais gente, com um poder já na
-     * mão: o primeiro toque faz alguém nascer, e dá para ver.
+     * Quem abre um mundo cai no meio de onde há mais gente, com a mão livre e
+     * a tela limpa: primeiro se olha a vila.
      */
     private void arrive() {
         chronicle.close();
-        group = ControlBar.Button.PEOPLE;
-        power = ControlBar.Button.EARED;
-        refreshControls();
+        letGo();
         CreaturePool people = simulation.creatures();
         Creature middle = null;
         int most = 0;
@@ -669,22 +673,38 @@ public final class MundoVivoGame extends ApplicationAdapter {
     private void letGo() {
         group = null;
         power = null;
+        unfold(false);
+    }
+
+    /** Abre a fileira dos poderes onde ela parou, ou a recolhe. */
+    private void unfold(boolean open) {
+        controls.unfold(open);
+        showMore(false);
+        Gdx.app.log("MundoVivo", "poderes à mostra: " + open);
         refreshControls();
     }
+
+    private void showMore(boolean value) {
+        more = value;
+        controls.showMore(value);
+    }
+
+    private boolean more;
+
+    /** Por quanto tempo a dica do poder fica à vista depois de recolhida a barra. */
+    private static final float HINT_SECONDS = 4f;
+    private float hintSecondsLeft;
 
     private void pressGameButton(ControlBar.Button button) {
         switch (button) {
             case PAUSE:
                 speed.togglePause();
                 break;
-            case SPEED_1:
-                speed.run(1);
+            case SPEED:
+                speed.run(speed.multiplier() == 1 ? 3 : speed.multiplier() == 3 ? 10 : 1);
                 break;
-            case SPEED_3:
-                speed.run(3);
-                break;
-            case SPEED_10:
-                speed.run(10);
+            case MORE:
+                showMore(!more);
                 break;
             case KINGDOMS:
                 showKingdoms = !showKingdoms;
@@ -728,9 +748,10 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         controls.setText(ControlBar.Button.PAUSE, speed.paused() ? "Continuar" : "Pausar");
         controls.setOn(ControlBar.Button.PAUSE, speed.paused());
-        controls.setOn(ControlBar.Button.SPEED_1, speed.stepsPerFrame() == 1);
-        controls.setOn(ControlBar.Button.SPEED_3, speed.stepsPerFrame() == 3);
-        controls.setOn(ControlBar.Button.SPEED_10, speed.stepsPerFrame() == 10);
+        controls.setText(ControlBar.Button.SPEED, speed.multiplier() + "x");
+        controls.setOn(ControlBar.Button.MORE, more);
+        controls.setOn(ControlBar.Button.POWERS, controls.isUnfolded());
+        controls.hold(power);
         controls.setOn(ControlBar.Button.KINGDOMS, showKingdoms);
         controls.setOn(ControlBar.Button.SOUND, sounds.isOn());
         for (ControlBar.Button button : ControlBar.Button.values()) {
@@ -745,7 +766,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** O que o dedo faz agora, escrito acima da barra; nulo sem poder. */
     private String hint() {
         if (power == null) {
-            return group == null ? null : HINT_CHOOSE;
+            return HINT_CHOOSE;
         }
         if (power.species != null) {
             return HINT_CREATE;
@@ -811,6 +832,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         int x = (int) Math.floor(touchPoint.x);
         int y = (int) Math.floor(touchPoint.y);
         answer();
+        if (controls.isUnfolded() || more) {
+            unfold(false); // o dedo foi para o mundo: a barra sai da frente
+        }
         if (power == null) {
             inspect(x, y);
             return;
@@ -1031,7 +1055,6 @@ public final class MundoVivoGame extends ApplicationAdapter {
             case METEOR:
                 if (unleash(Forces.Kind.METEOR, x, y, 0)) {
                     sounds.play(Voice.FALL, 1f, 0f, 0.4f);
-                    impact(GroundMarks.Mark.CURSE, x, y, 3, 30f, 0.4f); // a mira; a cratera vem quando ele cai
                 }
                 break;
             case TORNADO:
@@ -1320,7 +1343,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
         Forces all = simulation.forces();
         if (all.impacts() != seenImpacts) {
             seenImpacts = all.impacts();
-            impact(GroundMarks.Mark.SCORCH, all.lastImpact() % width, all.lastImpact() / width, 5, 200f, 3f);
+            if (simulation.world().tileAtUnsafe(all.lastImpact() % width, all.lastImpact() / width).isWater()) {
+                impact(GroundMarks.Mark.PUDDLE, all.lastImpact() % width, all.lastImpact() / width, 5, 20f, 3f);
+            }
         }
         for (int slot = 0; slot < Forces.CAPACITY; slot++) {
             if (all.isActive(slot) && all.kindOf(slot) == Forces.Kind.TORNADO) {
@@ -1743,6 +1768,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (impact >= 0) {
             worldRenderer.terrainChanged(impact % simulation.world().width(),
                     impact / simulation.world().width(), 5);
+            spellRenderer.shake(3.5f);
         }
         view.look(camera);
         ear.stand(camera.position.x / WorldRenderer.TILE_SIZE,
@@ -1816,7 +1842,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         chronicle.render(batch, labels, villageRenderer.flags());
         controls.render(batch, labels, icons);
-        String text = messageSecondsLeft > 0f ? message : hint();
+        hintSecondsLeft = controls.isUnfolded() ? HINT_SECONDS : hintSecondsLeft - delta;
+        String text = messageSecondsLeft > 0f ? message : hintSecondsLeft > 0f || damHand.isShowing() ? hint() : null;
         if (text != null) {
             labels.draw(batch, text,
                     Gdx.graphics.getWidth() * 0.5f, controls.top() + labels.lineHeight());

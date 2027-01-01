@@ -71,12 +71,6 @@ public final class CreatureRenderer {
 
     private static final float NEVER = -1000f;
 
-    /** Até esta escala vale redesenhar as copas na frente de alguém. */
-    private static final float NEAR = 1.3f;
-
-    /** Quanto de uma copa se vê quando há alguém atrás dela. */
-    private static final float SEE_THROUGH = 0.55f;
-
     private static final float BOW_DRAWN_SECONDS = 1.2f;
     private static final Color HURT = new Color(1f, 0.45f, 0.45f, 1f);
 
@@ -87,14 +81,11 @@ public final class CreatureRenderer {
     private final CreaturePool pool;
     private final CreatureConfig config;
     private final float worldPixelHeight;
-    private final TerrainPainter painter;
     private final World world;
 
-    /** Quadro em que alguém passou atrás deste tile: a copa dele é redesenhada. */
-    private final int[] hidesSomeone;
     private int frame;
 
-    /** Com o mapa quase todo na tela, cada pedaço de chão mostra uma pessoa só: o resto da roda está ali. */
+    /** Cada pedaço de chão mostra uma pessoa só: o resto da roda está ali. */
     private final int[] crowdAt;
     private final int[] lostAt;
     private final int crowdWide;
@@ -141,15 +132,13 @@ public final class CreatureRenderer {
         this.pool = simulation.creatures();
         this.config = simulation.config();
         this.worldPixelHeight = worldRenderer.worldPixelHeight();
-        this.painter = worldRenderer.painter();
         this.world = simulation.world();
         this.animals = new AnimalRenderer(simulation, houses.animals(), corpses, worldPixelHeight);
         this.lastFigure = new Figure[pool.capacity()];
         this.lastKingdom = new int[pool.capacity()];
         this.indoors = new boolean[pool.capacity()];
-        this.hidesSomeone = new int[world.tileCount()];
-        this.crowdWide = world.width() / CROWD_CELL + 1;
-        this.crowdAt = new int[crowdWide * (world.height() / CROWD_CELL + 1)];
+        this.crowdWide = world.width() + 1;
+        this.crowdAt = new int[crowdWide * (world.height() + 1)];
         this.lostAt = new int[pool.capacity()];
         this.presence = new float[pool.capacity()];
 
@@ -180,7 +169,6 @@ public final class CreatureRenderer {
     public void render(SpriteBatch batch, View view, SkyRenderer sky, float minScale) {
         float now = simulation.elapsedSeconds();
         float scale = Math.max(1f, minScale * FAR_SCALE);
-        boolean near = minScale <= NEAR;
         frame++;
         crowded = minScale >= CROWD_FROM;
         int count = pool.activeCount();
@@ -207,25 +195,16 @@ public final class CreatureRenderer {
                 Creature c = pool.activeAt(order[next]);
                 if (presence[c.slot()] > 0f && isSeen(view, c, scale)) {
                     draw(batch, c, now, scale);
-                    if (near) {
-                        markCrowns(c);
-                    }
                 }
             }
             for (; nextAnimal < animals.endOf(row); nextAnimal++) {
                 Creature c = animals.at(nextAnimal);
                 if (isSeen(view, c, scale)) {
                     animals.draw(batch, c, scale);
-                    if (near) {
-                        markCrowns(c);
-                    }
                 }
             }
             if (row < world.height()) {
                 houses.renderRow(batch, view, sky, row, minScale);
-                if (near) {
-                    drawCrowns(batch, view, sky, row);
-                }
             }
         }
         if (minScale * ICON_ZOOM <= 1f) {
@@ -239,36 +218,6 @@ public final class CreatureRenderer {
         batch.setColor(Color.WHITE);
     }
 
-    /** As árvores em volta, na frente desta pessoa, podem tapá-la. */
-    private void markCrowns(Creature c) {
-        for (int y = c.tileY(); y <= Math.min(world.height() - 1, c.tileY() + TerrainPainter.REACH_UP - 1); y++) {
-            for (int x = Math.max(0, c.tileX() - 1); x <= Math.min(world.width() - 1, c.tileX() + 1); x++) {
-                hidesSomeone[world.index(x, y)] = frame;
-            }
-        }
-    }
-
-    /**
-     * O mapa já tem as árvores pintadas, por baixo de todo mundo. Aqui voltam
-     * só as que estão na frente de alguém, meio transparentes: a pessoa entra
-     * na mata sem sumir.
-     */
-    private void drawCrowns(SpriteBatch batch, View view, SkyRenderer sky, int row) {
-        int from = Math.max(0, view.firstColumn());
-        int to = Math.min(world.width() - 1, view.lastColumn());
-        batch.setColor(sky.nature(SEE_THROUGH));
-        for (int x = from; x <= to; x++) {
-            if (hidesSomeone[world.index(x, row)] == frame) {
-                int thing = painter.thingIndexAt(x, row);
-                if (thing >= 0) {
-                    houses.flora(thing).draw(batch, painter.footX(x, row) + 0.5f,
-                            worldPixelHeight - painter.footY(x, row) - 0.5f, 1f);
-                }
-            }
-        }
-        batch.setColor(Color.WHITE);
-    }
-
     /** Quanto de cada um aparece, de 0 a 1: quem some na roda, ou volta dela, esmaece em vez de piscar. */
     private final float[] presence;
     private static final float FADE_SECONDS = 0.3f;
@@ -276,21 +225,19 @@ public final class CreatureRenderer {
     private final Color clothNow = new Color();
 
     /**
-     * Decide, antes de desenhar, quem aparece com o mapa quase todo na tela:
-     * cada pedaço de chão mostra um, e quem já estava à vista tem a vez. De
-     * perto, todos aparecem: a pessoa é menor que a casa. Soldado em marcha, passageiro de balsa,
+     * Decide, antes de desenhar, quem aparece: cada pedaço de chão mostra um,
+     * e quem já estava à vista tem a vez. De perto o pedaço é um tile, e só
+     * some quem está em cima do outro. Soldado em marcha, passageiro de balsa,
      * rei, quem ergue uma obra, quem foi tocado e quem está na ficha aparecem
      * sempre.
      */
     private void thinTheCrowd(View view, int count, float scale, float delta) {
-        if (crowded) {
-            for (int turn = 0; turn < 3; turn++) {
-                for (int i = 0; i < count; i++) {
-                    Creature c = pool.activeAt(i);
-                    int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f ? 1 : 2;
-                    if (mine == turn && isSeen(view, c, scale)) {
-                        takePlace(c, turn == 0);
-                    }
+        for (int turn = 0; turn < 3; turn++) {
+            for (int i = 0; i < count; i++) {
+                Creature c = pool.activeAt(i);
+                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f ? 1 : 2;
+                if (mine == turn && isSeen(view, c, scale)) {
+                    takePlace(c, turn == 0);
                 }
             }
         }
@@ -304,7 +251,8 @@ public final class CreatureRenderer {
     }
 
     private void takePlace(Creature c, boolean always) {
-        int cell = c.tileY() / CROWD_CELL * crowdWide + c.tileX() / CROWD_CELL;
+        int size = crowded ? CROWD_CELL : 1;
+        int cell = c.tileY() / size * crowdWide + c.tileX() / size;
         if (!always && crowdAt[cell] == frame) {
             lostAt[c.slot()] = frame;
         } else {
@@ -617,6 +565,9 @@ public final class CreatureRenderer {
         if (c.id == poked) {
             y += hop(pokedAt) * scale;
         }
+        if (meteor != null) {
+            y += meteor.jolt(x, y) * scale;
+        }
         if (c.state == CreatureState.SLEEPING) {
             figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, tintNow.set(1f, 1f, 1f, shown), cloth);
             return;
@@ -675,8 +626,21 @@ public final class CreatureRenderer {
         }
     }
 
-    /** Há um meteoro vindo, e daqui se vê: a pessoa larga o que fazia e aponta o céu. */
+    /** O meteoro na tela: quem está perto pula com a batida e depois aponta a cratera. */
+    public void fear(ForceRenderer forces) {
+        meteor = forces.meteor();
+    }
+
+    private MeteorArt meteor;
+
+    /** Há um meteoro vindo, ou um que acabou de cair, e daqui se vê: a pessoa larga o que fazia e aponta. */
     private boolean watchesTheSky(Creature c) {
+        float side = meteor == null || simulation.labour().isAtWork(c) ? 0f
+                : meteor.talkedAt(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE, simulation.elapsedSeconds());
+        if (side != 0f && c.id % 3 != 0 && simulation.elapsedSeconds() - movedAt[c.slot()] >= STILL_SECONDS) {
+            facesLeft[c.slot()] = side < 0f;
+            return true;
+        }
         Forces forces = simulation.forces();
         for (int i = 0; i < Forces.CAPACITY; i++) {
             if (forces.kindOf(i) == Forces.Kind.METEOR) {

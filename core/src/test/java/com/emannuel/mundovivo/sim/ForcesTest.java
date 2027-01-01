@@ -65,6 +65,19 @@ class ForcesTest {
         assertTrue(new PlayerPowers(sim).unleash(force, tile % sim.world().width(), tile / sim.world().width()));
     }
 
+    @Test
+    @DisplayName("quem está onde o meteoro vai cair primeiro olha, e só corre quando falta pouco")
+    void peopleLookBeforeTheyRun() {
+        Simulation sim = land(TileType.GRASSLAND);
+        new PlayerPowers(sim).createAt(MIDDLE + 1, MIDDLE, Species.EARED);
+        Creature c = sim.creatures().activeAt(0);
+        unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
+        run(sim, Forces.FALL_SECONDS - Forces.RUN_SECONDS - 0.5f);
+        assertFalse(sim.isFleeing(c), "correu antes da hora");
+        run(sim, 1f);
+        assertTrue(sim.isFleeing(c), "não correu");
+    }
+
     private static Chronicle.Entry disaster(Simulation sim, Chronicle.Cause cause) {
         for (int i = 0; i < sim.chronicle().historyCount(); i++) {
             Chronicle.Entry entry = sim.chronicle().history(i);
