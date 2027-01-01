@@ -1536,8 +1536,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         Creature found = null;
         for (int i = 0; i < pool.activeCount(); i++) {
             Creature c = pool.activeAt(i);
-            if (creatureRenderer.isIndoors(c)) {
-                continue; // o dedo na casa abre a casa
+            if (creatureRenderer.isIndoors(c) || creatureRenderer.isHidden(c)) {
+                continue; // o dedo na casa abre a casa, e não quem não se vê
             }
             // O ponto da criatura é o pé; o dedo mira o corpo, logo acima.
             float distance = (float) Math.hypot(c.x - x, c.y - 0.6f - y);

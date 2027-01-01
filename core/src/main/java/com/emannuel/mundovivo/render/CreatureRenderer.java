@@ -1,5 +1,6 @@
 package com.emannuel.mundovivo.render;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.faction.Crowns;
@@ -143,6 +144,7 @@ public final class CreatureRenderer {
         this.crowdWide = world.width() / 2 + 1;
         this.crowdAt = new int[crowdWide * (world.height() / 2 + 1)];
         this.lostAt = new int[pool.capacity()];
+        this.presence = new float[pool.capacity()];
 
         int capacity = pool.capacity();
         seenId = new long[capacity];
@@ -184,6 +186,7 @@ public final class CreatureRenderer {
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
         houses.prepare();
+        thinTheCrowd(view, count, scale, Math.min(0.1f, Gdx.graphics.getDeltaTime()));
         houses.renderFields(batch, view, sky);
         animals.prepare();
         corpses.render(batch, view, now, scale);
@@ -193,7 +196,7 @@ public final class CreatureRenderer {
             // Depois da ordenação, rowStart guarda onde cada linha acaba.
             for (; next < rowStart[row]; next++) {
                 Creature c = pool.activeAt(order[next]);
-                if (isSeen(view, c, scale) && !isLostInTheCrowd(c)) {
+                if (presence[c.slot()] > 0f && isSeen(view, c, scale)) {
                     draw(batch, c, now, scale);
                     if (near) {
                         markCrowns(c);
@@ -257,23 +260,52 @@ public final class CreatureRenderer {
         batch.setColor(Color.WHITE);
     }
 
+    /** Quanto de cada um aparece, de 0 a 1: quem some na roda, ou volta dela, esmaece em vez de piscar. */
+    private final float[] presence;
+    private static final float FADE_SECONDS = 0.3f;
+    private final Color tintNow = new Color();
+    private final Color clothNow = new Color();
+
     /**
-     * Quem chega primeiro ao pedaço de chão aparece; os outros ficam na roda sem
-     * ser desenhados. Soldado em marcha, passageiro de balsa, rei, quem foi tocado
-     * e quem está na ficha aparecem sempre.
+     * Decide, antes de desenhar, quem aparece de longe. A casa vence: quem
+     * ficaria por cima dela some. No resto, cada pedaço de chão mostra um, e
+     * quem já estava à vista tem a vez. Soldado em marcha, passageiro de balsa,
+     * rei, quem ergue uma obra, quem foi tocado e quem está na ficha aparecem
+     * sempre.
      */
-    private boolean isLostInTheCrowd(Creature c) {
-        if (crowdCell == 0 || c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
-                || simulation.boats().carries(c)) {
-            return false;
+    private void thinTheCrowd(View view, int count, float scale, float delta) {
+        if (crowdCell > 0) {
+            for (int turn = 0; turn < 3; turn++) {
+                for (int i = 0; i < count; i++) {
+                    Creature c = pool.activeAt(i);
+                    int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f ? 1 : 2;
+                    if (mine == turn && isSeen(view, c, scale)) {
+                        takePlace(c, turn == 0, scale);
+                    }
+                }
+            }
         }
+        float step = delta / FADE_SECONDS;
+        for (int i = 0; i < count; i++) {
+            int slot = pool.activeAt(i).slot();
+            float wanted = lostAt[slot] == frame ? 0f : 1f;
+            presence[slot] = presence[slot] < 0f ? wanted
+                    : wanted > presence[slot] ? Math.min(1f, presence[slot] + step) : Math.max(wanted, presence[slot] - step);
+        }
+    }
+
+    private void takePlace(Creature c, boolean always, float scale) {
         int cell = c.tileY() / crowdCell * crowdWide + c.tileX() / crowdCell;
-        if (crowdAt[cell] == frame) {
+        if (!always && (crowdAt[cell] == frame || houses.isInFrontOfAHouse(c.x, c.y, scale))) {
             lostAt[c.slot()] = frame;
-            return true;
+        } else {
+            crowdAt[cell] = frame;
         }
-        crowdAt[cell] = frame;
-        return false;
+    }
+
+    private boolean alwaysShows(Creature c) {
+        return c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
+                || labour.isAtWork(c) && labour.jobOf(c) == Labour.Job.BUILD || simulation.boats().carries(c);
     }
 
     private long watched = -1L;
@@ -283,9 +315,9 @@ public final class CreatureRenderer {
         watched = c == null ? -1L : c.id;
     }
 
-    /** Neste quadro, a pessoa ficou atrás de outra e não foi desenhada. */
+    /** Neste quadro, a pessoa deu lugar a outra ou a uma casa. Bicho nunca: a conta é só da gente. */
     public boolean isHidden(Creature c) {
-        return lostAt[c.slot()] == frame;
+        return c.species.isPerson() && lostAt[c.slot()] == frame;
     }
 
     private boolean isSeen(View view, Creature c, float scale) {
@@ -410,6 +442,7 @@ public final class CreatureRenderer {
             }
             seenId[slot] = c.id;
             indoors[slot] = false;
+            presence[slot] = -1f; // ainda não foi visto: aparece, ou não, de uma vez
             walked[slot] = 0f;
             movedAt[slot] = NEVER;
             foughtAt[slot] = NEVER;
@@ -512,8 +545,10 @@ public final class CreatureRenderer {
         float x = c.x * TileMapping.TILE_SIZE;
         float y = worldPixelHeight - c.y * TileMapping.TILE_SIZE;
         boolean left = facesLeft[slot];
-        Color cloth = c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY;
-        batch.setColor(Color.WHITE);
+        float shown = presence[slot];
+        Color cloth = clothNow.set(c.factionId >= 0 ? kingdomColor[c.factionId] : Color.LIGHT_GRAY);
+        cloth.a = shown;
+        batch.setColor(1f, 1f, 1f, shown);
         TileType ground = world.tileAtUnsafe(c.tileX(), c.tileY());
         boolean flies = c.species == Species.FEATHERED && c.isAdult(config)
                 && (!ground.walkable() || now - movedAt[slot] < STILL_SECONDS && !labour.isAtWork(c));
@@ -526,7 +561,6 @@ public final class CreatureRenderer {
                 figure.shadow().draw(batch, x, y, scale);
                 y += ((ground.walkable() ? LOW_FLIGHT : FLIGHT) + Math.round(1.5f * (float) Math.sin(now * 5f + slot))) * scale;
                 sprites.wings((int) (now / WING_SECONDS + slot)).draw(batch, x, y, scale);
-                batch.setColor(Color.WHITE);
             } else {
                 boolean digs = c.species == Species.DELVER;
                 float jump = c.id == poked ? hop(pokedAt) * scale : 0f;
@@ -548,12 +582,14 @@ public final class CreatureRenderer {
             y += Math.round(Math.abs((float) Math.sin(now * 7f + slot * 1.3f)) * 3f) * scale;
         }
         if (c.state == CreatureState.SLEEPING) {
-            figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, Color.WHITE, cloth);
+            figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, tintNow.set(1f, 1f, 1f, shown), cloth);
             return;
         }
         choose(c, now);
         boolean hurt = now - hurtAt[slot] < HURT_SECONDS;
-        figure.draw(batch, gesture, gestureFrame, x, y, scale, left, hurt ? HURT : Color.WHITE, hurt ? HURT : cloth);
+        tintNow.set(hurt ? HURT : Color.WHITE).a = shown;
+        figure.draw(batch, gesture, gestureFrame, x, y, scale, left, tintNow, hurt ? tintNow : cloth);
+        batch.setColor(1f, 1f, 1f, shown);
         float side = left ? -scale : scale;
         if (gesture == Figure.Gesture.WORK) {
             int down = gestureFrame & 1;
@@ -572,6 +608,7 @@ public final class CreatureRenderer {
         if (crowns.isKing(c)) {
             Figure.place(batch, sprites.crown(), x, head - 2f * scale, scale, left); // por cima da carga
         }
+        batch.setColor(Color.WHITE);
     }
 
     /** O que a pessoa está fazendo, e em que quadro. */
