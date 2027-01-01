@@ -95,6 +95,11 @@ public final class Fire {
         return left[tile] > 0;
     }
 
+    /** Por quantos segundos ainda queima. */
+    public int secondsLeftAt(int tile) {
+        return left[tile];
+    }
+
     /** Quanto resta de cinza, de 0 a {@link #FRESH_ASH}. */
     public int ashAt(int tile) {
         return ash[tile];

@@ -91,14 +91,14 @@ public final class Monsters {
     /** Quanto dura a entrada e a saída de uma lendária. */
     public static final float ENTRANCE_SECONDS = 3.5f;
 
-    private static final float FIRST_MONSTER = 45f;
-    private static final float NEXT_MONSTER = 70f;
+    private static final float FIRST_MONSTER = 150f;
+    private static final float NEXT_MONSTER = 240f;
     private static final float FIRST_LEGEND = 240f;
     private static final float NEXT_LEGEND = 540f;
-    private static final int MOST_WILD = 4;
+    private static final int MOST_WILD = 1;
     private static final float LEGEND_STAY = 75f;
     /** Quanto um monstro fica no mundo, se ninguém o derruba antes. */
-    private static final float MONSTER_STAY = 210f;
+    private static final float MONSTER_STAY = 90f;
     private static final float GOING_SECONDS = 2f;
     /** Tempo acordado de um trolho que o jogador chamou de dia. */
     private static final float CALLED_AWAKE = 45f;

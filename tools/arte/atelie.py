@@ -161,13 +161,14 @@ class Tela:
                 if c != '.':
                     self._px((x + self.vai[0]) * self.k + i, (y + self.vai[1]) * self.k + j, cores[c])
 
-    def contorno(self, cor='ink'):
+    def contorno(self, cor='ink', borda=None):
+        """Um fio em volta; com ``borda``, cada cor diz a do fio junto dela."""
         novo = {}
-        for (x, y) in self.p:
+        for (x, y), c in self.p.items():
             for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 q = (x + a, y + b)
                 if q not in self.p and self.cabe(*q):
-                    novo[q] = cor
+                    novo[q] = borda.get(c, cor) if borda else cor
         self.p.update(novo)
         tona = getattr(self, 'tona', None)
         if tona is not None:  # quem nada: nada aparece abaixo da linha da água

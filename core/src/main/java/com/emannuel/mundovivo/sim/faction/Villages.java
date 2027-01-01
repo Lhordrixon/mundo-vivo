@@ -94,6 +94,7 @@ public final class Villages {
     private final Chronicle chronicle;
     private final Relations relations;
 
+    private final int[] rebuilding = new int[CAPACITY];
     private final int[] faction = new int[CAPACITY];
     private final int[] center = new int[CAPACITY];
     private final int[] houses = new int[CAPACITY];
@@ -626,9 +627,13 @@ public final class Villages {
         // Casa que caiu, quem ficou reergue, mesmo sendo poucos, e depressa: o
         // lugar está escolhido, e parte do material, ali.
         boolean ruined = houses[v] < Math.min(MAX_HOUSES, 1 + residents[v]) && ruinFor(v, territory) != NONE;
+        rebuilding[v] = NONE;
         if (houses[v] >= wanted && !ruined || siegeSeconds[v] > 0) {
             buildSeconds[v] = 0;
             return;
+        }
+        if (ruined) {
+            rebuilding[v] = nextSpot(v, territory);
         }
         if (++buildSeconds[v] >= (ruined ? REBUILD_SECONDS : BUILD_SECONDS)) {
             buildSeconds[v] = 0;
@@ -969,6 +974,11 @@ public final class Villages {
             }
         }
         return NONE;
+    }
+
+    /** A ruína que a vila reergue agora, ou {@link #NONE}. Refeito a cada segundo. */
+    public int rebuildingOf(int v) {
+        return faction[v] < 0 ? NONE : rebuilding[v];
     }
 
     private int ruinFor(int v, Territory territory) {

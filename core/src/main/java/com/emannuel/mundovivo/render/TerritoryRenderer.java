@@ -248,7 +248,7 @@ public final class TerritoryRenderer implements Disposable {
      *                     em vez de pular a cada recálculo
      */
     public void renderNames(SpriteBatch batch, OrthographicCamera camera,
-                            LabelRenderer labels, Flags flags, float deltaSeconds) {
+                            LabelRenderer labels, Flags flags, View view, float deltaSeconds) {
         float step = Math.min(1f, NAME_SPEED * deltaSeconds);
         for (int i = 0; i < nameTile.length; i++) {
             if (nameTile[i] < 0) {
@@ -257,6 +257,9 @@ public final class TerritoryRenderer implements Disposable {
             writeName(i);
             nameX[i] += (targetX(i) - nameX[i]) * step;
             nameY[i] += (targetY(i) - nameY[i]) * step;
+            if (view.height() < NEAR_TILES * TileMapping.TILE_SIZE) {
+                continue; // de perto, quem diz de quem é a terra é o nome da vila
+            }
             camera.project(projected.set(nameX[i], nameY[i], 0f));
             labels.drawWithFlag(batch, nameText[i], nameColor[i], flags, i, projected.x, projected.y);
         }

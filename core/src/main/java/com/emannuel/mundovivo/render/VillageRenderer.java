@@ -118,12 +118,16 @@ public final class VillageRenderer implements Disposable {
     private final Flags flags;
     private final Sheet.Piece[] weapons = new Sheet.Piece[WEAPONS.length];
     private final Sheet.Piece white;
+    /** A fumaça, da bolinha à bola. */
+    private final Sheet.Piece[] puffs = new Sheet.Piece[5];
     private final Creature[] leader = new Creature[Wars.CAPACITY];
     private final int[] leaderSteps = new int[Wars.CAPACITY];
     private final CreatureSprites people;
     private final AnimalSprites animals;
 
     /** O que está de pé, de cima para baixo no mapa. */
+    /** Desde quando cada tile arde, para quem desenha: um fogo novo começa pequeno. */
+    private final float[] burningSince;
     private final int[] buildingTiles = new int[MAX_BUILDINGS];
     private final int[] firstOfRow;
     /** Os tiles com casa ou oficina de pé: o que a gente, de longe, não pode tampar. */
@@ -135,6 +139,9 @@ public final class VillageRenderer implements Disposable {
 
     /** A vila que é capital de cada reino. */
     private int[] capital = new int[0];
+
+    /** A linha do mapa em que cada vila acaba. */
+    private final int[] lastRow = new int[Villages.CAPACITY];
 
     private final String[] names = new String[Villages.CAPACITY];
     private Color[] kingdomColor = new Color[0];
@@ -148,6 +155,8 @@ public final class VillageRenderer implements Disposable {
         this.world = simulation.world();
         this.waters = simulation.waters();
         this.firstOfRow = new int[world.height() + 1];
+        this.burningSince = new float[world.tileCount()];
+        Arrays.fill(burningSince, -1000f);
 
         walls = new Sheet.Piece[Species.PEOPLE.length * DRAWINGS];
         cloth = new Sheet.Piece[walls.length];
@@ -175,7 +184,7 @@ public final class VillageRenderer implements Disposable {
             heaps[i] = sheet.add(WorkArt.heap(PILED[i / WorkArt.HEAPS], i % WorkArt.HEAPS + 1));
         }
         for (int i = 0; i < crops.length; i++) {
-            crops[i] = sheet.add(Palette.outline(Palette.repaint(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS))));
+            crops[i] = sheet.add(Palette.repaint(WorkArt.crop(i / WorkArt.CROP_VARIANTS, i % WorkArt.CROP_VARIANTS))); // rente ao chão: sem fio preto em volta
         }
         mill = sheet.add(Palette.outline(Palette.repaint(WorkArt.mill())));
         forge[0] = sheet.add(Palette.outline(Palette.repaint(WorkArt.forge(false))));
@@ -205,6 +214,9 @@ public final class VillageRenderer implements Disposable {
         Drawing dot = new Drawing(1, 1, 0, 0);
         dot.set(0, 0, 0xFFFFFFFF);
         white = sheet.add(dot);
+        for (int i = 0; i < puffs.length; i++) {
+            puffs[i] = sheet.add(MeteorArt.disc(i + 1));
+        }
         people = new CreatureSprites(sheet);
         animals = new AnimalSprites(sheet);
         sheet.build();
@@ -268,6 +280,7 @@ public final class VillageRenderer implements Disposable {
         seenRuins = villages.ruins().version();
         seenWaters = waters.version();
         buildingCount = 0;
+        Arrays.fill(lastRow, 0);
         for (int y = 0; y < world.height(); y++) {
             firstOfRow[y] = buildingCount;
             for (int x = 0; x < world.width(); x++) {
@@ -278,6 +291,11 @@ public final class VillageRenderer implements Disposable {
                         || villages.ruins().levelAt(tile) != 0
                         || world.tileAtUnsafe(x, y) == TileType.DAM && waters.damAt(tile) != Waters.NONE) {
                     buildingTiles[buildingCount++] = tile;
+                }
+                int owner = villages.villageAt(tile) != Villages.NONE ? villages.villageAt(tile)
+                        : place != Works.Place.NONE ? works.villageAt(tile) : Villages.NONE;
+                if (owner != Villages.NONE && y - villages.centerOf(owner) / world.width() <= 9) {
+                    lastRow[owner] = y;
                 }
             }
         }
@@ -426,10 +444,14 @@ public final class VillageRenderer implements Disposable {
             // Um pouco fora do prumo, para a rua não parecer tabuleiro.
             float x = centerX(tile) + (hall ? 0 : (look >>> 4) % 5 - 2);
             float y = centerY(tile) - 3f + (hall ? 0 : (look >>> 8) % 4);
-            batch.setColor(sky.nature(1f));
-            walls[drawing].draw(batch, x, y, scale);
-            batch.setColor(kingdomColor[villages.factionOf(v)]);
-            cloth[drawing].draw(batch, x, y, scale);
+            // Cada casa tem a sua tinta, e metade delas olha para o outro lado: rua, e não carimbo.
+            float paint = hall ? 0.96f : 0.84f + 0.08f * ((look >>> 12) % 3);
+            boolean turned = !hall && (look >>> 15 & 1) == 1;
+            batch.setColor(sky.nature(1f, paint));
+            drawHouse(batch, walls[drawing], x, y, scale, turned);
+            Color kingdom = kingdomColor[villages.factionOf(v)];
+            batch.setColor(kingdom.r * paint, kingdom.g * paint, kingdom.b * paint, 1f);
+            drawHouse(batch, cloth[drawing], x, y, scale, turned);
             batch.setColor(Color.WHITE);
             if (simulation.tales().markAt(tile) != Tales.NONE) {
                 drawFloodMark(batch, sky, tile, x, y, scale);
@@ -443,6 +465,14 @@ public final class VillageRenderer implements Disposable {
             if (villages.residentsOf(v) > 0 && villages.levelOf(tile) > Villages.TENT && minScale <= 1f) {
                 drawSmoke(batch, tile, x + 4f, y + (walls[drawing].height() - 4f) * scale);
             }
+        }
+    }
+
+    private static void drawHouse(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean turned) {
+        if (turned) {
+            piece.drawMirrored(batch, x, y, scale);
+        } else {
+            piece.draw(batch, x, y, scale);
         }
     }
 
@@ -528,6 +558,11 @@ public final class VillageRenderer implements Disposable {
         batch.setColor(sky.nature(Math.min(1f, left.wholeness(tile) * 6f)));
         ruins[Math.max(0, which)].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
         batch.setColor(Color.WHITE);
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (villages.exists(v) && villages.rebuildingOf(v) == tile) {
+                scaffold.draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+            }
+        }
     }
 
     /** Castelo é só da capital: quem olha o mapa sabe onde mora o reino. */
@@ -541,9 +576,9 @@ public final class VillageRenderer implements Disposable {
         float time = simulation.elapsedSeconds() * 0.45f + tile * 0.37f;
         for (int i = 0; i < 3; i++) {
             float rise = (time + i / 3f) % 1f;
-            batch.setColor(0.92f, 0.92f, 0.94f, 0.5f * (1f - rise));
-            float size = 1f + rise * 2f;
-            white.draw(batch, x + (float) Math.floor(rise * 3f), y + (float) Math.floor(rise * 8f), size);
+            batch.setColor(0.80f, 0.79f, 0.82f, 0.7f * (1f - rise));
+            puffs[Math.min(puffs.length - 1, (int) (rise * puffs.length))]
+                    .draw(batch, x + (float) Math.floor(rise * 5f), y + (float) Math.floor(rise * 14f), 1f);
         }
         batch.setColor(Color.WHITE);
     }
@@ -580,15 +615,20 @@ public final class VillageRenderer implements Disposable {
             if (!view.shows(x, y, OVERHANG * scale)) {
                 continue;
             }
+            if (now - burningSince[tile] > 60f || now < burningSince[tile]) {
+                burningSince[tile] = now;
+            }
             batch.setColor(Color.WHITE);
-            blaze[(int) (now / FLAME_SECONDS + tile * 0.618f) % blaze.length].draw(batch, x, y - 3f, scale);
+            // Começa chama, vira labareda e acaba em brasa: o fogo tem idade.
+            boolean full = now - burningSince[tile] > 1.5f && fire.secondsLeftAt(tile) > 2;
+            int step = (int) (now / FLAME_SECONDS + tile * 0.618f);
+            (full ? blaze[step % blaze.length] : flames[step % flames.length]).draw(batch, x, y - 3f, scale);
             float time = now * 0.4f + tile * 0.37f;
             for (int puff = 0; puff < 2; puff++) {
                 float rise = (time + puff / 2f) % 1f;
-                float size = (2f + rise * 4f) * scale;
-                batch.setColor(0.25f, 0.24f, 0.25f, 0.55f * (1f - rise));
-                white.draw(batch, x + (float) Math.floor(rise * 6f * scale),
-                        y + (float) Math.floor((8f + rise * 22f) * scale), size);
+                batch.setColor(0.25f, 0.24f, 0.25f, 0.75f * (1f - rise));
+                puffs[1 + Math.min(puffs.length - 2, (int) (rise * (puffs.length - 1)))].draw(batch,
+                        x + (float) Math.floor(rise * 6f * scale), y + (float) Math.floor((8f + rise * 22f) * scale), scale);
             }
         }
         batch.setColor(Color.WHITE);
@@ -697,8 +737,8 @@ public final class VillageRenderer implements Disposable {
             if (names[v] == null || !villages.exists(v)) {
                 continue;
             }
-            int tile = villages.centerOf(v);
-            camera.project(projected.set(centerX(tile), centerY(tile) - 7f, 0f));
+            // Embaixo da última fileira de casas: o nome não tapa a vila que ele nomeia.
+            camera.project(projected.set(centerX(villages.centerOf(v)), (world.height() - lastRow[v] - 1.6f) * TileMapping.TILE_SIZE, 0f));
             labels.drawSmall(batch, names[v], kingdomColor[villages.factionOf(v)], projected.x, projected.y);
         }
     }

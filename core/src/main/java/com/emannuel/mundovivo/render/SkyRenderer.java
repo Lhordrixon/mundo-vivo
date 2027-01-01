@@ -45,7 +45,7 @@ public final class SkyRenderer implements Disposable {
     private static final float CLOUD_GONE = 0.35f;
     private static final float CLOUD_WHOLE = 0.9f;
 
-    private static final Color NIGHT = new Color(0.40f, 0.48f, 0.78f, 1f);
+    private static final Color NIGHT = new Color(0.58f, 0.64f, 0.90f, 1f);
     private static final Color SUNSET = new Color(1f, 0.80f, 0.66f, 1f);
 
     private static final String VERTEX = "attribute vec4 a_position;\n"
@@ -92,10 +92,12 @@ public final class SkyRenderer implements Disposable {
             + "  c.rgb = mix(c.rgb, fall, leaf * u_autumn);\n"
             + "  c.rgb = mix(c.rgb, light * vec3(1.18, 1.0, 0.72), leaf * u_bare);\n"
             + "  float dry = step(c.b, max(c.g, c.r) + 0.06);\n"
-            + "  c.rgb *= 1.0 - 0.16 * sky.b * dry;\n"
+            + "  c.rgb *= (1.0 - 0.16 * sky.b * dry) * v_color.g;\n"
             // A neve pega primeiro onde bate luz: o alto da copa, a ponta do capim.
             + "  float cover = smoothstep(0.0, 0.30, sky.r * 1.35 - 0.62 * (1.0 - light)) * step(0.02, sky.r) * dry;\n"
             + "  cover *= smoothstep(0.16, 0.44, light);\n"
+            // Casa fica com a cara dela embaixo da neve: só o alto branqueia.
+            + "  cover *= v_color.g < 0.98 ? 0.55 * smoothstep(0.25, 0.55, light) : 0.85;\n"
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
             + "  c.rgb = mix(c.rgb, white, cover * 0.92);\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
@@ -218,8 +220,21 @@ public final class SkyRenderer implements Disposable {
         }
     }
 
+    /** O mesmo que {@link #nature(float)}, um pouco mais claro ou escuro: nem toda casa tem a mesma tinta. */
+    Color nature(float alpha, float light) {
+        nature(alpha);
+        nature.g = light;
+        if (program == null) {
+            nature.r = light;
+            nature.b = light;
+        }
+        return nature;
+    }
+
     /** A cor com que se desenha terra, planta e casa para elas sentirem a estação. */
     Color nature(float alpha) {
+        nature.r = 1f;
+        nature.g = 1f;
         nature.b = program == null ? 1f : 0f;
         nature.a = alpha;
         return nature;

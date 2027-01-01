@@ -4,6 +4,7 @@ Gestos: parado (2), andar (4), agir (3), morrer (2). Todos olham para a direita.
 """
 import math
 import os
+import miudos
 from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
@@ -760,6 +761,7 @@ def cinzarra(gesto, i):
 PE = {'cinzarra': (44, 57)}
 GENTE = (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)
 BICHOS = (cervo, galhudo, lobo, lanudo, bisonho, ursao, gaivao, rasante, saltico, javardo, cascudo, barbatao, prateado)
+BRAVOS = {'lobo', 'ursao', 'barbatao', 'rasante', 'trolho', 'cinzarra'}
 SERES = {f.__name__: f for f in GENTE + BICHOS + (trolho, cinzarra)}
 # Quem cai de lado; os de quatro patas ficam de patas para cima.
 DE_LADO = {f.__name__ for f in GENTE + (trolho, gaivao, rasante, saltico)}
@@ -769,8 +771,8 @@ def pe_de(nome, t):
     """O ponto que fica na posição do ser no mapa, contado do canto da tela."""
     if nome in PE:
         return PE[nome]
-    if t.ox == 6 and t.oy == 7:
-        return 14, 22
+    if nome in miudos.CABECAS or nome in miudos.BICHOS:
+        return 14, 20
     return t.w // 2, t.h - 2
 
 
@@ -798,10 +800,14 @@ def cru(nome, gesto, i, mais, cria=False):
 
 def quadro(nome, gesto, i, cria=False, **mais):
     """Um quadro pronto, com contorno. ``cria`` é o filhote: menor, sem arma."""
-    if cria and nome in {g.__name__ for g in GENTE}:
-        mais['arma'] = None
-    t = cru(nome, 'parado' if gesto == 'morrer' else gesto, 0 if gesto == 'morrer' else i, mais, cria)
-    t = t.contorno()
+    vivo, n = ('parado', 0) if gesto == 'morrer' else (gesto, i)
+    if nome in miudos.CABECAS:
+        t = miudos.contorno(miudos.pessoa(nome, vivo, n, cria, **mais))
+    elif nome in miudos.BICHOS:
+        t = miudos.contorno(miudos.bicho(nome, vivo, n, cria))
+    else:
+        # Bicho pacato fica quieto na cena; quem morde e quem assusta guarda o fio preto.
+        t = cru(nome, vivo, n, mais, cria).contorno(borda=None if nome in BRAVOS else miudos.BORDA)
     if gesto == 'morrer':
         if nome in DE_LADO:
             return t.deitado(-45 if i == 0 else -90)

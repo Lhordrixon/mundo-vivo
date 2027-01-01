@@ -87,6 +87,8 @@ public final class CreatureRenderer {
 
     /** Cada pedaço de chão mostra uma pessoa só: o resto da roda está ali. */
     private final int[] crowdAt;
+    private final float[] crowdX;
+    private final float[] crowdY;
     private final int[] lostAt;
     private final int crowdWide;
     private boolean crowded;
@@ -139,6 +141,8 @@ public final class CreatureRenderer {
         this.indoors = new boolean[pool.capacity()];
         this.crowdWide = world.width() + 1;
         this.crowdAt = new int[crowdWide * (world.height() + 1)];
+        this.crowdX = new float[crowdAt.length];
+        this.crowdY = new float[crowdAt.length];
         this.lostAt = new int[pool.capacity()];
         this.presence = new float[pool.capacity()];
 
@@ -220,14 +224,14 @@ public final class CreatureRenderer {
 
     /** Quanto de cada um aparece, de 0 a 1: quem some na roda, ou volta dela, esmaece em vez de piscar. */
     private final float[] presence;
-    private static final float FADE_SECONDS = 0.3f;
+    private static final float FADE_SECONDS = 0.15f;
     private final Color tintNow = new Color();
     private final Color clothNow = new Color();
 
     /**
      * Decide, antes de desenhar, quem aparece: cada pedaço de chão mostra um,
-     * e quem já estava à vista tem a vez. De perto o pedaço é um tile, e só
-     * some quem está em cima do outro. Soldado em marcha, passageiro de balsa,
+     * e quem já estava à vista tem a vez. De perto, só some quem está em cima
+     * do outro. Soldado em marcha, passageiro de balsa,
      * rei, quem ergue uma obra, quem foi tocado e quem está na ficha aparecem
      * sempre.
      */
@@ -252,13 +256,26 @@ public final class CreatureRenderer {
 
     private void takePlace(Creature c, boolean always) {
         int size = crowded ? CROWD_CELL : 1;
-        int cell = c.tileY() / size * crowdWide + c.tileX() / size;
-        if (!always && crowdAt[cell] == frame) {
-            lostAt[c.slot()] = frame;
-        } else {
-            crowdAt[cell] = frame;
+        int cellX = c.tileX() / size;
+        int cellY = c.tileY() / size;
+        for (int y = cellY - 1; y <= cellY + 1 && !always; y++) {
+            for (int x = cellX - 1; x <= cellX + 1; x++) {
+                int cell = Math.max(0, y) * crowdWide + Math.max(0, x);
+                if (crowdAt[cell] == frame && Math.abs(crowdX[cell] - c.x) < ELBOW_X * size && Math.abs(crowdY[cell] - c.y) < ELBOW_Y * size) {
+                    lostAt[c.slot()] = frame;
+                    return;
+                }
+            }
         }
+        int cell = cellY * crowdWide + cellX;
+        crowdAt[cell] = frame;
+        crowdX[cell] = c.x;
+        crowdY[cell] = c.y;
     }
+
+    /** Quanto de lado e de fundo cada um pede para si, em tiles: menos que isto, os dois viram uma mancha só. */
+    private static final float ELBOW_X = 1.15f;
+    private static final float ELBOW_Y = 0.8f;
 
     private boolean alwaysShows(Creature c) {
         return c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
@@ -348,7 +365,7 @@ public final class CreatureRenderer {
         int slot = c.slot();
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
                 || c.state == CreatureState.SEEKING_MATE;
-        if (!idle || simulation.isTalking(c) || simulation.isFleeing(c) || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
+        if (!idle || simulation.raises(c) >= 0 || simulation.isTalking(c) || simulation.isFleeing(c) || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
                 || now - hurtAt[slot] < HURT_SECONDS || now - battleAt[slot] < BATTLE_SECONDS) {
             return false;
         }
@@ -607,6 +624,9 @@ public final class CreatureRenderer {
             show(Figure.Gesture.POINT, (now + slot * 0.11f) / POINT_SECONDS);
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
+        } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {
+            facesLeft[slot] = simulation.raises(c) % world.width() + 0.5f < c.x;
+            show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (simulation.isTalking(c)) {
             // Um fala e o outro escuta: trocam de vez.
             boolean turn = ((int) (now / 1.6f) + (facesLeft[slot] ? 1 : 0) & 1) == 0;
@@ -724,8 +744,8 @@ public final class CreatureRenderer {
         if (balloonIn[world.index(x, y)] == balloonFrame) {
             return false;
         }
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
+        for (int dy = -3; dy <= 3; dy++) {
+            for (int dx = -4; dx <= 4; dx++) {
                 if (world.inBounds(x + dx, y + dy)) {
                     balloonIn[world.index(x + dx, y + dy)] = balloonFrame;
                 }
@@ -742,7 +762,6 @@ public final class CreatureRenderer {
         switch (c.state) {
             case SEEKING_MATE: return WorkArt.HEART;
             case MARCHING:     return WorkArt.SPEAR;
-            case SLEEPING:     return WorkArt.SLEEP;
             default:           break;
         }
         return null;

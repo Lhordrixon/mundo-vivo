@@ -264,6 +264,7 @@ class CraftsTest {
         Creature smith = master(sim, Tool.STONE);
         smith.craft = 0.99f;
         for (int i = 0; i < 30 * 200 && smith.craft < 1f; i++) {
+            everyone(sim, c -> c.craft = c == smith ? c.craft : 0f); // aqui só ele sabe alguma coisa
             stock(sim, 5, 5, 0);
             run(sim, STEP);
         }

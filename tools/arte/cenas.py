@@ -168,16 +168,18 @@ def muro_h(k):
 
 
 def muro_v():
-    """Um tile de muralha que vai de cima para baixo: só o topo dela."""
-    t = Tela(8, 12)
-    t.forma([(1, 0), (7, 0), (7, 11), (1, 11)], PEDRA, linha=False, luz=0.2)
-    for y in range(12):
-        t.px(1, y, 'ink'); t.px(6, y, 'ink')
-        t.px(2, y, 'cinza3')
-        t.px(5, y, 'cinza1')
-    for y in (2, 7):
-        t.px(3, y, 'cinza1'); t.px(4, y, 'cinza1')
-    return t, (4, 11)
+    """Um tile de muralha que vai de cima para baixo: o passeio em cima, e um parapeito de cada lado."""
+    t = Tela(12, 14)
+    for y in range(14):
+        for x in range(12):
+            t.px(x, y, 'ink' if x in (0, 11) else 'cinza3' if x in (1, 2) else 'cinza2' if x in (9, 10) else 'cinza1' if x in (3, 8) else 'terra3' if y % 4 else 'terra2')
+    for y in (0, 1, 7, 8):  # ameias
+        for x in (1, 2, 9, 10):
+            t.px(x, y, 'branco' if x < 3 else 'cinza3')
+    for y in (2, 9):
+        for x in (1, 2, 9, 10):
+            t.px(x, y, 'cinza1')
+    return t, (6, 13)
 
 
 def torre():

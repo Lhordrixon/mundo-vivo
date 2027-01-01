@@ -11,14 +11,14 @@ public final class WorldPlate {
     private static final float LINE_GAP = 1.4f;
 
     /** Reserva a largura: a placa não muda de tamanho quando o texto muda. */
-    private static final String WIDEST = "Ano 000, primavera";
+    private static final String WIDEST = "0000 pessoas";
 
     private Simulation simulation;
     private WorldNumbers numbers;
     private float countedAt;
-    private int writtenYear;
+    private int written = -1;
     private int writtenPeople;
-    private String year;
+    private String people;
     private String detail;
 
     private float left;
@@ -32,7 +32,7 @@ public final class WorldPlate {
         simulation = next;
         numbers = new WorldNumbers(next);
         countedAt = next.elapsedSeconds();
-        writtenYear = -1;
+        written = -1;
     }
 
     /** Chamar depois de {@link ControlBar#layout}. */
@@ -52,6 +52,15 @@ public final class WorldPlate {
         return x >= left && x <= left + width && y >= bottom && y <= bottom + height;
     }
 
+    /** Onde a placa acaba, à direita e embaixo, com folga. */
+    public float right() {
+        return left + width + gap;
+    }
+
+    public float bottom() {
+        return bottom - gap;
+    }
+
     public float centerX() {
         return left + width / 2f;
     }
@@ -66,7 +75,7 @@ public final class WorldPlate {
         icons.drawTime(batch, simulation.climate(), left + 1.5f * gap, (float) Math.floor(bottom + (height - iconSize) / 2f), iconSize);
         float textLeft = left + iconSize + 3f * gap;
         float top = bottom + (height + linesHeight(labels)) / 2f;
-        labels.drawLeft(batch, year, ChroniclePanel.HEADING, YEAR_SIZE, textLeft, top);
+        labels.drawLeft(batch, people, ChroniclePanel.HEADING, YEAR_SIZE, textLeft, top);
         top -= labels.capHeight(YEAR_SIZE) + LINE_GAP * gap;
         labels.drawLeft(batch, detail, ChroniclePanel.INK, DETAIL_SIZE, textLeft, top);
     }
@@ -82,12 +91,15 @@ public final class WorldPlate {
             numbers.count();
 
         }
-        if (writtenYear == numbers.year() && writtenPeople == numbers.people()) {
+        // O ano corre muito mais depressa que a estação: lado a lado, um desmentia o outro. Ele fica na página do mundo.
+        int moment = simulation.climate().season().ordinal() * 2 + (simulation.climate().daylight() < 0.5f ? 1 : 0);
+        if (written == moment && writtenPeople == numbers.people()) {
             return;
         }
-        writtenYear = numbers.year();
+        written = moment;
         writtenPeople = numbers.people();
-        year = "Ano " + writtenYear + ", " + ChronicleText.season(simulation.climate().season());
-        detail = writtenPeople == 0 ? "Ninguém" : writtenPeople + (writtenPeople == 1 ? " pessoa" : " pessoas");
+        people = writtenPeople == 0 ? "Ninguém" : writtenPeople + (writtenPeople == 1 ? " pessoa" : " pessoas");
+        String season = ChronicleText.season(simulation.climate().season());
+        detail = Character.toUpperCase(season.charAt(0)) + season.substring(1) + (moment % 2 == 1 ? ", noite" : ", dia");
     }
 }

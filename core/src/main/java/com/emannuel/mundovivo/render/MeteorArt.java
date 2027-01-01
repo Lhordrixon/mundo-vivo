@@ -16,8 +16,8 @@ final class MeteorArt {
 
     /** Quanto dura a batida, e dentro dela o fogo, a onda de pó e o que voa. */
     private static final float SECONDS = 7f;
-    private static final float FIREBALL = 0.9f;
-    private static final float WAVE = 1.1f;
+    private static final float FIREBALL = 2.1f;
+    private static final float WAVE = 1.3f;
     private static final float FLYING = 1.1f;
 
     /** A cratera fica isto, no tempo do mundo, e some enquanto o chão volta. */
@@ -26,7 +26,7 @@ final class MeteorArt {
     private static final float CRATER_SMOKES = 45f;
 
     private static final int MOST = 6;
-    private static final int DISCS = 15;
+    private static final int DISCS = 20;
     private static final int TURNS = 4;
     private static final int DEBRIS = 30;
 
@@ -35,6 +35,9 @@ final class MeteorArt {
     private static final float FROM_Y = 265f;
 
     private final Sheet.Piece[] discs = new Sheet.Piece[DISCS];
+    /** Os mesmos discos, sem luz nem sombra: as camadas da explosão. */
+    private final Sheet.Piece[] flats = new Sheet.Piece[DISCS];
+    private final Sheet.Piece ring;
     private final Sheet.Piece[] rocks = new Sheet.Piece[TURNS * 3];
     private final Sheet.Piece glow;
     private final Sheet.Piece shadow;
@@ -52,12 +55,14 @@ final class MeteorArt {
     MeteorArt(Sheet sheet) {
         for (int r = 0; r < DISCS; r++) {
             discs[r] = sheet.add(disc(r + 1));
+            flats[r] = sheet.add(flatDrawing(r + 1));
         }
         for (int i = 0; i < rocks.length; i++) {
             rocks[i] = sheet.add(rock(4 + 2 * (i / TURNS), i % TURNS));
         }
         glow = sheet.add(glowDrawing(52, 34));
         shadow = sheet.add(ovalDrawing(13, 6));
+        ring = sheet.add(ringDrawing(24, 16));
         scorch = sheet.add(scorchDrawing());
         crater = sheet.add(craterDrawing(false));
         embers = sheet.add(craterDrawing(true));
@@ -134,8 +139,33 @@ final class MeteorArt {
         float near = 1f - Math.max(0f, secondsLeft) / Forces.FALL_SECONDS;
         batch.setColor(1f, 0.62f, 0.26f, 0.12f + 0.55f * near * near);
         glow.draw(batch, x, y, 1f);
-        batch.setColor(1f, 1f, 1f, 0.25f + 0.45f * near);
-        shadow.draw(batch, x, y, near < 0.35f ? 0.5f : near < 0.75f ? 1f : 1.5f);
+        // O anel diz onde, desde o primeiro instante, e de noite também; a sombra dentro dele diz quanto falta.
+        batch.setColor(1f, 0.80f, 0.40f, Math.min(1f, 6f * near));
+        ring.draw(batch, x, y, 1f);
+        batch.setColor(1f, 1f, 1f, 0.45f + 0.40f * near);
+        shadow.draw(batch, x, y, near < 0.25f ? 0.5f : near < 0.6f ? 1f : 1.5f);
+    }
+
+    /** A luz que o meteoro faz no escuro. Chamar depois da noite, somando luz. */
+    void renderLight(SpriteBatch batch, View view, float now, float darkness) {
+        for (int i = 0; i < MOST; i++) {
+            if (!view.shows(hitX[i], hitY[i], 90f)) {
+                continue;
+            }
+            float hot = Math.max(0f, 1f - (now - hitAt[i]) / 30f);
+            float flash = Math.max(0f, 1f - age[i] / FIREBALL);
+            if (now >= hitAt[i] && Math.max(hot, flash) > 0f) {
+                batch.setColor(1f, 0.60f, 0.26f, darkness * Math.min(0.9f, 0.45f * hot + 0.7f * flash));
+                glow.draw(batch, hitX[i], hitY[i] + 4f, flash > 0.3f ? 2f : 1f);
+            }
+        }
+    }
+
+    void renderFallLight(SpriteBatch batch, float x, float y, float secondsLeft, float scale, float darkness) {
+        float far = Math.max(0f, secondsLeft) / Forces.FALL_SECONDS;
+        batch.setColor(1f, 0.70f, 0.34f, darkness * (0.35f + 0.45f * (1f - far)));
+        glow.draw(batch, x, y, 1f);
+        glow.draw(batch, x + FROM_X * path(far) * scale, y + FROM_Y * path(far) * scale, scale);
     }
 
     // ------------------------------------------------------------------- céu
@@ -147,18 +177,21 @@ final class MeteorArt {
 
     void renderFall(SpriteBatch batch, float x, float y, float secondsLeft, float scale, float seconds) {
         float far = Math.max(0f, secondsLeft) / Forces.FALL_SECONDS;
-        for (int i = 30; i >= 1; i--) {
-            float then = far + i * 0.016f;
-            float atX = x + FROM_X * path(then) * scale;
-            float atY = y + FROM_Y * path(then) * scale;
-            float old = i / 30f;
-            float shake = (FloraArt.unit(i, (int) (seconds * 14f), 3) - 0.5f) * (1f + 5f * old) * scale;
-            if (i > 12) { // fumaça: abre e some
-                float tone = 0.36f + 0.22f * old;
-                paint(batch, tone, tone * 0.94f, tone * 0.95f, 0.62f * (1f - old), atX + shake, atY + shake, 3f + 5f * old, scale);
-            } else {
-                paint(batch, 1f, i < 3 ? 0.93f : i < 6 ? 0.72f : 0.42f, i < 3 ? 0.62f : 0.20f,
-                        0.95f - 0.04f * i, atX + shake, atY + shake, 7.5f - 0.42f * i, scale);
+        for (int layer = 0; layer < 3; layer++) {
+            for (int i = 26; i >= 1; i--) {
+                float then = far + i * 0.016f;
+                float old = i / 26f;
+                float shake = (FloraArt.unit(i, (int) (seconds * 12f), 3) - 0.5f) * (1f + 5f * old);
+                float atX = x + (FROM_X * path(then) + shake) * scale;
+                float atY = y + (FROM_Y * path(then) + shake) * scale;
+                float size = i > 9 ? 7f * (1f - old) + 1f : 8f - 0.3f * i;
+                if (layer == 0) {
+                    flat(batch, 0x1E1A26, atX, atY, size + 1f, scale);
+                } else if (layer == 1) {
+                    flat(batch, i > 16 ? 0x4A3F48 : i > 9 ? 0x6B5A60 : i > 5 ? 0xC9471F : 0xF27A26, atX, atY, size, scale);
+                } else if (i <= 9) {
+                    flat(batch, i > 5 ? 0xF27A26 : i > 2 ? 0xFFC94A : 0xFFF3C2, atX, atY, 0.6f * size, scale);
+                }
             }
         }
         float atX = x + FROM_X * path(far) * scale;
@@ -186,46 +219,54 @@ final class MeteorArt {
     }
 
     private void drawBlast(SpriteBatch batch, float x, float y, float scale, float t) {
-        if (t < WAVE) { // o pó que corre rente ao chão
+        if (t < WAVE) { // o pó que corre rente ao chão: bolinhas que encolhem, e não um véu
             float part = t / WAVE;
             float reach = (12f + 74f * (1f - (1f - part) * (1f - part))) * scale;
-            for (int i = 0; i < 40; i++) {
-                double angle = i * Math.PI / 20d;
-                float uneven = 0.9f + 0.2f * FloraArt.unit(i, 5, 5);
-                float tone = 0.9f + 0.1f * (i % 3);
-                paint(batch, 0.84f * tone, 0.75f * tone, 0.60f * tone, 0.8f * (1f - part),
-                        x + (float) Math.cos(angle) * reach * uneven, y + (float) Math.sin(angle) * reach * 0.62f * uneven + 2f,
-                        2f + 4f * (1f - part) * (0.6f + FloraArt.unit(i, 6, 6)), scale);
+            for (int layer = 0; layer < 2; layer++) {
+                for (int i = 0; i < 30; i++) {
+                    double angle = i * Math.PI / 15d;
+                    float uneven = 0.88f + 0.24f * FloraArt.unit(i, 5, 5);
+                    float size = (2f + 4f * FloraArt.unit(i, 6, 6)) * (1f - part);
+                    flat(batch, layer == 0 ? 0x7D6650 : i % 3 == 0 ? 0xE6D2AC : 0xCDB48A,
+                            x + (float) Math.cos(angle) * reach * uneven, y + (float) Math.sin(angle) * reach * 0.62f * uneven + 2f,
+                            layer == 0 ? size + 1f : size, scale);
+                }
             }
         }
-        for (int i = 0; i < 16; i++) { // a fumaça que sobe da cratera
-            float start = 0.12f + i * 0.11f;
-            float life = 3.2f + 1.2f * FloraArt.unit(i, 8, 1);
-            float part = (t - start) / life;
-            if (part <= 0f || part >= 1f) {
-                continue;
+        for (int layer = 0; layer < 3; layer++) {
+            for (int i = 0; i < 13; i++) { // a fumaça que sobe da cratera
+                float part = (t - 0.35f - i * 0.17f) / (3f + 1.2f * FloraArt.unit(i, 8, 1));
+                if (part <= 0f || part >= 1f) {
+                    continue;
+                }
+                float side = (FloraArt.unit(i, 1, 1) - 0.5f) * 18f + part * part * 22f;
+                float high = 6f + 66f * (1f - (1f - part) * (1f - part));
+                float size = 11f * Math.min(1f, 4f * part) * (1f - part * part);
+                cloud(batch, layer, part < 0.25f ? 0x5A3A38 : 0x4E4650, part < 0.25f ? 0x8A4A36 : 0x6F6570, x + side * scale, y + high * scale, size, scale);
             }
-            float tone = 0.20f + 0.05f * (i % 3) + 0.16f * part;
-            float side = (FloraArt.unit(i, 1, 1) - 0.5f) * 18f + part * part * 22f;
-            paint(batch, tone, tone * 0.95f, tone, 0.85f * (1f - part),
-                    x + side * scale, y + (4f + 74f * (1f - (1f - part) * (1f - part))) * scale, 5f + 8f * part, scale);
         }
-        if (t < FIREBALL) { // o fogo: branco, amarelo, laranja, e vira fumaça
+        if (t < FIREBALL) { // o fogo, em camadas: fio escuro, laranja, amarelo, branco; depois esfria e vira fumaça
             float part = t / FIREBALL;
-            float open = 1f - (1f - part) * (1f - part) * (1f - part);
-            for (int i = 0; i < 18; i++) {
-                double angle = FloraArt.unit(i, 2, 9) * Math.PI * 2d;
-                float away = (6f + 24f * FloraArt.unit(i, 3, 9)) * open;
-                float heat = part * 0.85f + 0.42f * (FloraArt.unit(i, 4, 9) - 0.35f);
-                float fade = Math.min(1f, 3f * (1f - part));
-                if (heat < 0.22f) {
-                    fire(batch, 1f, 0.97f, 0.82f, fade, x, y, angle, away, part, i, scale);
-                } else if (heat < 0.48f) {
-                    fire(batch, 1f, 0.80f, 0.30f, fade, x, y, angle, away, part, i, scale);
-                } else if (heat < 0.78f) {
-                    fire(batch, 0.96f, 0.47f, 0.14f, fade, x, y, angle, away, part, i, scale);
-                } else {
-                    fire(batch, 0.40f, 0.24f, 0.22f, fade, x, y, angle, away, part, i, scale);
+            float open = 1f - (float) Math.pow(1f - Math.min(1f, t / 0.55f), 3);
+            for (int layer = 0; layer < 4; layer++) {
+                for (int i = 0; i < 17; i++) {
+                    double angle = i * 2.39996d;
+                    float away = (3f + 27f * (float) Math.sqrt(i / 17f)) * open;
+                    float born = Math.min(1f, 0.35f + t / 0.16f);
+                    float dies = part < 0.5f ? 1f : Math.max(0f, 1f - (part - 0.5f) * 2f * (0.85f + 1.3f * i / 17f));
+                    float size = (13f - 6f * i / 17f + 3f * FloraArt.unit(i, 4, 9)) * born * dies;
+                    float heat = 1f - 1.15f * part - 0.28f * FloraArt.unit(i, 2, 9);
+                    float atX = x + (float) Math.cos(angle) * away * scale;
+                    float atY = y + ((float) Math.sin(angle) * away * 0.72f + 6f + 22f * part) * scale;
+                    if (layer == 0) {
+                        flat(batch, 0x1E1A26, atX, atY, size + 1f, scale);
+                    } else if (layer == 1) {
+                        flat(batch, heat > 0.5f ? 0xF27A26 : heat > 0.22f ? 0xB8381C : 0x4A3A42, atX, atY, size, scale);
+                    } else if (layer == 2) {
+                        flat(batch, heat > 0.5f ? 0xFFC94A : heat > 0.22f ? 0xF27A26 : 0x6A5660, atX, atY + scale, 0.70f * size, scale);
+                    } else if (heat > 0.22f) {
+                        flat(batch, heat > 0.5f ? 0xFFF8DC : 0xFFC94A, atX, atY + 2f * scale, 0.38f * size, scale);
+                    }
                 }
             }
         }
@@ -257,11 +298,27 @@ final class MeteorArt {
         }
     }
 
-    private void fire(SpriteBatch batch, float r, float g, float b, float a, float x, float y,
-                      double angle, float away, float part, int i, float scale) {
-        paint(batch, r, g, b, a, x + (float) Math.cos(angle) * away * scale,
-                y + ((float) Math.sin(angle) * away * 0.75f + 20f * part + 4f) * scale,
-                6f + 8f * (1f - Math.abs(part - 0.35f)) * (0.6f + 0.4f * FloraArt.unit(i, 6, 3)) - 4f * part, scale);
+    /** Um disco liso de uma cor: camada sobre camada, o que se sobrepõe vira uma forma só, com um fio em volta. */
+    private void flat(SpriteBatch batch, int rgb, float x, float y, float radius, float scale) {
+        if (radius < 0.8f) {
+            return;
+        }
+        batch.setColor((rgb >> 16) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 1f);
+        flats[Math.max(0, Math.min(DISCS - 1, Math.round(radius) - 1))].draw(batch, (float) Math.floor(x), (float) Math.floor(y), scale);
+    }
+
+    /** Uma bola de fumaça, numa das três camadas: o fio, o corpo e a luz do alto. */
+    private void cloud(SpriteBatch batch, int layer, int body, int light, float x, float y, float size, float scale) {
+        if (size < 1.5f) {
+            return;
+        }
+        if (layer == 0) {
+            flat(batch, 0x241E28, x, y, size + 1f, scale);
+        } else if (layer == 1) {
+            flat(batch, body, x, y, size, scale);
+        } else {
+            flat(batch, light, x - 0.2f * size * scale, y + 0.25f * size * scale, 0.6f * size, scale);
+        }
     }
 
     /** Depois da batida, um fio de fumaça que afina com o tempo. */
@@ -287,7 +344,7 @@ final class MeteorArt {
 
     // ---------------------------------------------------------------- desenhos
 
-    private static Drawing disc(int radius) {
+    static Drawing disc(int radius) {
         int size = 2 * radius - 1;
         Drawing d = new Drawing(size, size, radius - 1, radius - 1);
         for (int y = 0; y < size; y++) {
@@ -338,6 +395,37 @@ final class MeteorArt {
                 if (away < 1f) {
                     d.set(x, y, 0xFFFFFF00 | (away < 0.38f ? 0xD0 : away < 0.68f ? 0x80 : 0x3C));
                 }
+            }
+        }
+        return d;
+    }
+
+    private static Drawing flatDrawing(int radius) {
+        int size = 2 * radius - 1;
+        Drawing d = new Drawing(size, size, radius - 1, radius - 1);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                if (Math.hypot(x - radius + 1, y - radius + 1) < radius - 0.4f) {
+                    d.set(x, y, 0xFFFFFFFF);
+                }
+            }
+        }
+        return d;
+    }
+
+    /** O alvo: um anel em oito pedaços, com um fio escuro por fora para se ver em qualquer chão. */
+    private static Drawing ringDrawing(int halfWide, int halfTall) {
+        Drawing d = new Drawing(2 * halfWide + 3, 2 * halfTall + 3, halfWide + 1, halfTall + 1);
+        for (int y = 0; y < d.height; y++) {
+            for (int x = 0; x < d.width; x++) {
+                float dx = x - halfWide - 1f;
+                float dy = y - halfTall - 1f;
+                double angle = Math.atan2(dy / halfTall, dx / halfWide) / Math.PI * 4d + 8.5d;
+                float off = ((float) Math.hypot(dx / halfWide, dy / halfTall) - 1f) * halfTall;
+                if (angle - Math.floor(angle) < 0.22d || Math.abs(off) > 1.5f) {
+                    continue;
+                }
+                d.set(x, y, off > 0.6f ? 0x2A1E26FF : 0xFFFFFFFF);
             }
         }
         return d;

@@ -149,14 +149,29 @@ public final class LabelRenderer implements Disposable {
         batch.setColor(Color.WHITE);
     }
 
-    /** Escreve o texto centralizado no ponto dado, em pixels, com Y para cima. */
-    public void draw(SpriteBatch batch, String text, float centerX, float centerY) {
-        draw(batch, text, null, centerX, centerY);
+    private static final float STRIP_SIZE = 0.85f;
+
+    /** Um aviso: letra miúda numa faixa no alto, centrada entre as duas beiradas, com quantas linhas precisar. */
+    public void drawStrip(SpriteBatch batch, String text, float from, float to, float top) {
+        float padding = scaled(5f);
+        float room = to - from - 4f * padding;
+        font.getData().setScale(scale * STRIP_SIZE);
+        layout.setText(font, text, Color.WHITE, room, Align.center, true);
+        batch.setColor(PLATE);
+        batch.draw(pixel, (from + to - layout.width) / 2f - padding, top - layout.height - 3f * padding,
+                layout.width + 2f * padding, layout.height + 2f * padding);
+        batch.setColor(Color.WHITE);
+        font.draw(batch, layout, Math.round(from + 2f * padding), Math.round(top - 2f * padding));
+        font.getData().setScale(scale);
     }
 
-    /** O mesmo, com uma faixa da cor dada embaixo da placa; nula, sem faixa. */
-    public void draw(SpriteBatch batch, String text, Color stripe, float centerX, float centerY) {
-        drawScaled(batch, text, stripe, null, 0, centerX, centerY, scale);
+    private float lowest;
+    private float highest = Float.MAX_VALUE;
+
+    /** Nome de lugar só se escreve entre estas alturas: debaixo de botão ele não se lê. */
+    public void keepClear(float below, float above) {
+        lowest = below;
+        highest = above;
     }
 
     /** O nome de um reino, com a bandeira dele à esquerda. */
@@ -176,11 +191,11 @@ public final class LabelRenderer implements Disposable {
                             float centerX, float centerY, float scale) {
         // Nome de lugar fora da tela: nem a placa mais larga chegaria até ela.
         float margin = scaled(WIDEST_LABEL);
+        layout.setText(font, text);
         if (centerX < -margin || centerX > Gdx.graphics.getWidth() + margin
-                || centerY < -margin || centerY > Gdx.graphics.getHeight() + margin) {
+                || centerY - layout.height < lowest || centerY + layout.height > highest) {
             return;
         }
-        layout.setText(font, text);
         float padding = 6f * scale;
         float pixelSize = Math.max(1f, Math.round(FLAG_PIXEL * scale));
         float flagRoom = flags == null ? 0f : Flags.WIDTH * pixelSize + padding;

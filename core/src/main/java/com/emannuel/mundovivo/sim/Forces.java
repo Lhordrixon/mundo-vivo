@@ -127,6 +127,7 @@ public final class Forces {
     private float awayY;
     private int impacts;
     private int impactTile;
+    private int impactLine;
 
     Forces(Simulation simulation) {
         this.simulation = simulation;
@@ -182,6 +183,11 @@ public final class Forces {
 
     public int lastImpact() {
         return impactTile;
+    }
+
+    /** A linha da crônica da última batida: quem morreu dela está lá. */
+    public int lastImpactLine() {
+        return impactLine;
     }
 
     // --------------------------------------------------------------- começar
@@ -381,6 +387,7 @@ public final class Forces {
         tell(slot, Chronicle.Cause.METEOR);
         impacts++;
         impactTile = tileOf(slot);
+        impactLine = line[slot];
         // Antes do chão: quem está ali morre do meteoro, e não da lava que ele deixa.
         hurtAround(slot, simulation.creatures(), true);
         hurtAround(slot, simulation.wildlife().animals(), false);
@@ -391,6 +398,9 @@ public final class Forces {
                 }
                 int tile = world.index(column, row);
                 int distance = (column - middleX) * (column - middleX) + (row - middleY) * (row - middleY);
+                if (distance > 5 && distance <= 8) {
+                    wreckAt(slot, tile, Chronicle.Cause.METEOR); // a onda derruba o que está na beira da cratera
+                }
                 if (distance <= 5) {
                     wreckAt(slot, tile, Chronicle.Cause.METEOR);
                     simulation.foodMap().consume(tile, Float.MAX_VALUE);

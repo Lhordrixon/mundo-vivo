@@ -998,6 +998,9 @@ public final class Simulation {
                 }
             }
             int home = tileTowardsHome(c);
+            if (home < 0) {
+                home = ruinToRaise(c);
+            }
             if (home < 0 && c.state == CreatureState.WANDERING) {
                 home = tileInTheVillage(c);
             }
@@ -1006,6 +1009,35 @@ public final class Simulation {
                 escape(c, dt); // quem voa não fica parado em cima do mar
             }
         }
+    }
+
+    /** Até onde se vai ajudar a reerguer uma casa. */
+    private static final float HELP_TILES = 12f;
+
+    /** Há uma casa caída para reerguer: um adulto à toa em cada dois vai para junto dela. */
+    private int ruinToRaise(Creature c) {
+        if ((c.id & 1L) != 0L || !isAtLeisure(c) || !c.isAdult(config)) {
+            return -1;
+        }
+        int v = villages.nearestOf(c.factionId, c.x, c.y);
+        int ruin = v == Villages.NONE ? Villages.NONE : villages.rebuildingOf(v);
+        if (ruin == Villages.NONE) {
+            return -1;
+        }
+        int x = ruin % world.width() + ((c.id & 2L) == 0L ? -2 : 2);
+        int y = ruin / world.width() + (int) (c.id >> 2 & 1L);
+        return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= HELP_TILES && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
+                ? world.index(x, y) : -1;
+    }
+
+    /** Parado junto de uma casa caída da sua vila: está a reerguê-la. Só olha: para o desenho. */
+    public int raises(Creature c) {
+        if ((c.id & 1L) != 0L || !isAtLeisure(c) || !c.isAdult(config)) {
+            return -1;
+        }
+        int v = villages.nearestOf(c.factionId, c.x, c.y);
+        int ruin = v == Villages.NONE ? Villages.NONE : villages.rebuildingOf(v);
+        return ruin != Villages.NONE && Math.hypot(c.x - ruin % world.width() - 0.5f, c.y - ruin / world.width() - 0.5f) <= 3.2f ? ruin : -1;
     }
 
     /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */

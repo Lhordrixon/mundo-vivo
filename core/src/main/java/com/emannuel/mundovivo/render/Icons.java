@@ -31,7 +31,7 @@ public final class Icons implements Disposable {
         SPRING, SUMMER, AUTUMN, WINTER, NIGHT,
         METEOR, TORNADO, QUAKE, VOLCANO, HEALING_RAIN,
         SWORDS, PEACE, ERASER, DEMOLISH, SKULL, SIZE_ONE, SIZE_MEDIUM, SIZE_LARGE, SIZE_HUGE,
-        SOUND, NO_SOUND, DAM, POWERS, MORE, BACK, CLOSE }
+        SOUND, NO_SOUND, DAM, POWERS, MORE, BACK, CLOSE, HAND }
 
     private static final String[][] DRAWINGS = {
         { // PAUSE
@@ -736,6 +736,24 @@ public final class Icons implements Disposable {
             "................",
             "................",
         },
+        { // HAND
+            "................",
+            ".......ww.......",
+            "....ww.ww.ww....",
+            "....ww.ww.ww....",
+            "....ww.ww.ww.w..",
+            "....ww.ww.ww.ww.",
+            "....ww.ww.ww.ww.",
+            "....wwwwwwwwwww.",
+            ".ww.wwwwwwwwwww.",
+            ".wwwwwwwwwwwwww.",
+            "..wwwwwwwwwwwwg.",
+            "...wwwwwwwwwww..",
+            "....wwwwwwwwwg..",
+            ".....wwwwwwww...",
+            ".....gggggggg...",
+            "................",
+        },
     };
 
     /** Na ordem de {@link Climate.Season}. */
@@ -900,7 +918,7 @@ public final class Icons implements Disposable {
             case POWERS:    draw(batch, on ? Icon.CLOSE : Icon.POWERS, left, bottom, size); break;
             case MORE:      draw(batch, on ? Icon.CLOSE : Icon.MORE, left, bottom, size); break;
             case BACK:      draw(batch, Icon.BACK, left, bottom, size); break;
-            case RELEASE:   draw(batch, Icon.CLOSE, left, bottom, size); break;
+            case RELEASE:   draw(batch, Icon.HAND, left, bottom, size); break;
             case KINGDOMS:  draw(batch, on ? Icon.FLAG : Icon.NO_FLAG, left, bottom, size); break;
             case SOUND:     draw(batch, on ? Icon.SOUND : Icon.NO_SOUND, left, bottom, size); break;
             case MENU:      draw(batch, Icon.WORLD, left, bottom, size); break;

@@ -270,7 +270,6 @@ class JourneysTest {
         Creature head = null;
         for (int second = 0; second < 150 && sim.journeys().moved() == 0; second++) {
             starveTheEast(sim, 1f, 60);
-            head = head == null ? traveller(sim) : head;
             // Nem durante a mudança a vila de onde se sai fica vazia.
             assertTrue(sim.villages().residentsOf(EAST) >= 4, "sobraram " + sim.villages().residentsOf(EAST));
         }
@@ -279,6 +278,10 @@ class JourneysTest {
         assertNotNull(move);
         assertEquals(sim.villages().nameSeedOf(WEST), move.village);
         assertEquals(sim.villages().nameSeedOf(EAST), move.amount);
+        for (int i = 0; i < sim.population(); i++) {
+            head = sim.creatures().activeAt(i).id == move.person ? sim.creatures().activeAt(i) : head;
+        }
+        assertNotNull(head);
         assertEquals(WEST, sim.villages().homeOf(head.factionId, head.x, head.y), "quem saiu mora agora do outro lado");
     }
 

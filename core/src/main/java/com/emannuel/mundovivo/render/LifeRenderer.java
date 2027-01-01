@@ -222,12 +222,15 @@ public final class LifeRenderer {
         int shown = Math.min(graves, room);
         int old = Math.min(room, Math.max(0, graves - room));
         int mix = villages.nameSeedOf(v);
+        batch.setColor(0.86f, 0.86f, 0.88f, 1f);
         for (int k = 0; k < shown; k++) {
-            int kind = k < old ? 3 : k == shown - 1 && graves <= room ? 4 : (mix + k * 7 & 0x7FFFFFFF) % 3;
+            int chance = Villages.scramble(mix, k) >>> 8;
+            int kind = k < old && chance % 3 == 0 ? 3 : k == shown - 1 && graves <= room ? 4 : (chance >>> 4) % 3;
             float x = px(plot % width + k % Customs.PLOT_WIDE - Customs.PLOT_WIDE / 2 + 0.5f);
             float y = py(plot / width + k / Customs.PLOT_WIDE - Customs.PLOT_TALL / 2 + 1f);
-            art.grave[kind].draw(batch, x, y + 1f, 1f);
+            art.grave[kind].draw(batch, x + (chance >>> 8) % 3 - 1, y + (chance >>> 10) % 3, 1f);
         }
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
     /** A muralha: o lado de cima e os lados antes das pessoas, o de baixo depois, para quem está dentro ficar atrás dela. */

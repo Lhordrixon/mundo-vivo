@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo.render;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Forces;
@@ -155,6 +156,25 @@ public final class ForceRenderer implements Disposable {
             }
         }
         meteor.renderBlasts(batch, view, scale, simulation.elapsedSeconds(), deltaSeconds);
+        batch.setColor(Color.WHITE);
+    }
+
+    /** O que brilha no escuro. Chamar depois da noite. */
+    public void renderLight(SpriteBatch batch, View view, float minScale) {
+        float darkness = 1f - simulation.climate().daylight();
+        if (darkness <= 0.05f) {
+            return;
+        }
+        float scale = Math.max(1f, minScale * VillageRenderer.FAR);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        meteor.renderLight(batch, view, simulation.elapsedSeconds(), darkness);
+        for (int slot = 0; slot < Forces.CAPACITY; slot++) {
+            if (forces.kindOf(slot) == Forces.Kind.METEOR) {
+                meteor.renderFallLight(batch, forces.xOf(slot) * TILE, worldHeight - forces.yOf(slot) * TILE,
+                        forces.secondsLeft(slot), scale, darkness);
+            }
+        }
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.setColor(Color.WHITE);
     }
 

@@ -43,6 +43,8 @@ final class Flags {
         {"..x..", ".x.x.", "x.x.x", ".x.x.", "..x.."}, // olho
     };
 
+    private static final Color THREAD = new Color(Palette.INK);
+
     private final Sheet.Piece cloth;
     private final Sheet.Piece pole;
     private final Sheet.Piece[] bands = new Sheet.Piece[FactionRegistry.FLAG_BANDS];
@@ -88,9 +90,15 @@ final class Flags {
 
     /** Pano branco, sem emblema: quem passa em paz pela terra de outro reino. */
     void drawWhiteOnPole(SpriteBatch batch, float x, float y, float scale) {
+        float half = Math.max(0.5f, 0.5f * scale); // trégua: pano pequeno, com um fio escuro em volta
+        float left = x + half;
+        float bottom = y + (POLE - HEIGHT - 1) * scale;
         batch.setColor(Color.WHITE);
         pole.draw(batch, x, y, scale);
-        cloth.draw(batch, x + 0.5f * scale, y + (POLE - HEIGHT - 1) * scale, scale);
+        batch.setColor(THREAD);
+        cloth.draw(batch, left, bottom - 1f, half + 0.12f);
+        batch.setColor(Color.WHITE);
+        cloth.draw(batch, left, bottom, half);
     }
 
     /** Uma segunda bandeira no mesmo mastro: a do aliado por quem se luta. */

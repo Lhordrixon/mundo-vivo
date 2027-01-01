@@ -116,9 +116,13 @@ class ForcesTest {
         Creature edge = powers.createAt(MIDDLE + 4, MIDDLE, Species.EARED);
         under.speedTilesPerSecond = 0.01f;
         long victim = under.id;
+        float pace = edge.speedTilesPerSecond;
+        edge.speedTilesPerSecond = 0.01f; // não passeia enquanto só olha
         float before = edge.x;
         unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
-        run(sim, Forces.FALL_SECONDS - 0.5f);
+        run(sim, Forces.FALL_SECONDS - Forces.RUN_SECONDS);
+        edge.speedTilesPerSecond = pace;
+        run(sim, Forces.RUN_SECONDS - 0.5f);
         assertTrue(edge.x > before + 0.3f, "não correu: " + before + " para " + edge.x);
         run(sim, 1.5f);
         Chronicle.Entry line = disaster(sim, Chronicle.Cause.METEOR);
@@ -333,7 +337,7 @@ class ForcesTest {
         int gathered = 0;
         int again = 0;
         for (long seed = 1; seed <= 16; seed++) {
-            Simulation sim = played(seed, 500f);
+            Simulation sim = played(seed, 300f);
             int center = biggestVillage(sim);
             int width = sim.world().width();
             int village = sim.villages().villageAt(center);
