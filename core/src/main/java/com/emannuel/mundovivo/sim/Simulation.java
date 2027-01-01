@@ -905,10 +905,14 @@ public final class Simulation {
     private void stepWandering(Creature c, float dt) {
         if (c.work < 0f) {
             c.work = Math.min(0f, c.work + dt);
-            if (c.work < 0f && !c.soldier && c.hunger < config.hungerSeekThreshold) {
+            if (c.work < 0f && !c.soldier && c.hunger < TOO_HUNGRY_TO_TALK) {
+                if (c.targetTile >= 0 && moveToTile(c, c.targetTile, dt)) {
+                    c.targetTile = -1;
+                }
                 return; // a conversa ainda não acabou
             }
             c.work = 0f;
+            c.targetTile = -1;
         } else if (c.work > 0f) { // o balde ainda na mão, a ver o vapor subir
             c.work = Math.max(0f, c.work - dt);
             if (c.work > 0f && !c.soldier && c.hunger < config.hungerSeekThreshold) {
@@ -1175,13 +1179,16 @@ public final class Simulation {
 
     /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */
     private static final float TALK = 0.9f;
-    private static final float SHORTEST_TALK = 7f;
-    private static final float LONGEST_TALK = 13f;
+    /** A fome de sempre espera o fim da prosa: quem saía no meio deixava o outro falando sozinho. */
+    private static final float TOO_HUNGRY_TO_TALK = 0.7f;
+    private static final float FED_TO_TALK = 0.3f;
+    private static final float SHORTEST_TALK = 5f;
+    private static final float LONGEST_TALK = 8f;
     /** Ombro a ombro não se conversa: entre um e outro cabe um passo. */
     private static final float TALK_FROM_TILES = 1f;
-    private static final float TALK_TO_TILES = 3f;
-    /** Um mais para cima que o outro não parecem conversar. */
-    private static final float TALK_LEVEL_TILES = 0.8f;
+    /** De até onde um chama o outro para a prosa, e quanto tempo se dá para chegarem. */
+    private static final float TALK_TO_TILES = 5f;
+    private static final float TO_MEET_SECONDS = 1.5f;
 
     /**
      * Sem trabalho, e com um vizinho também à toa ao lado: os dois param e
@@ -1189,7 +1196,7 @@ public final class Simulation {
      */
     private boolean stopsToTalk(Creature c) {
         int here = world.index(c.tileX(), c.tileY());
-        if (!isAtLeisure(c) || villages.isDoorstep(here) || villages.isHidden(here)) {
+        if (!isAtLeisure(c) || c.hunger > FED_TO_TALK || villages.isDoorstep(here) || villages.isHidden(here)) {
             return false; // na porta dos outros não se para para conversar, nem atrás da casa
         }
         Creature other = null;
@@ -1202,7 +1209,7 @@ public final class Simulation {
                     Creature one = pool.bySlot(s);
                     float distance = c.distanceTo(one);
                     if (one.factionId == c.factionId && Math.abs(one.x - c.x) >= TALK_FROM_TILES
-                            && Math.abs(one.y - c.y) < TALK_LEVEL_TILES && isAtLeisure(one)
+                            && isAtLeisure(one) && one.hunger <= FED_TO_TALK
                             && !villages.isDoorstep(world.index(one.tileX(), one.tileY()))
                             && (distance < best || distance == best && other != null && one.id < other.id)) {
                         best = distance;
@@ -1214,11 +1221,29 @@ public final class Simulation {
         if (other == null || !rng.chance(TALK)) {
             return false;
         }
-        c.work = -rng.range(SHORTEST_TALK, LONGEST_TALK);
+        // Um de cada lado de um tile livre, na mesma linha: de frente um para o outro, e à vista.
+        int middle = (c.tileX() + other.tileX()) / 2;
+        int level = (c.tileY() + other.tileY()) / 2;
+        boolean first = c.x < other.x;
+        if (!isGoodForTalk(c, middle - 1, level) || !isGoodForTalk(c, middle + 1, level)
+                || !goesStraight(c, world.index(first ? middle - 1 : middle + 1, level))
+                || !goesStraight(other, world.index(first ? middle + 1 : middle - 1, level))) {
+            return false;
+        }
+        c.work = -rng.range(SHORTEST_TALK, LONGEST_TALK) - TO_MEET_SECONDS;
         other.work = c.work;
-        c.targetTile = -1;
-        other.targetTile = -1;
+        c.targetTile = world.index(first ? middle - 1 : middle + 1, level);
+        other.targetTile = world.index(first ? middle + 1 : middle - 1, level);
         return true;
+    }
+
+    private boolean isGoodForTalk(Creature c, int x, int y) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()) {
+            return false;
+        }
+        int tile = world.index(x, y);
+        return villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
+                && !villages.isDoorstep(tile) && !villages.isHidden(tile) && !customs.isStone(tile);
     }
 
     private boolean isAtLeisure(Creature c) {
@@ -1237,9 +1262,12 @@ public final class Simulation {
         return c.health > 0f && !spells.sleeps(c) && canStand(c.species, tileUnder(c)) && (isInDanger(c) || isLosingHome(c));
     }
 
+    /** Quantos passeios em cada um o guelrudo dá na água e o toupeiro na serra: no resto, vive na vila como os outros. */
+    private static final float HOME_ELEMENT = 0.3f;
+
     /** Um lugar qualquer por perto. Quem nada ou cava também passeia onde os outros não vão. */
     private int strollNear(Creature c) {
-        if (c.species == Species.GILLED || c.species == Species.DELVER) {
+        if ((c.species == Species.GILLED || c.species == Species.DELVER) && rng.chance(HOME_ELEMENT)) {
             for (int attempt = 0; attempt < 4; attempt++) {
                 int x = c.tileX() + rng.range(-5, 5);
                 int y = c.tileY() + rng.range(-5, 5);
@@ -1297,6 +1325,12 @@ public final class Simulation {
         if (distance > BED_TILES) {
             c.targetTile = tileTowards(c, home, distance);
             return c.targetTile >= 0;
+        }
+        // Dorme dentro de casa, na sua; só quem não consegue chegar lá dorme ao relento.
+        int house = villages.houseFor(home, c.id);
+        if (house != world.index(c.tileX(), c.tileY()) && c.targetTile != house && labour.isClear(c, house)) {
+            c.targetTile = house;
+            return true;
         }
         c.state = CreatureState.SLEEPING;
         c.targetTile = -1;

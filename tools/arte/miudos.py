@@ -55,16 +55,16 @@ POSES = {
     'quebra': [(-1, 0, (-2, 1), (-2, -9), (-1, -10), ('picareta', -120)), (0, -1, (-2, 1), (2, -10), (3, -10), ('picareta', -60)),
                (3, 2, (-3, 2), (4, -3), (5, -3), ('picareta', 40)), (2, 1, (-3, 2), (4, -4), (5, -4), ('picareta', 15))],
     'planta': [(0, 0, (-2, 1), (1, -7), (3, -8), ('enxada', -60)), (3, 2, (-3, 2), (3, -5), (5, -6), ('enxada', 24)),
-               (2, 2, (-3, 2), (1, -5), (3, -6), ('enxada', 24)), (1, 0, (-2, 2), (-2, -3), (5, -5), ('semente', 0)),
-               (1, 1, (-2, 2), (-2, -3), (6, -4), ('semente', 1))],
+               (2, 2, (-3, 2), (1, -5), (3, -6), ('enxada', 24)), (1, 0, (-2, 2), (-2, -3), (5, -6), ('muda', 0)),
+               (3, 2, (-3, 2), (3, -3), (6, -3), ('muda', 1))],
     'colhe': [(0, 1, (-3, 2), (1, -4), (4, -5), ('foice', -35)), (2, 2, (-3, 2), (2, -4), (4, -5), ('foice', 5)),
               (1, 2, (-3, 3), (-1, -4), (1, -5), ('foice', 5)), (0, -1, (-1, 1), (-3, -9), (3, -9), ('feixe', 0))],
     'ergue': [(-1, 0, (-2, 1), (4, -3), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (4, -3), (1, -10), ('martelo', -20)),
               (0, 0, (-2, 1), (4, -3), (0, -9), ('martelo', -70))],
     'forja': [(-1, 0, (-2, 1), (5, -4), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (5, -5), (3, -9), ('martelo', -5)),
               (0, 0, (-2, 1), (5, -4), (1, -9), ('martelo', -70))],
-    'fala': [(0, 0, (-1, 1), (-3, -2), (5, -4), 'voz'), (0, -1, (-1, 1), (-3, -2), (5, -7), 'voz2'),
-             (0, 0, (-1, 1), (-4, -4), (5, -3), 'voz'), (0, 0, (-1, 1), (-3, -2), (2, -4), None)],
+    'fala': [(0, 0, (-1, 1), (-5, -5), (6, -5), 'voz'), (0, -1, (-1, 1), (-3, -2), (6, -9), 'voz2'),
+             (0, 0, (-1, 1), (-5, -8), (6, -4), 'voz'), (0, 0, (-1, 1), (-3, -2), (2, -4), None)],
     # Quem não tem ofício varre a frente da casa.
     'varre': [(0, 0, (-2, 1), (1, -5), (3, -7), ('vassoura', 62)), (1, 1, (-2, 1), (2, -5), (4, -6), ('vassoura', 42)),
               (1, 0, (-2, 1), (2, -5), (3, -7), ('vassoura', 80))],
@@ -95,6 +95,13 @@ def solta(t, x, y, cor):
 
 
 def utensilio(t, x, y, nome, graus, ferro):
+    if nome == 'muda':  # na mão, com a raiz; depois, de pé no sulco
+        base = y - 1 if not graus else 0
+        px = x + 1 if not graus else x + 4
+        for dx, dy, c in ((0, 0, 'terra2'), (1, 0, 'terra2'), (0, -1, 'mata3'), (0, -2, 'mata3'), (0, -3, 'mata4'),
+                          (-1, -3, 'mata4'), (-2, -4, 'mata4'), (-1, -4, 'mata3'), (1, -3, 'mata4'), (2, -4, 'mata4'), (1, -4, 'mata3'), (0, -5, 'mata4')):
+            t.px(px + dx, base + dy, c)
+        return
     if nome == 'semente':
         # Um punhado que se abre em leque e cai no sulco.
         for dx, dy in (((1, -1), (3, -2), (5, -1), (3, 1), (6, 1)) if not graus else ((2, 2), (4, 1), (6, 3), (4, 4), (7, 4))):
@@ -228,7 +235,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
     desce = avanca = 0
     pe_a, pe_c = (-1, 0), (1, 0)
     atras, frente, coisa = None, None, None
-    if gesto == 'parado':
+    if gesto in ('parado', 'cama'):
         desce = -(i % 2)
         lado = 5 if nome == 'toupeiro' else 3
         atras, frente = (-lado, -2 + desce), (lado, -2 + desce)   # os braços ao longo do corpo
@@ -319,7 +326,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
     elif traje and nome == 'chapeludo':  # o chapéu já é dele: muda a cor
         claro = TRAJES[traje][1]
         t.troca = {'rubro3': claro, 'rubro2': {'areia1': 'terra3', 'rubro2': 'rubro1', 'cinza2': 'cinza1', 'fogo2': 'fogo1', 'terra1': 'ink'}[claro]}
-    if gesto == 'luto':  # de olhos fechados
+    if gesto in ('luto', 'cama'):  # de olhos fechados
         cores = dict(cores, k=PELE[nome], y=PELE[nome])
     t.carimbo_reto = None
     for j, linha in enumerate(linhas):
@@ -401,21 +408,27 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
 
 
 def dorme(nome, i, cria=False, ferro=False, outro=False, traje=None, velho=False):
-    """De lado numa esteira, com a manta até o ombro, que sobe e desce com a respiração."""
-    deitada = pessoa(nome, 'parado', 0, cria, ferro, outro).deitado(-90)
-    xs = [x for x, _ in deitada.p]
-    x0, x1, y1 = min(xs), max(xs), max(y for _, y in deitada.p)
-    t = Tela(deitada.w, deitada.h, deitada.ox, deitada.oy)
-    for x in range(x0 - 1, x1 + 2):
-        t.px(x, y1, 'areia1'); t.px(x, y1 - 1, 'areia2' if x % 3 else 'areia1')
-    meio = x0 + (x1 - x0) // 2
-    for (x, y), c in deitada.p.items():
-        if y < y1:
+    """Na cama, vista de cima: a cabeça no travesseiro, de olhos fechados, e a manta que sobe e desce com a respiração."""
+    em_pe = pessoa(nome, 'cama', 0, cria, ferro, outro, None, velho)
+    t = Tela(em_pe.w, em_pe.h, em_pe.ox, em_pe.oy)
+    ombro = -3 if cria else -5
+    alto = ombro - (5 if cria else 6)
+    for y in range(alto, ombro + 2):  # o travesseiro, atrás da cabeça
+        for x in range(-5, 7):
+            if not (y == alto and x in (-5, 6)):
+                t.px(x, y, 'areia2' if y < ombro else 'areia1')
+    for (x, y), c in em_pe.p.items():
+        if y <= ombro and -7 < x < 8:
             t.px(x, y, c)
-    for x in range(meio, x1 + 1):
-        alto = y1 - (6 if cria else 7) - i % 2 + (1 if x == x1 or x == meio else 0)
-        for y in range(alto, y1):
-            t.px(x, y, 'branco' if x == meio or x == meio + 1 and y == alto and i % 2 else 'roupa4' if y == alto else 'roupa3' if x < x1 - 2 else 'roupa2')
+    olhos = [(x, y) for (x, y), c in pessoa(nome, 'parado', 0, cria, ferro, outro, None, velho).p.items() if c == 'ink' and y < ombro and -4 < x < 7]
+    for x, y in olhos[-2:]:  # dois riscos
+        t.px(x, y, 'terra1')
+    fundo = 1 if cria else 2
+    for y in range(ombro + 1, fundo + 1):
+        for x in range(-5, 7):
+            if not (y == fundo and x in (-5, 6)):
+                dobra = y == ombro + 1 + i % 2 or y == ombro + 1
+                t.px(x, y, 'branco' if dobra else 'roupa4' if x < 0 else 'roupa3' if x < 5 else 'roupa2')
     return t
 
 

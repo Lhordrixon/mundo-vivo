@@ -144,3 +144,21 @@ sementes 7 e 701 a 705).
 - Erro antigo consertado no caminho: a página de quem passou tempo no barco de
   pesca dizia que a crônica esqueceu o nascimento da pessoa. No barco ninguém
   envelhece, e a conta era pela idade.
+
+## Depois da 25ª leitura
+
+- **Conversa é de dois, frente a frente.** Quem está à toa chama alguém a até 5
+  passos, e os dois param na mesma linha, à vista, com um tile entre eles. Quase
+  toda conversa era cortada porque um saía para comer e o outro ficava falando
+  sozinho; agora só começa quem está alimentado, e ela vai até o fim. Duplas
+  falando por vila, em média de quatro mundos: de 0,27 para 0,70.
+- **Dorme-se dentro de casa.** Dos que dormem, 95% estão na sua casa (antes, 5%).
+  Quem não consegue chegar lá dorme numa cama de verdade, de olhos fechados.
+- **Planta-se uma muda verde**, levada na mão e posta em pé no sulco.
+- **O número de gente é dito por alto** ("~600 no mundo") e não fica subindo e
+  descendo. O número exato continua na página do mundo.
+- O guelrudo passeia na água uma vez em cada três, e não quase sempre.
+- População nos 12 mundos de sempre: de 7.534 para 8.298; mortes de fome, de
+  1.528 para 1.380.
+- Fica como está: casas juntas escondem quem passa atrás. Afastar casas mudaria
+  todas as vilas dos mundos salvos.

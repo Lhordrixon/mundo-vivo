@@ -11,7 +11,7 @@ public final class WorldPlate {
     private static final float LINE_GAP = 1.4f;
 
     /** Reserva a largura: a placa não muda de tamanho quando o texto muda. */
-    private static final String WIDEST = "0000 no mundo";
+    private static final String WIDEST = "~0000 no mundo";
 
     private Simulation simulation;
     private WorldNumbers numbers;
@@ -84,6 +84,21 @@ public final class WorldPlate {
         return labels.capHeight(YEAR_SIZE) + LINE_GAP * gap + labels.capHeight(DETAIL_SIZE);
     }
 
+    private static final int FEW = 100;
+    private static final int STEP = 50;
+
+    /**
+     * Muita gente se diz por alto: um número que sobe e desce sem parar, com
+     * gente que nasce e morre do outro lado do mapa, parecia contar os mortos
+     * do golpe que se acabou de ver. O número exato está na página do mundo.
+     */
+    static int about(int people, int shown) {
+        if (people < FEW) {
+            return people;
+        }
+        return shown >= FEW && Math.abs(people - shown) < STEP * 4 / 5 ? shown : Math.round(people / (float) STEP) * STEP;
+    }
+
     private void write() {
         float now = simulation.elapsedSeconds();
         if (now - countedAt >= 1f) {
@@ -93,12 +108,13 @@ public final class WorldPlate {
         }
         // O ano corre muito mais depressa que a estação: lado a lado, um desmentia o outro. Ele fica na página do mundo.
         int moment = simulation.climate().season().ordinal() * 2 + (simulation.climate().daylight() < 0.5f ? 1 : 0);
-        if (written == moment && writtenPeople == numbers.people()) {
+        int about = about(numbers.people(), writtenPeople);
+        if (written == moment && writtenPeople == about) {
             return;
         }
         written = moment;
-        writtenPeople = numbers.people();
-        people = (writtenPeople == 0 ? "Ninguém" : String.valueOf(writtenPeople)) + " no mundo";
+        writtenPeople = about;
+        people = (writtenPeople == 0 ? "Ninguém" : (writtenPeople >= FEW ? "~" : "") + writtenPeople) + " no mundo";
         String season = ChronicleText.season(simulation.climate().season());
         detail = Character.toUpperCase(season.charAt(0)) + season.substring(1) + (moment % 2 == 1 ? ", noite" : ", dia");
     }

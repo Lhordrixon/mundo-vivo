@@ -1074,7 +1074,7 @@ public final class CreatureRenderer {
                     turn == 1 ? 0 : (now + slot * 0.11f) / POINT_SECONDS);
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
-        } else if (simulation.isTalking(c)) {
+        } else if (simulation.isTalking(c) && now - movedAt[slot] >= STILL_SECONDS) {
             show(Figure.Gesture.TALK, speaks(c, now) ? (now + slot * 0.13f) / TALK_SECONDS : 3);
         } else if (mood == Customs.FEASTING) {
             show(Figure.Gesture.DANCE, now / DANCE_SECONDS + slot);

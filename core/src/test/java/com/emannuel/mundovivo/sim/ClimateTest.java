@@ -162,4 +162,40 @@ class ClimateTest {
             }
         }
     }
+
+    @Test
+    @DisplayName("quem dorme, dorme dentro de casa; quem conversa fica de frente para o outro, na mesma linha")
+    void bedsAreIndoorsAndTalkIsFaceToFace() {
+        int asleep = 0;
+        int atHome = 0;
+        int talking = 0;
+        int facing = 0;
+        for (long seed = 1L; seed <= 3L; seed++) {
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
+            for (int second = 0; second < 420; second++) {
+                for (int step = 0; step < 20; step++) {
+                    sim.step(0.05f);
+                }
+                for (int i = 0; second > 240 && i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    if (c.state == CreatureState.SLEEPING) {
+                        asleep++;
+                        atHome += sim.villages().villageAt(sim.world().index(c.tileX(), c.tileY())) >= 0 ? 1 : 0;
+                    } else if (sim.isTalking(c) && c.targetTile < 0 && c.work < -1f) {
+                        talking++;
+                        for (int j = 0; j < sim.population(); j++) {
+                            Creature other = sim.creatures().activeAt(j);
+                            if (other != c && sim.isTalking(other) && Math.abs(other.y - c.y) < 0.8f
+                                    && Math.abs(other.x - c.x) > 0.8f && Math.abs(other.x - c.x) < 3.2f) {
+                                facing++;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(asleep > 100 && atHome > asleep * 3 / 4, atHome + " em casa, de " + asleep + " que dormem");
+        assertTrue(talking > 100 && facing > talking * 3 / 5, facing + " de frente, de " + talking + " que conversam");
+    }
 }
