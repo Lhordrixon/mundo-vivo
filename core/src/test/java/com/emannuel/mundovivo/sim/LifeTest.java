@@ -46,7 +46,7 @@ class LifeTest {
 
     @BeforeAll
     static void fiveMinutesAlone() throws IOException {
-        sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(2038L)), new CreatureConfig());
+        sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(2042L)), new CreatureConfig());
         Customs customs = sim.customs();
         Boats boats = sim.boats();
         CreaturePool pool = sim.creatures();

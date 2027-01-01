@@ -159,7 +159,23 @@ final class TerrainPainter {
         }
         int up = trails.levelAt(tile, TRAIL_SLACK);
         int down = trails.levelAt(tile, -TRAIL_SLACK);
+        if (down == 0 && isRinged(tile)) {
+            up = 1; // onde está a fogueira ninguém pisa, mas o chão em volta é todo batido
+            down = 1;
+        }
         trail[tile] = (byte) (trails.isRoad(tile) ? ROAD : Math.max(up, Math.min(down, trail[tile])));
+    }
+
+    /** Pelo menos dois dos quatro vizinhos são chão batido. */
+    private boolean isRinged(int tile) {
+        int width = world.width();
+        int x = tile % width;
+        int y = tile / width;
+        if (x == 0 || y == 0 || x == width - 1 || y == world.height() - 1) {
+            return false;
+        }
+        return Math.min(1, trails.levelAt(tile - 1)) + Math.min(1, trails.levelAt(tile + 1))
+                + Math.min(1, trails.levelAt(tile - width)) + Math.min(1, trails.levelAt(tile + width)) >= 2;
     }
 
     /** De 0 a 1, o quanto um nível de 0 a 2 pesa neste pixel: liso de um tile ao outro. */
@@ -570,13 +586,14 @@ final class TerrainPainter {
                 return cobble(px, py);
             }
             boolean pale = type == TileType.SNOW || type == TileType.DESERT || type == TileType.BEACH;
-            if (worn > 0.62f || worn > 0.42f && checker) {
+            // A beira do caminho ondula com o mato, em vez de se desfazer em xadrez.
+            if (worn > 0.34f + 0.36f * smooth(px, py, 5f, 91)) {
                 return stamp(PEBBLE, px, py, 8, 2, 71) != 0 ? Palette.EARTH_3
                         : pale ? darkOf(type) : type == TileType.SAVANNA ? Palette.SAND_2 : Palette.SAND_1;
             }
         }
         float ash = smoothLevel(burnt, px, py);
-        if (ash > 0.6f || ash > 0.25f && checker) {
+        if (ash > 0.22f + 0.42f * smooth(px, py, 4f, 92)) {
             int bit = stamp(PEBBLE, px, py, 8, 3, 77);
             return bit == 'l' ? Palette.GREY_1 : bit != 0 ? Palette.INK : Palette.EARTH_1;
         }

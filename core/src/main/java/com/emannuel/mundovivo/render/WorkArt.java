@@ -382,7 +382,7 @@ final class WorkArt {
 
     // ----------------------------------------------------------------- balões
 
-    static final String[] HEART = {"r.r", "rrr", ".r."};
+    static final String[] HEART = {".r.r.", "rrrrr", ".rrr.", "..r.."};
     static final String[] SLEEP = {"zzzz", "..z.", ".z..", "zzzz"};
     static final String[] BOWL = {"nnnnn", "n...n", ".nnn."};
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
