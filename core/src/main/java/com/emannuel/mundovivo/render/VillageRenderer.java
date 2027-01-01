@@ -514,7 +514,8 @@ public final class VillageRenderer implements Disposable {
             if (simulation.tales().markAt(tile) != Tales.NONE) {
                 drawFloodMark(batch, sky, tile, x, y, scale);
             }
-            if (works.villageOfSite(tile) != Villages.NONE) {
+            if (works.villageOfSite(tile) != Villages.NONE && !(age >= 0f && age < SETTLED_SECONDS)) {
+                // Casa que acabou de subir não volta ao andaime na frente do jogador, mesmo que já a aumentem.
                 scaffold.draw(batch, x, y, scale);
             }
             if (hall && capital[villages.factionOf(v)] == v) {
@@ -659,7 +660,7 @@ public final class VillageRenderer implements Disposable {
     private float sootAt(int tile) {
         Fire fire = simulation.fire();
         return fire.isBurning(tile) ? MOST_SOOT * Math.max(0.1f, 1f - fire.secondsLeftAt(tile) / (float) Fire.HOUSE_SECONDS)
-                : 0.5f * fire.ashAt(tile) / Fire.FRESH_ASH;
+                : 0.34f * fire.ashAt(tile) / Fire.FRESH_ASH;
     }
 
     /** Quando cada casa apareceu, e quando a obra de uma ruína foi vista pela última vez. */
@@ -667,6 +668,7 @@ public final class VillageRenderer implements Disposable {
     private final float[] raisedAt;
     private boolean known;
     private static final float BUILDING_SECONDS = 7f;
+    private static final float SETTLED_SECONDS = 90f;
 
     /** Onde está a casa principal de cada vila, e até quando a vaga dela espera pela obra. */
     private final int[] hallTile = new int[Villages.CAPACITY];

@@ -177,6 +177,14 @@ public final class LifeRenderer {
             }
             float x = px(boats.xOf(b));
             float y = py(boats.yOf(b));
+            int shore = boats.pierOf(boats.homeOf(b));
+            if (shore != Boats.NONE && boats.kindOf(b) == Boats.Kind.FISHER) {
+                float gone = (float) Math.hypot(boats.xOf(b) - shore % width - 0.5f, boats.yOf(b) - shore / width - 0.5f);
+                float pull = Math.max(0f, 1f - gone / 6f);
+                int berth = berthOf(boats.homeOf(b), shore, width, now);
+                x += pull * (berth % width - shore % width) * TileMapping.TILE_SIZE;
+                y -= pull * (berth / width - shore / width) * TileMapping.TILE_SIZE;
+            }
             if (!view.shows(x, y, 48f * scale)) {
                 continue;
             }
@@ -435,7 +443,55 @@ public final class LifeRenderer {
         art.kite[(int) (now * 4f) & 1].draw(batch, topX, topY + 9f * scale, scale);
     }
 
+    private final int[] berth = new int[Villages.CAPACITY];
+    private final int[] berthPier = new int[Villages.CAPACITY];
+    private final float[] berthLooked = new float[Villages.CAPACITY];
+    private static final int BERTH_TILES = 4;
+
+    /**
+     * Onde se desenha o barco de pesca parado: no mar mais aberto perto do cais.
+     * Encostado num canal apertado, ele parecia andar na areia, atrás das casas.
+     */
+    private int berthOf(int v, int pier, int width, float now) {
+        if (berthPier[v] == pier + 1 && now < berthLooked[v] && now > berthLooked[v] - 10f) {
+            return berth[v];
+        }
+        berthPier[v] = pier + 1;
+        berthLooked[v] = now + 10f;
+        int best = pier;
+        int least = Integer.MAX_VALUE;
+        for (int dy = -BERTH_TILES; dy <= BERTH_TILES; dy++) {
+            for (int dx = -BERTH_TILES; dx <= BERTH_TILES; dx++) {
+                int land = 0;
+                for (int k = 1; k <= BERTH_TILES; k++) { // só para onde se vai por água
+                    land += isLand(pier % width + Math.round(dx * k / (float) BERTH_TILES),
+                            pier / width + Math.round(dy * k / (float) BERTH_TILES)) ? 100 : 0;
+                }
+                // A casa logo abaixo sobe na tela e taparia o barco: por isso olha mais para o sul.
+                for (int y = -1; y <= 3; y++) {
+                    for (int x = -2; x <= 2; x++) {
+                        land += isLand(pier % width + dx + x, pier / width + dy + y) ? 4 : 0;
+                    }
+                }
+                land += Math.abs(dx) + Math.abs(dy);
+                if (land < least) {
+                    least = land;
+                    best = pier + dy * width + dx;
+                }
+            }
+        }
+        berth[v] = best;
+        return best;
+    }
+
+    private boolean isLand(int x, int y) {
+        World world = simulation.world();
+        return !world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isWater();
+    }
+
     private static final float TOWER_SECONDS = 3f;
+    /** Onde fica a lanterna na torre desenhada: o facho sai dela. */
+    static final float LAMP_HEIGHT = 28.5f;
     private final int[] towerAt = new int[Villages.CAPACITY];
     private final int[] towerDock = new int[Villages.CAPACITY];
     private final float[] towerLooked = new float[Villages.CAPACITY];
@@ -521,11 +577,11 @@ public final class LifeRenderer {
         }
         art.lighthouse[night ? 1 : 0].draw(batch, x, y, 1f);
         if (night) {
-            batch.setColor(1f, 1f, 1f, 0.26f + 0.06f * (float) Math.sin(now * 3f));
+            batch.setColor(1f, 1f, 1f, 0.50f + 0.08f * (float) Math.sin(now * 3f));
             if (((int) (now / 2.5f) + v & 1) == 0) {
-                art.beam.draw(batch, x + 4f, y + 40f, 1f);
+                art.beam.draw(batch, x + 3f, y + LAMP_HEIGHT, 1f);
             } else {
-                art.beam.drawMirrored(batch, x - 4f, y + 40f, 1f);
+                art.beam.drawMirrored(batch, x - 3f, y + LAMP_HEIGHT, 1f);
             }
             batch.setColor(1f, 1f, 1f, 1f);
         }

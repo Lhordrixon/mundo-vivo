@@ -33,7 +33,9 @@ public final class SkyRenderer implements Disposable {
     private static final int CLOUD_LOOKS = 3;
     private static final int CLOUD_WIDTH = 120;
     private static final int CLOUD_HEIGHT = 64;
-    private static final int GLOW = 24;
+    private static final int GLOW = 96;
+    /** Quantos pixels do clarão cabem num do mundo: grosso como o resto, virava uma cruz de quadrados. */
+    private static final float GLOW_FINE = 4f;
 
     /** De mais longe que isto, em unidades por pixel, não se vê gota. */
     private static final float DROPS_FROM = 0.9f;
@@ -92,6 +94,7 @@ public final class SkyRenderer implements Disposable {
             + "  float light = dot(c.rgb, vec3(0.30, 0.59, 0.11));\n"
             + "  float leaf = clamp((c.g - max(c.r, c.b) - 0.06) * 9.0, 0.0, 1.0) * sky.g;\n"
             + "  vec3 fall = light * mix(vec3(2.05, 0.82, 0.38), vec3(1.75, 1.12, 0.36), sky.a);\n"
+            + "  fall = mix(fall, light * vec3(1.42, 1.06, 0.60), smoothstep(0.36, 0.52, light));\n"
             + "  c.rgb = mix(c.rgb, fall, leaf * u_autumn);\n"
             + "  c.rgb = mix(c.rgb, light * vec3(1.18, 1.0, 0.72), leaf * u_bare);\n"
             + "  float dry = step(c.b, max(c.g, c.r) + 0.06);\n"
@@ -441,22 +444,22 @@ public final class SkyRenderer implements Disposable {
     private void light(SpriteBatch batch, View view, int tile, float alpha, float scale, float lift) {
         float x = (tile % world.width() + 0.5f) * TileMapping.TILE_SIZE;
         float y = worldHeight - (tile / world.width() + 0.5f) * TileMapping.TILE_SIZE + lift;
-        if (view.shows(x, y, GLOW * scale)) {
+        if (view.shows(x, y, GLOW / GLOW_FINE * scale)) {
             batch.setColor(1f, 0.72f, 0.36f, alpha);
-            glow.draw(batch, x, y, scale);
+            glow.draw(batch, x, y, scale / GLOW_FINE);
         }
     }
 
     // ---------------------------------------------------------------- desenhos
 
-    /** Um clarão redondo em degraus, como o resto do desenho. */
+    /** Um clarão redondo que se apaga para fora. */
     private static Drawing glowDrawing() {
         Drawing d = new Drawing(GLOW + 1, GLOW + 1, GLOW / 2, GLOW / 2);
         for (int y = 0; y <= GLOW; y++) {
             for (int x = 0; x <= GLOW; x++) {
                 float away = (float) Math.hypot(x - GLOW / 2f, y - GLOW / 2f) / (GLOW / 2f);
-                int step = Math.max(0, (int) ((1f - away) * 6f));
-                d.set(x, y, 0xFFFFFF00 | Math.min(255, step * step * 9 + step * 6));
+                float step = Math.max(0f, 1f - away) * 5.5f;
+                d.set(x, y, 0xFFFFFF00 | Math.min(255, (int) (step * step * 9f + step * 6f)));
             }
         }
         return d;

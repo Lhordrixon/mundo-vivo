@@ -810,7 +810,7 @@ def quadro(nome, gesto, i, cria=False, **mais):
         t = cru(nome, vivo, n, mais, cria).contorno(borda=None if nome in BRAVOS else miudos.BORDA)
     if gesto == 'morrer':
         if i == 1 and nome in miudos.CABECAS:
-            return miudos.contorno(miudos.coberto(cria))
+            return t.deitado(-90)  # de costas no chão; debaixo de um lençol ninguém entendia
         if nome in DE_LADO:
             return t.deitado(-45 if i == 0 else -90)
         return t.deitado(-28) if i == 0 else t.caido()

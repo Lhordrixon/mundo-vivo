@@ -867,18 +867,18 @@ public final class CreatureRenderer {
 
     /**
      * Cada um tem a sua roupa: a cor do reino cheia, desbotada de sol, escura ou
-     * de linho tingido. O rei e a tropa vestem a cor inteira.
+     * de linho cru. O rei e a tropa vestem a cor inteira.
      */
     private static void wear(Color cloth, long id) {
         switch ((int) ((id >> 1) * 5L % 4L)) {
             case 1:
-                mix(cloth, 0.95f, 0.82f, 0.56f, 0.38f);
+                mix(cloth, 1f, 1f, 1f, 0.30f); // mais clara da mesma cor: misturada com areia, o azul virava cinza de parede
                 break;
             case 2:
                 mix(cloth, 0.16f, 0.13f, 0.20f, 0.38f);
                 break;
             case 3:
-                mix(cloth, 0.62f, 0.44f, 0.27f, 0.45f);
+                mix(cloth, 0.90f, 0.76f, 0.50f, 0.80f); // linho quase cru
                 break;
             default:
                 break;
@@ -978,7 +978,7 @@ public final class CreatureRenderer {
         Forces forces = simulation.forces();
         comesDown = false;
         for (int i = 0; i < Forces.CAPACITY; i++) {
-            if (forces.kindOf(i) == Forces.Kind.METEOR) {
+            if (forces.isShaking(i)) {
                 float dx = forces.xOf(i) - c.x;
                 float dy = forces.yOf(i) - c.y;
                 if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {

@@ -1879,6 +1879,10 @@ public final class Simulation {
      * é o que evita que fiquem presas empurrando a costa para sempre.
      */
     private void moveTo(Creature c, float x, float y) {
+        if (c.species.isPerson() && forces.turnsAside(c, x, y)) {
+            x = forces.awayX();
+            y = forces.awayY();
+        }
         int tileX = (int) x;
         int tileY = (int) y;
 

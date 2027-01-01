@@ -394,9 +394,9 @@ public final class NewsScreen {
             if (lit) {
                 batch.setColor(1f, 1f, 1f, 0.6f);
                 if ((int) (now / 1.5f) % 2 == 0) {
-                    art.beam.draw(batch, x + 4f * pixel, y + (40f + hop) * pixel, pixel * 0.6f);
+                    art.beam.draw(batch, x + 4f * pixel, y + (LifeRenderer.LAMP_HEIGHT + hop) * pixel, pixel * 0.6f);
                 } else {
-                    art.beam.drawMirrored(batch, x - 4f * pixel, y + (40f + hop) * pixel, pixel * 0.6f);
+                    art.beam.drawMirrored(batch, x - 4f * pixel, y + (LifeRenderer.LAMP_HEIGHT + hop) * pixel, pixel * 0.6f);
                 }
                 batch.setColor(Color.WHITE);
             }

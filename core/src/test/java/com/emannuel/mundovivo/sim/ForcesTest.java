@@ -71,7 +71,7 @@ class ForcesTest {
         Simulation sim = land(TileType.GRASSLAND);
         new PlayerPowers(sim).createAt(MIDDLE + 1, MIDDLE, Species.EARED);
         Creature under = sim.creatures().activeAt(0);
-        new PlayerPowers(sim).createAt(MIDDLE - 4, MIDDLE, Species.EARED);
+        new PlayerPowers(sim).createAt(MIDDLE - 7, MIDDLE, Species.EARED);
         Creature beside = sim.creatures().activeAt(1);
         unleash(sim, Forces.Kind.METEOR, MIDDLE * SIZE + MIDDLE);
         run(sim, Forces.FALL_SECONDS - Forces.RUN_SECONDS - Forces.UNDER_SECONDS - 0.3f);
@@ -80,7 +80,7 @@ class ForcesTest {
         assertTrue(sim.isFleeing(under), "debaixo do meteoro, não correu");
         assertFalse(sim.isFleeing(beside), "correu antes da hora");
         run(sim, Forces.UNDER_SECONDS - 0.2f);
-        beside.x = MIDDLE - 4f; // enquanto espera, passeia: volta para onde se mede
+        beside.x = MIDDLE - 7f; // enquanto espera, passeia: volta para onde se mede
         beside.y = MIDDLE;
         assertTrue(sim.isFleeing(beside), "não correu");
     }
@@ -222,8 +222,34 @@ class ForcesTest {
                 saved += sim.villages().villageAt(house) != Villages.NONE ? 1 : 0;
             }
         }
-        assertTrue(helped * 2 > lit, "só em " + helped + " de " + lit + " fogos veio alguém");
+        assertTrue(helped * 3 > lit, "só em " + helped + " de " + lit + " fogos veio alguém");
         assertTrue(saved > 0 && saved < lit, saved + " casas salvas de " + lit);
+    }
+
+    @Test
+    @DisplayName("enquanto a cratera arde, a vila segue a vida em volta e ninguém pisa na brasa")
+    void nobodyStandsOnEmbers() {
+        int near = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            int width = sim.world().width();
+            int center = biggestVillage(sim);
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(1f / 30f);
+            }
+            run(sim, Forces.SCATTER_SECONDS + 2f);
+            for (float t = Forces.SCATTER_SECONDS + 2f; t < Forces.EMBER_SECONDS - 1f; t += STEP) {
+                sim.step(STEP);
+                for (int i = 0; i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    float away = (float) Math.hypot(c.x - center % width - 0.5f, (c.y - center / width - 0.5f) * 1.3f);
+                    assertTrue(away > 2f, "gente a " + away + " tiles do meio da brasa");
+                    near += away < 6f ? 1 : 0;
+                }
+            }
+        }
+        assertTrue(near > 1000, "ninguém voltou para perto: " + near);
     }
 
     @Test

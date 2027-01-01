@@ -31,7 +31,7 @@ PELE = {'orelhudo': 'areia2', 'chifrudo': 'terra3', 'guelrudo': 'mar4', 'toupeir
 # A outra pessoa do mesmo povo: outro cabelo, outro pelo, outro chapéu.
 OUTRO = {
     'orelhudo': {'mata2': 'terra2', 'mata3': 'terra3'},
-    'chifrudo': {'terra2': 'cinza1', 'terra3': 'cinza2'},
+    'chifrudo': {'terra2': 'terra3', 'terra3': 'areia1'},
     'guelrudo': {'rubro3': 'roxo2', 'rosa': 'roxo3'},
     'toupeiro': {'cinza1': 'terra2', 'cinza2': 'terra3'},
     'plumado': {'fogo1': 'mar3', 'fogo2': 'mar4', 'rubro3': 'mar2'},
@@ -248,19 +248,6 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
             t.px(x, -1 + desce, pele)
     if gesto == 'come':
         t.px(frente[0] + 1, frente[1], 'rubro3')
-    return t
-
-
-def coberto(cria=False):
-    """Quem morreu, debaixo de um lençol: a cabeça de um lado, os pés do outro, e uma barra da cor do reino."""
-    t = Tela(32, 24, 14, 20)
-    n = 4 if cria else 6
-    for x in range(-n, n + 1):
-        t.px(x, 0, 'cinza3')
-        t.px(x, -1, 'roupa3' if abs(x) < 2 else 'branco')
-        if x <= -n + 2 or abs(x) < 2 or x == n:
-            t.px(x, -2, 'roupa3' if abs(x) < 2 else 'branco')
-    t.px(-n + 1, -3, 'branco'); t.px(-n + 2, -3, 'branco')   # a cabeça
     return t
 
 

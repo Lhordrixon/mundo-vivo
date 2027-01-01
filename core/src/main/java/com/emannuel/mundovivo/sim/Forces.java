@@ -45,6 +45,9 @@ public final class Forces {
     /** Depois da batida: por quantos segundos ainda se corre dela, e por quantos ninguém pensa em outra coisa. */
     public static final float SCATTER_SECONDS = 3.5f;
     public static final float SHOCK_SECONDS = 14f;
+    /** A brasa no fundo da cratera: enquanto arde, todo mundo passa por fora. */
+    public static final float EMBER_SECONDS = 45f;
+    private static final float EMBER_TILES = 2.6f;
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
@@ -105,12 +108,12 @@ public final class Forces {
     private static final int FAULT_TILES = 8;
 
     /** De quão longe se foge. */
-    private static final float FEAR_OF_METEOR = 5.5f;
-    private static final float BEASTS_FEAR_METEOR = 9f;
-    private static final float UNDER_THE_METEOR = 3.5f;
+    private static final float FEAR_OF_METEOR = 9f;
+    private static final float BEASTS_FEAR_METEOR = 11f;
+    private static final float UNDER_THE_METEOR = 5f;
     /** Quem está debaixo dele corre este tanto antes dos outros. */
     public static final float UNDER_SECONDS = 1.2f;
-    private static final float FEAR_OF_BLAST = 7.5f;
+    private static final float FEAR_OF_BLAST = 12f;
     private static final float FEAR_OF_TORNADO = 5f;
     private static final int FEAR_OF_LAVA = 2;
 
@@ -202,8 +205,10 @@ public final class Forces {
 
     /** @return a vaga, ou -1 se não cabe mais nada */
     int start(Kind what, float atX, float atY, boolean player) {
-        for (int slot = 0; slot < CAPACITY; slot++) {
-            if (kind[slot] == Kind.NONE || kind[slot] == Kind.METEOR && left[slot] <= 0f) {
+        // Primeiro a vaga vazia: cratera em brasa só perde a sua quando não há outra.
+        for (int pass = 0; pass < 2 * CAPACITY; pass++) {
+            int slot = pass % CAPACITY;
+            if (kind[slot] == Kind.NONE || pass >= CAPACITY && kind[slot] == Kind.METEOR && left[slot] <= 0f) {
                 kind[slot] = what;
                 x[slot] = atX;
                 y[slot] = atY;
@@ -280,7 +285,7 @@ public final class Forces {
             if (!isActive(slot)) {
                 if (kind[slot] == Kind.METEOR) { // já bateu: o susto ainda dura
                     left[slot] -= dt;
-                    if (left[slot] <= -SHOCK_SECONDS) {
+                    if (left[slot] <= -EMBER_SECONDS) {
                         end(slot);
                     }
                 }
@@ -852,11 +857,60 @@ public final class Forces {
         for (int slot = 0; slot < CAPACITY; slot++) {
             float dx = atX - x[slot];
             float dy = atY - y[slot];
-            if (kind[slot] == Kind.METEOR && dx * dx + dy * dy < 400f) {
+            if (isShaking(slot) && dx * dx + dy * dy < 400f) {
                 return true;
             }
         }
         return false;
+    }
+
+    /** O meteoro desta vaga ainda desce ou bateu há pouco; depois disso só resta a brasa. */
+    public boolean isShaking(int slot) {
+        return kind[slot] == Kind.METEOR && left[slot] > -SHOCK_SECONDS;
+    }
+
+    private int embersAt(float atX, float atY) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (kind[slot] == Kind.METEOR && left[slot] <= 0f && awayFrom(slot, atX, atY) < EMBER_TILES) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    /** A distância até o meio da cratera, que na tela é achatada. */
+    private float awayFrom(int slot, float atX, float atY) {
+        float dx = atX - x[slot];
+        float dy = (atY - y[slot]) * 1.3f;
+        return (float) Math.sqrt(dx * dx + dy * dy);
+    }
+
+    /**
+     * Quem ia pisar na brasa contorna a cratera pela beira, para o lado em que
+     * já ia. Quem está dentro dela sai. O desvio fica em {@link #awayX()} e {@link #awayY()}.
+     *
+     * @return se este passo precisa de desvio
+     */
+    boolean turnsAside(Creature c, float toX, float toY) {
+        int slot = embersAt(toX, toY);
+        if (slot < 0) {
+            return false;
+        }
+        float now = awayFrom(slot, c.x, c.y);
+        if (awayFrom(slot, toX, toY) >= now && now > 0.05f) {
+            return false;
+        }
+        float stepX = toX - c.x;
+        float stepY = toY - c.y;
+        float step = (float) Math.sqrt(stepX * stepX + stepY * stepY);
+        float outX = now > 0.05f ? (c.x - x[slot]) / now : 1f;
+        float outY = now > 0.05f ? (c.y - y[slot]) / now : 0f;
+        float side = outX * stepY - outY * stepX;
+        float turn = Math.abs(side) < 0.1f * step ? (c.id & 1L) == 0L ? 1f : -1f : Math.signum(side);
+        float out = now < EMBER_TILES - 0.3f ? 1f : 0f;
+        awayX = c.x + step * (out > 0f ? outX : -outY * turn);
+        awayY = c.y + step * (out > 0f ? outY : outX * turn);
+        return true;
     }
 
     /** Para onde fugir, em {@link #awayX()} e {@link #awayY()}. @return se há perigo perto */

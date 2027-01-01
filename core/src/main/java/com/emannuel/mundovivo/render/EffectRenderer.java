@@ -221,17 +221,15 @@ public final class EffectRenderer implements Disposable {
         }
     }
 
-    /** Fumaça clara que sobe do lugar onde alguém morreu, sobre uma mancha escura no chão. */
+    /** A poeira rasteira de quem tomba. Fumaça branca e alta parecia outra coisa. */
     private void drawPuff(SpriteBatch batch, float x, float y, float scale, float progress) {
         float fade = Math.min(1f, 1.6f * (1f - progress));
-        batch.setColor(0.10f, 0.05f, 0.08f, 0.55f * fade);
-        batch.draw(pixel, x - 5f * scale, y - 1.5f * scale, 10f * scale, 3f * scale);
-        for (int i = 0; i < 7; i++) {
-            float side = ((i * 0.618034f) % 1f - 0.5f) * (8f + 8f * progress) * scale;
-            float up = (3f + (i * 0.414f) % 1f * 7f + 20f * progress) * scale;
-            float puff = (float) Math.ceil(4f - 3f * progress) * scale;
+        for (int i = 0; i < 4; i++) {
+            float side = ((i * 0.618034f) % 1f - 0.5f) * (9f + 5f * progress) * scale;
+            float up = (0f + (i * 0.414f) % 1f * 2f + 5f * progress) * scale;
+            float puff = (float) Math.ceil(3f - 2f * progress) * scale;
             float shade = i % 2 == 0 ? 0.95f : 0.78f;
-            batch.setColor(shade, shade, shade, 0.7f * fade);
+            batch.setColor(0.86f * shade, 0.76f * shade, 0.60f * shade, 0.6f * fade);
             float atX = (float) Math.floor(x + side - puff / 2f);
             float atY = (float) Math.floor(y + up);
             batch.draw(pixel, atX, atY, puff, puff); // em cruz, para a bolinha não ser um quadrado
