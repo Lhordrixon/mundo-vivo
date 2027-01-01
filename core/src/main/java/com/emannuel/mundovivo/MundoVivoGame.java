@@ -408,6 +408,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         villageRenderer = new VillageRenderer(simulation);
         creatureRenderer = new CreatureRenderer(worldRenderer, villageRenderer, simulation);
         effects = new EffectRenderer(icons, worldRenderer.worldPixelHeight());
+        creatureRenderer.shedInto(effects);
         forces = new ForceRenderer(simulation);
         monsterRenderer = new MonsterRenderer(simulation, icons, effects, worldRenderer.worldPixelHeight());
         seenGroundChanges = simulation.monsters().changes();
@@ -1526,8 +1527,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
         if (one == null || other == null) {
             return one == null ? other : one;
         }
-        return Math.hypot(one.x - touchPoint.x, one.y - 0.6f - touchPoint.y)
-                <= Math.hypot(other.x - touchPoint.x, other.y - 0.6f - touchPoint.y) ? one : other;
+        return Math.hypot(one.x - touchPoint.x, one.y - 0.4f - touchPoint.y)
+                <= Math.hypot(other.x - touchPoint.x, other.y - 0.4f - touchPoint.y) ? one : other;
     }
 
     private Creature nearestIn(CreaturePool pool, float x, float y) {
@@ -1540,7 +1541,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
                 continue; // o dedo na casa abre a casa, e não quem não se vê
             }
             // O ponto da criatura é o pé; o dedo mira o corpo, logo acima.
-            float distance = (float) Math.hypot(c.x - x, c.y - 0.6f - y);
+            float distance = (float) Math.hypot(c.x - x, c.y - 0.4f - y);
             if (distance < best) {
                 best = distance;
                 found = c;

@@ -127,7 +127,6 @@ public final class VillageRenderer implements Disposable {
     private final int[] buildingTiles = new int[MAX_BUILDINGS];
     private final int[] firstOfRow;
     /** Os tiles com casa ou oficina de pé: o que a gente, de longe, não pode tampar. */
-    private final boolean[] built;
     private int buildingCount;
     private int seenVersion = -1;
     private int seenWorks = -1;
@@ -149,7 +148,6 @@ public final class VillageRenderer implements Disposable {
         this.world = simulation.world();
         this.waters = simulation.waters();
         this.firstOfRow = new int[world.height() + 1];
-        this.built = new boolean[world.tileCount()];
 
         walls = new Sheet.Piece[Species.PEOPLE.length * DRAWINGS];
         cloth = new Sheet.Piece[walls.length];
@@ -275,8 +273,6 @@ public final class VillageRenderer implements Disposable {
             for (int x = 0; x < world.width(); x++) {
                 int tile = world.index(x, y);
                 Works.Place place = works.placeAt(tile);
-                built[tile] = villages.villageAt(tile) != Villages.NONE
-                        || place != Works.Place.NONE && place != Works.Place.FIELD;
                 if (villages.villageAt(tile) != Villages.NONE
                         || place != Works.Place.NONE && place != Works.Place.FIELD
                         || villages.ruins().levelAt(tile) != 0
@@ -290,36 +286,6 @@ public final class VillageRenderer implements Disposable {
             names[v] = villages.exists(v) ? villages.nameOf(v) : null;
         }
     }
-
-    /**
-     * Quem pisa aqui fica desenhado por cima de uma casa? O boneco tem quase a
-     * altura dela: com o pé até pouco menos de dois tiles abaixo, tampa a porta
-     * e a parede.
-     *
-     * @param scale o tamanho, em unidades de mundo, de um pixel do boneco
-     */
-    boolean isInFrontOfAHouse(float x, float y, float scale) {
-        float down = COVERS_DOWN * scale;
-        float aside = COVERS_ASIDE * scale;
-        int toRow = Math.min(world.height() - 1, (int) y);
-        for (int row = Math.max(0, (int) (y - down - 0.5f)); row <= toRow; row++) {
-            float below = y - row - 0.5f;
-            if (below < 0f || below > down) {
-                continue; // a casa é desenhada depois de quem está na linha dela: já fica na frente
-            }
-            int last = Math.min(world.width() - 1, (int) (x + aside));
-            for (int column = Math.max(0, (int) (x - aside - 0.5f)); column <= last; column++) {
-                if (built[row * world.width() + column] && Math.abs(x - column - 0.5f) < aside) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Em tiles: até onde o boneco cobre a casa de trás, para baixo e para o lado dela. */
-    private static final float COVERS_DOWN = 1.8f;
-    private static final float COVERS_ASIDE = 1.6f;
 
     /** Os bonecos, que moram na mesma folha das casas. */
     CreatureSprites people() {

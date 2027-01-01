@@ -83,6 +83,11 @@ public final class Villages {
 
     /** Até onde do centro cabe uma casa. */
     private static final int HOUSE_REACH = 7;
+    /** Entre uma casa e outra cabe uma rua. Só quando a terra aperta elas encostam mais. */
+    private static final int STREET_TILES = 2;
+    private static final int TIGHT_TILES = 1;
+    private static final int HALL_WIDE = 5;
+    private static final int HALL_TALL = 3;
 
     private final World world;
     private final Chronicle chronicle;
@@ -918,6 +923,11 @@ public final class Villages {
      * fila.
      */
     private int nextSpot(int v, Territory territory) {
+        int roomy = nextSpot(v, territory, STREET_TILES);
+        return roomy != NONE ? roomy : nextSpot(v, territory, TIGHT_TILES);
+    }
+
+    private int nextSpot(int v, Territory territory, int apart) {
         int centerX = center[v] % world.width();
         int centerY = center[v] / world.width();
         int ruin = ruinFor(v, territory);
@@ -925,7 +935,7 @@ public final class Villages {
             return ruin;
         }
         boolean gilled = Species.PEOPLE[people[v]] == Species.GILLED;
-        for (int r = 2; r <= HOUSE_REACH; r++) {
+        for (int r = apart + 1; r <= HOUSE_REACH; r++) {
             int best = NONE;
             int bestRoll = 0;
             for (int dy = -r; dy <= r; dy++) {
@@ -933,7 +943,10 @@ public final class Villages {
                 for (int dx = -r; dx <= r; dx += stride) {
                     int x = centerX + dx;
                     int y = centerY + dy;
-                    if (!hasRoomForHouse(x, y, faction[v], territory) && !(gilled && hasRoomForStilts(x, y, territory))) {
+                    if (apart == STREET_TILES && Math.abs(dx) < HALL_WIDE && Math.abs(dy) < HALL_TALL) {
+                        continue; // em volta da casa principal fica o largo
+                    }
+                    if (!hasRoomForHouse(x, y, faction[v], territory, apart) && !(gilled && hasRoomForStilts(x, y, territory))) {
                         continue;
                     }
                     int roll = scramble(nameSeed[v], world.index(x, y));
@@ -963,7 +976,7 @@ public final class Villages {
                 int y = center[v] / world.width() + dy;
                 if (dx * dx + dy * dy < bestDistance && world.inBounds(x, y)
                         && ruins.levelAt(world.index(x, y)) != 0
-                        && hasRoomForHouse(x, y, faction[v], territory)) {
+                        && hasRoomForHouse(x, y, faction[v], territory, TIGHT_TILES)) {
                     best = world.index(x, y);
                     bestDistance = dx * dx + dy * dy;
                 }
@@ -992,13 +1005,13 @@ public final class Villages {
         return shore;
     }
 
-    private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory) {
+    private boolean hasRoomForHouse(int x, int y, int factionId, Territory territory, int apart) {
         if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm()
                 || territory.ownerAt(x, y) != factionId || works != null && works.crowds(x, y)) {
             return false;
         }
-        for (int dy = -1; dy <= 1; dy++) {
-            for (int dx = -1; dx <= 1; dx++) {
+        for (int dy = -apart; dy <= apart; dy++) {
+            for (int dx = -apart; dx <= apart; dx++) {
                 if (world.inBounds(x + dx, y + dy) && houseOwner[world.index(x + dx, y + dy)] != NONE) {
                     return false;
                 }

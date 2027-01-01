@@ -10,7 +10,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 final class Figure {
 
     enum Gesture {
-        STAND("parado"), WALK("andar"), ACT("agir"), DIE("morrer"), WORK("lida"), SHOOT("atira"), EAT("come");
+        STAND("parado"), WALK("andar"), ACT("agir"), DIE("morrer"), SHOOT("atira"), EAT("come"),
+        // Cada ofício tem o seu, com a ferramenta já na mão.
+        CHOP("corta"), MINE("quebra"), SOW("planta"), REAP("colhe"), BUILD("ergue"), CARRY("leva"),
+        TALK("fala"), FLEE("foge"), DANCE("danca"), MOURN("luto"), POINT("aponta");
 
         private static final Gesture[] VALUES = values();
         private final String name;
@@ -28,7 +31,7 @@ final class Figure {
     final int tall;
     final int wide;
 
-    /** @param name o nome no ateliê, com {@code .cria} ou {@code .ferro} se for o caso */
+    /** @param name o nome no ateliê, com {@code .cria}, {@code .ferro} ou {@code .outro} se for o caso */
     Figure(Sheet sheet, String name) {
         SpriteBook book = SpriteBook.get();
         for (Gesture gesture : Gesture.VALUES) {

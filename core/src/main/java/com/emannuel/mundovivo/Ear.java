@@ -1,6 +1,7 @@
 package com.emannuel.mundovivo;
 
 import com.emannuel.mundovivo.Synth.Voice;
+import com.emannuel.mundovivo.render.Trade;
 import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Fire;
@@ -11,7 +12,6 @@ import com.emannuel.mundovivo.sim.creature.Creature;
 import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.creature.Species;
 import com.emannuel.mundovivo.sim.faction.Chronicle;
-import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.util.Rng;
 import com.emannuel.mundovivo.sim.world.TileType;
 import com.emannuel.mundovivo.sim.world.World;
@@ -57,9 +57,16 @@ final class Ear {
     /** Os grilos nunca passam disto, e somem quando o tempo corre: a noite de 10x dura seis segundos. */
     private static final float CRICKETS_MOST = 0.8f;
     private static final int CRICKETS_UNTIL_PACE = 5;
-    /** Por olhada, a chance de se ouvir cada um que trabalha ou apanha. Vila cheia não vira martelada sem fim. */
-    private static final float WORK_HEARD = 0.2f;
-    private static final float MOST_WORK_HEARD = 0.17f;
+    /**
+     * O trabalho soa na batida que se vê. Ouve-se inteiro quem está mais
+     * perto do meio da tela; dos outros, uma batida de vez em quando, baixa.
+     * E nunca duas em menos que isto: vila cheia não vira martelada sem fim.
+     */
+    private static final float WORK_GAP_SECONDS = 0.22f;
+    private static final float OTHERS_HEARD = 0.12f;
+    /** Por olhada, a chance de se ouvir um dos que conversam, e um dos que fogem. */
+    private static final float TALK_HEARD = 0.10f;
+    private static final float FLIGHT_HEARD = 0.45f;
 
     /** Cada canto e cada batida tem mais de uma gravação: a mesma não volta logo em seguida. */
     private static final Voice[] SONG = {Voice.BIRD_LOW, Voice.BIRD_HIGH, Voice.BIRD_TRILL, Voice.BIRD_TWO,
@@ -68,8 +75,9 @@ final class Ear {
     private static final Voice[] PICKS = {Voice.PICK, Voice.PICK_CHIP};
     private static final Voice[] HAMMERS = {Voice.HAMMER, Voice.HAMMER_PEG};
     private static final Voice[] SCYTHES = {Voice.SCYTHE, Voice.SCYTHE_SHORT};
+    private static final Voice[] ANVILS = {Voice.ANVIL};
+    private static final Voice[] HOES = {Voice.TUFT};
     private static final float BLOW_HEARD = 0.35f;
-    private static final float FORGE_HEARD = 0.3f;
     private static final float HOWL_HEARD = 0.5f;
 
     private final float[] target = new float[Voice.VALUES.length];
@@ -83,6 +91,8 @@ final class Ear {
     private int lastLine;
     private int pace = 1;
     private int lastSong = -1;
+    private float heardUntil;
+    private float sinceWork;
 
     private float centerX;
     private float centerY;
@@ -102,6 +112,7 @@ final class Ear {
         untilLook = 0f;
         impacts = simulation.forces().impacts();
         lastLine = newestLine();
+        heardUntil = simulation.elapsedSeconds();
     }
 
     /** O pedaço do mundo na tela, em tiles. */
@@ -142,6 +153,10 @@ final class Ear {
                 hearPeople(stage);
                 hearNews(stage);
             }
+        }
+        if (!still) {
+            sinceWork += delta;
+            hearWork(stage);
         }
         float step = Math.min(1f, delta * 2.5f);
         for (int i = 0; i < loudness.length; i++) {
@@ -244,14 +259,60 @@ final class Ear {
         }
     }
 
-    /** O trabalho, a luta e o uivo de quem está na tela. */
-    private void hearPeople(Stage stage) {
+    /** As ferramentas que bateram desde o quadro passado. */
+    private void hearWork(Stage stage) {
+        float from = heardUntil;
+        float now = simulation.elapsedSeconds();
+        heardUntil = now;
+        if (closeness == 0f || now <= from) {
+            return;
+        }
         Labour labour = simulation.labour();
         CreaturePool pool = simulation.creatures();
-        int working = 0;
+        Creature nearest = null;
+        Creature other = null;
+        float best = Float.MAX_VALUE;
+        int striking = 0;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            if (!labour.isAtWork(c) || !sees(c.x, c.y, 0f)) {
+                continue;
+            }
+            Labour.Job job = labour.jobOf(c);
+            if (soundOf(job) == null) {
+                continue;
+            }
+            float away = Math.abs(c.x - centerX) + Math.abs(c.y - centerY);
+            if (away < best) {
+                best = away;
+                nearest = c;
+            }
+            if (Trade.strikes(job, c.slot(), from, now) && rng.nextInt(++striking) == 0) {
+                other = c;
+            }
+        }
+        if (striking == 0 || sinceWork < WORK_GAP_SECONDS) {
+            return;
+        }
+        boolean first = Trade.strikes(labour.jobOf(nearest), nearest.slot(), from, now);
+        Creature worker = first ? nearest : rng.chance(OTHERS_HEARD) ? other : null;
+        if (worker != null) {
+            sinceWork = 0f;
+            Voice[] ways = soundOf(labour.jobOf(worker));
+            playAt(stage, ways[rng.nextInt(ways.length)], worker.x, worker.y,
+                    (first ? rng.range(0.5f, 0.75f) : rng.range(0.2f, 0.35f)) * closeness, rng.range(0.9f, 1.12f));
+        }
+    }
+
+    /** A luta, a conversa, a fuga e o uivo de quem está na tela. */
+    private void hearPeople(Stage stage) {
+        CreaturePool pool = simulation.creatures();
         int hurt = 0;
-        Creature worker = null;
+        int talking = 0;
+        int fleeing = 0;
         Creature victim = null;
+        Creature talker = null;
+        Creature runner = null;
         for (int i = 0, n = pool.activeCount(); i < n; i++) {
             Creature c = pool.activeAt(i);
             float before = health[c.slot()];
@@ -260,26 +321,27 @@ final class Ear {
                 continue;
             }
             // De todos, um só, com a mesma chance para cada: não precisa de lista.
-            if (labour.isAtWork(c) && soundOf(labour.jobOf(c)) != null && rng.nextInt(++working) == 0) {
-                worker = c;
-            }
             if (c.health < before && Creature.CAUSE_COMBAT.equals(c.lastDamageCause) && rng.nextInt(++hurt) == 0) {
                 victim = c;
+            }
+            if (simulation.isTalking(c)) {
+                talker = rng.nextInt(++talking) == 0 ? c : talker;
+            } else if (simulation.isFleeing(c)) {
+                runner = rng.nextInt(++fleeing) == 0 ? c : runner;
             }
             if (c.reload > Arrows.RELOAD_SECONDS - LOOK_SECONDS) {
                 playAt(stage, Voice.BOW, c.x, c.y, closeness, rng.range(0.9f, 1.15f));
             }
         }
-        if (worker != null && rng.chance(Math.min(MOST_WORK_HEARD, WORK_HEARD * working))) {
-            Voice[] ways = soundOf(labour.jobOf(worker));
-            playAt(stage, ways[rng.nextInt(ways.length)], worker.x, worker.y,
-                    rng.range(0.45f, 0.8f) * closeness, rng.range(0.86f, 1.16f));
-        }
         if (victim != null && rng.chance(BLOW_HEARD * hurt)) {
             playAt(stage, victim.soldier ? Voice.CLASH_IRON : Voice.CLASH, victim.x, victim.y,
                     rng.range(0.6f, 0.85f) * closeness, rng.range(0.82f, 1.2f));
         }
-        hearForge(stage);
+        if (runner != null && rng.chance(FLIGHT_HEARD)) {
+            playAt(stage, Voice.HELLO, runner.x, runner.y, rng.range(0.45f, 0.7f) * closeness, rng.range(1.35f, 1.75f));
+        } else if (talker != null && rng.chance(TALK_HEARD)) {
+            playAt(stage, Voice.HELLO, talker.x, talker.y, rng.range(0.15f, 0.28f) * closeness, rng.range(0.75f, 1.1f));
+        }
         CreaturePool animals = simulation.wildlife().animals();
         if (simulation.climate().daylight() < 0.3f && animals.activeCount() > 0) {
             Creature animal = animals.activeAt(rng.nextInt(animals.activeCount()));
@@ -289,24 +351,13 @@ final class Ear {
         }
     }
 
-    private void hearForge(Stage stage) {
-        int width = simulation.world().width();
-        for (int v = 0; v < Villages.CAPACITY && closeness > 0f; v++) {
-            if (simulation.villages().exists(v) && simulation.crafts().isForging(v) && rng.chance(FORGE_HEARD)) {
-                int forge = simulation.works().forgeOf(v);
-                if (sees(forge % width, forge / width, 0f)) {
-                    playAt(stage, Voice.ANVIL, forge % width, forge / width, 0.6f * closeness, rng.range(0.97f, 1.03f));
-                }
-            }
-        }
-    }
-
     private static Voice[] soundOf(Labour.Job job) {
         switch (job) {
             case CHOP:  return CHOPS;
             case MINE:  return PICKS;
-            case BUILD:
-            case FORGE: return HAMMERS;
+            case BUILD: return HAMMERS;
+            case FORGE: return ANVILS;
+            case SOW:   return HOES;
             case REAP:  return SCYTHES;
             default:    return null;
         }

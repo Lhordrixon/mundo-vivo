@@ -39,7 +39,9 @@ public final class Forces {
     public static final int CAPACITY = 24;
 
     /** Quanto o meteoro leva para chegar, e até onde ele fere, derruba e acende. */
-    public static final float FALL_SECONDS = 1.8f;
+    public static final float FALL_SECONDS = 4f;
+    /** Primeiro se vê e se aponta; quando falta isto, corre-se. */
+    public static final float RUN_SECONDS = 1.8f;
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
@@ -774,7 +776,7 @@ public final class Forces {
     /** Para onde fugir, em {@link #awayX()} e {@link #awayY()}. @return se há perigo perto */
     boolean threatens(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
-            float fear = kind[slot] == Kind.METEOR ? FEAR_OF_METEOR
+            float fear = kind[slot] == Kind.METEOR ? left[slot] <= RUN_SECONDS ? FEAR_OF_METEOR : 0f
                     : kind[slot] == Kind.TORNADO ? FEAR_OF_TORNADO : 0f;
             float dx = c.x - x[slot];
             float dy = c.y - y[slot];

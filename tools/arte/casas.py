@@ -44,19 +44,30 @@ def riscos(t, x0, x1, y0, y1, cor, passo_=3, pe=0):
                 t.px(x, y, cor)
 
 
+def barra(t, x0, x1, y, sobre):
+    """Uma faixa na cor do reino, de dois pixels, só por cima do telhado."""
+    for xx in range(int(x0), int(x1) + 1):
+        for k, cor in ((0, 'roupa4'), (1, 'roupa3'), (2, 'roupa1')):
+            if t.p.get((xx, int(y) + k)) in sobre:
+                t.px(xx, int(y) + k, cor)
+
+
 def orelhudo(t, x, y, w, parede, telhado, var):
-    """Mata: tábua clara e telhado de folha em ponta, que desce quase ao chão."""
+    """Mata: tábua clara e telhado de palha em ponta, que desce quase ao chão, com faixas do reino."""
     m = w / 2
     t.forma([(x - m + 2, y + 1), (x - m + 2, y - parede), (x + m - 1, y - parede), (x + m - 1, y + 1)], ('terra2', 'terra3', 'areia1', 'areia2'))
     riscos(t, x - m + 2, x + m - 2, y - parede, y, 'terra3', 3)
     topo = y - parede - telhado
     t.forma([(x - m - 1, y - parede + 3), (x - m * 0.42, y - parede - telhado * 0.45), (x - 0.6, topo), (x + 0.8, topo),
-             (x + m * 0.42, y - parede - telhado * 0.45), (x + m + 1.4, y - parede + 3)], 'roupa')
+             (x + m * 0.42, y - parede - telhado * 0.45), (x + m + 1.4, y - parede + 3)], 'mel')
     for k in range(1, 4):
         yy = topo + telhado * k / 4 + 1
         for xx in range(int(x - m), int(x + m) + 1):
             if (xx, int(yy) + (xx % 2)) in t.p and (xx + k) % 3:
-                t.px(xx, int(yy) + (xx % 2), 'roupa1')
+                t.px(xx, int(yy) + (xx % 2), 'terra3')
+    palha = ('terra3', 'areia1', 'areia2', 'terra1')
+    barra(t, x - m - 1, x + m + 1, y - parede + 1, palha)
+    barra(t, x - m, x + m, topo + telhado * 0.42, palha)
     t.linha(x - 2, topo - 2, x, topo + 1, 'terra3'); t.linha(x + 2, topo - 2, x, topo + 1, 'terra2')
 
 
@@ -74,6 +85,7 @@ def chifrudo(t, x, y, w, parede, telhado, var):
              (x + m * 0.5, y - parede - telhado), (x + m - 1, y - parede - telhado * 0.8), (x + m + 2, y - parede + 1)], cor)
     for xx in range(int(x - m), int(x + m), 4):
         t.linha(xx, y - parede - 1, xx + 1, y - parede - telhado * 0.5, 'terra2')
+    barra(t, x - m - 2, x + m + 2, y - parede - 1, ('terra1', 'terra2', 'terra3', 'areia1', 'areia2'))
     ty = y - parede - telhado
     k = 1 if w < 20 else 1.5
     t.membro([(x - 1, ty + 1), (x - 4 * k, ty - 1), (x - 5 * k, ty - 5 * k)], [2.4 * k, 2 * k, 0.8], 'chifre')
@@ -95,6 +107,7 @@ def guelrudo(t, x, y, w, parede, telhado, var):
              (x + m * 0.3, c - parede - telhado * 0.8), (x + m * 0.7, c - parede - telhado * 0.3), (x + m + 2, c - parede + 2.4)], 'mel' if var % 2 == 0 else 'agua')
     for xx in range(int(x - m), int(x + m) + 1, 2):
         t.px(xx, c - parede + 2, 'terra3' if var % 2 == 0 else 'mar2'); t.px(xx, c - parede + 1, 'terra3' if var % 2 == 0 else 'mar2')
+    barra(t, x - m - 2, x + m + 2, c - parede - 1, ('terra1', 'terra3', 'areia1', 'areia2', 'mar1', 'mar2', 'mar3', 'mar4'))
     ty = c - parede - telhado
     t.bola(x, ty, 2, 1.7, 'rosa'); t.px(x, ty - 2, 'branco')
     return c
@@ -111,8 +124,8 @@ def toupeiro(t, x, y, w, parede, telhado, var):
         ys = [q for (p, q) in t.p if p == xx and q > y - h - 1 and t.p[(p, q)] not in ('cinza1', 'cinza2', 'cinza3', 'ink')]
         if ys:
             topo = min(ys)
-            for k in range(3 + (xx * 7 + var) % 3):
-                t.px(xx, topo + k, ('mata4', 'mata3', 'mata3', 'mata2', 'mata2')[k])
+            for k in range(1 + (xx * 7 + var) % 3):
+                t.px(xx, topo + k, ('mata4', 'mata3', 'mata2')[k])
     for k in range(4):
         t.px(x - m + 2 + (k * 5) % int(w), y - 2 - (k * 3) % 5, 'cinza3'); t.px(x - m + 3 + (k * 5) % int(w), y - 2 - (k * 3) % 5, 'cinza2')
     r = 4 if w < 22 else 5
@@ -147,7 +160,7 @@ def chapeludo(t, x, y, w, parede, telhado, var):
     t.forma([(x - m * 0.62, y + 1), (x - m * 0.5, y - parede * 0.6), (x - m * 0.46, y - parede - 2), (x + m * 0.5, y - parede - 2), (x + m * 0.54, y - parede * 0.6), (x + m * 0.7, y + 1)], 'osso')
     t.forma([(x - m - 2, y - parede + 1), (x - m - 1, y - parede - telhado * 0.4), (x - m * 0.5, y - parede - telhado * 0.9), (x, y - parede - telhado),
              (x + m * 0.55, y - parede - telhado * 0.88), (x + m + 1, y - parede - telhado * 0.4), (x + m + 3, y - parede + 1)], 'brasa' if var % 2 == 0 else 'magia')
-    t.linha(x - m - 1, y - parede + 1, x + m + 1, y - parede + 1, 'areia1')
+    barra(t, x - m - 2, x + m + 3, y - parede - 1, ('ink', 'rubro1', 'rubro2', 'rubro3', 'roxo1', 'roxo2', 'roxo3', 'rosa'))
     for k in range(int(w / 3)):
         a = x - m * 0.8 + (k * 7.3) % (w * 0.8)
         b = y - parede - 3 - (k * 4.1) % max(1, telhado * 0.6)
@@ -157,9 +170,9 @@ def chapeludo(t, x, y, w, parede, telhado, var):
 
 # Por nível: largura, parede, telhado.
 MEDIDA = {
-    'orelhudo': ((13, 3, 9), (17, 7, 12), (19, 11, 14)), 'chifrudo': ((14, 4, 5), (19, 8, 6), (21, 13, 6)),
-    'guelrudo': ((13, 3, 6), (17, 5, 8), (20, 8, 10)), 'toupeiro': ((14, 4, 5), (19, 6, 8), (23, 8, 10)),
-    'plumado': ((13, 3, 5), (17, 8, 7), (20, 14, 8)), 'chapeludo': ((13, 5, 6), (18, 8, 9), (21, 13, 10)),
+    'orelhudo': ((17, 4, 12), (20, 9, 13), (22, 13, 15)), 'chifrudo': ((17, 6, 6), (20, 10, 7), (22, 14, 8)),
+    'guelrudo': ((16, 4, 7), (19, 6, 9), (22, 9, 11)), 'toupeiro': ((17, 5, 7), (20, 7, 9), (23, 9, 11)),
+    'plumado': ((16, 4, 6), (18, 9, 8), (21, 14, 9)), 'chapeludo': ((16, 6, 8), (19, 9, 10), (22, 13, 12)),
 }
 FAZ = {f.__name__: f for f in (orelhudo, chifrudo, guelrudo, toupeiro, plumado, chapeludo)}
 
@@ -202,7 +215,7 @@ def salao(povo, qual):
     if qual == 0:
         w, parede, telhado = w + 5, parede + 2, telhado + 4
     else:
-        k = (0, 1.2, 1.35, 1.5)[qual]
+        k = (0, 1.15, 1.25, 1.35)[qual]
         w, parede, telhado = int(w * k), int(parede * k), int(telhado * k)
     lados = {0: (), 1: (-1,), 2: (-1, 1), 3: (-1, 1)}[qual]
     if qual == 3:  # atrás, duas torres altas
@@ -212,7 +225,7 @@ def salao(povo, qual):
     abre(povo, t, 0, 0 if qual < 3 else -2, w, parede, min(2, qual), 0, chao)
     for s in lados:
         lw, lp, lt = MEDIDA[povo][0 if qual < 3 else 1]
-        x = s * int(w * 0.5 + lw * 0.4)
+        x = s * int(w * 0.5 + lw * 0.28)
         c = faz(t, x, 1, lw, lp, lt, 1)
         abre(povo, t, x, 1, lw, lp, 0, 1, c)
     topo = min(y for (x, y) in t.p if x == 0) if any(x == 0 for x, _ in t.p) else -20

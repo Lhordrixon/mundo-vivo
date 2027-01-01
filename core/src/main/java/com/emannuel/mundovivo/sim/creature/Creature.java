@@ -77,7 +77,7 @@ public final class Creature {
     /** Segundos até poder atirar outra flecha, ou até olhar em volta de novo. */
     public float reload;
 
-    /** Segundos já gastos na tarefa atual; zero, ainda a caminho. */
+    /** Segundos já gastos na tarefa atual; zero, ainda a caminho; negativo, quanto falta de uma conversa. */
     public float work;
 
     /** O que leva nas costas, e quanto. */

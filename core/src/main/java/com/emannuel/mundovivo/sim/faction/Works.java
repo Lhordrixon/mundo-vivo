@@ -554,7 +554,7 @@ public final class Works {
             if (plots[v * MAX_PLOTS + i] != Villages.NONE) {
                 continue;
             }
-            int corner = spotNear(v, villages.centerOf(v), 0);
+            int corner = plotNear(v);
             plots[v * MAX_PLOTS + i] = corner;
             for (int t = 0; corner != Villages.NONE && t < PLOT_TILES; t++) {
                 put(plotTile(corner, t), v, Place.FIELD);
@@ -579,16 +579,28 @@ public final class Works {
      *
      * @param nearest o anel em que começa a procurar; 0 procura uma lavoura inteira
      */
+    /** A lavoura começa fora do miolo da vila; se em volta não há terra boa, chega mais perto. */
+    private static final int FIELD_FROM = 6;
+    private static final int FIELD_CLOSE = 3;
+
+    private int plotNear(int v) {
+        int spot = spotNear(v, villages.centerOf(v), -FIELD_FROM, false);
+        return spot != Villages.NONE ? spot : spotNear(v, villages.centerOf(v), -FIELD_CLOSE, false);
+    }
+
     private int spotNear(int v, int from, int nearest) {
         return spotNear(v, from, nearest, false);
     }
 
-    /** @param byWater só serve encostado num rio que gire uma roda */
+    /**
+     * @param nearest a que distância começa a procura; negativo, procura uma lavoura inteira
+     * @param byWater só serve encostado num rio que gire uma roda
+     */
     private int spotNear(int v, int from, int nearest, boolean byWater) {
-        boolean plot = nearest == 0;
+        boolean plot = nearest < 0;
         int centerX = from % world.width();
         int centerY = from / world.width();
-        for (int r = plot ? 3 : nearest; r <= PLACE_REACH; r++) {
+        for (int r = Math.abs(nearest); r <= PLACE_REACH; r++) {
             int best = Villages.NONE;
             int bestRoll = 0;
             for (int dy = -r; dy <= r; dy++) {

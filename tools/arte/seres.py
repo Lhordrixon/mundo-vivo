@@ -8,7 +8,7 @@ from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
 # Gente faz mais coisas: trabalha, atira e come.
-QUADROS_GENTE = dict(QUADROS, lida=2, atira=2, come=2)
+QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, leva=4, fala=4, foge=4, danca=4, luto=1, aponta=2)
 
 
 def quatro_patas(t, gesto, i, atras, frente, chao, w, rampa, longe, passada=2.2, altura=1.8):
@@ -337,41 +337,139 @@ def lobo(gesto, i):
 MAO = ((4, -8), (6, -4))
 
 
-def gente(t, gesto, i, pele, cabeca, arma=None, ferro=False, calca='escuro', largo=0.0, atras=None, traje=None):
-    """O corpo comum dos povos: cabeça grande, túnica da cor do reino, pernas curtas."""
+# As poses dos ofícios. Tudo no corpo inteiro, e exagerado: de longe, quem conta
+# o que a pessoa faz é a silhueta. Por quadro: quanto o tronco se inclina, quanto
+# se abaixa, onde vão os pés e as mãos, e a ferramenta com o ângulo dela.
+POSES = {
+    'corta': [(-1.5, 0, (-1, 2), (4, 4), (3, 2), ('machado', -150)), (0, -1, (-1, 2), (8, 0), (10, -1), ('machado', -80)),
+              (3, 1, (-2, 3), (13, 8), (15, 9), ('machado', 5)), (2, 1, (-2, 3), (12, 9), (14, 9), ('machado', -5))],
+    'quebra': [(-1, 0, (-2, 2), (6, 0), (4, -2), ('picareta', -130)), (1, -1, (-2, 2), (10, -1), (12, -2), ('picareta', -60)),
+               (3.5, 3, (-2, 3), (13, 10), (15, 11), ('picareta', 38)), (3, 2, (-2, 3), (12, 9), (14, 9), ('picareta', 15))],
+    'planta': [(1, 0, (-1, 2), (9, 4), (12, 3), ('enxada', -50)), (3.5, 1.5, (-2, 3), (12, 7), (15, 8), ('enxada', 38)),
+               (2.5, 1.5, (-2, 3), (9, 8), (12, 9), ('enxada', 42)), (1, 0, (-1, 2), (6, 11), (15, 7), ('semente', 0)),
+               (1, 0, (-1, 2), (6, 11), (16, 9), ('semente', 1))],
+    'colhe': [(3, 2, (-2, 3), (15, 10), (5, 7), ('foice', -140)), (4, 2, (-2, 3), (16, 9), (14, 11), ('foice', 5)),
+              (0, 0, (-1, 2), (5, 11), (13, -1), ('feixe', 0)), (0, -1, (-1, 2), (5, 11), (13, -2), ('feixe', 0))],
+    'ergue': [(-1, 0, (-2, 2), (13, 9), (6, 0), ('martelo', -125)), (2, 1, (-2, 2), (14, 10), (13, 7), ('martelo', 8)),
+              (1, 0, (-2, 2), (14, 10), (11, 3), ('martelo', -45))],
+    'fala': [(0, 0, (0, 0), (4, 11), (14, 7), None), (0, -1, (0, 0), (4, 11), (14, 3), None),
+             (0, 0, (0, 0), (2, 8), (13, 9), None), (0.6, 0, (0, 0), (4, 11), (12, 11), None)],
+    'danca': [(-1, 0, (-3, 0), (0, 2), (14, 9), None), (0, -3, (-2, 2), (1, -1), (15, -1), None),
+              (1, 0, (0, 3), (2, 9), (16, 2), None), (0, 2, (-2, 2), (2, 8), (14, 8), None)],
+    'luto': [(1, 1, (0, 0), (10, 11), (11, 11), None)],
+    'aponta': [(-1, 0, (-1, 1), (4, 11), (14, -2), None), (-1, -1, (-1, 1), (4, 11), (15, -3), None)],
+}
+SO_ADULTO = {'corta', 'quebra', 'planta', 'colhe', 'ergue', 'atira'}
+LAMINA = {'machado', 'picareta', 'enxada', 'foice', 'martelo'}
+
+
+def utensilio(t, x, y, nome, graus, ferro):
+    """A ferramenta na mão, grande o bastante para se ver de longe."""
+    if nome == 'semente':
+        for k in range(3):
+            t.px(x + 1.8 + 1.9 * k, y + 1 + (5 if graus else 2) + k * 1.8, 'fogo3')
+        return
+    if nome == 'feixe':
+        t.forma([(x - 4, y - 6), (x + 5, y - 6), (x + 1.8, y), (x + 4, y + 3), (x - 3, y + 3), (x - 0.8, y)], 'luz')
+        t.linha(x - 1, y, x + 2, y, 'terra2')
+        return
+    g = math.radians(graus)
+    u, v = math.cos(g), math.sin(g)
+    n = 6 if nome in ('martelo', 'foice') else 9
+    a, b = x + u * n, y + v * n
+    t.membro([(x - u * 3, y - v * 3), (a, b)], [1.6, 1.6], ('terra1', 'terra3', 'areia1', 'areia1'))
+    cor = ('cinza1', 'cinza3', 'branco', 'branco') if ferro else ('ink', 'cinza2', 'cinza3', 'cinza3')
+    if nome == 'machado':
+        t.forma([(a - u * 4, b - v * 4), (a - v * 5 - u * 4, b + u * 5 - v * 4), (a - v * 5 + u * 3, b + u * 5 + v * 3), (a + u * 1.5, b + v * 1.5)], cor, luz=0.7)
+    elif nome == 'picareta':
+        t.membro([(a + v * 6 - u * 3, b - u * 6 - v * 3), (a + u, b + v), (a - v * 6 - u * 3, b + u * 6 - v * 3)], [1.6, 3, 1.6], cor)
+    elif nome == 'martelo':
+        t.membro([(a + v * 3, b - u * 3), (a - v * 3.4, b + u * 3.4)], [4, 4], cor)
+    elif nome == 'enxada':
+        t.membro([(a, b), (a - v * 5 - u * 1.5, b + u * 5 - v * 1.5)], [2.4, 3.4], cor)
+    elif nome == 'foice':
+        t.membro([(a, b), (a - v * 4 + u * 4, b + u * 4 + v * 4), (a - v * 8, b + u * 8)], [2, 2, 1.4], cor)
+
+
+def gente(t, gesto, i, pele, cabeca, arma=None, ferro=False, calca='escuro', largo=0.0, atras=None, traje=None, outro=None):
+    """O corpo comum dos povos: cabeça grande, túnica da cor do reino, pernas curtas.
+
+    ``outro`` troca as cores da cabeça e alonga a túnica: outra pessoa do mesmo povo.
+    """
     b = sobe(gesto, i)
     pe = 14.4
     a = c = (0, 0)
-    if gesto == 'andar':
-        a, c = passo(i / 4, 2.2, 1.7), passo(i / 4 + 0.5, 2.2, 1.7)
+    pose = POSES.get(gesto)
+    inclina = 0
+    mao_atras = None
+    coisa = None
+    if gesto in ('andar', 'leva'):
+        a, c = passo(i / 4, 2.6, 2), passo(i / 4 + 0.5, 2.6, 2)
+        b = (0, -1, 0, -1)[i]
+        if gesto == 'leva':
+            mao_atras = (3.4 - largo, -0.6 + b)
+    elif gesto == 'foge':
+        a, c = passo(i / 4, 4.4, 3.4), passo(i / 4 + 0.5, 4.4, 3.4)
+        b = (0, -2, 0, -2)[i]
+        inclina = 2.4
+        mao_atras = (1 - largo, (-2, 1, -2, 1)[i] + b)
     elif gesto in ('agir', 'atira') and i > 0:
         a, c = (-1, 0), (1.4, 0)
     elif gesto == 'come':
         b += 1
+    elif pose:
+        inclina, b, (pa, pc), mao_atras, frente, coisa = pose[i]
+        a, c = (pa, 0), (pc, 0)
+        if gesto == 'danca':
+            a, c = (pa, -2.4 if i in (0, 1) else 0), (pc, -2.4 if i in (1, 2) else 0)
     if atras:
         atras(t, b)
     t.membro([(9.4, 11), (9.6 + c[0], pe + c[1])], [2, 1.9], calca)
     t.membro([(6.8, 11), (6.6 + a[0], pe + a[1])], [2, 1.9], calca)
-    mao = {'agir': ((11, 7), (15, 10), (14, 13)), 'lida': ((12, 7), (14, 11)),
-           'atira': ((13, 9), (13.6, 8.4)), 'come': ((11.4, 8.4), (11, 6.6))}.get(gesto)
+    mao = {'agir': ((11, 7), (15, 10), (14, 13)), 'atira': ((13, 9), (13.6, 8.4)), 'come': ((11.4, 8.4), (11, 6.6))}.get(gesto)
     mx, my = mao[i] if mao else (12.2 + a[0] * 0.8, 11 + b)
-    t.membro([(5.6 - largo, 8.6 + b), (4.4 - largo - a[0] * 0.8, 11 + b)], [1.8, 1.6], 'roupa')
-    t.forma([(5 - largo, 7 + b), (11 + largo, 7 + b), (12 + largo, 13 + b), (4.2 - largo, 13 + b)], 'roupa')
-    t.linha(5 - largo, 11 + b, 11 + largo, 11 + b, 'terra1')
-    t.px(8, 11 + b, 'fogo2')
+    if gesto == 'leva':
+        mx, my = 12.6 + largo, -0.6 + b
+    elif gesto == 'foge':
+        mx, my = 15 + largo, (1, -2, 1, -2)[i] + b
+    elif pose:
+        mx, my = frente
+    grosso = 2.2 if pose or mao_atras else 1.8
+    t.vai = (inclina * 0.5, 0)
+    ombro = (5.6 - largo, 8.6 + b)
+    if mao_atras:
+        h = (mao_atras[0] - t.vai[0], mao_atras[1])
+        t.membro([ombro, h], [grosso, 1.8], 'roupa')
+        t.membro([h, (h[0], h[1] - 0.6)], [1.8, 1.8], (pele,) * 4, linha=False)
+    else:
+        t.membro([ombro, (4.4 - largo - a[0] * 0.8, 11 + b)], [1.8, 1.6], 'roupa')
+    barra = 14.6 if outro else 13 + b
+    t.forma([(5 - largo, 7 + b), (11 + largo, 7 + b), (12 + largo + (0.8 if outro else 0), barra), (4.2 - largo - (0.8 if outro else 0), barra)], 'roupa')
     if traje:
         traje(t, b)
+    t.vai = (0, 0)
     if gesto == 'agir' and i == 0 and arma:
         arma(t, mx, my, 0, ferro)
-    cabeca(t, b, ferro)
+    por_tras = coisa and coisa[0] in LAMINA and coisa[1] < -40
+    if por_tras:
+        utensilio(t, mx, my, *coisa, ferro=ferro)
+    t.vai = (inclina + (1 if gesto == 'luto' else -0.8 if gesto == 'aponta' else 0), 1.6 if gesto == 'luto' else 0)
+    t.troca = outro
+    cabeca(t, b, ferro and not coisa)
+    t.troca = None
+    t.vai = (0, 0)
     if gesto == 'agir' and i > 0 and arma:
         arma(t, mx, my, i, ferro)
     if gesto == 'atira':
         arco(t, mx, my, i)
     if gesto == 'come':
         t.bola(mx + 1.4, my, 1.3, 1.3, 'brasa')
-    t.membro([(10.8 + largo, 8.8 + b), (mx, my)], [1.8, 1.7], 'roupa')
+    if coisa and not por_tras:
+        utensilio(t, mx, my, *coisa, ferro=ferro)
+    t.membro([(10.8 + largo + inclina * 0.5, 8.8 + b), (mx, my)], [grosso, 1.9], 'roupa')
     t.px(mx, my, pele); t.px(mx, my + 1, pele)
+    if pose or gesto in ('leva', 'foge'):
+        t.px(mx + 1, my, pele)
     if gesto == 'atira':
         t.px(mx + 1, my, 'areia1')
     return t
@@ -412,7 +510,7 @@ def elmo(t, b, largo=0):
     t.px(8, -0.4 + b, 'fogo2')
 
 
-def orelhudo(gesto, i, ferro=False, arma=lanca):
+def orelhudo(gesto, i, ferro=False, arma=lanca, outro=False):
     """Orelhas compridas para os lados, capuz de folha."""
     t = Tela(32, 24, 6, 7)
 
@@ -425,10 +523,11 @@ def orelhudo(gesto, i, ferro=False, arma=lanca):
         else:
             t.forma([(3.6, 4 + b), (4.4, 1 + b), (8, -0.6 + b), (11.8, 1.6 + b), (12, 3 + b), (8, 2.6 + b), (5, 5 + b)], 'folha')
         t.px(9, 5 + b, 'ink'); t.px(11, 5 + b, 'ink')
-    return gente(t, gesto, i, 'pele', cabeca, arma, ferro)
+    return gente(t, gesto, i, 'pele', cabeca, arma, ferro,
+                 outro={'mata1': 'terra1', 'mata2': 'terra1', 'mata3': 'terra2', 'mata4': 'terra3'} if outro else None)
 
 
-def chifrudo(gesto, i, ferro=False, arma=clava):
+def chifrudo(gesto, i, ferro=False, arma=clava, outro=False):
     """Largo, roxo (verde, sumia na mata), dois chifres para cima e presas."""
     t = Tela(32, 24, 6, 7)
 
@@ -442,7 +541,8 @@ def chifrudo(gesto, i, ferro=False, arma=clava):
             t.linha(6, 3 + b, 10, 3 + b, 'roxo1')
         t.px(7, 5 + b, 'fogo3'); t.px(10, 5 + b, 'fogo3')
         t.px(7, 7 + b, 'branco'); t.px(11, 7 + b, 'branco')
-    return gente(t, gesto, i, 'roxo3', cabeca, arma, ferro, largo=0.6)
+    return gente(t, gesto, i, 'roxo3', cabeca, arma, ferro, largo=0.6,
+                 outro={'roxo1': 'rubro1', 'roxo2': 'rubro2', 'roxo3': 'rosa', 'rosa': 'areia2'} if outro else None)
 
 
 def tridente(t, x, y, i, ferro):
@@ -467,7 +567,7 @@ def cajado(t, x, y, i, ferro):
     cabo(t, x, y, i, 6, lambda a, b, u, v: (t.bola(a, b, 2.6, 2, 'magia'), t.px(a + u * 4, b + v * 4, 'roxo3'), t.px(a + u * 3 - v * 3, b + v * 3 + u * 3, 'rosa')))
 
 
-def guelrudo(gesto, i, ferro=False, arma=tridente):
+def guelrudo(gesto, i, ferro=False, arma=tridente, outro=False):
     """Gente da água: crista de barbatana, guelras, cauda de peixe e colar de concha."""
     t = Tela(32, 24, 6, 7)
 
@@ -488,10 +588,11 @@ def guelrudo(gesto, i, ferro=False, arma=tridente):
         t.px(9, 4.6 + b, 'branco'); t.px(10, 4.6 + b, 'ink'); t.px(12, 4.6 + b, 'ink')
         t.px(5, 5 + b, 'rubro3'); t.px(5, 7 + b, 'rubro3')
         t.linha(10, 7 + b, 12, 7 + b, 'mata1')
-    return gente(t, gesto, i, 'lago2', cabeca, arma, ferro, calca='lago', atras=cauda, traje=traje)
+    return gente(t, gesto, i, 'lago2', cabeca, arma, ferro, calca='lago', atras=cauda, traje=traje,
+                 outro={'mar1': 'roxo1', 'mar2': 'roxo2', 'mar3': 'roxo3', 'mar4': 'rosa'} if outro else None)
 
 
-def toupeiro(gesto, i, ferro=False, arma=garra):
+def toupeiro(gesto, i, ferro=False, arma=garra, outro=False):
     """Gente de baixo da terra: focinho rosa em estrela, óculos, mãos de pá e avental."""
     t = Tela(32, 24, 6, 7)
 
@@ -512,10 +613,11 @@ def toupeiro(gesto, i, ferro=False, arma=garra):
             t.px(x, 4 + b, 'fogo2'); t.px(x + 1, 4 + b, 'fogo3'); t.px(x, 5 + b, 'fogo1'); t.px(x + 1, 5 + b, 'fogo2')
         t.bola(13, 7.6 + b, 1.8, 1.6, 'rosa')
         t.px(15, 6 + b, 'rosa'); t.px(15, 9 + b, 'rosa'); t.px(12, 9.6 + b, 'branco')
-    return gente(t, gesto, i, 'rosa', cabeca, arma, ferro, calca=('ink', 'terra1', 'terra2', 'terra2'), largo=1.2, traje=traje)
+    return gente(t, gesto, i, 'rosa', cabeca, arma, ferro, calca=('ink', 'terra1', 'terra2', 'terra2'), largo=1.2, traje=traje,
+                 outro={'terra1': 'ink', 'terra2': 'cinza1', 'terra3': 'cinza2', 'areia1': 'cinza3'} if outro else None)
 
 
-def plumado(gesto, i, ferro=False, arma=lanca):
+def plumado(gesto, i, ferro=False, arma=lanca, outro=False):
     """Gente das penas: bico, penacho de fogo, cauda em leque e pernas finas."""
     t = Tela(32, 24, 6, 7)
 
@@ -535,10 +637,11 @@ def plumado(gesto, i, ferro=False, arma=lanca):
             t.linha(5, 3 + b, 11, 3 + b, 'cinza2'); t.linha(5, 2 + b, 11, 2 + b, 'cinza3')
         t.forma([(11, 3.6 + b), (16.4, 6 + b), (15.4, 7.6 + b), (11, 7.4 + b)], 'fogo')
         t.px(10, 4.6 + b, 'ink'); t.px(9, 4.6 + b, 'fogo1')
-    return gente(t, gesto, i, 'branco', cabeca, arma, ferro, calca=('terra2', 'fogo1', 'fogo1', 'fogo2'), atras=cauda, traje=traje)
+    return gente(t, gesto, i, 'branco', cabeca, arma, ferro, calca=('terra2', 'fogo1', 'fogo1', 'fogo2'), atras=cauda, traje=traje,
+                 outro={'rubro1': 'mar1', 'rubro2': 'mar1', 'rubro3': 'mar2', 'fogo1': 'mar3', 'fogo2': 'mar4', 'fogo3': 'branco'} if outro else None)
 
 
-def chapeludo(gesto, i, ferro=False, arma=cajado):
+def chapeludo(gesto, i, ferro=False, arma=cajado, outro=False):
     """Gente do cogumelo: chapéu enorme com pintas, corpo claro e poncho."""
     t = Tela(32, 24, 6, 7)
 
@@ -551,7 +654,8 @@ def chapeludo(gesto, i, ferro=False, arma=cajado):
         for x, y in ((4, 0), (9, -2), (13, 1), (8, 2), (2, 2)):
             t.px(x, y + b, 'branco'); t.px(x + 1, y + b, 'branco')
         t.px(9, -1 + b, 'branco'); t.px(10, -1 + b, 'areia2')
-    return gente(t, gesto, i, 'areia2', cabeca, arma, ferro, calca='osso', largo=0.2)
+    return gente(t, gesto, i, 'areia2', cabeca, arma, ferro, calca='osso', largo=0.2,
+                 outro={'ink': 'ink', 'rubro1': 'terra1', 'rubro2': 'terra3', 'rubro3': 'areia1'} if outro else None)
 
 
 # ------------------------------------------------------------------ monstros
@@ -671,7 +775,7 @@ def pe_de(nome, t):
 
 
 # O tamanho do traço: a casa manda na cena, o bicho é menor que ela, e a gente, menor ainda.
-TAMANHO_GENTE = float(os.environ.get('GENTE_K', 0.56))
+TAMANHO_GENTE = float(os.environ.get('GENTE_K', 0.52))
 TAMANHO_BICHO = float(os.environ.get('BICHO_K', 0.66))
 
 
@@ -679,9 +783,9 @@ def tamanho(nome):
     return 1.0 if nome in ('trolho', 'cinzarra') else TAMANHO_GENTE if SERES[nome] in GENTE else TAMANHO_BICHO
 
 
-def cru(nome, gesto, i, mais):
+def cru(nome, gesto, i, mais, cria=False):
     """O desenho sem contorno, já no tamanho dele e pisando no lugar."""
-    Tela.K = tamanho(nome)
+    Tela.K = tamanho(nome) * (0.72 if cria else 1)
     try:
         t = SERES[nome](gesto, i, **mais)
     finally:
@@ -696,9 +800,7 @@ def quadro(nome, gesto, i, cria=False, **mais):
     """Um quadro pronto, com contorno. ``cria`` é o filhote: menor, sem arma."""
     if cria and nome in {g.__name__ for g in GENTE}:
         mais['arma'] = None
-    t = cru(nome, 'parado' if gesto == 'morrer' else gesto, 0 if gesto == 'morrer' else i, mais)
-    if cria:
-        t = t.menor(0.7)
+    t = cru(nome, 'parado' if gesto == 'morrer' else gesto, 0 if gesto == 'morrer' else i, mais, cria)
     t = t.contorno()
     if gesto == 'morrer':
         if nome in DE_LADO:
@@ -715,9 +817,11 @@ def todos():
         if nome != 'galhudo' and nome not in ('trolho', 'cinzarra'):
             grupos.append(('.cria', {'cria': True}))
         if nome in gente:
-            grupos.append(('.ferro', {'ferro': True}))
+            grupos += [('.ferro', {'ferro': True}), ('.outro', {'outro': True})]
         for sufixo, mais in grupos:
             for gesto, n in (QUADROS_GENTE if nome in gente else QUADROS).items():
+                if sufixo == '.cria' and gesto in SO_ADULTO:
+                    continue
                 for i in range(n):
                     t = quadro(nome, gesto, i, **mais)
                     yield '%s%s/%s/%d' % (nome, sufixo, gesto, i), t, pe_de(nome, t)

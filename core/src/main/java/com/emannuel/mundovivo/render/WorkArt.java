@@ -382,29 +382,18 @@ final class WorkArt {
 
     // ----------------------------------------------------------------- balões
 
-    static final String[] AXE = {".mmm.", "mmmw.", "mm.w.", "...w.", "...w."};
-    static final String[] PICK = {".mmm.", "m.w.m", "..w..", "..w..", "..w.."};
-    static final String[] SPROUT = {"l...l", "ll.ll", ".lll.", "..l..", "BBBBB"};
-    static final String[] WHEAT = {"y.y.y", "yyyyy", ".yyy.", "..y..", "..y.."};
-    static final String[] HAMMER = {"qqqqq", "qqqqq", "..w..", "..w..", "..w.."};
-    static final String[] LOAD = {".www.", "wwwww", "wBwBw", "wwwww", "wwwww"};
     static final String[] HEART = {"r.r", "rrr", ".r."};
     static final String[] SLEEP = {"zzzz", "..z.", ".z..", "zzzz"};
     static final String[] BOWL = {"nnnnn", "n...n", ".nnn."};
     static final String[] SPEAR = {"...mm", "...mm", "..w..", ".w...", "w...."};
 
-    static final String[] ANVIL = {"qqqqq", "qqqq.", "..q..", ".qqq."};
-    /** Um olho: quem aprende, olha. */
-    static final String[] EYE = {".BBB.", "BnBnB", ".BBB."};
-
-    static final String[] HELMET = {".MMM.", "MMMMM", "MM.MM", "M...M"};
-
-    static final String[][] THOUGHTS = {HELMET, AXE, PICK, SPROUT, WHEAT, HAMMER, LOAD, HEART, BOWL, SPEAR, SLEEP, ANVIL, EYE};
+    /** O que se faz se vê no corpo; no balão fica só o que não tem gesto. */
+    static final String[][] THOUGHTS = {HEART, BOWL, SPEAR, SLEEP};
 
     /** Um balão com o desenho dentro; o pé é a ponta do bico. */
     static Drawing balloon(String[] icon) {
-        int width = 11;
-        int height = 9;
+        int width = 9;
+        int height = 7;
         Drawing d = new Drawing(width, height + 2, 3, height + 1);
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
@@ -427,17 +416,12 @@ final class WorkArt {
             for (int x = 0; x < icon[y].length(); x++) {
                 if (icon[y].charAt(x) != '.') {
                     // Tigela clara em balão claro sumiria.
-                    int color = icon == BOWL ? 0xB4682FFF : icon == AXE || icon == PICK
-                            ? darker(icon[y].charAt(x)) : colorOf(icon[y].charAt(x));
+                    int color = icon == BOWL ? 0xB4682FFF : colorOf(icon[y].charAt(x));
                     d.set(left + x, top + y, color);
                 }
             }
         }
         return d;
-    }
-
-    private static int darker(char letter) {
-        return letter == 'm' ? 0x6C7C8CFF : colorOf(letter);
     }
 
     // ----------------------------------------------------------------- letras

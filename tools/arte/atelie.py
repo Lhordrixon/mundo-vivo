@@ -58,12 +58,16 @@ class Tela:
         self.w, self.h, self.ox, self.oy = w, h, ox, oy
         self.p = {}
         self.k = Tela.K
+        self.vai = (0, 0)   # quanto o que se desenha agora sai do lugar: o corpo que se inclina
+        self.troca = None   # cores trocadas: o mesmo povo com outro pelo ou outro chapéu
 
     def cabe(self, x, y):
         return -self.ox <= x < self.w - self.ox and -self.oy <= y < self.h - self.oy
 
     def px(self, x, y, cor):
-        self._px(x * self.k, y * self.k, cor)
+        if self.troca:
+            cor = self.troca.get(cor, cor)
+        self._px((x + self.vai[0]) * self.k, (y + self.vai[1]) * self.k, cor)
 
     def _px(self, x, y, cor):
         x, y = int(round(x)), int(round(y))
@@ -76,6 +80,8 @@ class Tela:
     def _parte(self, dentro, rampa, linha=True):
         """dentro: {(x,y): luz de -1 a 1}. Pinta o volume e a linha que o separa do que está atrás."""
         r = R[rampa] if isinstance(rampa, str) else rampa
+        if self.troca:
+            r = [self.troca.get(c, c) for c in r]
         for (x, y), l in dentro.items():
             borda = linha and any((x + a, y + b) not in dentro and (x + a, y + b) in self.p
                                   for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
@@ -88,7 +94,7 @@ class Tela:
 
     def bola(self, cx, cy, rx, ry, rampa, linha=True, gira=0.0):
         d = {}
-        cx, cy, rx, ry = cx * self.k, cy * self.k, max(0.7, rx * self.k), max(0.7, ry * self.k)
+        cx, cy, rx, ry = (cx + self.vai[0]) * self.k, (cy + self.vai[1]) * self.k, max(0.7, rx * self.k), max(0.7, ry * self.k)
         c, s = math.cos(gira), math.sin(gira)
         m = int(max(rx, ry)) + 2
         for y in range(int(cy) - m, int(cy) + m + 1):
@@ -102,7 +108,7 @@ class Tela:
     def membro(self, pontos, larguras, rampa, linha=True):
         """Uma perna, um pescoço, uma cauda: linha quebrada que engrossa e afina."""
         d = {}
-        pontos = [(a * self.k, b * self.k) for a, b in pontos]
+        pontos = [((a + self.vai[0]) * self.k, (b + self.vai[1]) * self.k) for a, b in pontos]
         larguras = [max(1.0, a * self.k) if self.k < 1 else a for a in larguras]
         for y in range(-self.oy, self.h - self.oy):
             for x in range(-self.ox, self.w - self.ox):
@@ -124,7 +130,7 @@ class Tela:
     def forma(self, pontos, rampa, linha=True, luz=None):
         """Um polígono cheio: asa, orelha, vela. A luz cai de cima para baixo."""
         d = {}
-        pontos = [(a * self.k, b * self.k) for a, b in pontos]
+        pontos = [((a + self.vai[0]) * self.k, (b + self.vai[1]) * self.k) for a, b in pontos]
         y0, y1 = min(p[1] for p in pontos), max(p[1] for p in pontos)
         x0, x1 = min(p[0] for p in pontos), max(p[0] for p in pontos)
         n = len(pontos)
@@ -141,7 +147,10 @@ class Tela:
         self._pinta(d, rampa, linha)
 
     def linha(self, x0, y0, x1, y1, cor):
-        x0, y0, x1, y1 = x0 * self.k, y0 * self.k, x1 * self.k, y1 * self.k
+        if self.troca:
+            cor = self.troca.get(cor, cor)
+        dx, dy = self.vai
+        x0, y0, x1, y1 = (x0 + dx) * self.k, (y0 + dy) * self.k, (x1 + dx) * self.k, (y1 + dy) * self.k
         n = int(max(abs(x1 - x0), abs(y1 - y0), 1))
         for i in range(n + 1):
             self._px(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, cor)
@@ -150,7 +159,7 @@ class Tela:
         for j, l in enumerate(linhas):
             for i, c in enumerate(l):
                 if c != '.':
-                    self._px(x * self.k + i, y * self.k + j, cores[c])
+                    self._px((x + self.vai[0]) * self.k + i, (y + self.vai[1]) * self.k + j, cores[c])
 
     def contorno(self, cor='ink'):
         novo = {}
@@ -207,7 +216,7 @@ class Tela:
     def assenta(self, px, py):
         """Quem foi desenhado menor volta a pisar no mesmo ponto (px, py) da tela grande."""
         dx, dy = int(round(px * (1 - self.k))), int(round(py * (1 - self.k)))
-        self.p = {(x + dx, y + dy): c for (x, y), c in self.p.items()}
+        self.p = {(x + dx, y + dy): c for (x, y), c in self.p.items() if self.cabe(x + dx, y + dy)}
         if getattr(self, 'tona', None) is not None:
             self.tona += dy
             self.espuma = [(x + dx, y + dy, c) for x, y, c in self.espuma]

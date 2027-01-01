@@ -254,24 +254,23 @@ def cova(k):
 
 def esquife():
     """O corpo envolto em pano claro, numa tábua levada por dois varais."""
-    t = Tela(20, 9)
-    t.linha(0, 5, 19, 5, 'terra2')
-    t.forma([(3, 6), (16, 6), (16, 3), (3, 3)], MADEIRA)
-    t.bola(9.5, 3, 5.5, 2, PANO)
-    t.bola(15, 3, 1.6, 1.6, PANO)
-    t.px(7, 3, 'cinza2'); t.px(11, 3, 'cinza2')
+    t = Tela(14, 7)
+    t.linha(0, 4, 13, 4, 'terra2')
+    t.linha(2, 3, 11, 3, 'terra3')
+    t.bola(6.4, 2, 3.8, 1.3, PANO)
+    t.bola(10.2, 2, 1.1, 1.1, PANO)
     t.contorno()
-    return t, (10, 7)
+    return t, (7, 5)
 
 
 def luto():
     """O pano escuro que vai à frente do cortejo, numa vara alta."""
-    t = Tela(12, 26)
-    t.linha(3, 24, 3, 1, 'terra2')
-    t.forma([(4, 2), (11, 3), (10, 12), (8, 10), (6, 13), (4, 11)], ('ink', 'roxo1', 'roxo2', 'roxo3'))
-    t.px(3, 0, 'cinza3')
+    t = Tela(9, 18)
+    t.linha(2, 16, 2, 1, 'terra2')
+    t.forma([(3, 2), (8, 3), (7, 9), (5, 7), (4, 9), (3, 8)], ('ink', 'roxo1', 'roxo2', 'roxo3'))
+    t.px(2, 0, 'cinza3')
     t.contorno()
-    return t, (3, 24)
+    return t, (2, 16)
 
 
 # ---------------------------------------------------------------- a festa
@@ -426,9 +425,9 @@ def resto(k):
 
 def atadura():
     """A faixa branca na cabeça de quem volta ferido."""
-    t = Tela(7, 4)
-    t.carimbo(0, 0, ['.bbbbb.', 'bbbrbbb', '.....b.'], {'b': 'branco', 'r': 'rubro3'})
-    return t, (3, 2)
+    t = Tela(5, 2)
+    t.carimbo(0, 0, ['bbrbb', '....b'], {'b': 'branco', 'r': 'rubro3'})
+    return t, (2, 1)
 
 
 def poeira(i):

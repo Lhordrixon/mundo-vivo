@@ -5,6 +5,8 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.emannuel.mundovivo.sim.faction.Crowns;
 import com.emannuel.mundovivo.sim.Arrows;
+import com.emannuel.mundovivo.sim.Customs;
+import com.emannuel.mundovivo.sim.Forces;
 import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.creature.Creature;
@@ -21,8 +23,9 @@ import com.emannuel.mundovivo.sim.world.World;
  * Desenha as criaturas por cima do terreno, como bonequinhos animados.
  *
  * <p>A roupa tem a cor do reino. O que cada um faz se vê pelo gesto: anda,
- * come com a fruta na mão, golpeia com a arma. Quem procura par leva um
- * coração, e quem está faminto, uma tigela vazia. É forma, e não só cor.
+ * planta, racha lenha, martela a obra, conversa, foge. Cada ofício tem o
+ * compasso dele em {@link Trade}. Só vira balão o que não tem gesto: quem
+ * procura par leva um coração, e quem está faminto, uma tigela vazia.
  *
  * <p>A simulação não sabe que é desenhada. Direção, passo e luta são
  * deduzidos aqui, comparando cada criatura com o quadro anterior. O relógio
@@ -44,7 +47,12 @@ public final class CreatureRenderer {
     /** Quem parou há menos que isto ainda está com o passo no ar. */
     private static final float STILL_SECONDS = 0.12f;
 
-    private static final float WORK_SECONDS = 0.3f;
+    private static final float TALK_SECONDS = 0.38f;
+    private static final float POINT_SECONDS = 0.35f;
+    private static final float DANCE_SECONDS = 0.22f;
+
+    /** Até esta distância do lugar, em tiles, quem não fugiu ainda para e aponta o meteoro. */
+    private static final float SEES_METEOR_TILES = 13f;
 
     /** Quanto tempo o balão fica quando alguém começa outra coisa. */
     private static final float BALLOON_SECONDS = 2.5f;
@@ -86,14 +94,13 @@ public final class CreatureRenderer {
     private final int[] hidesSomeone;
     private int frame;
 
-    /** De longe, cada pedaço de chão mostra uma pessoa só: o resto da roda está ali, mas não tampa a vila. */
+    /** Com o mapa quase todo na tela, cada pedaço de chão mostra uma pessoa só: o resto da roda está ali. */
     private final int[] crowdAt;
     private final int[] lostAt;
     private final int crowdWide;
-    private int crowdCell;
-    /** Até aqui, perto, todo mundo aparece. */
-    private static final float CROWD_FROM = 0.3f;
-    private static final float CROWD_FAR = 0.7f;
+    private boolean crowded;
+    private static final float CROWD_FROM = 0.7f;
+    private static final int CROWD_CELL = 2;
     private Color[] kingdomColor = new Color[0];
 
     // Memória do quadro anterior, por slot do pool.
@@ -141,8 +148,8 @@ public final class CreatureRenderer {
         this.lastKingdom = new int[pool.capacity()];
         this.indoors = new boolean[pool.capacity()];
         this.hidesSomeone = new int[world.tileCount()];
-        this.crowdWide = world.width() / 2 + 1;
-        this.crowdAt = new int[crowdWide * (world.height() / 2 + 1)];
+        this.crowdWide = world.width() / CROWD_CELL + 1;
+        this.crowdAt = new int[crowdWide * (world.height() / CROWD_CELL + 1)];
         this.lostAt = new int[pool.capacity()];
         this.presence = new float[pool.capacity()];
 
@@ -175,13 +182,15 @@ public final class CreatureRenderer {
         float scale = Math.max(1f, minScale * FAR_SCALE);
         boolean near = minScale <= NEAR;
         frame++;
-        crowdCell = minScale < CROWD_FROM ? 0 : minScale < CROWD_FAR ? 2 : 3;
+        crowded = minScale >= CROWD_FROM;
         int count = pool.activeCount();
         noticeNewKingdoms();
 
         for (int i = 0; i < count; i++) {
             observe(pool.activeAt(i), now);
         }
+        before = lastNow;
+        lastNow = now;
         buryTheGone(now);
         // De cima para baixo: o que está na frente cobre o que está atrás.
         sortByRow(count);
@@ -267,20 +276,20 @@ public final class CreatureRenderer {
     private final Color clothNow = new Color();
 
     /**
-     * Decide, antes de desenhar, quem aparece de longe. A casa vence: quem
-     * ficaria por cima dela some. No resto, cada pedaço de chão mostra um, e
-     * quem já estava à vista tem a vez. Soldado em marcha, passageiro de balsa,
+     * Decide, antes de desenhar, quem aparece com o mapa quase todo na tela:
+     * cada pedaço de chão mostra um, e quem já estava à vista tem a vez. De
+     * perto, todos aparecem: a pessoa é menor que a casa. Soldado em marcha, passageiro de balsa,
      * rei, quem ergue uma obra, quem foi tocado e quem está na ficha aparecem
      * sempre.
      */
     private void thinTheCrowd(View view, int count, float scale, float delta) {
-        if (crowdCell > 0) {
+        if (crowded) {
             for (int turn = 0; turn < 3; turn++) {
                 for (int i = 0; i < count; i++) {
                     Creature c = pool.activeAt(i);
                     int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f ? 1 : 2;
                     if (mine == turn && isSeen(view, c, scale)) {
-                        takePlace(c, turn == 0, scale);
+                        takePlace(c, turn == 0);
                     }
                 }
             }
@@ -294,9 +303,9 @@ public final class CreatureRenderer {
         }
     }
 
-    private void takePlace(Creature c, boolean always, float scale) {
-        int cell = c.tileY() / crowdCell * crowdWide + c.tileX() / crowdCell;
-        if (!always && (crowdAt[cell] == frame || houses.isInFrontOfAHouse(c.x, c.y, scale))) {
+    private void takePlace(Creature c, boolean always) {
+        int cell = c.tileY() / CROWD_CELL * crowdWide + c.tileX() / CROWD_CELL;
+        if (!always && crowdAt[cell] == frame) {
             lostAt[c.slot()] = frame;
         } else {
             crowdAt[cell] = frame;
@@ -315,7 +324,7 @@ public final class CreatureRenderer {
         watched = c == null ? -1L : c.id;
     }
 
-    /** Neste quadro, a pessoa deu lugar a outra ou a uma casa. Bicho nunca: a conta é só da gente. */
+    /** Neste quadro, a pessoa deu lugar a outra. Bicho nunca: a conta é só da gente. */
     public boolean isHidden(Creature c) {
         return c.species.isPerson() && lostAt[c.slot()] == frame;
     }
@@ -360,7 +369,19 @@ public final class CreatureRenderer {
     }
 
     Figure figureOf(Creature c) {
-        return c.species.isPerson() ? sprites.figure(c.species, !c.isAdult(config), c.hasIron()) : animals.figureOf(c);
+        return c.species.isPerson() ? lookOf(c) : animals.figureOf(c);
+    }
+
+    /** O ferro só se veste para lutar ou trabalhar; na rua, cada um tem o seu jeito. */
+    private Figure lookOf(Creature c) {
+        if (!c.isAdult(config)) {
+            return sprites.figure(c.species, true, false);
+        }
+        if (c.hasIron() && (c.soldier || c.state == CreatureState.WORKING
+                || simulation.elapsedSeconds() - battleAt[c.slot()] < BATTLE_SECONDS)) {
+            return sprites.figure(c.species, false, true);
+        }
+        return (c.id & 2L) == 0L ? sprites.figure(c.species, false, false) : sprites.other(c.species);
     }
 
     /** A que distância da casa, em tiles, se entra nela, e a que distância já se saiu. */
@@ -379,12 +400,12 @@ public final class CreatureRenderer {
         int slot = c.slot();
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
                 || c.state == CreatureState.SEEKING_MATE;
-        if (!idle || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
+        if (!idle || simulation.isTalking(c) || simulation.isFleeing(c) || c.id == poked || c.cargo != Works.Good.NONE || crowns.isKing(c) || c.reload > 0f
                 || now - hurtAt[slot] < HURT_SECONDS || now - battleAt[slot] < BATTLE_SECONDS) {
             return false;
         }
         // Quem está na festa, no cortejo, na praça ou na balsa fica à vista.
-        if (simulation.boats().carries(c) || simulation.customs().moodOf(c) != com.emannuel.mundovivo.sim.Customs.IDLE) {
+        if (simulation.boats().carries(c) || simulation.customs().moodOf(c) != Customs.IDLE) {
             return false;
         }
         float reach = indoors[slot] ? YARD_TILES : DOOR_TILES;
@@ -429,7 +450,7 @@ public final class CreatureRenderer {
     /** O mesmo, tantos segundos depois do toque. */
     static float hopAt(float seconds) {
         float t = seconds / HOP_SECONDS;
-        return t >= 1f ? 0f : Math.round(9f * (float) Math.sin(t * Math.PI));
+        return t >= 1f ? 0f : Math.round(6f * (float) Math.sin(t * Math.PI));
     }
 
     /** Compara a criatura com o quadro anterior e anota o que mudou. */
@@ -472,6 +493,9 @@ public final class CreatureRenderer {
             } else if (Math.abs(dx) > Math.abs(dy) * 0.2f) {
                 facesLeft[slot] = dx < 0f;
             }
+            if (simulation.isTalking(c)) {
+                faceWhoTalks(c);
+            }
             if (labour.isAtWork(c) && c.targetTile >= 0) {
                 facesLeft[slot] = c.targetTile % world.width() + 0.5f < c.x;
             }
@@ -484,9 +508,22 @@ public final class CreatureRenderer {
         lastX[slot] = c.x;
         lastY[slot] = c.y;
         lastHealth[slot] = c.health;
-        lastFigure[slot] = sprites.figure(c.species, !c.isAdult(config), c.hasIron());
+        lastFigure[slot] = lookOf(c);
         lastKingdom[slot] = c.factionId;
         indoors[slot] = staysIn(c, now);
+    }
+
+    private void faceWhoTalks(Creature c) {
+        float best = 4f;
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature other = pool.activeAt(i);
+            float dx = other.x - c.x;
+            float dy = other.y - c.y;
+            if (other != c && dx * dx + dy * dy < best && simulation.isTalking(other)) {
+                best = dx * dx + dy * dy;
+                facesLeft[c.slot()] = dx < 0f;
+            }
+        }
     }
 
     /** Só quem está lutando procura, então a varredura é de poucos. */
@@ -530,11 +567,15 @@ public final class CreatureRenderer {
     }
 
     /** A que altura voa o plumado, e quanto some do corpo de quem nada e de quem cava. */
-    private static final int FLIGHT = 10;
-    private static final int LOW_FLIGHT = 5;
+    private static final int FLIGHT = 7;
+    private static final int LOW_FLIGHT = 3;
     private static final float WING_SECONDS = 0.11f;
-    private static final int SWIMMING = 6;
-    private static final int DUG_IN = 5;
+    private static final int SWIMMING = 4;
+    private static final int DUG_IN = 3;
+
+    /** O instante do quadro passado: entre ele e agora é que a ferramenta bateu. */
+    private float before;
+    private float lastNow;
 
     private Figure.Gesture gesture;
     private int gestureFrame;
@@ -576,11 +617,6 @@ public final class CreatureRenderer {
         if (c.id == poked) {
             y += hop(pokedAt) * scale;
         }
-        if (c.state == CreatureState.WANDERING && !aboard
-                && simulation.customs().moodOf(c) == com.emannuel.mundovivo.sim.Customs.FEASTING) {
-            // Na festa se dança: um pulinho no compasso, cada um no seu tempo.
-            y += Math.round(Math.abs((float) Math.sin(now * 7f + slot * 1.3f)) * 3f) * scale;
-        }
         if (c.state == CreatureState.SLEEPING) {
             figure.draw(batch, Figure.Gesture.DIE, 1, x, y, scale, left, tintNow.set(1f, 1f, 1f, shown), cloth);
             return;
@@ -590,23 +626,17 @@ public final class CreatureRenderer {
         tintNow.set(hurt ? HURT : Color.WHITE).a = shown;
         figure.draw(batch, gesture, gestureFrame, x, y, scale, left, tintNow, hurt ? tintNow : cloth);
         batch.setColor(1f, 1f, 1f, shown);
-        float side = left ? -scale : scale;
-        if (gesture == Figure.Gesture.WORK) {
-            int down = gestureFrame & 1;
-            Sheet.Piece tool = sprites.tool(labour.jobOf(c), down == 1, c.hasIron());
-            if (tool != null && c.isAdult(config)) {
-                Figure.place(batch, tool, x + CreatureSprites.HAND_X[down] * side,
-                        y + CreatureSprites.HAND_Y[down] * scale, scale, left);
-            }
+        if (chips != null && scale <= 1.2f && labour.isAtWork(c) && Trade.strikes(labour.jobOf(c), slot, before, now)) {
+            shed(labour.jobOf(c), x, y, scale, left);
         }
         float head = y + (figure.tall - 1) * scale;
         if (c.cargo != Works.Good.NONE && !labour.isAtWork(c)) {
             Sheet.Piece load = sprites.cargo(c.cargo);
-            Figure.place(batch, load, x, head - scale, scale, left);
-            head += (load.height() - 3) * scale;
+            Figure.place(batch, load, x, head, scale, left);
+            head += (load.height() - 1) * scale;
         }
         if (crowns.isKing(c)) {
-            Figure.place(batch, sprites.crown(), x, head - 2f * scale, scale, left); // por cima da carga
+            Figure.place(batch, sprites.crown(), x, head - scale, scale, left); // por cima da carga
         }
         batch.setColor(Color.WHITE);
     }
@@ -614,19 +644,87 @@ public final class CreatureRenderer {
     /** O que a pessoa está fazendo, e em que quadro. */
     private void choose(Creature c, float now) {
         int slot = c.slot();
+        int mood = simulation.customs().moodOf(c);
         if (now - foughtAt[slot] < HURT_SECONDS) {
             show(Figure.Gesture.ACT, (now + slot * 0.07f) / FIGHT_SECONDS);
         } else if (c.reload > Arrows.LOOK_SECONDS) {
             // A corda puxada é o que vem antes do tiro; logo depois dele, o arco descansa.
             show(Figure.Gesture.SHOOT, c.reload < BOW_DRAWN_SECONDS ? 1 : 0);
-        } else if (labour.isAtWork(c) && labour.jobOf(c) != Labour.Job.LEARN) {
-            show(Figure.Gesture.WORK, (now + slot * 0.11f) / WORK_SECONDS);
+        } else if (simulation.isFleeing(c)) {
+            show(Figure.Gesture.FLEE, walked[slot] / STRIDE_TILES);
+        } else if (watchesTheSky(c)) {
+            show(Figure.Gesture.POINT, (now + slot * 0.11f) / POINT_SECONDS);
+        } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
+            show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
+        } else if (simulation.isTalking(c)) {
+            // Um fala e o outro escuta: trocam de vez.
+            boolean turn = ((int) (now / 1.6f) + (facesLeft[slot] ? 1 : 0) & 1) == 0;
+            show(Figure.Gesture.TALK, turn ? (now + slot * 0.13f) / TALK_SECONDS : 3);
+        } else if (mood == Customs.FEASTING) {
+            show(Figure.Gesture.DANCE, now / DANCE_SECONDS + slot);
         } else if (now - movedAt[slot] < STILL_SECONDS) {
-            show(Figure.Gesture.WALK, walked[slot] / STRIDE_TILES);
+            show(c.cargo != Works.Good.NONE ? Figure.Gesture.CARRY : Figure.Gesture.WALK, walked[slot] / STRIDE_TILES);
+        } else if (c.cargo != Works.Good.NONE) {
+            show(Figure.Gesture.CARRY, 0);
+        } else if (mood == Customs.MOURNING) {
+            show(Figure.Gesture.MOURN, 0);
         } else if (c.state == CreatureState.EATING) {
             show(Figure.Gesture.EAT, (now + slot * 0.13f) / EAT_SECONDS);
         } else {
             show(Figure.Gesture.STAND, (now + slot * 0.17f) / IDLE_SECONDS);
+        }
+    }
+
+    /** Há um meteoro vindo, e daqui se vê: a pessoa larga o que fazia e aponta o céu. */
+    private boolean watchesTheSky(Creature c) {
+        Forces forces = simulation.forces();
+        for (int i = 0; i < Forces.CAPACITY; i++) {
+            if (forces.kindOf(i) == Forces.Kind.METEOR) {
+                float dx = forces.xOf(i) - c.x;
+                float dy = forces.yOf(i) - c.y;
+                if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {
+                    facesLeft[c.slot()] = dx < 0f;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static Figure.Gesture gestureOf(Labour.Job job) {
+        switch (job) {
+            case CHOP: return Figure.Gesture.CHOP;
+            case MINE: return Figure.Gesture.MINE;
+            case SOW:  return Figure.Gesture.SOW;
+            case REAP: return Figure.Gesture.REAP;
+            default:   return Figure.Gesture.BUILD;
+        }
+    }
+
+    private Particles chips;
+
+    /** Onde caem as lascas do trabalho. */
+    public void shedInto(EffectRenderer effects) {
+        chips = effects.particles();
+    }
+
+    /** O que salta quando a ferramenta encosta: lasca, faísca, terra, palha. */
+    private void shed(Labour.Job job, float x, float y, float scale, boolean left) {
+        int color;
+        int other;
+        int count = 3;
+        switch (job) {
+            case CHOP:  color = Palette.SAND_1;  other = Palette.EARTH_3; count = 4; break;
+            case MINE:  color = Palette.GREY_3;  other = Palette.WHITE;   count = 4; break;
+            case BUILD: color = Palette.SAND_2;  other = Palette.EARTH_3; count = 2; break;
+            case FORGE: color = Palette.FIRE_3;  other = Palette.FIRE_1;  count = 5; break;
+            case SOW:   color = Palette.EARTH_2; other = Palette.EARTH_3; break;
+            default:    color = Palette.FIRE_2;  other = Palette.SAND_2;  break;
+        }
+        float away = (left ? -6f : 6f) * scale;
+        for (int i = 0; i < count; i++) {
+            chips.add(chips.any() < 0.6f ? color : other, x + away, y, 3f * scale, 9f * chips.around() + away, 4f * chips.around(),
+                    16f + 16f * chips.any(), 90f, 1f, 0.3f + 0.25f * chips.any());
         }
     }
 
@@ -683,17 +781,6 @@ public final class CreatureRenderer {
             case SLEEPING:     return WorkArt.SLEEP;
             default:           break;
         }
-        switch (labour.jobOf(c)) {
-            case CHOP:  return WorkArt.AXE;
-            case MINE:  return WorkArt.PICK;
-            case ARM:   return WorkArt.HELMET;
-            case SOW:   return WorkArt.SPROUT;
-            case REAP:  return WorkArt.WHEAT;
-            case BUILD: return WorkArt.HAMMER;
-            case FORGE: return WorkArt.ANVIL;
-            case LEARN: return WorkArt.EYE;
-            case CARRY: return WorkArt.LOAD;
-            default:    return null;
-        }
+        return null;
     }
 }

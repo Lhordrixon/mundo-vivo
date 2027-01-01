@@ -827,6 +827,13 @@ public final class Simulation {
     }
 
     private void stepWandering(Creature c, float dt) {
+        if (c.work < 0f) {
+            c.work = Math.min(0f, c.work + dt);
+            if (c.work < 0f && !c.soldier && c.hunger < config.hungerSeekThreshold) {
+                return; // a conversa ainda não acabou
+            }
+            c.work = 0f;
+        }
         if (c.hunger >= config.hungerSeekThreshold) {
             c.state = CreatureState.SEEKING_FOOD;
             c.targetTile = -1;
@@ -988,7 +995,7 @@ public final class Simulation {
                     c.targetTile = call;
                     return;
                 }
-                if (boats.carries(c) || labour.takeJob(c)) {
+                if (boats.carries(c) || labour.takeJob(c) || stopsToTalk(c)) {
                     return;
                 }
             }
@@ -1001,6 +1008,66 @@ public final class Simulation {
                 escape(c, dt); // quem voa não fica parado em cima do mar
             }
         }
+    }
+
+    /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */
+    private static final float TALK = 0.5f;
+    private static final float SHORTEST_TALK = 4f;
+    private static final float LONGEST_TALK = 9f;
+    /** Ombro a ombro não se conversa: entre um e outro cabe um passo. */
+    private static final float TALK_FROM_TILES = 0.6f;
+    private static final float TALK_TO_TILES = 1.7f;
+
+    /**
+     * Sem trabalho, e com um vizinho também à toa ao lado: os dois param e
+     * conversam. O tempo que falta fica em {@code work}, em negativo.
+     */
+    private boolean stopsToTalk(Creature c) {
+        if (!isAtLeisure(c)) {
+            return false;
+        }
+        Creature other = null;
+        float best = TALK_TO_TILES;
+        int lastColumn = grid.columnOf(c.x + best);
+        int lastRow = grid.rowOf(c.y + best);
+        for (int row = grid.rowOf(c.y - best); row <= lastRow; row++) {
+            for (int column = grid.columnOf(c.x - best); column <= lastColumn; column++) {
+                for (int s = grid.firstIn(column, row); s != CreatureGrid.NONE; s = grid.after(s)) {
+                    Creature one = pool.bySlot(s);
+                    float distance = c.distanceTo(one);
+                    if (one.factionId == c.factionId && Math.abs(one.x - c.x) >= TALK_FROM_TILES
+                            && Math.abs(one.y - c.y) < TALK_FROM_TILES && isAtLeisure(one)
+                            && (distance < best || distance == best && other != null && one.id < other.id)) {
+                        best = distance;
+                        other = one;
+                    }
+                }
+            }
+        }
+        if (other == null || !rng.chance(TALK)) {
+            return false;
+        }
+        c.work = -rng.range(SHORTEST_TALK, LONGEST_TALK);
+        other.work = c.work;
+        c.targetTile = -1;
+        other.targetTile = -1;
+        return true;
+    }
+
+    private boolean isAtLeisure(Creature c) {
+        return c.state == CreatureState.WANDERING && c.work == 0f && c.factionId >= 0 && !c.soldier
+                && c.cargo == Works.Good.NONE && tileUnder(c).isFirm() && journeys.of(c) == Journeys.NONE
+                && !boats.carries(c) && customs.moodOf(c) == Customs.IDLE;
+    }
+
+    /** Parada, de conversa com quem está ao lado. */
+    public boolean isTalking(Creature c) {
+        return c.state == CreatureState.WANDERING && c.work < 0f;
+    }
+
+    /** Correndo de um perigo agora mesmo. Só olha: para o desenho. */
+    public boolean isFleeing(Creature c) {
+        return c.health > 0f && !spells.sleeps(c) && canStand(c.species, tileUnder(c)) && (isInDanger(c) || isLosingHome(c));
     }
 
     /** Um lugar qualquer por perto. Quem nada ou cava também passeia onde os outros não vão. */
