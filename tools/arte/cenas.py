@@ -143,7 +143,7 @@ def clarao():
         meia = 1 + x * 0.26
         for y in range(22):
             d = abs(y - 10.5)
-            if d <= meia and (x + y) % 2 == 0:
+            if d <= meia:
                 t.px(x, y, 'fogo3' if d < meia * 0.45 else 'fogo2')
     return t, (0, 10)
 

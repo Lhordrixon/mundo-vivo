@@ -14,7 +14,7 @@ public final class Toll {
 
     /** Até onde se conta, e por quanto tempo se espera o fogo acabar. */
     private static final int REACH_TILES = 9;
-    private static final float WAIT_SECONDS = 9f;
+    private static final float WAIT_SECONDS = 4f;
 
     private static final int HOUSES = 0;
     private static final int FIELDS = 1;

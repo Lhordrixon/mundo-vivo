@@ -44,7 +44,7 @@ public final class Forces {
     public static final float RUN_SECONDS = 1.8f;
     /** Depois da batida: por quantos segundos ainda se corre dela, e por quantos ninguém pensa em outra coisa. */
     public static final float SCATTER_SECONDS = 3.5f;
-    public static final float SHOCK_SECONDS = 11f;
+    public static final float SHOCK_SECONDS = 14f;
     public static final int CRATER_TILES = 2;
     private static final float BLAST_TILES = 4.5f;
     private static final float DEADLY_TILES = 1.6f;
@@ -796,6 +796,33 @@ public final class Forces {
     }
 
     // --------------------------------------------------------- quem está perto
+
+    /** Passado o susto, quem viu cair vem ver o buraco: até onde se vê, e a que distância dele se para. */
+    private static final float COMES_TO_SEE = 13f;
+    private static final float RIM_TILES = 4.2f;
+
+    /** @return o tile a caminho da beira da cratera; {@code -2}, já está nela: para e olha; -1, não há o que ver */
+    int rimFor(Creature c) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS) {
+                continue;
+            }
+            float dx = c.x - x[slot];
+            float dy = (c.y - y[slot]) * 1.3f; // a roda é achatada, como a cratera
+            float away = (float) Math.sqrt(dx * dx + dy * dy);
+            if (away > COMES_TO_SEE) {
+                continue;
+            }
+            float rim = RIM_TILES + 0.5f * (c.id % 4L);
+            if (away <= rim) {
+                return -2;
+            }
+            int tileX = (int) (x[slot] + dx * (rim - 0.6f) / away);
+            int tileY = (int) (y[slot] + dy / 1.3f * (rim - 0.6f) / away);
+            return world.inBounds(tileX, tileY) && world.tileAtUnsafe(tileX, tileY).walkable() ? world.index(tileX, tileY) : -2;
+        }
+        return -1;
+    }
 
     /** Um meteoro desce aqui, ou acabou de bater: ninguém brinca. Só olha. */
     public boolean isShaken(float atX, float atY) {

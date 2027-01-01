@@ -724,6 +724,15 @@ public final class Simulation {
         if (c.species.isArcher()) {
             shootIfAtWar(c, dt);
         }
+        if (comesToSee(c)) {
+            int rim = forces.rimFor(c);
+            if (rim != -1) {
+                if (rim >= 0) {
+                    moveToTile(c, rim, dt);
+                }
+                return;
+            }
+        }
 
         switch (c.state) {
             case WANDERING:    stepWandering(c, dt); break;
@@ -737,6 +746,13 @@ public final class Simulation {
             case SLEEPING:     stepSleeping(c, blows > 0f); break;
             default: throw new IllegalStateException("estado desconhecido: " + c.state);
         }
+    }
+
+    /** Três em cada quatro largam o que faziam para ver a cratera. Quem carrega, luta ou viaja segue. */
+    private boolean comesToSee(Creature c) {
+        return c.species.isPerson() && !c.soldier && (c.id & 3L) != 0L && c.cargo == Works.Good.NONE
+                && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING || c.state == CreatureState.SEEKING_MATE)
+                && !boats.carries(c) && journeys.of(c) == Journeys.NONE;
     }
 
     /**
@@ -984,6 +1000,12 @@ public final class Simulation {
                 return;
             }
             if (c.state == CreatureState.WANDERING && !bedtime) {
+                // Casa caída é de todos: um em cada quatro larga o resto e vai erguer.
+                int fallen = (c.id & 3L) == 0L ? ruinToRaise(c) : -1;
+                if (fallen >= 0) {
+                    c.targetTile = fallen;
+                    return;
+                }
                 // O cortejo, a festa, a praça e a balsa chamam antes do trabalho.
                 int call = customs.callFor(c);
                 if (call < 0) {

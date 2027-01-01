@@ -135,6 +135,10 @@ public final class VillageRenderer implements Disposable {
     private int seenVersion = -1;
     private int seenWorks = -1;
     private int seenRuins = -1;
+    /** O que estava de pé na última conta, e até quando ficam no chão os restos do que o meteoro levou. */
+    private final boolean[] stood;
+    private final float[] debrisUntil;
+    private static final float DEBRIS_SECONDS = 40f;
     private int seenWaters = -1;
 
     /** A vila que é capital de cada reino. */
@@ -155,6 +159,8 @@ public final class VillageRenderer implements Disposable {
         this.world = simulation.world();
         this.waters = simulation.waters();
         this.firstOfRow = new int[world.height() + 1];
+        this.stood = new boolean[world.tileCount()];
+        this.debrisUntil = new float[world.tileCount()];
         this.burningSince = new float[world.tileCount()];
         Arrays.fill(burningSince, -1000f);
 
@@ -286,7 +292,13 @@ public final class VillageRenderer implements Disposable {
             for (int x = 0; x < world.width(); x++) {
                 int tile = world.index(x, y);
                 Works.Place place = works.placeAt(tile);
-                if (villages.villageAt(tile) != Villages.NONE
+                boolean building = villages.villageAt(tile) != Villages.NONE || place != Works.Place.NONE && place != Works.Place.FIELD;
+                if (stood[tile] && !building && simulation.forces().isShaken(x, y)) {
+                    debrisUntil[tile] = simulation.elapsedSeconds() + DEBRIS_SECONDS;
+                }
+                stood[tile] = building;
+                if (debrisUntil[tile] > simulation.elapsedSeconds()
+                        || villages.villageAt(tile) != Villages.NONE
                         || place != Works.Place.NONE && place != Works.Place.FIELD
                         || villages.ruins().levelAt(tile) != 0
                         || world.tileAtUnsafe(x, y) == TileType.DAM && waters.damAt(tile) != Waters.NONE) {
@@ -433,6 +445,15 @@ public final class VillageRenderer implements Disposable {
                 continue;
             }
             int v = villages.villageAt(tile);
+            if (v == Villages.NONE && villages.ruins().levelAt(tile) == 0) {
+                float left = debrisUntil[tile] - simulation.elapsedSeconds();
+                if (left > 0f) { // tenda, forja ou depósito: os restos ficam um tempo no chão
+                    batch.setColor(1f, 1f, 1f, Math.min(1f, left / 3f));
+                    ruins[(tile & 1) * 2].draw(batch, centerX(tile), centerY(tile) - 3f, scale);
+                    batch.setColor(Color.WHITE);
+                }
+                continue;
+            }
             if (v == Villages.NONE) {
                 drawRuin(batch, sky, tile, scale);
                 continue;

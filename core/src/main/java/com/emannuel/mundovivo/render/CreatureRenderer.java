@@ -233,14 +233,14 @@ public final class CreatureRenderer {
      * Decide, antes de desenhar, quem aparece: cada pedaço de chão mostra um,
      * e quem já estava à vista tem a vez. De perto, só some quem está em cima
      * do outro. Soldado em marcha, passageiro de balsa,
-     * rei, quem ergue uma obra, quem foi tocado e quem está na ficha aparecem
+     * rei, quem foi tocado e quem está na ficha aparecem
      * sempre.
      */
     private void thinTheCrowd(View view, int count, float scale, float delta) {
         for (int turn = 0; turn < 3; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f ? 1 : 2;
+                int mine = alwaysShows(c) ? 0 : presence[c.slot()] > 0.5f || labour.isAtWork(c) ? 1 : 2; // quem trabalha tem a vez
                 if (mine == turn && isSeen(view, c, scale)) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
                     takePlace(c, turn == 0, turn == 1 ? 0.7f : 1.25f);
@@ -281,7 +281,7 @@ public final class CreatureRenderer {
 
     private boolean alwaysShows(Creature c) {
         return c.soldier || c.id == poked || c.id == watched || crowns.isKing(c)
-                || labour.isAtWork(c) && labour.jobOf(c) == Labour.Job.BUILD || simulation.boats().carries(c);
+                || simulation.boats().carries(c);
     }
 
     private long watched = -1L;
@@ -371,6 +371,12 @@ public final class CreatureRenderer {
                 || now - hurtAt[slot] < HURT_SECONDS || now - battleAt[slot] < BATTLE_SECONDS) {
             return false;
         }
+        if (gawksAt(c) != 0f) {
+            return isBehindRoof(c); // com o meteoro ali, ninguém fica em casa
+        }
+        if (isBehindRoof(c)) {
+            return true; // só a ponta do chapéu por cima do telhado: parece pedaço da casa
+        }
         // Quem está na festa, no cortejo, na praça ou na balsa fica à vista.
         if (simulation.boats().carries(c) || simulation.customs().moodOf(c) != Customs.IDLE) {
             return false;
@@ -385,6 +391,17 @@ public final class CreatureRenderer {
                         && simulation.villages().villageAt(world.index(x, y)) != Villages.NONE) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    /** Logo atrás de uma casa: dela para baixo nada se vê. */
+    private boolean isBehindRoof(Creature c) {
+        for (int down = 1; down <= 2; down++) {
+            int y = c.tileY() + down;
+            if (y < world.height() && simulation.villages().villageAt(world.index(c.tileX(), y)) != Villages.NONE) {
+                return true;
             }
         }
         return false;
@@ -624,7 +641,8 @@ public final class CreatureRenderer {
         } else if (simulation.isFleeing(c)) {
             show(Figure.Gesture.FLEE, walked[slot] / STRIDE_TILES);
         } else if (watchesTheSky(c)) {
-            show(Figure.Gesture.POINT, (now + slot * 0.11f) / POINT_SECONDS);
+            show(!comesDown && c.id % 4L == 1L ? Figure.Gesture.MOURN : Figure.Gesture.POINT, // uns apontam, outros baixam a cabeça
+                    !comesDown && c.id % 4L == 1L ? 0 : (now + slot * 0.11f) / POINT_SECONDS);
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
         } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.raises(c) >= 0) {

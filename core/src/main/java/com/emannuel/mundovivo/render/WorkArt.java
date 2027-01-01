@@ -355,12 +355,12 @@ final class WorkArt {
     /** O que vai no ombro. */
     static String[] cargo(Works.Good good) {
         switch (good) {
-            case WOOD:  return new String[] {"cwwwwwwW", "cWWWWWWW"};
-            case STONE: return new String[] {".qqQ.", "qqqQQ", "qqQQQ"};
-            case GRAIN: return new String[] {"y.y.y", "yyyyy", ".yYy.", ".rrr."};
-            case MEAL:  return new String[] {".nn.", "nnnN", "nnNN"};
-            case ORE:   return new String[] {".fqf.", "qffqQ", "fqQfQ"};
-            case IRON:  return new String[] {".mmM.", "mmmmM"};
+            case WOOD:  return new String[] {"cwwwwwwwwW", "cWWWWWWWWW", "cwwwwwwwwW", "cWWWWWWWWW"};
+            case STONE: return new String[] {"..qqq..", ".qqqqQ.", "qqqqQQQ", "qqqQQQQ"};
+            case GRAIN: return new String[] {"y.y.y.y", "yyyyyyy", ".yyYyy.", ".rrrrr.", ".yyYyy."};
+            case MEAL:  return new String[] {"..nn..", ".nnnN.", "nnnnNN", "nnnNNN", ".nnNN."};
+            case ORE:   return new String[] {"..fqf..", ".qffqQ.", "qfqfqQQ", "fqqQfQQ"};
+            case IRON:  return new String[] {".mmmmM.", "mmmmmMM", "mmmmMMM"};
             case FLINT: return new String[] {"..qq", ".qqQ", "qqQ.", ".w.."};
             default:    return new String[0];
         }

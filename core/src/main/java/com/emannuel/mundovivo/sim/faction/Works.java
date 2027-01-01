@@ -96,6 +96,8 @@ public final class Works {
     /** Folga de fogueira, depósito e moinho: dos lados, e à frente, para nada os tapar. */
     private static final int SIDE_ROOM = 2;
     private static final int FRONT_ROOM = 2;
+    /** O telhado tem três tiles de altura: mais perto que isto, a fogueira atrás dele parece incêndio. */
+    private static final int FIRE_ROOM = 4;
 
     /** De quanto em quanto tempo a vila procura lugar para uma lavoura. */
     private static final int PLAN_SECONDS = 8;
@@ -446,7 +448,8 @@ public final class Works {
 
     private void live(int v, Climate climate, Rng rng) {
         if (fire[v] == Villages.NONE) {
-            fire[v] = put(spotNear(v, villages.centerOf(v), 2), v, Place.FIRE);
+            int open = openSpot(v);
+            fire[v] = put(open != Villages.NONE ? open : spotNear(v, villages.centerOf(v), 2), v, Place.FIRE);
         }
         // Vila nova ergue o depósito na hora; a que perdeu o dela leva um tempo para se ajeitar.
         if (depot[v] == Villages.NONE && (villages.housesOf(v) < 3 || (seconds + v) % DEPOT_SECONDS == 0)) {
@@ -595,6 +598,31 @@ public final class Works {
         return spotNear(v, from, nearest, false);
     }
 
+    /** Onde a fogueira fica à vista: perto da casa principal, sem casa logo à frente. */
+    private int openSpot(int v) {
+        int centerX = villages.centerOf(v) % world.width();
+        int centerY = villages.centerOf(v) / world.width();
+        for (int dy = 2; dy <= 4; dy++) {
+            for (int side = 0; side < 7; side++) {
+                int x = centerX + ((side & 1) == 0 ? side / 2 : -(side + 1) / 2);
+                int y = centerY + dy;
+                if (!fits(v, x, y, true)) {
+                    continue;
+                }
+                boolean open = true;
+                for (int row = y + 1; row <= Math.min(world.height() - 1, y + FIRE_ROOM) && open; row++) {
+                    for (int column = Math.max(0, x - SIDE_ROOM); column <= Math.min(world.width() - 1, x + SIDE_ROOM); column++) {
+                        open &= villages.villageAt(world.index(column, row)) == Villages.NONE;
+                    }
+                }
+                if (open) {
+                    return world.index(x, y);
+                }
+            }
+        }
+        return Villages.NONE;
+    }
+
     /**
      * @param nearest a que distância começa a procura; negativo, procura uma lavoura inteira
      * @param byWater só serve encostado num rio que gire uma roda
@@ -678,9 +706,12 @@ public final class Works {
 
     /** Uma casa aqui encostaria numa obra, ou a taparia. */
     boolean crowds(int x, int y) {
-        for (int row = Math.max(0, y - FRONT_ROOM); row <= Math.min(world.height() - 1, y + 1); row++) {
+        for (int row = Math.max(0, y - FIRE_ROOM); row <= Math.min(world.height() - 1, y + 1); row++) {
             for (int column = Math.max(0, x - SIDE_ROOM); column <= Math.min(world.width() - 1, x + SIDE_ROOM); column++) {
                 int what = place[world.index(column, row)];
+                if (row < y - FRONT_ROOM && what != Place.FIRE.ordinal()) {
+                    continue;
+                }
                 if (what != 0 && (what != Place.FIELD.ordinal() || Math.abs(column - x) <= 1 && row >= y - 1)) {
                     return true;
                 }

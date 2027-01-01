@@ -427,7 +427,7 @@ public final class LifeRenderer {
         }
         art.lighthouse[night ? 1 : 0].draw(batch, x, y, 1f);
         if (night) {
-            batch.setColor(1f, 1f, 1f, 0.55f + 0.2f * (float) Math.sin(now * 3f));
+            batch.setColor(1f, 1f, 1f, 0.26f + 0.06f * (float) Math.sin(now * 3f));
             if (((int) (now / 2.5f) + v & 1) == 0) {
                 art.beam.draw(batch, x + 4f, y + 40f, 1f);
             } else {

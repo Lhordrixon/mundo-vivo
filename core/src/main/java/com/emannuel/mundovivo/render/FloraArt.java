@@ -84,8 +84,37 @@ final class FloraArt {
         all[sprout(1)] = sproutDrawing(1);
         for (int i = 0; i < COUNT; i++) {
             all[i] = Land.calm(i < SPROUTS ? Palette.outline(all[i]) : all[i]);
+            Kind kind = i < SAPLINGS ? Kind.VALUES[i / VARIANTS] : null;
+            if (kind != null && kind != Kind.ROCK && kind != Kind.SNOWY_ROCK && kind != Kind.ORE) {
+                soften(all[i], 0.34f);
+            }
         }
         return all;
+    }
+
+    /** Traz cada cor para perto da média da planta: de longe, a mata vira uma massa, e não cem contornos. */
+    private static void soften(Drawing d, float much) {
+        long r = 0L;
+        long g = 0L;
+        long b = 0L;
+        int count = 0;
+        for (int color : d.pixels) {
+            if ((color & 0xFF) == 0xFF) {
+                r += color >>> 24;
+                g += color >> 16 & 255;
+                b += color >> 8 & 255;
+                count++;
+            }
+        }
+        if (count == 0) {
+            return;
+        }
+        int mean = (int) (r / count) << 24 | (int) (g / count) << 16 | (int) (b / count) << 8 | 0xFF;
+        for (int i = 0; i < d.pixels.length; i++) {
+            if ((d.pixels[i] & 0xFF) == 0xFF) {
+                d.pixels[i] = TerrainPainter.mix(d.pixels[i], mean, much);
+            }
+        }
     }
 
     /** A planta com metade do tamanho: a mesma cor e a mesma forma. */

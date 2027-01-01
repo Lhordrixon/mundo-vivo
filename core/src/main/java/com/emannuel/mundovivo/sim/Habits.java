@@ -91,7 +91,7 @@ final class Habits {
     private static final Habits[] OF = new Habits[Species.VALUES.length];
 
     static {
-        Habits deer = put(Species.DEER, new Habits(0.5f, 1.3f, 8, 38f, 5, 8, 170, 0f));
+        Habits deer = put(Species.DEER, new Habits(0.5f, 1.3f, 8, 38f, 4, 6, 130, 0f));
         deer.sight = 0f;
 
         Habits wolf = put(Species.WOLF, new Habits(0.16f, 2f, 4, 90f, 2, 3, 40, 0f))
@@ -99,10 +99,10 @@ final class Habits {
         wolf.herdTiles = 28f;
         wolf.manEater = true;
 
-        Habits sheep = put(Species.SHEEP, new Habits(0.4f, 1.3f, 9, 45f, 6, 9, 60, 0.32f)).pace(0.35f, 1.05f, 3.5f);
+        Habits sheep = put(Species.SHEEP, new Habits(0.4f, 1.3f, 9, 45f, 4, 6, 40, 0.32f)).pace(0.35f, 1.05f, 3.5f);
         sheep.tame = true;
 
-        Habits bison = put(Species.BISON, new Habits(0.45f, 1.8f, 7, 60f, 4, 7, 36, 0.22f)).pace(0.4f, 1.25f, 3f);
+        Habits bison = put(Species.BISON, new Habits(0.45f, 1.8f, 7, 60f, 3, 5, 26, 0.22f)).pace(0.4f, 1.25f, 3f);
         bison.charges = true;
         bison.tame = true;
         bison.bite = 0.22f;
@@ -122,10 +122,10 @@ final class Habits {
         falcon.rest = 0.2f;
         falcon.herdTiles = 26f;
 
-        Habits rabbit = put(Species.RABBIT, new Habits(0.4f, 0.8f, 9, 20f, 5, 8, 70, 0.45f)).pace(0.8f, 1.7f, 1.4f);
+        Habits rabbit = put(Species.RABBIT, new Habits(0.4f, 0.8f, 9, 20f, 3, 5, 40, 0.45f)).pace(0.8f, 1.7f, 1.4f);
         rabbit.returns = true;
 
-        Habits boar = put(Species.BOAR, new Habits(0.4f, 1.5f, 5, 50f, 3, 5, 40, 0.3f)).pace(0.5f, 1.4f, 2f);
+        Habits boar = put(Species.BOAR, new Habits(0.4f, 1.5f, 5, 50f, 2, 4, 26, 0.3f)).pace(0.5f, 1.4f, 2f);
         boar.charges = true;
         boar.bite = 0.16f;
 

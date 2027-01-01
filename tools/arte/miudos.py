@@ -57,8 +57,8 @@ POSES = {
               (0, 0, (-1, 1), (1, -9), (3, -9), ('feixe', 0)), (0, -1, (-1, 1), (1, -9), (3, -9), ('feixe', 0))],
     'ergue': [(-1, 0, (-1, 1), (3, -3), (-4, -8), ('martelo', -110)), (1, 0, (-1, 1), (3, -3), (4, -4), ('martelo', 10)),
               (0, 0, (-1, 1), (3, -3), (3, -6), ('martelo', -45))],
-    'fala': [(0, 0, (-1, 1), None, (4, -4), None), (0, -1, (-1, 1), None, (4, -7), None),
-             (0, 0, (-1, 1), (-4, -5), (4, -5), None), (0, 0, (-1, 1), None, (3, -3), None)],
+    'fala': [(1, 0, (-1, 1), None, (6, -5), None), (1, -1, (-1, 1), (-3, -4), (6, -9), None),
+             (0, 0, (-1, 1), (-5, -6), (6, -6), None), (-1, 0, (-1, 1), None, (2, -3), None)],
     'danca': [(-1, 0, (-3, 1), (-4, -8), (4, -4), None), (0, -2, (-1, 1), (-4, -9), (4, -9), None),
               (1, 0, (-1, 3), (-4, -4), (4, -8), None), (0, 1, (-2, 2), (-4, -4), (4, -4), None)],
     'luto': [(1, 0, (-1, 1), (2, -2), (2, -2), None)],
@@ -136,7 +136,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
             frente = ((3, -3), (2, -2), (1, -2), (2, -2))[i]
     elif gesto == 'foge':
         pe_a, pe_c = (((-4, -1), (3, 0)), ((-1, -1), (1, -1)), ((3, 0), (-4, -1)), ((1, -1), (-1, -1)))[i]
-        desce, avanca = -(i % 2) * 2, 1
+        desce, avanca = -(i % 2) * 2, 2
         atras, frente = (-3, (-9, -7)[i % 2] + desce), (5, (-7, -9)[i % 2] + desce)
     elif gesto == 'come':
         desce, frente = 1, ((3, -4), (3, -6))[i % 2]
@@ -182,8 +182,13 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
         larga = 1 if y > topo + 1 else 0
         for x in range(-3 if largo else -2, 3 + (1 if larga and outro or largo else 0)):
             t.px(x + d, y, 'roupa4' if x < 0 and y < barra else 'roupa3' if x < 2 and y < barra else 'roupa2')
+    avental = {'ergue': 'terra2', 'quebra': 'cinza1', 'corta': 'terra1', 'planta': 'areia2', 'colhe': 'areia2'}.get(gesto)
+    if avental and not cria:  # cada ofício tem o seu avental por cima da roupa
+        for y in range(topo + 1, barra + 1):
+            for x in (0, 1, 2):
+                t.px(x + avanca * (barra - y) / max(1, barra - topo), y, avental)
     linhas, dx, cores = CABECAS[nome]
-    hx = dx + avanca + (1 if gesto == 'luto' else -1 if gesto == 'aponta' else 0)
+    hx = dx + avanca + (1 if gesto in ('luto', 'fala', 'foge') else -1 if gesto == 'aponta' else 0)
     hy = topo - len(linhas) + (1 if gesto == 'luto' else 0)
     t.troca = OUTRO[nome] if outro else None
     t.carimbo_reto = None
@@ -194,9 +199,10 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False):
     t.troca = None
     if gesto in ('planta', 'colhe') and nome != 'chapeludo':  # na roça, chapéu de palha
         base = hy + len(linhas) - 5
-        for y, x0, x1, c in ((0, 3, 6, 'areia2'), (1, 2, 7, 'areia2'), (2, 0, 9, 'areia1')):
+        # Aba larga e reta, e uma fita escura: chapéu, e nunca coroa.
+        for y, x0, x1, c in ((0, 3, 6, 'areia1'), (1, 2, 7, 'terra3'), (2, -1, 10, 'areia2')):
             for x in range(x0, x1):
-                t.px(hx + x, base + y, 'fogo2' if y == 1 and x % 2 else c)
+                t.px(hx + x, base + y, c)
     if gesto == 'ergue' and nome != 'chapeludo':  # na obra, faixa clara na testa
         for x in range(2, 7):
             t.px(hx + x, hy + len(linhas) - 4, 'branco')
