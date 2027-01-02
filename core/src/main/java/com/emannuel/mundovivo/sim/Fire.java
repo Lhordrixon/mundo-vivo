@@ -270,6 +270,7 @@ public final class Fire {
     private static final float NEAR_THROW = 3.2f;
     private static final float HELP_TILES = 15f;
     private static final float SPREADS_OUT = 1.5f;
+    private static final float OUT_OF_SIGHT = 6f;
     /** Encher, erguer e jogar: um balde. */
     public static final float BUCKET_SECONDS = 1.5f;
     /** A chance de um balde só apagar um telhado: com vizinho por perto, a maior parte das casas se salva. */
@@ -288,7 +289,12 @@ public final class Fire {
             // Cada um tem a sua preferência: todos no fogo mais perto, e a casa do outro lado ardia sem ninguém.
             float away = (float) Math.hypot(alight[i] % world.width() + 0.5f - c.x, alight[i] / world.width() + 0.5f - c.y)
                     + ((c.id >> 1) + alight[i]) % 3L * SPREADS_OUT;
-            if (away < nearest && left[alight[i]] > 0 && spotFor(c, alight[i]) >= 0) {
+            if (away >= nearest || left[alight[i]] <= 0) {
+                continue;
+            }
+            int spot = spotFor(c, alight[i]);
+            away += spot < 0 || isInPlainView(spot) ? 0f : OUT_OF_SIGHT; // primeiro o fogo em que se vê quem joga a água
+            if (spot >= 0 && away < nearest) {
                 nearest = away;
                 best = alight[i];
             }

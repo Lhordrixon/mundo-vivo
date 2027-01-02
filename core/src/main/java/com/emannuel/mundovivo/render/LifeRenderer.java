@@ -363,7 +363,7 @@ public final class LifeRenderer {
                     }
                 }
             }
-            if (c.health < WOUNDED && !c.soldier && c.state != CreatureState.SLEEPING && !people.isIndoors(c)) {
+            if (c.health < WOUNDED && c.state == CreatureState.WANDERING && !c.soldier && people.isPlain(c) && !people.isRunning(c)) {
                 art.bandage.draw(batch, x, head - 2f * scale, scale);
             }
             if (simulation.isFleeing(c) && people.isRunning(c)) { // quem foge levanta poeira: de longe se vê que corre

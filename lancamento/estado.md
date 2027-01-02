@@ -588,3 +588,21 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   passou a liberar a bancada; o que ele confere não mudou.
 - **Em aberto:** centro amontoado; casas todas iguais; neve no começo; entulho da cratera que
   some sozinho; andaime parado; quem corre vira borrão; nadador sobre copa de árvore.
+
+## Depois da 45ª leitura (4fa3e6e)
+
+- **Nota 6,5. Reprovada a reação de quem está perto do meteoro.** Leitura em
+  `lancamento/vila/leitura-45.md`.
+- **Por que a praça esvaziava:** todos corriam até 15 passos, e saíam da vila. Agora correm até
+  10, começam quase um segundo antes, e quem já está a salvo para e olha, com mãos na cabeça e
+  o aviso "!" desde que o anel aparece. Teste novo em `ForcesTest`; falha no código anterior.
+- **Faixa branca voando:** era o curativo de quem está ferido, desenhado também em quem estava
+  escondido ou curvado. Agora só aparece em quem está à vista e de pé.
+- **Árvore gigante e outros monstros** escurecem à noite junto com o chão.
+- **Água:** quem vai apagar prefere o fogo em que dá para ser visto.
+- **Equilíbrio em 12 mundos, 600 s:** gente 8.913; fome 1.049; combate 1.002. A fome repetiu o
+  número da versão anterior, contra cerca de 900 antes dela: a subida deve ser real. Recolher só
+  os mais bem alimentados não mudou nada (1.089 e 1.058), então fica como está; são 3% das mortes
+  e a população não caiu.
+- **Em aberto:** lobo parado no mesmo ponto; roça, lápide e ruína que somem de uma vez; palácio
+  embolado; pipa; o mapa que se ajeita ao abrir a barra (é de propósito).

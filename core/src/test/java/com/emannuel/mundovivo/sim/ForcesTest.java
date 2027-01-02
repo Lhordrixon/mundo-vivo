@@ -632,6 +632,43 @@ class ForcesTest {
                 hungry + " de fome em " + alive + ", e sem meteoro " + hungryWithout);
     }
 
+    @Test
+    @DisplayName("com o meteoro caindo, a vila não se esvazia: quem está a salvo para e olha")
+    void theVillageWatchesInsteadOfEmptying() {
+        int before = 0;
+        int after = 0;
+        int still = 0;
+        for (long seed = 1L; seed <= 6L; seed++) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            int village = sim.villages().villageAt(center);
+            before += around(sim, village).size();
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            run(sim, 2f);
+            float[] x = new float[sim.creatures().capacity()];
+            for (int i = 0; i < sim.population(); i++) {
+                x[sim.creatures().activeAt(i).slot()] = sim.creatures().activeAt(i).x;
+            }
+            List<Creature> watching = new ArrayList<>();
+            for (int i = 0; i < sim.population(); i++) {
+                Creature c = sim.creatures().activeAt(i);
+                if (sim.staresAtCrater(c) && !sim.isFleeing(c)) {
+                    watching.add(c);
+                }
+            }
+            sim.step(STEP);
+            for (Creature c : watching) {
+                still += c.x == x[c.slot()] ? 1 : 0;
+            }
+            after += around(sim, village).size();
+        }
+        assertTrue(still >= 12, "só " + still + " parados a olhar");
+        assertTrue(after * 3 >= before, "de " + before + " perto, sobraram " + after);
+    }
+
     private static List<Creature> around(Simulation sim, int village) {
         List<Creature> near = new ArrayList<>();
         for (int i = 0; i < sim.population(); i++) {

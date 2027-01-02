@@ -42,7 +42,7 @@ public final class Forces {
     /** Quanto o meteoro leva para chegar, e até onde ele fere, derruba e acende. */
     public static final float FALL_SECONDS = 4f;
     /** Primeiro se vê e se aponta; quando falta isto, corre-se. */
-    public static final float RUN_SECONDS = 1.8f;
+    public static final float RUN_SECONDS = 2.6f;
     /** Depois da batida: por quantos segundos ainda se corre dela, e por quantos ninguém pensa em outra coisa. */
     public static final float SCATTER_SECONDS = 3.5f;
     public static final float SHOCK_SECONDS = 11f;
@@ -119,12 +119,13 @@ public final class Forces {
     private static final int FAULT_TILES = 8;
 
     /** De quão longe se foge. */
-    private static final float FEAR_OF_METEOR = 13f;
+    private static final float FEAR_OF_METEOR = 10f;
     private static final float BEASTS_FEAR_METEOR = 11f;
     private static final float UNDER_THE_METEOR = 5f;
     /** Quem está debaixo dele corre este tanto antes dos outros. */
     public static final float UNDER_SECONDS = 1.2f;
-    private static final float FEAR_OF_BLAST = 15f;
+    /** Corre-se até estar a salvo, e não mais: fugindo todos para fora da vila, a praça ficava vazia com a casa em chamas. */
+    private static final float FEAR_OF_BLAST = 10f;
     private static final float FEAR_OF_TORNADO = 5f;
     private static final int FEAR_OF_LAVA = 2;
 
@@ -904,8 +905,16 @@ public final class Forces {
     /** @return o tile a caminho da beira da cratera; {@code -2}, já está nela: para e olha; -1, não há o que ver */
     int rimFor(Creature c) {
         for (int slot = 0; slot < CAPACITY; slot++) {
+            // Enquanto cai, e logo que bate, quem está a salvo para onde está e olha.
+            if (kind[slot] == Kind.METEOR && left[slot] > -SCATTER_SECONDS) {
+                if (Math.hypot(c.x - x[slot], c.y - y[slot]) <= COMES_TO_SEE && !guest(slot, c)
+                        && simulation.isInSight(world.index(c.tileX(), c.tileY()))) {
+                    return -2;
+                }
+                continue;
+            }
             // Quem correu longe demora a voltar: a roda fica até o luto acabar, e se desfaz aos poucos.
-            if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS
+            if (kind[slot] != Kind.METEOR
                     || left[slot] < ((c.id & 3L) == 3L || (c.id & 7L) == 0L ? -WATCH_SECONDS : -GLANCE_SECONDS)
                     || guest(slot, c)) {
                 continue;

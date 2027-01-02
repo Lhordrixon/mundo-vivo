@@ -385,7 +385,8 @@ public final class MonsterRenderer {
         }
         // Quem leva golpe pisca de branco para vermelho: a vida que falta aparece no corpo.
         float hurt = 1f - c.health;
-        tint.set(1f, 1f - 0.35f * hurt, 1f - 0.35f * hurt, alpha);
+        float night = 1f - simulation.climate().daylight(); // escurece com o chão: claro como gente, era uma lanterna no escuro
+        tint.set(1f - 0.30f * night, (1f - 0.27f * night) * (1f - 0.35f * hurt), (1f - 0.14f * night) * (1f - 0.35f * hurt), alpha);
         figure.draw(batch, gesture, (int) frame, x, top, scale, facesLeft[slot], tint, Color.WHITE);
     }
 

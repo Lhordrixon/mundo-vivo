@@ -1303,7 +1303,7 @@ public final class CreatureRenderer {
                 float dx = forces.xOf(i) - c.x;
                 float dy = forces.yOf(i) - c.y;
                 if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {
-                    comesDown = forces.isActive(i);
+                    comesDown = forces.secondsLeft(i) > -COWERS_SECONDS;
                     crater = (float) Math.sqrt(dx * dx + dy * dy);
                     return dx < 0f ? -1f : 1f;
                 }
@@ -1312,6 +1312,8 @@ public final class CreatureRenderer {
         return 0f;
     }
 
+    /** Depois da batida, ainda este tanto de mãos na cabeça. */
+    private static final float COWERS_SECONDS = 1.3f;
     private static final float SEES_FIRE_TILES = 7f;
 
     private float fireSeenFrom(Creature c) {
@@ -1422,7 +1424,7 @@ public final class CreatureRenderer {
 
     /** Quantos balões a tela aguenta de cada vez; o aviso de perigo não entra na conta. */
     private static final int MOST_BALLOONS = 3;
-    private static final int MOST_TALKS = 2;
+    private static final int MOST_TALKS = 3;
     private int spoken;
 
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {
@@ -1480,7 +1482,7 @@ public final class CreatureRenderer {
 
     /** O que a pessoa tem na cabeça, como desenho; nulo quando passeia. */
     private String[] thoughtOf(Creature c) {
-        if (simulation.isFleeing(c)) {
+        if (simulation.isFleeing(c) || (c.id & 1L) == 0L && isComingDown(c)) { // o susto é de quem foge e de quem só vê
             return WorkArt.ALARM;
         }
         if (simulation.forces().isShaken(c.x, c.y)) {
