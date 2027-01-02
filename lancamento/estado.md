@@ -501,3 +501,9 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   aos poucos, porque segura o crescimento das plantas. Não mudei a regra.
 - **Segue aberto:** a forja que cai e não volta; gente parada na mata e atrás do muro; foice
   que bate no muro; três casas sobre a muralha norte; casas iguais; casa na borda da cratera.
+- **Parados se sentam:** criança, rei e quem espera comida ficavam de pé, sem gesto. Agora
+  se sentam, como os outros que não têm o que fazer. 673 testes passam.
+- **A forja que caiu:** volta pelo trabalho normal da vila (juntar material e erguer), e isso
+  leva mais que um minuto. Só casa tem reconstrução rápida. Não mudei.
+- **Casas "sobre" a muralha norte:** são as casas da fileira logo abaixo do muro; o telhado
+  alto cobre o muro de trás. Mexer nisso é mexer no traçado da vila; deixei anotado.

@@ -1211,8 +1211,10 @@ public final class CreatureRenderer {
 
     /** Sem nada que fazer agora: senta-se. De pé, de frente e sem gesto, parecia uma figura esquecida ali. */
     private boolean rests(Creature c) {
-        return c.species.isPerson() && c.isAdult(config) && !c.soldier && !crowns.isKing(c) && !watchesTheSky(c)
-                && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING);
+        // Criança, rei e quem espera a comida também se sentam: parados de pé, eram as estátuas da vila.
+        return c.species.isPerson() && !c.soldier && !watchesTheSky(c)
+                && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING
+                || c.state == CreatureState.SEEKING_FOOD || c.state == CreatureState.SEEKING_MATE);
     }
 
     private static final float SWEEP_SECONDS = 0.28f;
