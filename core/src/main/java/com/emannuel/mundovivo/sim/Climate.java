@@ -79,6 +79,8 @@ public final class Climate {
 
     /** A chuva da nuvem apaga o fogo com esta chance por segundo. */
     private static final float DOUSING = 0.35f;
+    /** Embaixo do telhado a chuva custa a chegar: dá tempo de a vizinhança vir com os baldes. */
+    private static final float ROOF_DOUSING = 0.07f;
 
     public static final int FULL = 100;
 
@@ -267,7 +269,8 @@ public final class Climate {
         }
         for (int i = fire.count() - 1; i >= 0; i--) {
             int tile = fire.burningAt(i);
-            if (isUnderCloud(tile % world.width(), tile / world.width()) && sky.chance(DOUSING)) {
+            if (isUnderCloud(tile % world.width(), tile / world.width())
+                    && sky.chance(fire.isBuilding(tile) ? ROOF_DOUSING : DOUSING)) {
                 fire.water(tile);
             }
         }

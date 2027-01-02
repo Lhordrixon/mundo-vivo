@@ -269,3 +269,23 @@ sementes 7 e 701 a 705).
   Agora roda com os desastres desligados, porque a conta dele é outra.
 - Ainda de fora: a água jogada em brasa que acabou de apagar e o fogo desenhado por
   cima da muralha.
+
+## Depois da 31ª leitura
+
+- **Defeito achado:** quem acabava de apagar um fogo e ia olhar a cratera ficava com
+  o balde virado na mão até o fim, porque o tempo do balde só corria com a pessoa à
+  toa. Agora ele larga o balde. Há teste, que falha na versão antiga.
+- **Telhado debaixo de chuva** custa cinco vezes mais a apagar sozinho: dá tempo de os
+  baldes chegarem. Trigo e mata continuam como eram.
+- **Neve** quase cinza, igual em qualquer chão. Nem branca, que lavava a tela, nem
+  azul, que escondia o povo azul.
+- **Quem olha a cratera** aponta para ela na maior parte do tempo, e um de cada vez
+  baixa a cabeça. De cabeça baixa todos juntos pareciam estar à toa.
+- **A reação alcança mais longe:** foge quem está a até 15 tiles da batida (eram 12)
+  e, no aviso, a até 13 (eram 11). Quem vai com o balde fica no medo de antes: com
+  todos correndo longe, a água chegava dois segundos mais tarde.
+- **Sombra de nuvem** quase some de perto, onde a beira dela virava degrau.
+- População de 12 mundos: 8.789 (antes 8.860). Fome: 982 (antes 989). Casas de pé aos
+  41 segundos: 2,6 de 4 (antes 2,7). Fogo depois do meteoro em 13 de 24, e em 10 dos 13
+  alguém jogou água.
+- Ainda de fora: os bichos do mar e as casas muito iguais.

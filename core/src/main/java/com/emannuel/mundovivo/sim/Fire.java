@@ -125,6 +125,10 @@ public final class Fire {
         return ash[tile];
     }
 
+    boolean isBuilding(int tile) {
+        return fuelAt(tile) == BUILDING;
+    }
+
     private int fuelAt(int tile) {
         int x = tile % world.width();
         int y = tile / world.width();

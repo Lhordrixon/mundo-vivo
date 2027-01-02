@@ -112,8 +112,8 @@ public final class SkyRenderer implements Disposable {
             // No chão a mancha cresce inteira, com a beira roída e um fio de geada em volta.
             + "  float edge = sky.r + 0.018 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
             + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : ground * (0.45 * step(0.21, edge) + 0.55 * step(0.26, edge));\n"
-            // Chão branco puro era o ponto mais claro da tela, e a gente sumia nele: neve de sombra azulada.
-            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : white * vec3(0.77, 0.83, 0.90), cover * (v_color.g < 0.98 ? 0.92 : 0.90));\n"
+            // Chão branco puro era o ponto mais claro da tela, e a gente sumia nele; azul, sumia o povo azul: neve quase cinza.
+            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : vec3(0.72, 0.75, 0.81) + 0.12 * light, cover * (v_color.g < 0.98 ? 0.92 : 0.90));\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";
 
@@ -310,7 +310,8 @@ public final class SkyRenderer implements Disposable {
     public void renderWeather(SpriteBatch batch, View view, float zoom) {
         for (int i = 0; i < Climate.MOST_CLOUDS; i++) {
             if (climate.hasCloud(i)) {
-                batch.setColor(1f, 1f, 1f, 0.20f * climate.cloudStrength(i));
+                // De perto a beira da mancha vira degrau no meio da vila: ali ela quase some.
+                batch.setColor(1f, 1f, 1f, (zoom < CLOUD_GONE ? 0.09f : 0.20f) * climate.cloudStrength(i));
                 drawCloud(batch, view, shadows[i % CLOUD_LOOKS], i, 0f);
             }
         }

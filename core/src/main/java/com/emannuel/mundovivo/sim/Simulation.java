@@ -766,7 +766,9 @@ public final class Simulation {
         if (comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE) { // com fome, vai comer
             int rim = forces.rimFor(c);
             if (rim != -1) {
-                c.work = Math.max(0f, c.work); // a prosa acabou: não se olha uma cratera de balão na boca
+                if (c.state == CreatureState.WANDERING) {
+                    c.work = 0f; // a prosa acabou, e o balde vai para o chão: guardado, ele ficava virado na mão até o fim
+                }
                 if (c.state == CreatureState.SLEEPING) {
                     c.state = CreatureState.WANDERING; // com um estrondo desses ninguém dorme
                 }

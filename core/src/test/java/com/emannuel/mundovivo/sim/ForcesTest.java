@@ -355,6 +355,37 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("quem olha a cratera larga o balde: ninguém fica de balde virado sem chama")
+    void nobodyStaresWithABucketInHand() {
+        int stared = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            unleash(sim, Forces.Kind.METEOR, biggestVillage(sim));
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            java.util.Set<Long> before = new java.util.HashSet<>();
+            for (float t = 0f; t < 30f; t += STEP) {
+                sim.step(STEP);
+                java.util.Set<Long> held = new java.util.HashSet<>();
+                for (int i = 0; i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    if (sim.staresAtCrater(c)) {
+                        stared++;
+                        if (sim.fire().catchesBreath(c)) {
+                            held.add(c.id); // o passo em que o fogo cede ainda vale
+                        }
+                    }
+                }
+                before.retainAll(held);
+                assertTrue(before.isEmpty(), "balde parado na mão " + t + " s depois da batida");
+                before = held;
+            }
+        }
+        assertTrue(stared > 0, "ninguém olhou cratera nenhuma");
+    }
+
+    @Test
     @DisplayName("com o meteoro caindo ninguém morre de velho por perto; passada a hora, morre")
     void oldAgeWaitsForTheMeteor() {
         Simulation sim = played(2L, 300f);

@@ -117,12 +117,12 @@ public final class Forces {
     private static final int FAULT_TILES = 8;
 
     /** De quão longe se foge. */
-    private static final float FEAR_OF_METEOR = 11f;
+    private static final float FEAR_OF_METEOR = 13f;
     private static final float BEASTS_FEAR_METEOR = 11f;
     private static final float UNDER_THE_METEOR = 5f;
     /** Quem está debaixo dele corre este tanto antes dos outros. */
     public static final float UNDER_SECONDS = 1.2f;
-    private static final float FEAR_OF_BLAST = 12f;
+    private static final float FEAR_OF_BLAST = 15f;
     private static final float FEAR_OF_TORNADO = 5f;
     private static final int FEAR_OF_LAVA = 2;
 
@@ -1047,7 +1047,8 @@ public final class Forces {
             float fear = kind[slot] == Kind.METEOR ? left[slot] < -SCATTER_SECONDS ? 0f
                     : c.species.isAnimal() && left[slot] > 0f ? BEASTS_FEAR_METEOR
                     : left[slot] > RUN_SECONDS + UNDER_SECONDS ? 0f : left[slot] > RUN_SECONDS ? UNDER_THE_METEOR
-                    : left[slot] > 0f ? FEAR_OF_METEOR : FEAR_OF_BLAST
+                    : left[slot] > 0f ? simulation.canHelp(c) ? FEAR_OF_METEOR - 2f : FEAR_OF_METEOR
+                    : simulation.canHelp(c) ? FEAR_OF_BLAST - 3f : FEAR_OF_BLAST // quem vai com o balde não corre tão longe
                     : kind[slot] == Kind.TORNADO ? FEAR_OF_TORNADO : 0f;
             float dx = c.x - x[slot];
             float dy = c.y - y[slot];

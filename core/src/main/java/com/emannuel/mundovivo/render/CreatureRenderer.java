@@ -1121,8 +1121,8 @@ public final class CreatureRenderer {
                 show(Figure.Gesture.SCARE, (now + slot * 0.07f) / SCARE_SECONDS);
                 return;
             }
-            if (crater < MOURNS_TILES && !isShaken(c, now)) {
-                // Perto do que caiu: cabeça baixa, mão no rosto e lágrima. É o luto, antes de pegar no martelo.
+            if (crater < MOURNS_TILES && !isShaken(c, now) && ((int) (now / MOURNS_FOR) + c.id) % 3 == 0) {
+                // Perto do que caiu: cabeça baixa, mão no rosto e lágrima. É o luto. Um de cada vez: todos juntos, pareciam à toa.
                 show(Figure.Gesture.MOURN, now / SOB_SECONDS + slot * 0.37f);
                 return;
             }
@@ -1194,6 +1194,7 @@ public final class CreatureRenderer {
 
     private static final float SCARE_SECONDS = 0.14f;
     private static final float SOB_SECONDS = 0.9f;
+    private static final float MOURNS_FOR = 2.7f;
     private boolean comesDown;
     /** A que distância está o meteoro que esta pessoa olha. */
     private float crater;
