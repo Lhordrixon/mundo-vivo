@@ -82,6 +82,7 @@ public final class VillageRenderer implements Disposable {
     private static final Color ARROW_HEAD = new Color(0xE6ECF2FF);
     private static final Color ARROW_SHAFT = new Color(0xA9743FFF);
     private static final Color ARROW_TAIL = new Color(0xF4EFE2FF);
+    private static final Color ARROW_EDGE = new Color(0x201820FF);
 
     private final Villages villages;
     private final Works works;
@@ -971,11 +972,13 @@ public final class VillageRenderer implements Disposable {
             }
             batch.setColor(0f, 0f, 0f, 0.3f);
             white.draw(batch, x, y, scale);
-            for (int k = 3; k >= 0; k--) {
-                float back = along - k * 1.1f * scale / distance;
+            for (int k = 11; k >= 0; k--) { // primeiro a borda escura, depois a flecha: fina e clara, sumia na chuva
+                boolean edge = k > 5;
+                int part = edge ? k - 6 : k;
+                float back = along - part * 1.1f * scale / distance;
                 float lift = 4f + 4f * ARROW_ARC * distance * back * (1f - back);
-                batch.setColor(k == 0 ? ARROW_HEAD : k == 3 ? ARROW_TAIL : ARROW_SHAFT);
-                white.draw(batch, x - dx / distance * k * 1.1f * scale, y - dy / distance * k * 1.1f * scale + lift, scale);
+                batch.setColor(edge ? ARROW_EDGE : part == 0 ? ARROW_HEAD : part >= 4 ? ARROW_TAIL : ARROW_SHAFT);
+                white.draw(batch, x - dx / distance * part * 1.1f * scale, y - dy / distance * part * 1.1f * scale + lift, edge ? scale * 2.4f : scale);
             }
         }
         batch.setColor(Color.WHITE);

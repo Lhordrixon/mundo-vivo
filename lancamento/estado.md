@@ -289,3 +289,22 @@ sementes 7 e 701 a 705).
   41 segundos: 2,6 de 4 (antes 2,7). Fogo depois do meteoro em 13 de 24, e em 10 dos 13
   alguém jogou água.
 - Ainda de fora: os bichos do mar e as casas muito iguais.
+
+## Depois da 32ª leitura
+
+- **A roda da cratera, de verdade.** A maioria só tinha 7 segundos para olhar, e
+  gastava esse tempo correndo e voltando. Agora tem 13 (três em cada oito, 24), para
+  onde já dá para ver e não precisa largar a carga. Gente à vista na beira, no melhor
+  momento, em cinco vilas: 13, 4, 5, 4 e 8. Antes eram de 1 a 5.
+- **Com o céu caindo, a guerra para** a até 16 tiles dali, do aviso até 24 segundos
+  depois. Ninguém mais morre em luta ao lado do "todos escaparam". Passada a hora, ela
+  segue.
+- **A flecha** ficou mais comprida e com borda escura, para não sumir na chuva.
+- **A moita de estacas pretas** eram flechas fincadas onde um soldado caiu. Agora fica
+  a lança ou o escudo dele.
+- **Ninguém para colado à fogueira** da praça, nem para conversar nem para olhar.
+- População de 12 mundos: 9.124 (antes 8.789). Mortes em luta: 881 (antes 990). Fome:
+  1.018 (antes 982), com mais gente viva. Casas de pé aos 41 segundos: 2,8 de 4 (antes
+  2,6). Fogo depois do meteoro em 11 de 24, e em 6 dos 11 alguém jogou água: nos
+  outros, a chama era pequena e se acabou antes.
+- Ainda de fora: o miolo apertado das vilas grandes e as casas parecidas.

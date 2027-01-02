@@ -598,7 +598,7 @@ public final class LifeRenderer {
 
     // ---------------------------------------------------------------- restos
 
-    /** Quem estava vivo no quadro passado e caiu em combate deixa algo no chão: lança, escudo, flechas, elmo, estandarte. */
+    /** Quem estava vivo no quadro passado e caiu em combate deixa algo no chão: lança, escudo, elmo, estandarte. */
     private void watchTheFallen(float now) {
         CreaturePool pool = simulation.creatures();
         for (int slot = 0; slot < seenId.length; slot++) {
@@ -609,16 +609,15 @@ public final class LifeRenderer {
             if (c != null && c.id == seenId[slot]) {
                 continue;
             }
-            boolean arrow = Creature.CAUSE_ARROW.equals(seenCause[slot]);
-            if (arrow || Creature.CAUSE_COMBAT.equals(seenCause[slot])) {
+            if (Creature.CAUSE_ARROW.equals(seenCause[slot]) || Creature.CAUSE_COMBAT.equals(seenCause[slot])) {
                 int i = nextRemains++ % MOST_REMAINS;
                 int open = openGround((int) seenX[slot], (int) seenY[slot]);
                 boolean moved = open != world.index((int) seenX[slot], (int) seenY[slot]);
                 remainsX[i] = (moved ? px(open % world.width() + 0.5f) : px(seenX[slot])) + (seenId[slot] % 5L - 2L);
                 remainsY[i] = moved ? py(open / world.width() + 0.6f) : py(seenY[slot]);
                 remainsAt[i] = now;
-                remainsKind[i] = (byte) (arrow ? 2
-                        : seenId[slot] % 7L == 0L ? 4 : seenId[slot] % 3L == 0L ? 3 : seenId[slot] % 2L);
+                // As flechas fincadas viravam uma moita preta que ninguém entendia: fica a lança ou o escudo de quem caiu.
+                remainsKind[i] = (byte) (seenId[slot] % 7L == 0L ? 4 : seenId[slot] % 3L == 0L ? 3 : seenId[slot] % 2L);
             }
             seenId[slot] = -1L;
         }

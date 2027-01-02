@@ -52,6 +52,8 @@ public final class Forces {
     public static final float EMBER_SECONDS = 45f;
     /** Três em cada oito não pegam em obra logo: ficam a olhar a cratera até aqui. */
     public static final float WATCH_SECONDS = 24f;
+    /** Os outros, menos: o bastante para chegar, olhar e ir à obra. Com o tempo do luto só, voltavam da corrida e já era hora de sair. */
+    private static final float GLANCE_SECONDS = 13f;
     private static final float EMBER_TILES = 3.4f;
     /** A beira da cratera esfria primeiro: dali em diante só o meio ainda queima. */
     private static final float CORE_TILES = 2.4f;
@@ -885,7 +887,7 @@ public final class Forces {
         for (int slot = 0; slot < CAPACITY; slot++) {
             // Quem correu longe demora a voltar: a roda fica até o luto acabar, e se desfaz aos poucos.
             if (kind[slot] != Kind.METEOR || left[slot] > -SCATTER_SECONDS
-                    || left[slot] < ((c.id & 3L) == 3L || (c.id & 7L) == 0L ? -WATCH_SECONDS : -GRIEF_SECONDS)
+                    || left[slot] < ((c.id & 3L) == 3L || (c.id & 7L) == 0L ? -WATCH_SECONDS : -GLANCE_SECONDS)
                     || guest(slot, c)) {
                 continue;
             }
@@ -895,10 +897,22 @@ public final class Forces {
             if (away > COMES_TO_SEE) {
                 continue;
             }
+            if (away > NEAR_RIM && away < FAR_RIM && isSeat(c.tileX(), c.tileY(), c)) {
+                return -2; // daqui já se vê: para onde está
+            }
             int seat = seatFor(c, slot);
             return seat == world.index(c.tileX(), c.tileY()) ? -2 : seat;
         }
         return -1;
+    }
+
+    private static final float NEAR_RIM = 5f;
+    private static final float FAR_RIM = 8.5f;
+
+    /** Dá para parar aqui a olhar: chão firme e frio, à vista e sem ninguém. */
+    private boolean isSeat(int x, int y, Creature c) {
+        return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && simulation.isInSight(world.index(x, y))
+                && !isEmber(x + 0.5f, y + 0.5f) && !simulation.isTaken(x, y, c);
     }
 
     /** O lugar desta pessoa na roda, à vista e sem ninguém nele, ou -1: todos no mesmo ponto, só se via um. */
@@ -907,9 +921,7 @@ public final class Forces {
             int seat = (int) ((c.id >> 2) % SEAT_X.length + turn) % SEAT_X.length;
             int seatX = (int) x[slot] + SEAT_X[seat];
             int seatY = (int) y[slot] + SEAT_Y[seat];
-            if (world.inBounds(seatX, seatY) && world.tileAtUnsafe(seatX, seatY).isFirm()
-                    && simulation.isInSight(world.index(seatX, seatY)) && !isEmber(seatX + 0.5f, seatY + 0.5f)
-                    && !simulation.isTaken(seatX, seatY, c)) {
+            if (isSeat(seatX, seatY, c)) {
                 return world.index(seatX, seatY);
             }
         }
@@ -920,6 +932,20 @@ public final class Forces {
     private boolean guest(int slot, Creature c) {
         int owner = simulation.territory().ownerAt(tileOf(slot));
         return owner >= 0 && owner != c.factionId;
+    }
+
+    private static final float STILLS_THE_WAR = 16f;
+
+    /** O céu acabou de cair, ou está caindo: amigo e inimigo param de brigar enquanto olham. Só olha. */
+    boolean stillsTheWar(Creature c) {
+        for (int slot = 0; slot < CAPACITY; slot++) {
+            float dx = c.x - x[slot];
+            float dy = c.y - y[slot];
+            if (kind[slot] == Kind.METEOR && left[slot] > -WATCH_SECONDS && dx * dx + dy * dy < STILLS_THE_WAR * STILLS_THE_WAR) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Um meteoro desce aqui, ou acabou de bater: ninguém brinca. Só olha. */

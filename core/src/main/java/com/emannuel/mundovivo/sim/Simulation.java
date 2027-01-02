@@ -800,7 +800,7 @@ public final class Simulation {
     private static final float TOO_HUNGRY_TO_STARE = 0.75f;
 
     boolean canHelp(Creature c) {
-        return (c.id & 1L) != 0L && c.isAdult(config) && c.hunger < TOO_HUNGRY_TO_HELP && comesToSee(c);
+        return (c.id & 1L) != 0L && c.isAdult(config) && c.hunger < TOO_HUNGRY_TO_HELP && c.cargo == Works.Good.NONE && comesToSee(c);
     }
 
     /** Está na beira de uma cratera nova, a olhar. Só olha: para o desenho. */
@@ -809,7 +809,7 @@ public final class Simulation {
     }
 
     private boolean comesToSee(Creature c) {
-        return c.species.isPerson() && !c.soldier && ((c.id & 3L) != 0L || (c.id & 7L) == 0L) && c.cargo == Works.Good.NONE
+        return c.species.isPerson() && !c.soldier && ((c.id & 3L) != 0L || (c.id & 7L) == 0L)
                 && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING || c.state == CreatureState.SEEKING_MATE
                         || c.state == CreatureState.SLEEPING)
                 && !boats.carries(c) && journeys.of(c) == Journeys.NONE;
@@ -1346,7 +1346,8 @@ public final class Simulation {
         int x = tile % world.width();
         return (x == 0 || villages.villageAt(tile - 1) == Villages.NONE) && (x == world.width() - 1 || villages.villageAt(tile + 1) == Villages.NONE)
                 && villages.villageAt(tile) == Villages.NONE && works.placeAt(tile) == Works.Place.NONE
-                && !villages.isDoorstep(tile) && !villages.isHidden(tile) && !customs.isStone(tile);
+                && !villages.isDoorstep(tile) && !villages.isHidden(tile) && !customs.isStone(tile)
+                && (tile < world.width() || works.placeAt(tile - world.width()) != Works.Place.FIRE); // colado à fogueira, parecia estar dentro dela
     }
 
     /** Quem já pode ter um filho, ou logo poderá, não gasta essa hora em prosa: sem isto a vila minguava. */
@@ -1927,7 +1928,7 @@ public final class Simulation {
     private void shootIfAtWar(Creature c, float dt) {
         c.reload -= dt;
         if (c.reload > 0f || c.factionId < 0 || c.state == CreatureState.SEEKING_MATE
-                || c.state == CreatureState.SLEEPING || !c.isAdult(config)) {
+                || c.state == CreatureState.SLEEPING || !c.isAdult(config) || forces.stillsTheWar(c)) {
             return;
         }
         Creature enemy = chronicle.hasWar(c.factionId) ? nearestHostile(c, Arrows.REACH) : null;
@@ -1974,7 +1975,7 @@ public final class Simulation {
      * quadrado para não tirar raiz.
      */
     private float blowsAround(Creature c) {
-        if (c.factionId < 0 || c.state == CreatureState.SEEKING_MATE) {
+        if (c.factionId < 0 || c.state == CreatureState.SEEKING_MATE || forces.stillsTheWar(c)) {
             return 0;
         }
         float range = config.combatRangeTiles;

@@ -350,8 +350,34 @@ class ForcesTest {
             }
             gathered += most;
         }
-        assertTrue(gathered >= 9, "só " + gathered + " pessoas pararam diante de três crateras");
+        assertTrue(gathered >= 12, "só " + gathered + " pessoas pararam diante de três crateras");
         assertTrue(together > 1, "no máximo " + together + " obra de cada vez");
+    }
+
+    @Test
+    @DisplayName("com o céu caindo a guerra para: ninguém morre em luta ao lado da cratera nova")
+    void theWarStopsByAFreshCrater() {
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            float x = center % sim.world().width() + 0.5f;
+            float y = center / sim.world().width() + 0.5f;
+            assertTrue(sim.forces().stillsTheWar(at(sim, x, y)), "na hora da batida");
+            run(sim, Forces.WATCH_SECONDS + 1f);
+            assertFalse(sim.forces().stillsTheWar(at(sim, x, y)), "passada a hora, a guerra segue");
+        }
+    }
+
+    /** Alguém do mundo, posto neste lugar. */
+    private static Creature at(Simulation sim, float x, float y) {
+        Creature c = sim.creatures().activeAt(0);
+        c.x = x;
+        c.y = y;
+        return c;
     }
 
     @Test
