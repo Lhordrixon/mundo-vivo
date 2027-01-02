@@ -442,3 +442,15 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 1.053 veio junto com o plantio mais demorado, e a causa exata não foi isolada.
 - **Obra à noite tem luz de tocha:** a casa que volta depois do golpe ficava no escuro
   quando a noite caía. Agora o andaime e quem bate nele se veem. 673 testes passam.
+
+### Altivos: números da espécie (nota do canal, 04h11; para quando for a vez deles)
+
+- Humano = 1. Adulto: força 100.000, resistência 1.000.000, velocidade 50.000, reflexo
+  10.000, cura 1.000, sentidos 500; vive 10.000 anos ou mais; fertilidade muito baixa.
+- Poder por idade (adulto = 100%): 0-3 anos 0,01%; 4-9 0,5%; 10-17 5%; 18-49 30%; 50-199
+  100%; 200-499 180%; 500-999 300%; 1.000-2.999 500%; 3.000-5.999 800%; 6.000-9.999 1.200%.
+- Na tela, o voo mais rápido cruza o mapa em cerca de 1 s, com rastro. A cura quase para
+  durante a luta. Descendente não fura o limite de 3.000 criaturas.
+- Etapa 1 ganha valores que mudam com a vida e evolução por luta difícil. Patentes e o
+  modo como o império vê cada reino ficam na etapa 2; herança entre povos, na etapa 3.
+- Leis novas entram uma por vez, no fim do enum. "Reforços de fora" nasce desligada.
