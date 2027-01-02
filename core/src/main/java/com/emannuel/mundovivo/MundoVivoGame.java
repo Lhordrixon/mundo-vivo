@@ -1367,8 +1367,9 @@ public final class MundoVivoGame extends ApplicationAdapter {
     /** A festa tem música, o enterro tem sino e o portão que cai faz estrondo: só o que está na tela se ouve. */
     private void followLife() {
         boolean light = simulation.climate().daylight() >= 1f;
-        if (light && !seenLight) {
-            Gdx.app.log("MundoVivo", "dia claro"); // a gravação do emulador começa aqui
+        // A gravação do emulador começa aqui: de manhã, e com a estação longe de virar, para o minuto caber numa só.
+        if (light && !seenLight && simulation.climate().seasonProgress() < 0.4f) {
+            Gdx.app.log("MundoVivo", "dia claro");
         }
         seenLight = light;
         com.emannuel.mundovivo.sim.Customs customs = simulation.customs();

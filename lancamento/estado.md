@@ -454,3 +454,10 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - Etapa 1 ganha valores que mudam com a vida e evolução por luta difícil. Patentes e o
   modo como o império vê cada reino ficam na etapa 2; herança entre povos, na etapa 3.
 - Leis novas entram uma por vez, no fim do enum. "Reforços de fora" nasce desligada.
+- **Plantar se vê:** a muda era verde sobre a roça verde e sumia. Agora é clara, e a pessoa
+  se abaixa para pô-la na terra. O chão plantado fica com os brotos à vista.
+- **A gravação não pega mais a virada da estação:** ela começa numa manhã com a estação
+  ainda no começo. Na 39ª, a estação virou um segundo depois do golpe e confundiu a leitura.
+  A noite ainda cai perto dos 37 s: o dia do jogo dura 60 s, e isso não mudei.
+- **Segue aberto da 39ª:** gente parada na fogueira, a fila reta fora do muro, o miolo de
+  telhados, o meteoro visível caindo e o "Perigo" que abre com o Raio marcado.
