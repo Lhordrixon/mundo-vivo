@@ -421,3 +421,22 @@ sementes 7 e 701 a 705).
 - Continua reprovado: **planta**. É o próximo a resolver, junto com a noite escura demais
   para a obra, a gente parada na fogueira e a fila reta fora do muro.
 - Esta foi a primeira gravação desta versão. Resta uma.
+
+## Fila depois da vila (pedidos do Emannuel, passados pelo canal)
+
+Nada disto começa antes de a vila passar na leitura separada.
+
+1. **"Mentes", etapa 1:** o saber nasce de problema vivido (incêndio, cheia, fome), com
+   tentativa, falha e invento à vista, guardado em gente e em escrito. Sem religião, sem
+   internet, e sem dizer que é consciência real.
+2. **Os Altivos, etapa 1:** Borrasca, Cinéreo e Mirto, postos no mundo pelo jogador, como
+   bebê ou adulto. Tom sério. Nome, rosto e história nossos; o repositório não cita a
+   obra que inspirou. A arte é a do pacote que o Emannuel vai anexar; ainda não chegou
+   a esta sessão.
+3. Depois: os outros dez Altivos, e as etapas 2 a 4 de "Mentes".
+
+Das revisões do canal, ainda abertos na vila: plantar, a estação que vira logo depois
+do golpe, neve no chão com "Primavera" ou "Verão" no painel, casas iguais e coladas, a
+casa refeita na beira da cratera, e o contador do mundo que cai sem dizer a causa. As
+mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a alta para
+1.053 veio junto com o plantio mais demorado, e a causa exata não foi isolada.
