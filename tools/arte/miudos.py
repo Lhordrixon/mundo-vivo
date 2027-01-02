@@ -102,9 +102,9 @@ def utensilio(t, x, y, nome, graus, ferro):
     if nome == 'muda':  # na mão, com a raiz; depois, de pé no sulco
         base = y - 1 if not graus else 0
         px = x + 1 if not graus else x + 4
-        # Folha clara, quase amarela: verde sobre a roça verde, a muda não se via e a pessoa parecia parada.
-        for dx, dy, c in ((-1, 0, 'terra1'), (0, 0, 'terra1'), (1, 0, 'terra1'), (0, -1, 'fogo3'), (0, -2, 'fogo3'), (0, -3, 'fogo3'),
-                          (-1, -3, 'fogo3'), (-2, -4, 'fogo3'), (-1, -4, 'mata4'), (1, -3, 'fogo3'), (2, -4, 'fogo3'), (1, -4, 'mata4'), (0, -5, 'fogo3')):
+        # Torrão escuro, talo escuro e folha clara: toda verde sumia na roça, e toda amarela parecia trigo.
+        for dx, dy, c in ((-1, 0, 'terra1'), (0, 0, 'terra1'), (1, 0, 'terra1'), (0, -1, 'mata2'), (0, -2, 'mata2'), (0, -3, 'mata3'),
+                          (-1, -3, 'mata4'), (-2, -4, 'mata4'), (-1, -4, 'mata4'), (1, -3, 'mata4'), (2, -4, 'mata4'), (1, -4, 'mata4'), (0, -5, 'fogo3')):
             t.px(px + dx, base + dy, c)
         return
     if nome == 'semente':

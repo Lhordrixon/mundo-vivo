@@ -568,7 +568,8 @@ public final class VillageRenderer implements Disposable {
         return false;
     }
 
-    private static final float POLES_STAY_SECONDS = 6f;
+    /** Quem bate vai buscar material e volta: com 6 s, o andaime entrava e saía a cada viagem, e a casa piscava. */
+    private static final float POLES_STAY_SECONDS = 20f;
     private final float[] mannedAt;
 
     private static void drawHouse(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean turned) {

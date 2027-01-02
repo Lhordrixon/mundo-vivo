@@ -490,3 +490,14 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - Folha do mapa: `altivos-44x32.png` (13 linhas por 11 colunas, pé em 20,28) e o `.json`.
   Retratos, corpo inteiro e berços com `regioes.json` e `bercos.json`. Elenco em `elenco.json`.
 - A ordem não mudou: vila, Mentes etapa 1, Altivos etapa 1 (Borrasca, Cinéreo e Mirto).
+
+## Revisão do canal sobre a gravação das 3h22 (49d5964)
+
+- **Muda parecia trigo:** clareei demais. Agora tem torrão e talo escuros, folha verde-clara
+  e só a ponta amarela.
+- **Casa ao lado do moinho piscava no andaime:** o andaime saía 6 s depois que o pedreiro ia
+  buscar material e voltava na chegada do próximo. Agora espera 20 s.
+- **Neve com "Primavera" no painel:** a gravação acabou 2 s depois da virada, e a neve derrete
+  aos poucos, porque segura o crescimento das plantas. Não mudei a regra.
+- **Segue aberto:** a forja que cai e não volta; gente parada na mata e atrás do muro; foice
+  que bate no muro; três casas sobre a muralha norte; casas iguais; casa na borda da cratera.
