@@ -468,9 +468,13 @@ public final class Fire {
         }
     }
 
+    /** O golpe revirou o chão e a vila está em cima: o fogo dele pega menos, e acaba enquanto ainda se olha para lá. */
+    private static final float BY_A_CRATER = 0.3f;
+
     private void spreadFrom(int tile) {
         int x = tile % world.width();
         int y = tile / world.width();
+        boolean bySky = simulation.forces().isMournful(x + 0.5f, y + 0.5f);
         for (int row = Math.max(0, y - SPARK_TILES); row <= Math.min(world.height() - 1, y + SPARK_TILES); row++) {
             for (int column = Math.max(0, x - SPARK_TILES); column <= Math.min(world.width() - 1, x + SPARK_TILES); column++) {
                 int next = world.index(column, row);
@@ -480,6 +484,7 @@ public final class Fire {
                 int fuel = fuelAt(next);
                 boolean touching = Math.abs(row - y) <= 1 && Math.abs(column - x) <= 1;
                 float chance = touching ? CATCHES[fuel] * simulation.climate().dryness(next) : fuel == BUILDING ? SPARK_CHANCE : 0f;
+                chance *= bySky ? BY_A_CRATER : 1f;
                 if (chance > 0f && simulation.rng().chance(chance)) {
                     ignite(next);
                 }

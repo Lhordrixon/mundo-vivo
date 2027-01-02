@@ -1132,8 +1132,8 @@ public final class Simulation {
     /** Até onde se vai ajudar a erguer uma casa. */
     private static final float HELP_TILES = 18f;
 
-    private static final int[] RAISING_X = {-2, 2, -1, 1, -3, 3, -2, 2};
-    private static final int[] RAISING_Y = {1, 1, 2, 2, 0, 0, 2, 2};
+    private static final int[] RAISING_X = {-1, 1, -2, 2, -2, 2, -1, 1};
+    private static final int[] RAISING_Y = {1, 1, 1, 1, 0, 0, 2, 2};
 
     /** Na casa nova, um adulto à toa em cada quatro, e só quem já está perto: mais que isso, falta gente nas divisas. */
     private static final float NEW_HOUSE_TILES = 12f;
@@ -1217,10 +1217,13 @@ public final class Simulation {
         return false;
     }
 
+    /** De mais longe o martelo bate no ar, e não na casa. */
+    private static final float AT_THE_SITE = 2.7f;
+
     /** Parado junto de uma casa em obra da sua vila: está a erguê-la. Só olha: para o desenho. */
     public int raises(Creature c) {
         int site = siteFor(c);
-        return site != Villages.NONE && Math.hypot(c.x - site % world.width() - 0.5f, c.y - site / world.width() - 0.5f) <= 3.7f ? site : -1;
+        return site != Villages.NONE && Math.hypot(c.x - site % world.width() - 0.5f, c.y - site / world.width() - 0.5f) <= AT_THE_SITE ? site : -1;
     }
 
     /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */

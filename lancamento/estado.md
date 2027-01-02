@@ -363,3 +363,17 @@ sementes 7 e 701 a 705).
 - **Farol:** a luz é um leque liso, que enfraquece longe da lanterna.
 - Ainda de fora: pessoa e casa do povo de cogumelo com a mesma forma (é a cara desse
   povo; mudar a casa dele é arte grande), e os amontoados no canto de uma obra.
+
+## Depois da 36ª leitura
+
+- **Quem reergue bate na casa:** os lugares de trabalho ficam encostados nela, e o gesto
+  novo bate no andaime, com faísca, sem a cerca solta ao lado. Há teste.
+- **O fogo do meteoro acaba:** com uma chama por balde, a mata seca do outono queimava
+  sem fim. Em volta de uma cratera nova ele se espalha menos. Em 24 meteoros: fogo nos
+  24, baldes nos 24, 13 segundos em média, e nada aceso depois de 35. Há teste.
+- **Ninguém nada por cima das árvores:** na água rente à mata, a copa esconde a pessoa.
+- Casas de pé aos 41 segundos: 2,6 de 4. População de 12 mundos: 8.877 (entre 8.789 e
+  9.295 nas últimas medidas). Mortes em combate: 1.053, acima das 881 a 931 de antes.
+  Fica anotado para vigiar.
+- Ainda de fora: a estação pode mudar logo depois do golpe, porque o ano do mundo não
+  espera por ele; e o trabalho atrás de telhados.

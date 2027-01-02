@@ -358,7 +358,8 @@ class ForcesTest {
     @DisplayName("o entulho pega fogo na hora da batida, e a vila o apaga com baldes em menos de um minuto")
     void theRuinsBurnAndTheVillagePutsThemOut() {
         int doused = 0;
-        for (long seed : new long[] {1L, 2L, 3L}) {
+        int lit = 0;
+        for (long seed : new long[] {1L, 2L, 3L, 4L}) {
             Simulation sim = played(seed, 300f);
             int center = biggestVillage(sim);
             unleash(sim, Forces.Kind.METEOR, center);
@@ -369,7 +370,13 @@ class ForcesTest {
             for (int i = 0; i < sim.fire().count(); i++) {
                 burning += sim.villages().ruins().levelAt(sim.fire().burningAt(i)) != 0 ? 1 : 0;
             }
-            assertTrue(burning > 0, "nenhuma ruína em chamas, semente " + seed);
+            boolean dry = false; // a casa de palafita cai na água, e ali nada queima
+            for (int i = 0; i < sim.world().tileCount(); i++) {
+                dry |= sim.villages().ruins().levelAt(i) != 0
+                        && !sim.world().tileAtUnsafe(i % sim.world().width(), i / sim.world().width()).isWater();
+            }
+            assertTrue(burning > 0 || !dry, "nenhuma ruína em chamas, semente " + seed);
+            lit += burning;
             boolean water = false;
             for (float t = 0f; t < 50f; t += STEP) {
                 sim.step(STEP);
@@ -390,11 +397,35 @@ class ForcesTest {
             for (int i = 0; i < sim.fire().count(); i++) {
                 int tile = sim.fire().burningAt(i);
                 left += Math.hypot(tile % sim.world().width() - center % sim.world().width(),
-                        tile / sim.world().width() - center / sim.world().width()) < 8d ? 1 : 0;
+                        tile / sim.world().width() - center / sim.world().width()) < 14d ? 1 : 0;
             }
             assertEquals(0, left, "ainda arde, semente " + seed);
         }
-        assertTrue(doused >= 2, "só em " + doused + " de três vilas alguém jogou água");
+        assertTrue(lit >= 4, "só " + lit + " ruínas em chamas");
+        assertTrue(doused >= 2, "só em " + doused + " de quatro vilas alguém jogou água");
+    }
+
+    @Test
+    @DisplayName("quem reergue a casa bate nela, encostado, e não a dois passos")
+    void buildersStandAtTheHouse() {
+        int hands = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            unleash(sim, Forces.Kind.METEOR, biggestVillage(sim));
+            for (float t = 0f; t < 45f; t += STEP) {
+                sim.step(STEP);
+                for (int i = 0; i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    int site = sim.raises(c);
+                    if (site >= 0) {
+                        hands++;
+                        assertTrue(Math.hypot(c.x - site % sim.world().width() - 0.5f, c.y - site / sim.world().width() - 0.5f) < 2.8d,
+                                "martelo longe da obra, semente " + seed);
+                    }
+                }
+            }
+        }
+        assertTrue(hands > 100, "quase ninguém ergueu nada: " + hands);
     }
 
     @Test

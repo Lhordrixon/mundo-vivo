@@ -694,7 +694,7 @@ public final class CreatureRenderer {
         }
         int slot = c.slot();
         // Por cima da casa, da banca ou do moinho ninguém anda: quem passa ali está dentro ou atrás.
-        if (!c.soldier && c.id != poked && (!crowns.isKing(c) || c.state == CreatureState.SLEEPING) && simulation.raises(c) < 0 && !labour.isAtWork(c) && !simulation.staresAtCrater(c) && (isOnBuilding(c) || isBehindRoof(c))) {
+        if (!c.soldier && c.id != poked && (!crowns.isKing(c) || c.state == CreatureState.SLEEPING) && simulation.raises(c) < 0 && !labour.isAtWork(c) && !simulation.staresAtCrater(c) && (isOnBuilding(c) || isBehindRoof(c) || isBehindTrees(c))) {
             return true;
         }
         boolean idle = c.state == CreatureState.SLEEPING || c.state == CreatureState.WANDERING
@@ -746,6 +746,19 @@ public final class CreatureRenderer {
     }
 
     private static final float ROOF_TILES = 1.3f;
+
+    /** Na água rente à mata: a copa sobe até ali, e a cabeça com espuma aparecia nadando em cima das árvores. */
+    private boolean isBehindTrees(Creature c) {
+        if (!world.tileAtUnsafe(c.tileX(), c.tileY()).isWater()) {
+            return false;
+        }
+        for (int y = c.tileY() + 1; y <= Math.min(world.height() - 1, c.tileY() + 2); y++) {
+            if (simulation.flora().kindAt(world.index(c.tileX(), y)) == FloraMap.Kind.TREE) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /** Logo atrás de uma casa: dela para baixo nada se vê. */
     private boolean isBehindRoof(Creature c) {
@@ -1117,7 +1130,7 @@ public final class CreatureRenderer {
                 show(Figure.Gesture.SWEEP, (now + slot * 0.21f) / SWEEP_SECONDS); // primeiro sai o entulho
                 return;
             }
-            show(Figure.Gesture.BUILD, Trade.frameAt(Labour.Job.BUILD, slot, now));
+            show(Figure.Gesture.NAIL, Trade.frameAt(Labour.Job.BUILD, slot, now));
         } else if (watchesTheSky(c)) {
             // Mãos na cabeça, e cabeça baixa: cada um na sua vez, e ninguém vira estátua.
             if (comesDown) {

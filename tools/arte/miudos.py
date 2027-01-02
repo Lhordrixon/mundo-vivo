@@ -61,6 +61,9 @@ POSES = {
               (1, 2, (-3, 3), (-1, -4), (1, -5), ('foice', 5)), (0, -1, (-1, 1), (-3, -9), (3, -9), ('feixe', 0))],
     'ergue': [(-1, 0, (-2, 1), (4, -3), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (4, -3), (1, -10), ('martelo', -20)),
               (0, 0, (-2, 1), (4, -3), (0, -9), ('martelo', -70))],
+    # Na casa em obra: bate nela mesma, e não numa estaca à parte.
+    'prega': [(-1, 0, (-2, 1), (4, -6), (-2, -10), ('martelo', -130)), (1, 0, (-2, 1), (4, -7), (3, -9), ('martelo', -10)),
+              (0, 0, (-2, 1), (4, -6), (1, -10), ('martelo', -70))],
     'forja': [(-1, 0, (-2, 1), (5, -4), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (5, -5), (3, -9), ('martelo', -5)),
               (0, 0, (-2, 1), (5, -4), (1, -9), ('martelo', -70))],
     'fala': [(0, 0, (-1, 1), (-5, -5), (6, -5), 'voz'), (0, -1, (-1, 1), (-3, -2), (6, -9), 'voz2'),
@@ -372,6 +375,10 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         for x, y in ((14, -10), (16, -8), (13, -12), (17, -11)) if i == 2 else ((15, -6), (17, -4), (13, -13), (18, -8)):
             solta(t, x, y, 'areia2')
             solta(t, x + 1, y, 'areia1')
+    if gesto == 'prega' and i == 1:  # a batida
+        for x, y in ((12, -14), (14, -12), (15, -9), (14, -6), (12, -4)):
+            solta(t, x, y, 'branco')
+            solta(t, x + 1, y, 'fogo3')
     if gesto == 'senta':
         for x in range(-4, 3):
             t.px(x, -1, 'areia1' if x < 1 else 'areia2')
