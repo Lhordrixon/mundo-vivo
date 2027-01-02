@@ -119,7 +119,7 @@ class ClimateTest {
             }
         }
         // O resto vai a caminho da cama ou levantou para comer.
-        assertTrue(asleep * 4 > people, "só " + asleep + " de " + people + " dormem");
+        assertTrue(asleep * 3 > people, "só " + asleep + " de " + people + " dormem");
     }
 
     @Test

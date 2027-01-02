@@ -164,6 +164,13 @@ public final class Climate {
         return hour < NIGHT ? (NIGHT - hour) / (NIGHT - DUSK) : hour < DAWN ? 0f : (hour - DAWN) / (1f - DAWN);
     }
 
+    /** Do entardecer ao fim da noite: quem está à toa se recolhe antes de escurecer. */
+    boolean isLate(long id) {
+        return hour() > NIGHT - TURNS_IN && hour() < DAWN || isBedtime(id);
+    }
+
+    private static final float TURNS_IN = 0.05f;
+
     /** De noite, com a hora de deitar e de acordar um pouco diferente para cada um. */
     boolean isBedtime(long id) {
         float late = (id * 0x9E3779B1L >>> 8 & 0xFF) / 255f * 0.05f;

@@ -74,6 +74,8 @@ public final class Works {
     private static final int DEPOT_SECONDS = 20;
 
     static final int HOUSE_WOOD = 6;
+    /** A lenha da noite: a obra não a toca, ou a fogueira se apagava quando mais se precisa dela. */
+    private static final int NIGHT_WOOD = 2;
     static final int HOUSE_STONE = 6;
     /** A casa alta de madeira, dos orelhudos, no lugar da de pedra. */
     static final int TALL_HOUSE_WOOD = 10;
@@ -520,7 +522,7 @@ public final class Works {
             site[v] = Villages.NONE; // a casa caiu com a obra
         }
         if (mill[v] == Villages.NONE && plots[v * MAX_PLOTS] != Villages.NONE && villages.stageOf(v) > 0) {
-            if (stockOf(v, Good.WOOD) >= MILL_WOOD) {
+            if (stockOf(v, Good.WOOD) >= MILL_WOOD + NIGHT_WOOD) {
                 // Com um rio que dê conta por perto, o moinho é de roda; sem ele, de vento.
                 int spot = spotNear(v, plots[v * MAX_PLOTS], 1, true);
                 Place what = spot == Villages.NONE ? Place.MILL : Place.WATERMILL;
@@ -535,7 +537,7 @@ public final class Works {
                 return;
             }
         }
-        if (wantsForge(v) && stockOf(v, Good.WOOD) >= FORGE_WOOD && stockOf(v, Good.STONE) >= FORGE_STONE) {
+        if (wantsForge(v) && stockOf(v, Good.WOOD) >= FORGE_WOOD + NIGHT_WOOD && stockOf(v, Good.STONE) >= FORGE_STONE) {
             int spot = spotNear(v, villages.centerOf(v), 2);
             if (spot != Villages.NONE) {
                 spend(v, Good.WOOD, FORGE_WOOD);
@@ -553,8 +555,9 @@ public final class Works {
         int part = villages.standsOnRuins(house) ? 2 : 1;
         // Só chifrudo e toupeiro usam pedra na casa grande; os outros, madeira.
         boolean tall = !tent && !buildsInStone(v);
-        if (spend(v, tent || tall ? Good.WOOD : Good.STONE,
-                (tent ? HOUSE_WOOD : tall ? TALL_HOUSE_WOOD : HOUSE_STONE) / part)) {
+        Good what = tent || tall ? Good.WOOD : Good.STONE;
+        int cost = (tent ? HOUSE_WOOD : tall ? TALL_HOUSE_WOOD : HOUSE_STONE) / part;
+        if (stockOf(v, what) >= cost + (what == Good.WOOD ? NIGHT_WOOD : 0) && spend(v, what, cost)) {
             begin(v, house, HOUSE_LABOUR / part);
         }
     }

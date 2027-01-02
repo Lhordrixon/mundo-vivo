@@ -226,7 +226,7 @@ public final class Fire {
                 alight[alightCount++] = burning[i];
             }
         }
-        // Por fim a mata e o capim encostados nas casas: é por eles que o fogo entra e torna a entrar.
+        // Por fim a mata e o capim à vista da vila: é por eles que o fogo entra, e ninguém planta ao lado de uma chama.
         for (int i = 0; i < Math.min(count, LOOKS_AT) && alightCount < ALIGHT; i++) {
             if (fuelAt(burning[i]) != BUILDING && simulation.works().placeAt(burning[i]) != Works.Place.FIELD && isByAHouse(burning[i])) {
                 alight[alightCount++] = burning[i];
@@ -237,9 +237,18 @@ public final class Fire {
     private static final int LOOKS_AT = 200;
     private static final int BY_A_HOUSE = 3;
 
+    /** Até esta distância do meio da vila, o fogo na mata é problema dela. */
+    private static final float IN_SIGHT_TILES = 10f;
+
     private boolean isByAHouse(int tile) {
         int x = tile % world.width();
         int y = tile / world.width();
+        for (int v = 0; v < Villages.CAPACITY; v++) {
+            if (simulation.villages().exists(v) && simulation.villages().residentsOf(v) > 0
+                    && simulation.villages().squaredDistance(v, x + 0.5f, y + 0.5f) <= IN_SIGHT_TILES * IN_SIGHT_TILES) {
+                return true;
+            }
+        }
         for (int row = Math.max(0, y - BY_A_HOUSE); row <= Math.min(world.height() - 1, y + BY_A_HOUSE); row++) {
             for (int column = Math.max(0, x - BY_A_HOUSE); column <= Math.min(world.width() - 1, x + BY_A_HOUSE); column++) {
                 int near = world.index(column, row);

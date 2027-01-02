@@ -1091,6 +1091,15 @@ public final class Simulation {
                 c.targetTile = fallen;
             }
         }
+        // Caiu a tarde: quem passeia larga o passeio e vai para casa. Terminando a volta antes, chegava com o dia.
+        if (c.targetTile >= 0 && c.work == 0f && turnsIn(c)
+                && (int) (elapsedSeconds + (c.id & 15L) / 16f) != (int) (elapsedSeconds + (c.id & 15L) / 16f - dt)
+                && !boats.carries(c) && !raisesRuin(c)) {
+            int house = houseNearby(c);
+            if (house >= 0) {
+                c.targetTile = house;
+            }
+        }
         if (c.targetTile < 0 || moveToTile(c, c.targetTile, dt)) {
             // Com casa no chão, quem ainda está de pé adia o sono: a obra parava ao anoitecer.
             boolean bedtime = c.state == CreatureState.WANDERING && climate.isBedtime(c.id) && !raisesRuin(c);
@@ -1117,7 +1126,12 @@ public final class Simulation {
                     return;
                 }
             }
-            int home = tileTowardsHome(c);
+            int home = turnsIn(c) ? houseNearby(c) : -1;
+            if (home >= 0) { // já em casa, espera ali a hora de deitar
+                c.targetTile = home;
+                return;
+            }
+            home = tileTowardsHome(c);
             if (home < 0 && c.state == CreatureState.WANDERING) {
                 home = tileInTheVillage(c);
             }
@@ -1491,6 +1505,24 @@ public final class Simulation {
     /** De quantos em quantos passeios o plumado faz um longo, e até onde vai. */
     private static final float LONG_FLIGHT = 0.3f;
     private static final int LONG_FLIGHT_TILES = 15;
+
+    /** À toa, sem fome, e já escurece: é hora de se recolher. Quem tem fome fica perto da comida. */
+    private boolean turnsIn(Creature c) {
+        return c.state == CreatureState.WANDERING && !c.soldier && climate.isLate(c.id)
+                && c.hunger < TURNS_IN_FED * config.hungerSeekThreshold;
+    }
+
+    private static final float TURNS_IN_FED = 0.6f;
+
+    /** A casa desta pessoa, se fica perto, dá para ir em linha reta e ninguém cerca a vila; senão -1. */
+    private int houseNearby(Creature c) {
+        int home = c.factionId < 0 ? Villages.NONE : villages.nearestOf(c.factionId, c.x, c.y);
+        if (home == Villages.NONE || isUnderAttack(home) || villages.squaredDistance(home, c.x, c.y) > BED_TILES * BED_TILES) {
+            return -1;
+        }
+        int house = villages.houseFor(home, c.id);
+        return labour.isClear(c, house) ? house : -1;
+    }
 
     /** Em casa, deita; perto dela, toma o rumo de casa. @return se a pessoa já decidiu */
     private boolean lieDown(Creature c) {

@@ -1147,7 +1147,9 @@ public final class CreatureRenderer {
             int home = simulation.fire().dousedBy(c);
             facesLeft[slot] = home % world.width() + 0.5f < c.x;
             int beat = douseBeat(c);
-            show(Figure.Gesture.DOUSE, beat == 0 ? 0 : beat - 1);
+            // O arco desenhado sai de lado: com a chama acima ou abaixo, só o balde vira, e a água que voa é a que vai até ela.
+            boolean aside = Math.abs(home % world.width() + 0.5f - c.x) > 1.5f * Math.abs(home / world.width() + 0.5f - c.y);
+            show(Figure.Gesture.DOUSE, beat == 0 ? 0 : aside ? beat - 1 : Math.min(1, beat - 1));
             watered[slot] = home;
             if (beat == 3) {
                 throwWater(c, home, now);

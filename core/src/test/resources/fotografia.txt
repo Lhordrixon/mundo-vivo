@@ -6,58 +6,58 @@
    0 s | água: 200 das nascentes = 200 no mar + 0 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
    0 s | save: 387622 bytes, soma 73f95a1a
  200 s | terreno 1ab08a09
- 200 s | vida: 419 vivos, 638 nascidos, 136 de fome, 114 em luta, 519 mortos
- 200 s | reinos: 6 vivos, 14 vilas, 105 casas
+ 200 s | vida: 413 vivos, 633 nascidos, 106 de fome, 127 em luta, 521 mortos
+ 200 s | reinos: 6 vivos, 14 vilas, 100 casas
  200 s | leis 1111111121
- 200 s | crônica: 51 fatos; VILLAGE_SPARES/NOT_WORTH MARCH_BEGAN/LAND WAR_BEGAN/LAND MARCH_BEGAN/REVENGE
- 200 s | água: 8200 das nascentes = 7169 no mar + 1031 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
- 200 s | save: 481016 bytes, soma 68ad3d69
+ 200 s | crônica: 56 fatos; ALLIANCE_MADE/COMMON_ENEMY KING_CROWNED/CHILD MARCH_BEGAN/LAND WAR_BEGAN/LAND
+ 200 s | água: 8200 das nascentes = 7275 no mar + 925 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
+ 200 s | save: 481896 bytes, soma 00e35427
  200 s | terreno 79756df1
- 200 s | vida: 419 vivos, 638 nascidos, 136 de fome, 114 em luta, 519 mortos
- 200 s | reinos: 6 vivos, 14 vilas, 105 casas
+ 200 s | vida: 413 vivos, 633 nascidos, 106 de fome, 127 em luta, 521 mortos
+ 200 s | reinos: 6 vivos, 14 vilas, 100 casas
  200 s | leis 1111111121
- 200 s | crônica: 51 fatos; VILLAGE_SPARES/NOT_WORTH MARCH_BEGAN/LAND WAR_BEGAN/LAND MARCH_BEGAN/REVENGE
- 200 s | água: 8200 das nascentes = 7169 no mar + 1031 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
- 200 s | save: 481979 bytes, soma 7bbf1302
- 260 s | terreno 79756df1
- 260 s | vida: 368 vivos, 747 nascidos, 143 de fome, 146 em luta, 679 mortos
- 260 s | reinos: 5 vivos, 14 vilas, 120 casas
+ 200 s | crônica: 56 fatos; ALLIANCE_MADE/COMMON_ENEMY KING_CROWNED/CHILD MARCH_BEGAN/LAND WAR_BEGAN/LAND
+ 200 s | água: 8200 das nascentes = 7275 no mar + 925 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
+ 200 s | save: 482859 bytes, soma 8f0667e2
+ 260 s | terreno c109627e
+ 260 s | vida: 329 vivos, 716 nascidos, 118 de fome, 167 em luta, 691 mortos
+ 260 s | reinos: 6 vivos, 14 vilas, 118 casas
  260 s | leis 1111111121
- 260 s | crônica: 75 fatos; VILLAGE_DESERTED/COMBAT KING_CROWNED/CHILD MONSTER_LEFT/UNKNOWN KING_CROWNED/CHILD
- 260 s | água: 10600 das nascentes = 9241 no mar + 1359 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
- 260 s | save: 486595 bytes, soma f87d0e1a
- 350 s | terreno 24563c02
- 350 s | vida: 312 vivos, 899 nascidos, 153 de fome, 157 em luta, 887 mortos
- 350 s | reinos: 5 vivos, 13 vilas, 125 casas
+ 260 s | crônica: 82 fatos; KING_CROWNED/CHILD MONSTER_LEFT/UNKNOWN FAMILY_MOVED/HUNGER MONSTER_CAME/UNKNOWN
+ 260 s | água: 10600 das nascentes = 9381 no mar + 1219 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
+ 260 s | save: 485919 bytes, soma bdbd56f5
+ 350 s | terreno ce832800
+ 350 s | vida: 252 vivos, 850 nascidos, 129 de fome, 180 em luta, 902 mortos
+ 350 s | reinos: 5 vivos, 14 vilas, 128 casas
  350 s | leis 1111101131
- 350 s | crônica: 93 fatos; KING_CROWNED/CHILD FIRST_IRON/FORGE CRAFT_LEARNED/TAUGHT DEBT_PAID/PEACE
- 350 s | água: 14200 das nascentes = 12365 no mar + 1835 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
- 350 s | save: 495662 bytes, soma 08dfb2d1
- 470 s | terreno 724403c5
- 470 s | vida: 277 vivos, 1087 nascidos, 162 de fome, 171 em luta, 1110 mortos
- 470 s | reinos: 5 vivos, 13 vilas, 130 casas
+ 350 s | crônica: 102 fatos; KING_CROWNED/CHILD KING_CROWNED/CHILD CRAFT_LOST/OLD_AGE KING_CROWNED/CHILD
+ 350 s | água: 14200 das nascentes = 12584 no mar + 1616 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
+ 350 s | save: 493741 bytes, soma 9d8c2f42
+ 470 s | terreno e5d9100f
+ 470 s | vida: 183 vivos, 981 nascidos, 130 de fome, 216 em luta, 1108 mortos
+ 470 s | reinos: 5 vivos, 14 vilas, 127 casas
  470 s | leis 1111101131
- 470 s | crônica: 134 fatos; KING_CROWNED/CHILD KING_CROWNED/CHILD CRAFT_LOST/OLD_AGE CRAFT_LOST/DEPARTURE
- 470 s | água: 19000 das nascentes = 16608 no mar + 2392 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
- 470 s | save: 513102 bytes, soma b040a684
- 510 s | terreno 186710a1
- 510 s | vida: 279 vivos, 1154 nascidos, 162 de fome, 171 em luta, 1175 mortos
- 510 s | reinos: 5 vivos, 13 vilas, 131 casas
+ 470 s | crônica: 132 fatos; TREATY_SIGNED/PEACE WAR_ENDED/VICTORY VILLAGE_TAKEN/SIEGE MARCH_ENDED/LOSSES
+ 470 s | água: 19000 das nascentes = 16978 no mar + 2022 nas vilas + 0 na terra + 0 guardada; 0 barragens, 0 tiles secos
+ 470 s | save: 505107 bytes, soma e37f4a42
+ 510 s | terreno 9e821f8c
+ 510 s | vida: 186 vivos, 1028 nascidos, 130 de fome, 216 em luta, 1152 mortos
+ 510 s | reinos: 5 vivos, 14 vilas, 127 casas
  510 s | leis 1111101131
- 510 s | crônica: 145 fatos; KING_CROWNED/CHILD KING_CROWNED/CHILD CRAFT_LOST/OLD_AGE TREATY_ENDED/PEACE
- 510 s | água: 20600 das nascentes = 17895 no mar + 2465 nas vilas + 180 na terra + 60 guardada; 1 barragens, 10 tiles secos
- 510 s | save: 522212 bytes, soma 80e90eec
- 540 s | terreno a33b7e1d
- 540 s | vida: 288 vivos, 1204 nascidos, 162 de fome, 171 em luta, 1216 mortos
- 540 s | reinos: 5 vivos, 13 vilas, 131 casas
+ 510 s | crônica: 137 fatos; CRAFT_LEARNED/ALONE TREATY_ENDED/PEACE KING_CROWNED/CHILD MONSTER_LEFT/UNKNOWN
+ 510 s | água: 20600 das nascentes = 18260 no mar + 2100 nas vilas + 180 na terra + 60 guardada; 1 barragens, 10 tiles secos
+ 510 s | save: 509494 bytes, soma d51537cc
+ 540 s | terreno 4edb2ca8
+ 540 s | vida: 188 vivos, 1056 nascidos, 130 de fome, 216 em luta, 1178 mortos
+ 540 s | reinos: 5 vivos, 14 vilas, 127 casas
  540 s | leis 1111101131
- 540 s | crônica: 147 fatos; CRAFT_LEARNED/TAUGHT DEBT_PAID/PEACE KING_CROWNED/CHILD KING_CROWNED/CHILD
- 540 s | água: 21800 das nascentes = 18986 no mar + 2574 nas vilas + 180 na terra + 60 guardada; 1 barragens, 0 tiles secos
- 540 s | save: 527705 bytes, soma a585e3de
- 660 s | terreno e928d53a
- 660 s | vida: 566 vivos, 1664 nascidos, 162 de fome, 171 em luta, 1398 mortos
- 660 s | reinos: 5 vivos, 13 vilas, 133 casas
+ 540 s | crônica: 140 fatos; KING_CROWNED/CHILD TREATY_ENDED/PEACE KING_CROWNED/CHILD CRAFT_LEARNED/ALONE
+ 540 s | água: 21800 das nascentes = 19377 no mar + 2183 nas vilas + 180 na terra + 60 guardada; 1 barragens, 0 tiles secos
+ 540 s | save: 512582 bytes, soma b5bfbd4e
+ 660 s | terreno 430e68d5
+ 660 s | vida: 349 vivos, 1336 nascidos, 130 de fome, 216 em luta, 1297 mortos
+ 660 s | reinos: 4 vivos, 14 vilas, 126 casas
  660 s | leis 0101101131
- 660 s | crônica: 172 fatos; CRAFT_LEARNED/ALONE KING_CROWNED/CHILD VILLAGE_DESERTED/DEPARTURE KING_CROWNED/CHILD
- 660 s | água: 26600 das nascentes = 23383 no mar + 3037 nas vilas + 180 na terra + 0 guardada; 0 barragens, 0 tiles secos
- 660 s | save: 595299 bytes, soma fec7bc32
+ 660 s | crônica: 155 fatos; LAND_TAKEN/EMPTINESS VILLAGE_DESERTED/OLD_AGE MONSTER_CAME/UNKNOWN KING_CROWNED/CHILD
+ 660 s | água: 26600 das nascentes = 23887 no mar + 2533 nas vilas + 180 na terra + 0 guardada; 0 barragens, 0 tiles secos
+ 660 s | save: 552801 bytes, soma 91d2d2fe

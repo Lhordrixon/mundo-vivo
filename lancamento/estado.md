@@ -567,3 +567,24 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - **Morte:** quem está parado a até 5 passos vira-se para a lápide e baixa a cabeça.
 - **Em aberto:** gente no rio ao lado da ponte; marretas perto da fogueira; cesto sem mão;
   neve vazia; gente sobre copa de árvore; a tábua ou mesa levada a dois.
+
+## Depois da 44ª leitura (d0c15d9)
+
+- **Nota 6,5. Nenhum item reprovado, pela primeira vez**, mas vários "por pouco".
+  Leitura em `lancamento/vila/leitura-44.md`.
+- **Incêndio da mata:** a vila agora apaga o fogo que arde a até 10 passos do centro dela,
+  e não só o que encosta numa casa.
+- **Jato d'água:** com a chama acima ou abaixo, some o arco que saía de lado; fica só a água
+  que vai até ela.
+- **Noite, medida em 6 mundos:** só 15% das pessoas perto da vila dormiam, e 62% das fogueiras
+  estavam acesas. Quem está à toa e sem fome agora se recolhe ao entardecer, e a obra não gasta
+  as duas últimas lenhas. Ficou em cerca de 22% dormindo e 75% das fogueiras acesas. Não passa
+  muito disso porque cada pessoa come a cada uns 9 segundos.
+- **Erro no caminho:** a primeira versão fazia dormir no meio da rua. Um teste pegou.
+- **Equilíbrio em 12 mundos, 600 s** (antes → depois): gente 8.810 → 8.825; mortes de fome
+  905 → 1.045; combate 967 → 1.016. A fome subiu; entre versões sem mudança nela já variou de
+  806 a 971, então parte é acaso e parte pode ser real. Fica vigiada.
+- **Teste ajustado:** em `CraftsTest`, outro morador sentava na bancada e não saía mais. O teste
+  passou a liberar a bancada; o que ele confere não mudou.
+- **Em aberto:** centro amontoado; casas todas iguais; neve no começo; entulho da cratera que
+  some sozinho; andaime parado; quem corre vira borrão; nadador sobre copa de árvore.
