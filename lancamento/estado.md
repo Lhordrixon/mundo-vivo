@@ -464,3 +464,14 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - **Meteoro se vê descendo:** na gravação o toque era no alto da tela e a pedra descia por
   trás dos botões. O toque passa a ser mais abaixo na vila. "Perigo" abrir com o Raio marcado
   é de propósito (todo grupo abre com o primeiro poder pronto); não mudei.
+
+## Depois da 40ª leitura (89c6bef)
+
+- **Nota 6,5, e nenhum item reprovado.** Plantar, fugir e o desenho do golpe passaram "fraco".
+  A nota caiu em relação à 39ª (7,0) porque o mundo sorteado foi de neve, e a mata nevada
+  foi o maior ruído. Não escolho mundo pelo resultado.
+- **O que funcionou das mudanças:** a estação não virou no meio; o meteoro caiu dentro da
+  vila e à vista; a obra à noite se leu pelo clarão; plantar foi visto, ainda que na beira.
+- **Não dou a vila por passada.** Quem decide é o Emannuel, jogando. Antes de levar o padrão
+  a outros povos, ataco as três mudanças da leitura: mata nevada, estátuas, depois do golpe.
+- Foram as duas gravações desta versão. A próxima só com esses três pontos mexidos.
