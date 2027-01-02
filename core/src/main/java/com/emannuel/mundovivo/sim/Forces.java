@@ -979,6 +979,17 @@ public final class Forces {
         return false;
     }
 
+    /**
+     * Logo depois de um golpe ninguém morre de velho, e depois cada um vai na
+     * sua vez: soltos todos no mesmo instante, pareciam mortos pelo meteoro.
+     */
+    boolean holdsTheOld(Creature c) {
+        return isShaken(c.x, c.y) || sinceStrike(c.x, c.y) >= 0f && sinceStrike(c.x, c.y) < FIRST_OLD + c.id % OLD_TURNS;
+    }
+
+    private static final float FIRST_OLD = 14f;
+    private static final int OLD_TURNS = 30; // cabe no tempo da brasa
+
     /** Uma cratera ainda em brasa por perto, ou um meteoro a caminho: não é hora de festa nem de praça. */
     boolean isMournful(float atX, float atY) {
         for (int slot = 0; slot < CAPACITY; slot++) {
@@ -1069,8 +1080,12 @@ public final class Forces {
         float step = (float) Math.sqrt(stepX * stepX + stepY * stepY);
         float outX = now > 0.05f ? (c.x - x[slot]) / now : 1f;
         float outY = now > 0.05f ? (c.y - y[slot]) / now : 0f;
-        float side = outX * stepY - outY * stepX;
-        float turn = Math.abs(side) < 0.1f * step ? (c.id & 1L) == 0L ? 1f : -1f : Math.signum(side);
+        // O lado sai de aonde se quer chegar, e não deste passo: a trilha batida puxava o passo para
+        // um lado e o desvio para o outro, e um monte de gente ia e vinha no mesmo ponto até ter fome.
+        float goalX = c.targetTile >= 0 ? c.targetTile % world.width() + 0.5f - c.x : stepX;
+        float goalY = c.targetTile >= 0 ? c.targetTile / world.width() + 0.5f - c.y : stepY;
+        float side = outX * goalY - outY * goalX;
+        float turn = Math.abs(side) < 0.1f * (float) Math.sqrt(goalX * goalX + goalY * goalY) ? (c.id & 1L) == 0L ? 1f : -1f : Math.signum(side);
         float out = now < hotTiles(slot) - 0.3f ? 1f : 0f;
         if (out == 0f && c.targetTile >= 0 && awayFrom(slot, c.targetTile % world.width() + 0.5f, c.targetTile / world.width() + 0.5f) < hotTiles(slot)) {
             awayX = c.x; // o que queria está no meio da brasa: em vez de dar voltas, desiste

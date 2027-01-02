@@ -727,7 +727,8 @@ public final class Simulation {
             return;
         }
         // Com um meteoro a cair ali, a velhice espera: quem morria dela naquela hora parecia morto pelo golpe.
-        if (c.age >= (c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds) && !forces.isShaken(c.x, c.y)) {
+        if (c.age >= (c.maxAgeSeconds > 0f ? c.maxAgeSeconds : config.maxAgeSeconds) && !forces.holdsTheOld(c)) {
+            c.lastDamageCause = null; // a ferida de anos atrás não foi o que levou
             deathsByOldAge++;
             die(c, Chronicle.Cause.OLD_AGE);
             return;
@@ -2085,7 +2086,7 @@ public final class Simulation {
         }
         dx /= distance;
         dy /= distance;
-        if (distance > TRAIL_FROM_TILES) {
+        if (distance > TRAIL_FROM_TILES && !(c.species.isPerson() && forces.isEmber(c.x + dx, c.y + dy))) {
             // Um caminho batido quase no rumo atrai: é assim que ele se firma.
             int ahead = wearAhead(c, dx, dy);
             int left = wearAhead(c, dx * TURN_COS - dy * TURN_SIN, dy * TURN_COS + dx * TURN_SIN);

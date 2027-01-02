@@ -406,6 +406,65 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("depois do golpe os velhos não morrem todos no mesmo instante")
+    void theOldDoNotFallTogether() {
+        Simulation sim = played(2L, 300f);
+        int center = biggestVillage(sim);
+        float atX = center % sim.world().width() + 0.5f;
+        float atY = center / sim.world().width() + 0.5f;
+        unleash(sim, Forces.Kind.METEOR, center);
+        run(sim, Forces.FALL_SECONDS + 1f);
+        int old = 0;
+        for (int i = 0; i < sim.population(); i++) {
+            Creature c = sim.creatures().activeAt(i);
+            if (Math.hypot(c.x - atX, c.y - atY) < 12d && c.isAdult(new CreatureConfig())) {
+                c.age = c.maxAgeSeconds + 1f;
+                old++;
+            }
+        }
+        assertTrue(old >= 8, "gente demais de menos: " + old);
+        long before = sim.deathsByOldAge();
+        long most = 0L;
+        for (int second = 0; second < 40; second++) {
+            run(sim, 1f);
+            most = Math.max(most, sim.deathsByOldAge() - before);
+            before = sim.deathsByOldAge();
+        }
+        assertTrue(most <= Math.max(3, old / 4), most + " de " + old + " caíram no mesmo segundo");
+    }
+
+    @Test
+    @DisplayName("ninguém fica preso na beira da cratera, indo e vindo no mesmo ponto")
+    void nobodyGetsStuckAtTheRim() {
+        for (long seed : new long[] {3L, 7L}) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            float atX = center % sim.world().width() + 0.5f;
+            float atY = center / sim.world().width() + 0.5f;
+            unleash(sim, Forces.Kind.METEOR, center);
+            run(sim, Forces.FALL_SECONDS + 16f);
+            java.util.Map<Long, float[]> was = new java.util.HashMap<>();
+            for (int i = 0; i < sim.population(); i++) {
+                Creature c = sim.creatures().activeAt(i);
+                if (c.targetTile >= 0 && Math.hypot(c.x - atX, c.y - atY) < 4.5d) {
+                    was.put(c.id, new float[] {c.x, c.y, c.targetTile});
+                }
+            }
+            run(sim, 8f);
+            int stuck = 0;
+            for (int i = 0; i < sim.population(); i++) {
+                Creature c = sim.creatures().activeAt(i);
+                float[] from = was.get(c.id);
+                if (from != null && from[2] == c.targetTile && Math.hypot(c.x - from[0], c.y - from[1]) < 0.7d
+                        && !sim.labour().isAtWork(c) && !sim.staresAtCrater(c) && !sim.isTalking(c) && sim.raises(c) < 0) {
+                    stuck++;
+                }
+            }
+            assertTrue(stuck <= 2, stuck + " presos na beira, semente " + seed);
+        }
+    }
+
+    @Test
     @DisplayName("quem reergue a casa bate nela, encostado, e não a dois passos")
     void buildersStandAtTheHouse() {
         int hands = 0;

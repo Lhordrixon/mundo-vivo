@@ -186,6 +186,40 @@ class TerrainPainterTest {
     }
 
     @Test
+    @DisplayName("a árvore que queimou deixa um tronco preto de pé, que some com a cinza")
+    void aBurntTreeLeavesATrunk() {
+        Simulation sim = new Simulation(
+                WorldGenerator.generate(WorldConfig.small(4L)),
+                new CreatureConfig());
+        World world = sim.world();
+        TerrainPainter painter = new TerrainPainter(world, sim.flora(), null, sim.fire());
+        PlayerPowers powers = new PlayerPowers(sim);
+        for (int tile = 0; tile < world.tileCount(); tile++) {
+            if (sim.flora().kindAt(tile) == FloraMap.Kind.TREE && sim.flora().growthAt(tile) >= FloraMap.GROWN) {
+                powers.igniteAt(tile % world.width(), tile / world.width());
+            }
+        }
+        boolean[] trunk = new boolean[world.tileCount()];
+        int trunks = 0;
+        for (int second = 0; second < 60; second++) {
+            for (int i = 0; i < 20; i++) {
+                sim.step(0.05f);
+            }
+            for (int tile = 0; tile < world.tileCount(); tile++) {
+                painter.lookOf(tile % world.width(), tile / world.width());
+                int thing = painter.thingIndexAt(tile % world.width(), tile / world.width());
+                if (!trunk[tile] && thing >= FloraArt.adult(FloraArt.Kind.CHARRED, 0)
+                        && thing <= FloraArt.adult(FloraArt.Kind.CHARRED, FloraArt.VARIANTS - 1)) {
+                    trunk[tile] = true;
+                    trunks++;
+                    assertTrue(sim.fire().ashAt(tile) > 0, "tronco queimado sem cinza");
+                }
+            }
+        }
+        assertTrue(trunks >= 1, "nada ficou da mata queimada");
+    }
+
+    @Test
     @DisplayName("o leito que secou não se parece com o rio que corre, e quem repinta sabe a diferença")
     void aDryBedLooksDry() {
         Simulation sim = new Simulation(WorldGenerator.generate(WorldConfig.medium(205L)), new CreatureConfig());

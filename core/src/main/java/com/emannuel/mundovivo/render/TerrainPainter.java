@@ -88,6 +88,8 @@ final class TerrainPainter {
     /** Onde queimou; nulo não pinta cinza. E o quanto cada tile está pintado: 0, 1 ou 2. */
     private final Fire fire;
     private final byte[] burnt;
+    /** Onde havia árvore quando o fogo passou: fica o tronco preto enquanto o chão está preto. */
+    private final boolean[] hadTree;
 
     /** De onde se sabe que rio secou; nulo, nenhum. E se cada tile está pintado seco. */
     private Waters waters;
@@ -114,6 +116,7 @@ final class TerrainPainter {
         this.trail = new byte[world.tileCount()];
         this.fire = fire;
         this.burnt = new byte[world.tileCount()];
+        this.hadTree = new boolean[world.tileCount()];
         this.dry = new byte[world.tileCount()];
         for (int tile = 0; tile < trail.length; tile++) {
             followGround(tile);
@@ -152,6 +155,8 @@ final class TerrainPainter {
         if (fire != null) {
             int ash = fire.ashAt(tile);
             burnt[tile] = (byte) (ash >= THICK_ASH ? 2 : ash >= THIN_ASH ? 1 : 0);
+            hadTree[tile] = flora != null && flora.kindAt(tile) == FloraMap.Kind.TREE ? flora.growthAt(tile) >= FloraMap.YOUNG
+                    : hadTree[tile] && burnt[tile] == 2 && canKeepATrunk(world.tileAtUnsafe(tile % world.width(), tile / world.width()));
         }
         dry[tile] = (byte) (waters != null && waters.isDry(tile) ? 1 : 0);
         if (trails == null) {
@@ -164,6 +169,11 @@ final class TerrainPainter {
             down = 1;
         }
         trail[tile] = (byte) (trails.isRoad(tile) ? ROAD : Math.max(up, Math.min(down, trail[tile])));
+    }
+
+    /** Na cratera e na água não fica tronco nenhum. */
+    private static boolean canKeepATrunk(TileType type) {
+        return type.walkable() && type != TileType.ROCK && !type.isWater();
     }
 
     /** Pelo menos dois dos quatro vizinhos são chão batido. */
@@ -730,7 +740,7 @@ final class TerrainPainter {
         int tile = world.index(x, y);
         FloraMap.Kind what = flora.kindAt(tile);
         if (what == FloraMap.Kind.NONE) {
-            return -1;
+            return hadTree[tile] ? FloraArt.adult(FloraArt.Kind.CHARRED, (hash(x, y, 31) >>> 23 & 31) % FloraArt.VARIANTS) : -1;
         }
         int growth = flora.growthAt(tile);
         int random = hash(x, y, 31);

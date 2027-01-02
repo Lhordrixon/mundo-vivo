@@ -377,3 +377,21 @@ sementes 7 e 701 a 705).
   Fica anotado para vigiar.
 - Ainda de fora: a estação pode mudar logo depois do golpe, porque o ano do mundo não
   espera por ele; e o trabalho atrás de telhados.
+
+## Depois da 37ª leitura
+
+- **As mortes em massa eram defeito nosso.** Com o meteoro caindo, a velhice esperava
+  11 segundos, e depois levava todos de uma vez. Agora cada um vai na sua vez. Em 48
+  meteoros, as levas de três ou mais mortes no mesmo meio segundo caíram de 32 para 1.
+  Há teste.
+- **Gente presa na beira da cratera.** Achado ao investigar a morte em leva: a trilha
+  batida puxava o passo para um lado e o desvio da brasa para o outro. Até 30 pessoas
+  iam e vinham no mesmo ponto até passar fome. Agora o maior monte é de 7. Há teste.
+- **Balão errado:** quem morria de velho mostrava o balão de uma ferida antiga. Não mais.
+- **Plantar se vê:** leva 2,4 segundos em vez de 1,5, o gesto inteiro cabe, e a pessoa
+  planta também os pedaços dos lados. Só demorar mais custava 17% da população; assim
+  custa cerca de 2% (8.749 em 12 mundos).
+- **A mata queimada deixa troncos pretos de pé**, que somem com a cinza. Há teste.
+- **Menos torre de gente:** cada um pede mais espaço de altura, e a coroa fica na cabeça
+  do rei, por baixo da carga.
+- Fogo em 23 de 24 meteoros, baldes em 22, 11 segundos em média.

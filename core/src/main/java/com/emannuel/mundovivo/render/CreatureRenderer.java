@@ -316,7 +316,7 @@ public final class CreatureRenderer {
         int size = crowded ? CROWD_CELL : 1;
         int cellX = c.tileX() / size;
         int cellY = c.tileY() / size;
-        for (int y = cellY - 1; y <= cellY + 1 && !always; y++) {
+        for (int y = cellY - 2; y <= cellY + 2 && !always; y++) {
             for (int x = cellX - 2; x <= cellX + 2; x++) {
                 int cell = Math.max(0, Math.min(crowdAt.length / crowdWide - 1, y)) * crowdWide + Math.max(0, Math.min(crowdWide - 1, x));
                 if (crowdAt[cell] == frame && !(simulation.isTalking(c) && sameTalk(c.work, crowdTalk[cell])) && Math.abs(crowdX[cell] - c.x) < (crowded ? FAR_ELBOW_X : ELBOW_X) * room * size && Math.abs(crowdY[cell] - c.y) < (crowded ? FAR_ELBOW_Y : ELBOW_Y) * room * size) {
@@ -334,7 +334,7 @@ public final class CreatureRenderer {
 
     /** Quanto de lado e de fundo cada um pede para si, em tiles: menos que isto, os dois viram uma mancha só. */
     private static final float ELBOW_X = 1.4f;
-    private static final float ELBOW_Y = 1f;
+    private static final float ELBOW_Y = 1.3f; // um boneco de chapéu tem mais de um tile e meio: com um só, três viravam uma torre
     /** De longe a conta já é por pedaços maiores de chão. */
     private static final float FAR_ELBOW_X = 1.15f;
     private static final float FAR_ELBOW_Y = 0.8f;
@@ -1054,13 +1054,14 @@ public final class CreatureRenderer {
             shed(labour.jobOf(c), x, y, scale, left);
         }
         float head = y + (figure.tall - 1) * scale;
+        if (crowns.isKing(c)) {
+            Figure.place(batch, sprites.crown(), x, head - scale, scale, left); // na cabeça: por cima do feixe, era o feixe que reinava
+            head += c.cargo == Works.Good.NONE ? 0f : 2f * scale;
+        }
         if (c.cargo != Works.Good.NONE && !labour.isAtWork(c)) {
             Sheet.Piece load = sprites.cargo(c.cargo);
             Figure.place(batch, load, x, head, scale, left);
             head += (load.height() - 1) * scale;
-        }
-        if (crowns.isKing(c)) {
-            Figure.place(batch, sprites.crown(), x, head - scale, scale, left); // por cima da carga
         }
         batch.setColor(Color.WHITE);
     }

@@ -14,7 +14,7 @@ package com.emannuel.mundovivo.render;
 final class FloraArt {
 
     enum Kind {
-        BROADLEAF, TALL, JUNGLE, CONIFER, SNOWY_CONIFER, ACACIA, PALM, CACTUS, DEAD, BUSH, ROCK, SNOWY_ROCK, ORE;
+        BROADLEAF, TALL, JUNGLE, CONIFER, SNOWY_CONIFER, ACACIA, PALM, CACTUS, DEAD, BUSH, ROCK, SNOWY_ROCK, ORE, CHARRED;
 
         static final Kind[] VALUES = values();
     }
@@ -127,6 +127,7 @@ final class FloraArt {
             case SNOWY_CONIFER: return conifer(PINE[1], SNOW, 7, salt);
             case ACACIA:    return round(DRY, 4.2f, 0.5f, 2, salt);
             case DEAD:      return dead(-4, salt);
+            case CHARRED:   return charred(0, salt);
             case PALM:      return round(WET[0], 3f, 0.6f, 2, salt);
             case CACTUS:    return cactus(-3);
             case BUSH:      return round(OAK[1], 2.4f, 0.7f, -1, salt);
@@ -168,6 +169,7 @@ final class FloraArt {
             case PALM:      return palm(v, salt);
             case CACTUS:    return cactus(v);
             case DEAD:      return dead(v, salt);
+            case CHARRED:   return charred(v, salt);
             case BUSH:      return round(v % 3 == 2 ? SWAMP : OAK[v % 3], 3f + v * 0.35f, 0.7f, -1, salt);
             case ROCK:      return rock(v, false, salt);
             case SNOWY_ROCK: return rock(v, true, salt);
@@ -327,6 +329,31 @@ final class FloraArt {
                 d.set(left + i, y, CACTUS[i == 0 ? 4 : i == thick - 1 ? 1 : y % 2 == 0 ? 2 : 3]);
             }
         }
+    }
+
+    /** O que o fogo deixa de uma árvore: o tronco preto, de pé, com brasa no pé. Alto, para passar das copas da frente. */
+    private static Drawing charred(int v, int salt) {
+        int tall = 15 + v;
+        Drawing d = new Drawing(15, tall + 1, 7, tall);
+        for (int y = 2; y <= tall; y++) {
+            int half = y > tall - 2 ? 2 : 1;
+            for (int x = 7 - half; x <= 7 + half; x++) {
+                d.set(x, y, x < 7 ? Palette.GREY_1 : Palette.INK);
+            }
+        }
+        d.set(7, 1, Palette.INK); // a ponta quebrada
+        for (int b = 0; b < 3; b++) {
+            int side = (b + v) % 2 == 0 ? -1 : 1;
+            int y = 5 + b * 3;
+            int reach = 3 + (int) (unit(salt, b, 5) * 3f);
+            for (int i = 1; i <= reach; i++) {
+                d.set(7 + side * i, y - i / 2, side < 0 ? Palette.GREY_1 : Palette.INK);
+            }
+        }
+        d.set(7, tall - 1, Palette.FIRE_1);
+        d.set(8, tall - 3, Palette.RED_2);
+        d.set(6, tall - 5, Palette.FIRE_1);
+        return d;
     }
 
     private static Drawing dead(int v, int salt) {

@@ -28,6 +28,11 @@ public final class Labour {
     private static final float CHOP_SECONDS = 4f;
     private static final float MINE_SECONDS = 5f;
     private static final float FIELD_SECONDS = 1.5f;
+    /**
+     * Plantar é mais demorado que ceifar: abrir o sulco, pôr a muda e firmá-la. Em segundo e meio ninguém via.
+     * No mesmo tempo ele planta também os pedaços dos lados, e a vila não passa fome por isso.
+     */
+    private static final float SOW_SECONDS = 2.4f;
 
     /** O que sai de uma viagem, e quanto da pedra ela gasta. */
     private static final int LOG = 2;
@@ -421,8 +426,9 @@ public final class Labour {
                 }
                 break;
             case SOW:
-                if (c.work >= FIELD_SECONDS) {
+                if (c.work >= SOW_SECONDS) {
                     works.sow(tile);
+                    sowBeside(tile);
                     rest(c);
                 }
                 break;
@@ -436,6 +442,17 @@ public final class Labour {
                     pickUp(c, Works.Good.GRAIN, SHEAF);
                 }
                 break;
+        }
+    }
+
+    /** Os pedaços nus dos dois lados, na mesma fileira. */
+    private void sowBeside(int tile) {
+        int x = tile % world.width();
+        if (x > 0) {
+            works.sow(tile - 1); // o que não é roça nua fica como está
+        }
+        if (x + 1 < world.width()) {
+            works.sow(tile + 1);
         }
     }
 
