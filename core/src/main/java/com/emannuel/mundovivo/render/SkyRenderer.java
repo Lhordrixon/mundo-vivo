@@ -50,7 +50,11 @@ public final class SkyRenderer implements Disposable {
     private static final float CLOUD_WHOLE = 0.9f;
 
     private static final Color NIGHT = new Color(0.58f, 0.64f, 0.90f, 1f);
-    private static final Color SUNSET = new Color(1f, 0.80f, 0.66f, 1f);
+    /** Rosado, e não laranja: a neve no poente alaranjado parecia lama. */
+    private static final Color SUNSET = new Color(1f, 0.86f, 0.80f, 1f);
+    /** A noite sobre a gente, que se tem de ver; o resto do escuro cai só no chão, na planta e na casa. */
+    private static final Color NIGHT_ON_PEOPLE = new Color(0.82f, 0.86f, 0.98f, 1f);
+    private static final Color NIGHT_ON_GROUND = new Color(0.58f, 0.63f, 0.83f, 1f);
 
     private static final String VERTEX = "attribute vec4 a_position;\n"
             + "attribute vec4 a_color;\n"
@@ -84,6 +88,7 @@ public final class SkyRenderer implements Disposable {
             + "uniform vec2 u_size;\n"
             + "uniform float u_autumn;\n"
             + "uniform float u_bare;\n"
+            + "uniform vec3 u_night;\n"
             + "void main() {\n"
             + "  vec4 c = texture2D(u_texture, v_texCoords);\n"
             + "  if (v_color.b > 0.01 || v_color.r < 0.99) {\n"
@@ -118,7 +123,7 @@ public final class SkyRenderer implements Disposable {
             + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : ground * (0.45 * step(0.21, edge) + 0.55 * step(0.26, edge));\n"
             // Chão branco puro era o ponto mais claro da tela, e a gente sumia nele; azul, sumia o povo azul: neve quase cinza.
             + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : vec3(0.50, 0.55, 0.64) + 0.46 * light, cover * (v_color.g < 0.98 ? 0.92 : 0.90 * (0.45 + 0.55 * smoothstep(0.20, 0.42, light))));\n"
-            + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
+            + "  gl_FragColor = vec4(c.rgb * u_night, c.a * v_color.a);\n"
             + "}\n";
 
     private final Simulation simulation;
@@ -263,6 +268,9 @@ public final class SkyRenderer implements Disposable {
         program.setUniformf("u_size", worldWidth, worldHeight);
         program.setUniformf("u_autumn", autumn());
         program.setUniformf("u_bare", bare());
+        float dark = Math.max(0f, 1f - 2f * climate.daylight());
+        program.setUniformf("u_night", 1f - (1f - NIGHT_ON_GROUND.r) * dark, 1f - (1f - NIGHT_ON_GROUND.g) * dark,
+                1f - (1f - NIGHT_ON_GROUND.b) * dark);
     }
 
     public void end(SpriteBatch batch) {
@@ -279,6 +287,16 @@ public final class SkyRenderer implements Disposable {
             nature.r = light;
             nature.b = light;
         }
+        return nature;
+    }
+
+    /** A cor de chão que escurece à noite mas não pega neve: o trigo maduro, que tem de ser dourado para se ver colher. */
+    Color snowless(float light) {
+        float dark = program == null ? 0f : Math.max(0f, 1f - 2f * climate.daylight());
+        nature.r = light * (1f - (1f - NIGHT_ON_GROUND.r) * dark);
+        nature.g = light * (1f - (1f - NIGHT_ON_GROUND.g) * dark);
+        nature.b = light * (1f - (1f - NIGHT_ON_GROUND.b) * dark);
+        nature.a = 1f;
         return nature;
     }
 
@@ -402,7 +420,7 @@ public final class SkyRenderer implements Disposable {
         }
         // Do dia ao poente, e do poente à noite: o meio do caminho é cor de fogo.
         Color from = day > 0.5f ? Color.WHITE : SUNSET;
-        Color to = day > 0.5f ? SUNSET : NIGHT;
+        Color to = day > 0.5f ? SUNSET : program == null ? NIGHT : NIGHT_ON_PEOPLE;
         float t = day > 0.5f ? (1f - day) * 2f : 1f - day * 2f;
         batch.setColor(from.r + (to.r - from.r) * t, from.g + (to.g - from.g) * t, from.b + (to.b - from.b) * t, 1f);
         batch.setBlendFunction(GL20.GL_DST_COLOR, GL20.GL_ZERO);
@@ -468,7 +486,7 @@ public final class SkyRenderer implements Disposable {
         }
     }
 
-    private static final float PERSON_LIGHT = 0.20f;
+    private static final float PERSON_LIGHT = 0.07f;
 
     private int fireBeside(Fire fire, int tile) {
         int width = world.width();

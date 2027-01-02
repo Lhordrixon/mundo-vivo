@@ -294,7 +294,7 @@ public final class Fire {
         float dx = home % world.width() + 0.5f - c.x;
         float dy = home / world.width() + 0.5f - c.y;
         int here = dx * dx + dy * dy <= reach * reach ? spotAt(c.tileX(), c.tileY()) : -1;
-        if (here >= 0 && simulation.isInSight(here)) {
+        if (here >= 0 && isInPlainView(here)) {
             return here;
         }
         int hidden = here;
@@ -302,7 +302,7 @@ public final class Fire {
             int place = (int) ((c.id >> 1) + turn & 7L);
             boolean far = turn >= SPOT_X.length;
             int spot = spotAt(home % world.width() + (far ? FAR_X : SPOT_X)[place], home / world.width() + (far ? FAR_Y : SPOT_Y)[place]);
-            if (spot >= 0 && simulation.isInSight(spot)) {
+            if (spot >= 0 && isInPlainView(spot)) {
                 return spot;
             }
             hidden = hidden < 0 ? spot : hidden;
@@ -310,6 +310,26 @@ public final class Fire {
         return hidden; // atrás de um telhado, só quando não há outro lugar
     }
 
+    /** À vista, e sem a casa grande na frente: ela tapa mais chão do que as outras, e a água saía de trás do telhado. */
+    private boolean isInPlainView(int spot) {
+        if (!simulation.isInSight(spot)) {
+            return false;
+        }
+        int x = spot % world.width();
+        int y = spot / world.width();
+        for (int row = y; row <= Math.min(world.height() - 1, y + HALL_TILES); row++) {
+            for (int column = Math.max(0, x - 2); column <= Math.min(world.width() - 1, x + 2); column++) {
+                int near = world.index(column, row);
+                int v = simulation.villages().villageAt(near);
+                if (v != Villages.NONE && simulation.villages().centerOf(v) == near) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static final int HALL_TILES = 3;
     private static final int HEARTH_TILES = 2;
 
     /** Dali a água passaria pela fogueira da praça, e parecia que era ela que apagavam. */
@@ -366,6 +386,10 @@ public final class Fire {
         if (home < 0) {
             return;
         }
+        if (c.targetTile != home) { // outro fogo, outro balde: o fôlego do anterior não conta como água neste
+            c.targetTile = home;
+            c.work = 0f;
+        }
         boolean building = fuelAt(home) == BUILDING;
         float before = Math.max(0f, c.work);
         c.work = before + dt;
@@ -375,11 +399,12 @@ public final class Fire {
         if ((int) (c.work / BUCKET_SECONDS) == (int) (before / BUCKET_SECONDS)) {
             return;
         }
+        boolean rubble = isRubble(home);
         boolean second = c.work >= 2f * BUCKET_SECONDS;
         if (second) {
             c.work = 0f;
         }
-        if (simulation.rng().chance(building ? BUCKET_CHANCE : second ? 1f : FIRST_BUCKET_CHANCE)) {
+        if (simulation.rng().chance(building ? BUCKET_CHANCE : rubble ? RUBBLE_CHANCE : second ? 1f : FIRST_BUCKET_CHANCE)) {
             c.work = BREATH_SECONDS;
             if (building) {
                 water(home);
@@ -411,6 +436,28 @@ public final class Fire {
     /** Segundos de fogo que restam ao que já levou água: chama baixa. */
     private static final byte HELD = 2;
     private static final byte LOWERED = 5;
+    /** O entulho é alto e leva vários baldes: com um só, a água mal se via. */
+    private static final float RUBBLE_CHANCE = 0.1f;
+    /** A chance, a cada segundo, de o entulho se consumir mesmo com gente a caminho: ninguém chega sempre. */
+    private static final float GIVES_UP = 0.06f;
+
+    private boolean isRubble(int tile) {
+        return simulation.villages().ruins().levelAt(tile) != 0 && simulation.villages().villageAt(tile) == Villages.NONE;
+    }
+
+    /** O entulho arde até os baldes chegarem: apagava-se sozinho bem quando o primeiro vizinho punha o pé ali. */
+    private boolean waitsForTheBuckets(int tile) {
+        if (left[tile] != LOWERED || !isRubble(tile)) {
+            return false;
+        }
+        for (int i = 0, n = simulation.population(); i < n; i++) {
+            Creature c = simulation.creatures().activeAt(i);
+            if (simulation.canHelp(c) && homeToSave(c) == tile) {
+                return !simulation.rng().chance(GIVES_UP);
+            }
+        }
+        return false;
+    }
 
     /** A chuva apaga; o que queimava fica chamuscado, mas de pé. */
     void water(int tile) {
@@ -458,7 +505,7 @@ public final class Fire {
         for (int i = count - 1; i >= 0; i--) {
             int tile = burning[i];
             spreadFrom(tile);
-            if (--left[tile] == 0) {
+            if (!waitsForTheBuckets(tile) && --left[tile] == 0) {
                 putOut(i);
                 consume(tile);
             }

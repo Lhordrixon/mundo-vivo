@@ -248,6 +248,41 @@ class FireTest {
     }
 
     @Test
+    @DisplayName("o entulho que o meteoro acendeu arde até os baldes chegarem, e leva água antes de apagar")
+    void theRubbleWaitsForTheBuckets() {
+        int fires = 0;
+        int watered = 0;
+        for (long seed = 1L; seed <= 6L; seed++) {
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
+            run(sim, 300f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                int tile = sim.villages().exists(v) && sim.villages().residentsOf(v) >= 10 ? sim.villages().centerOf(v) : -1;
+                if (tile < 0 || !sim.villages().destroyHouse(tile, Chronicle.Cause.METEOR) || sim.villages().ruins().levelAt(tile) == 0
+                        || !sim.fire().kindle(tile, Chronicle.Cause.METEOR)) {
+                    continue;
+                }
+                fires++;
+                float thrown = 0f;
+                float burned = 0f;
+                for (; burned < 90f && sim.fire().isBurning(tile); burned += STEP) {
+                    sim.climate().clearSky();
+                    boolean wet = false;
+                    for (int i = 0; i < sim.population(); i++) {
+                        wet |= sim.fire().dousedBy(sim.creatures().activeAt(i)) == tile;
+                    }
+                    thrown += wet ? STEP : 0f;
+                    sim.step(STEP);
+                }
+                assertFalse(sim.fire().isBurning(tile), "o entulho nunca se apagou, semente " + seed);
+                watered += thrown >= Fire.BUCKET_SECONDS - 2 * STEP ? 1 : 0;
+                run(sim, 30f);
+            }
+        }
+        assertTrue(fires >= 4, "só " + fires + " entulhos");
+        assertTrue(watered >= fires * 3 / 4, "só " + watered + " de " + fires + " levaram água");
+    }
+
+    @Test
     @DisplayName("um balde apaga uma chama só: as encostadas abaixam e ficam para o balde seguinte")
     void oneBucketOneFlame() {
         int seen = 0;

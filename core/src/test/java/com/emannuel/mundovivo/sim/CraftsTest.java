@@ -117,14 +117,29 @@ class CraftsTest {
             if (pupil != null && smith != null && pupil.work > 0f && smith.work > 0f) {
                 return pupil;
             }
+            if (i % 300 == 0) {
+                StringBuilder b = new StringBuilder("DIZ " + i / 30 + " pupil " + (pupil == null ? "-" : pupil.id + ":" + pupil.work) + " smith " + (smith == null ? "-" : smith.id + ":" + smith.work) + " forja " + sim.works().forgeOf(V) % 40 + "," + sim.works().forgeOf(V) / 40 + " |");
+                everyone(sim, c -> b.append(c.id + (c.craft > 0 ? "*" : "") + " " + c.state + "/" + sim.labour().jobOf(c) + "@" + (int) c.x + "," + (int) c.y + ">" + c.targetTile % 40 + "," + c.targetTile / 40 + (isHeir(sim, c) ? "H" : "") + "; "));
+                System.out.println(b);
+            }
             // Se o mestre estava na obra, quem ia aprender começa sozinho: isso aqui não conta.
             everyone(sim, c -> c.craft = c.craft < 1f ? 0f : c.craft);
+            if (smith != null && smith.craft < 1f) { // com material sem fim, não saía mais da bancada: larga, e o mestre tem a vez
+                everyone(sim, c -> {
+                    if (c == smith || c.craft >= 1f && c.state == CreatureState.WORKING) {
+                        c.state = CreatureState.WANDERING;
+                        c.targetTile = -1;
+                        c.work = 0f;
+                    }
+                });
+            }
             stock(sim, 30, 30, 30);
             run(sim, STEP);
         }
         throw new AssertionError("ninguém foi aprender");
     }
 
+    private static boolean isHeir(Simulation sim, Creature c) { return sim.crafts().isOnCall(c) && c.craft <= 0f; }
     private static int tools(Simulation sim) {
         int[] found = {sim.works().stockOf(V, Works.Good.FLINT) + sim.works().stockOf(V, Works.Good.IRON)};
         everyone(sim, c -> found[0] += c.tool != Tool.NONE ? 1 : 0);

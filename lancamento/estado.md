@@ -517,3 +517,21 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - **Próximos, nesta ordem:** colher com trigo caindo; água saindo do balde; luz do
   crepúsculo e da noite (gente com cor cheia); machado só diante de árvore.
 - Foi a 1ª gravação desta versão. Resta uma.
+
+### O que mudou por causa da 41ª leitura
+
+- **Colher:** quem colhe fica ao lado do trigo, e não em cima. O trigo está de pé, a foice
+  corta, ele tomba e deita. O trigo maduro não pega mais neve: ficava creme, e não dourado.
+- **Machado, picareta e enxada:** também ao lado do que se corta. A pessoa parava quase
+  embaixo da árvore, e a lâmina batia no tile vizinho, vazio.
+- **Água no fogo:** o entulho apagava sozinho quando os baldes chegavam, e o único jorro saiu
+  de trás do telhado da casa grande. Agora ele arde enquanto há gente a caminho, pede vários
+  baldes, e ninguém joga água escondido. Defeito antigo achado junto: quem acabava de apagar
+  um fogo começava o seguinte com o balde meio virado.
+- **Luz:** poente rosado em vez de laranja, que fazia a neve parecer lama. À noite escurece
+  o chão, a planta e a casa; a gente quase não escurece.
+- **Andaime:** fica enquanto alguém trabalha ou vem a caminho, e sai 7 s depois (eram 20 s).
+- **Medido em 12 mundos fixos, 600 s, antes e depois:** gente 9.021 e 8.980; mortes por fome
+  951 e 889; em combate 1.008 e 974. Medido antes de o entulho passar a pedir mais baldes.
+- **Ainda em aberto:** pares parados sem balão, chapéu vermelho parecido com casa vermelha,
+  mata clara com neve total, ruínas que somem na cratera.

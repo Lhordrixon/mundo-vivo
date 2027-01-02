@@ -930,6 +930,7 @@ public final class Simulation {
                 return;
             }
             c.work = 0f;
+            c.targetTile = -1;
         }
         if (c.hunger >= config.hungerSeekThreshold && !(c.hunger < TOO_HUNGRY_TO_STARE && isBusyWithRuin(c))) {
             c.state = CreatureState.SEEKING_FOOD;

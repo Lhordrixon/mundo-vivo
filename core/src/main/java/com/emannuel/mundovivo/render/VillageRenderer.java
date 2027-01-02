@@ -10,6 +10,7 @@ import com.emannuel.mundovivo.sim.Arrows;
 import com.emannuel.mundovivo.sim.Crafts;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Journeys;
+import com.emannuel.mundovivo.sim.Labour;
 import com.emannuel.mundovivo.sim.Simulation;
 import com.emannuel.mundovivo.sim.Tales;
 import com.emannuel.mundovivo.sim.Waters;
@@ -371,6 +372,9 @@ public final class VillageRenderer implements Disposable {
                         int outside = (works.isFieldOf(v, tile - 1) ? 0 : 1) | (works.isFieldOf(v, tile + 1) ? 0 : 2)
                                 | (works.isFieldOf(v, tile - width) ? 0 : 4) | (works.isFieldOf(v, tile + width) ? 0 : 8);
                         batch.setColor(sky.nature(1f, STANDING - 0.77f * simulation.fire().ashAt(tile) / Fire.FRESH_ASH)); // roça queimada é chão preto
+                        if (works.growthAt(tile) >= Works.RIPE && simulation.fire().ashAt(tile) == 0) {
+                            batch.setColor(sky.snowless(STANDING));
+                        }
                         crops[(cropStage(works.growthAt(tile)) * WorkArt.CROP_VARIANTS + tile % WorkArt.CROP_VARIANTS) * WorkArt.CROP_EDGES + outside]
                                 .draw(batch, centerX(tile) + 0.5f, centerY(tile) - 0.5f, 1f);
                     }
@@ -561,15 +565,15 @@ public final class VillageRenderer implements Disposable {
     private boolean isManned(int tile) {
         for (int i = 0; i < simulation.population(); i++) {
             Creature c = simulation.creatures().activeAt(i);
-            if (c.targetTile == tile && simulation.labour().isAtWork(c)) {
-                return true;
+            if (c.targetTile == tile && simulation.labour().jobOf(c) == Labour.Job.BUILD) {
+                return true; // quem ainda vem a caminho também conta: o andaime espera por ele
             }
         }
         return false;
     }
 
-    /** Quem bate vai buscar material e volta: com 6 s, o andaime entrava e saía a cada viagem, e a casa piscava. */
-    private static final float POLES_STAY_SECONDS = 20f;
+    /** Quem bate vai buscar material e volta: o andaime espera um pouco, mas sem ninguém a caminho ele sai. */
+    private static final float POLES_STAY_SECONDS = 7f;
     private final float[] mannedAt;
 
     private static void drawHouse(SpriteBatch batch, Sheet.Piece piece, float x, float y, float scale, boolean turned) {

@@ -227,7 +227,7 @@ public final class Labour {
 
     private int benchFor(int v, Creature c) {
         int forge = works.forgeOf(v);
-        return forge != Villages.NONE && isClear(c.tileX(), c.tileY(), standAt(forge, Job.FORGE))
+        return forge != Villages.NONE && isClear(c.tileX(), c.tileY(), standAt(forge, Job.FORGE, c))
                 ? crafts.benchFor(v, c) : Crafts.NONE;
     }
 
@@ -354,12 +354,31 @@ public final class Labour {
         return true;
     }
 
-    /** Na oficina se fica à frente do forno, à vista: o mestre no meio, e quem aprende ao lado. */
-    private int standAt(int tile, Job job) {
+    /**
+     * Na oficina se fica à frente do forno, à vista: o mestre no meio, e quem
+     * aprende ao lado. No campo e na mata, ao lado do que se corta: em cima
+     * do trigo ou embaixo da árvore, a lâmina batia no vazio do tile vizinho.
+     */
+    private int standAt(int tile, Job job, Creature c) {
+        if (job == Job.CHOP || job == Job.MINE || job == Job.SOW || job == Job.REAP) {
+            int near = c.x < tile % world.width() + 0.5f ? -1 : 1;
+            return canStandBeside(tile, near) && isClear(c, tile + near) ? tile + near
+                    : canStandBeside(tile, -near) && isClear(c, tile - near) ? tile - near : tile;
+        }
         int x = tile % world.width() - (job == Job.LEARN ? 1 : 0);
         int y = tile / world.width() + 1;
         return (job == Job.FORGE || job == Job.LEARN) && world.inBounds(x, y) && world.tileAtUnsafe(x, y).walkable()
                 ? world.index(x, y) : tile;
+    }
+
+    private boolean canStandBeside(int tile, int side) {
+        int x = tile % world.width() + side;
+        int y = tile / world.width();
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).walkable() || villages.villageAt(tile + side) != Villages.NONE) {
+            return false;
+        }
+        Works.Place place = works.placeAt(tile + side);
+        return place == Works.Place.NONE || place == Works.Place.FIELD;
     }
 
     // --------------------------------------------------------------- trabalhar
@@ -380,7 +399,7 @@ public final class Labour {
             rest(c);
             return;
         }
-        int stand = standAt(tile, job);
+        int stand = standAt(tile, job, c);
         float reach = stand != tile || job == Job.SOW || job == Job.REAP ? ON_TILE : BESIDE_TILES;
         float dx = stand % world.width() + 0.5f - c.x;
         float dy = stand / world.width() + 0.5f - c.y;

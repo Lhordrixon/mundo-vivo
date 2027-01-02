@@ -58,7 +58,7 @@ POSES = {
                (2, 2, (-3, 2), (1, -5), (3, -6), ('enxada', 24)), (2, 1, (-2, 2), (2, -5), (5, -7), ('muda', 0)),
                (4, 3, (-3, 2), (4, -2), (6, -2), ('muda', 1))],
     'colhe': [(0, 1, (-3, 2), (1, -4), (4, -5), ('foice', -35)), (2, 2, (-3, 2), (2, -4), (4, -5), ('foice', 5)),
-              (1, 2, (-3, 3), (-1, -4), (1, -5), ('foice', 5)), (0, -1, (-1, 1), (-3, -9), (3, -9), ('feixe', 0))],
+              (1, 2, (-3, 3), (-1, -4), (1, -5), ('foice', 12)), (0, -1, (-1, 1), (-3, -9), (3, -9), ('feixe', 0))],
     'ergue': [(-1, 0, (-2, 1), (4, -3), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (4, -3), (1, -10), ('martelo', -20)),
               (0, 0, (-2, 1), (4, -3), (0, -9), ('martelo', -70))],
     # Na casa em obra: bate nela mesma, e não numa estaca à parte.
@@ -399,6 +399,18 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         for y in range(-5, 1):
             t.px(6, y, 'terra3')
         t.px(5, -5, 'terra3')
+    if gesto == 'colhe' and i < 3:
+        # O trigo na frente da foice: de pé, depois cortado e a tombar, depois deitado no chão com a espiga para fora.
+        for k in range(3 if i == 0 else 4):
+            x = 8 + 2 * k
+            if i == 0:
+                hastes = [(x, -y, 'fogo2' if y < 4 else 'fogo3') for y in range(6)]
+            elif i == 1:
+                hastes = [(x, 0, 'terra3')] + [(x + 1 + y // 2, -2 - y + (y * y) // 6, 'fogo2' if y < 3 else 'fogo3') for y in range(5)]
+            else:
+                hastes = [(x, 0, 'terra3'), (x + 1, 1, 'fogo2'), (x + 2, 1, 'fogo3'), (x + 3, 2, 'fogo3')]
+            for hx0, hy0, c in hastes:
+                t.px(hx0, hy0, c)
     if coisa and not por_tras:
         utensilio(t, *frente, *coisa, ferro)
     if voz:  # a fala sai da boca em riscos: quem só ouve não tem nenhum
