@@ -99,7 +99,7 @@ public final class SkyRenderer implements Disposable {
             + "  vec3 fall = light * mix(vec3(1.62, 0.90, 0.56), vec3(1.44, 1.06, 0.50), sky.a); // ferrugem e oliva: laranja vivo é do fogo\n"
             + "  fall = mix(fall, light * vec3(1.42, 1.06, 0.60), smoothstep(0.36, 0.52, light));\n"
             + "  c.rgb = mix(c.rgb, fall, leaf * u_autumn);\n"
-            + "  c.rgb = mix(c.rgb, light * vec3(1.18, 1.0, 0.72), leaf * u_bare);\n"
+            + "  c.rgb = mix(c.rgb, light * vec3(0.98, 0.80, 0.60), leaf * u_bare);\n"
             + "  float dry = step(c.b, max(c.g, c.r) + 0.06);\n"
             + "  c.rgb *= (1.0 - 0.16 * sky.b * dry) * v_color.g;\n"
             // A neve pega primeiro onde bate luz: o alto da copa, a ponta do capim.
@@ -110,12 +110,14 @@ public final class SkyRenderer implements Disposable {
             + "  vec3 white = min(vec3(0.60, 0.68, 0.80) + 0.55 * light, vec3(0.97, 0.98, 1.0));\n"
             // A copa guarda o verde por baixo da neve, e a pedra cinza também branqueia: mata branca sobre branco sumia.
             + "  float stone = step(max(c.b - c.r, 0.0), 0.16) * step(0.05, c.r);\n"
-            + "  float ground = max(dry, 0.75 * stone) * (1.0 - 0.74 * green);\n"
+            // Na mata a neve só polvilha: copa da cor do chão nevado parecia piso rachado, e a gente andava "por cima".
+            + "  float wood = step(0.94, sky.g);\n"
+            + "  float ground = max(dry, 0.75 * stone) * (1.0 - 0.92 * green) * (1.0 - wood * (0.78 - 0.5 * smoothstep(0.50, 0.70, light)));\n"
             // No chão a mancha cresce inteira, com a beira roída e um fio de geada em volta.
             + "  float edge = sky.r + 0.018 * (fract(52.98 * fract(dot(floor(v_place * grain), vec2(0.0671, 0.0058)))) - 0.5);\n"
             + "  cover = v_color.g < 0.98 ? floor(cover * 4.0 + 0.5) / 4.0 : ground * (0.45 * step(0.21, edge) + 0.55 * step(0.26, edge));\n"
             // Chão branco puro era o ponto mais claro da tela, e a gente sumia nele; azul, sumia o povo azul: neve quase cinza.
-            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : vec3(0.72, 0.75, 0.81) + 0.12 * light, cover * (v_color.g < 0.98 ? 0.92 : 0.90));\n"
+            + "  c.rgb = mix(c.rgb, v_color.g < 0.98 ? white : vec3(0.50, 0.55, 0.64) + 0.46 * light, cover * (v_color.g < 0.98 ? 0.92 : 0.90 * (0.45 + 0.55 * smoothstep(0.20, 0.42, light))));\n"
             + "  gl_FragColor = vec4(c.rgb, c.a * v_color.a);\n"
             + "}\n";
 
@@ -207,7 +209,7 @@ public final class SkyRenderer implements Disposable {
                 // Desigual em manchas largas, nunca de tile em tile: neve não cai de régua nem em quadradinhos.
                 int uneven = snow == 0 ? 0 : Math.max(0, Math.min(100, snow + drift(x, y)));
                 // A selva não perde a folha, mas também amadurece: verde vivo no meio do outono parecia defeito.
-                strip.drawPixel(x, row, uneven * 255 / 100 << 24 | (falls ? 255 : type == TileType.JUNGLE ? 150 : 0) << 16
+                strip.drawPixel(x, row, uneven * 255 / 100 << 24 | (type == TileType.FOREST ? 255 : falls ? 225 : type == TileType.JUNGLE ? 150 : 0) << 16
                         | (type.isWater() ? 0 : climate.wetAt(tile) * 255 / 100) << 8 | hue);
             }
         }

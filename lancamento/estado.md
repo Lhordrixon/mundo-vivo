@@ -475,3 +475,10 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - **Não dou a vila por passada.** Quem decide é o Emannuel, jogando. Antes de levar o padrão
   a outros povos, ataco as três mudanças da leitura: mata nevada, estátuas, depois do golpe.
 - Foram as duas gravações desta versão. A próxima só com esses três pontos mexidos.
+- **Mata nevada (1º pedido da 40ª):** as copas são pintadas no chão e ficavam da cor da neve,
+  como piso rachado. Agora, em tile de mata, a neve só polvilha: a copa fica oliva de inverno
+  e se separa do chão branco. Visto no mundo de teste; 673 testes passam.
+- **Gente-estátua (2º pedido):** medi no mundo de teste, de dia: em 7 s, 8 de 614 pessoas
+  ficam no mesmo tile. Não reproduzi os encapuzados parados da gravação; segue aberto.
+- **Fuga tardia:** é de propósito (a gente primeiro olha a sombra, depois corre). Não mudei.
+- **Segue aberto do 3º pedido:** árvore queimada depois do fogo, casa fora da borda da cratera.
