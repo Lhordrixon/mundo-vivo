@@ -915,7 +915,7 @@ public final class Forces {
             }
             // Quem correu longe demora a voltar: a roda fica até o luto acabar, e se desfaz aos poucos.
             if (kind[slot] != Kind.METEOR
-                    || left[slot] < ((c.id & 3L) == 3L || (c.id & 7L) == 0L ? -WATCH_SECONDS : -GLANCE_SECONDS)
+                    || left[slot] < (((c.id & 3L) == 3L || (c.id & 7L) == 0L) && !simulation.climate().isLate(c.id) ? -WATCH_SECONDS : -GLANCE_SECONDS) // à noite, parados no escuro, pareciam esquecidos ali
                     || guest(slot, c)) {
                 continue;
             }

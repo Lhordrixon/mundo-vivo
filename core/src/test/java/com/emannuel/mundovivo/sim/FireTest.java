@@ -283,6 +283,39 @@ class FireTest {
     }
 
     @Test
+    @DisplayName("quem leva o balde contorna o fogo: não fica num vaivém entre ir e fugir")
+    void helpersGoAroundTheFire() {
+        int turns = 0;
+        for (long seed = 1L; seed <= 6L; seed++) {
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
+            run(sim, 300f);
+            int village = 0;
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                village = sim.villages().housesOf(v) > sim.villages().housesOf(village) ? v : village;
+            }
+            int center = sim.villages().centerOf(village);
+            int width = sim.world().width();
+            assertTrue(new PlayerPowers(sim).unleash(Forces.Kind.METEOR, center % width + 4, center / width));
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            run(sim, Forces.SCATTER_SECONDS + 0.5f);
+            boolean[] fled = new boolean[sim.creatures().capacity()];
+            for (float t = 0f; t < 20f; t += STEP) {
+                sim.climate().clearSky();
+                sim.step(STEP);
+                for (int i = 0; i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    boolean flees = sim.canHelp(c) && sim.fire().callFor(c) >= 0 && sim.isFleeing(c);
+                    turns += flees && !fled[c.slot()] ? 1 : 0;
+                    fled[c.slot()] = flees;
+                }
+            }
+        }
+        assertTrue(turns <= 90, turns + " vezes alguém com o balde deu meia-volta");
+    }
+
+    @Test
     @DisplayName("um balde apaga uma chama só: as encostadas abaixam e ficam para o balde seguinte")
     void oneBucketOneFlame() {
         int seen = 0;

@@ -836,9 +836,11 @@ public final class Simulation {
 
     /** Fogo, lava, tornado ou meteoro por perto. Para onde fugir fica em {@link #awayX()}. */
     boolean isInDanger(Creature c) {
+        skirting = false;
         if (fire.threatens(c)) {
             awayX = fire.awayX();
             awayY = fire.awayY();
+            skirting = skirts(c);
             return true;
         }
         if (forces.threatens(c)) {
@@ -853,6 +855,28 @@ public final class Simulation {
         }
         return false;
     }
+
+    private boolean skirting;
+
+    /** Com o balde na mão, contorna o fogo em vez de recuar dele: recuando, tornava a ir, e não saía do vaivém. */
+    private boolean skirts(Creature c) {
+        int spot = canHelp(c) ? fire.callFor(c) : -1;
+        if (spot < 0) {
+            return false;
+        }
+        float goX = spot % world.width() + 0.5f - c.x;
+        float goY = spot / world.width() + 0.5f - c.y;
+        float side = awayX * goY - awayY * goX;
+        float turn = Math.abs(side) < 0.1f ? (c.id & 2L) == 0L ? 1f : -1f : Math.signum(side);
+        float x = awayX * OUT_OF_THE_HEAT - awayY * turn;
+        float y = awayY * OUT_OF_THE_HEAT + awayX * turn;
+        float length = (float) Math.sqrt(x * x + y * y);
+        awayX = x / length;
+        awayY = y / length;
+        return true;
+    }
+
+    private static final float OUT_OF_THE_HEAT = 0.6f;
 
     /** A vila dela está caindo, e ela não é soldado: corre para fora em vez de morrer ali. */
     private boolean isLosingHome(Creature c) {
@@ -1453,7 +1477,7 @@ public final class Simulation {
 
     /** Correndo de um perigo agora mesmo. Só olha: para o desenho. */
     public boolean isFleeing(Creature c) {
-        return c.health > 0f && !spells.sleeps(c) && canStand(c.species, tileUnder(c)) && (isInDanger(c) || isLosingHome(c));
+        return c.health > 0f && !spells.sleeps(c) && canStand(c.species, tileUnder(c)) && (isInDanger(c) && !skirting || isLosingHome(c));
     }
 
     /** Quantos passeios em cada um o guelrudo dá na água e o toupeiro na serra: no resto, vive na vila como os outros. */

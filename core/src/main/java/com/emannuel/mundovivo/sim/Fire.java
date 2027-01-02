@@ -267,6 +267,11 @@ public final class Fire {
     /** Com o fogo largo, de um passo mais longe. */
     private static final int[] FAR_X = {-4, 4, -2, 2, -4, 4, 0, 0};
     private static final int[] FAR_Y = {1, 1, 4, 4, 3, 3, 4, 5};
+    /** Por trás, quando a frente é brasa, água ou muro: melhor a água por cima do telhado do que nenhuma. */
+    private static final int[] BACK_X = {-3, 3, -2, 2, -1, 1, -3, 3};
+    private static final int[] BACK_Y = {-1, -1, -3, -3, -3, -3, -2, -2};
+    private static final int[][] THROW_X = {SPOT_X, FAR_X, BACK_X};
+    private static final int[][] THROW_Y = {SPOT_Y, FAR_Y, BACK_Y};
     private static final float NEAR_THROW = 3.2f;
     private static final float HELP_TILES = 15f;
     private static final float SPREADS_OUT = 1.5f;
@@ -313,10 +318,10 @@ public final class Fire {
             return here;
         }
         int hidden = here;
-        for (int turn = 0; turn < 2 * SPOT_X.length; turn++) {
+        for (int turn = 0; turn < THROW_X.length * SPOT_X.length; turn++) {
             int place = (int) ((c.id >> 1) + turn & 7L);
-            boolean far = turn >= SPOT_X.length;
-            int spot = spotAt(home % world.width() + (far ? FAR_X : SPOT_X)[place], home / world.width() + (far ? FAR_Y : SPOT_Y)[place]);
+            int round = turn / SPOT_X.length;
+            int spot = spotAt(home % world.width() + THROW_X[round][place], home / world.width() + THROW_Y[round][place]);
             if (spot >= 0 && isInPlainView(spot)) {
                 return spot;
             }
@@ -360,7 +365,8 @@ public final class Fire {
     }
 
     private int spotAt(int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y)) || simulation.customs().isStone(world.index(x, y)) || isByTheHearth(x, y)) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y)) || simulation.customs().isStone(world.index(x, y)) || isByTheHearth(x, y)
+                || simulation.forces().isEmber(x + 0.5f, y + 0.5f)) { // sobre a brasa ninguém para: ia, queimava o pé, voltava e tornava a ir
             return -1;
         }
         for (int row = Math.max(0, y - FEAR_TILES); row <= Math.min(world.height() - 1, y + FEAR_TILES); row++) {

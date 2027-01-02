@@ -606,3 +606,20 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   e a população não caiu.
 - **Em aberto:** lobo parado no mesmo ponto; roça, lápide e ruína que somem de uma vez; palácio
   embolado; pipa; o mapa que se ajeita ao abrir a barra (é de propósito).
+
+## Depois da 46ª leitura (1b26722)
+
+- **Nota 7, a maior até aqui. Nenhum item reprovado por inteiro**; a fuga reprovou no grupo.
+  Leitura em `lancamento/vila/leitura-46.md`.
+- **Gente de braço erguido diante do meteoro:** parecia torcer. Agora se agacha e treme, com as
+  mãos no rosto.
+- **O vaivém junto ao fogo era um defeito de regra, e não de uma pessoa só:** quem levava o balde
+  ia até o calor, fugia, voltava e tornava a fugir. Em 6 mundos, nos 20 s depois do meteoro: 715
+  meias-voltas antes, 31 agora. Quem ajuda contorna o fogo, ninguém para em cima de brasa, e dá
+  para jogar água por trás quando a frente está tomada. Testes novos em `FireTest` e `ForcesTest`.
+- **Casas que voltam depois do meteoro,** em 16 mundos: das 51 caídas, 36 s depois faltavam 6 e
+  agora falta 1; aos 45 s, nenhuma.
+- **Idosos parados fora do muro à noite:** olhavam a cratera no escuro. Ao anoitecer vão embora.
+- **Equilíbrio em 12 mundos, 600 s:** gente 8.708; fome 1.042; combate 1.016.
+- **Em aberto:** muda e feixe por cima da torre; gente sobre as copas; casas todas iguais e da cor
+  da roupa; muralha pesada e intacta no golpe; morte discreta; coisas que surgem de uma vez.

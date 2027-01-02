@@ -78,7 +78,8 @@ POSES = {
     # As duas mãos na cabeça, encolhido: medo, e não aceno.
     'balde': [(-1, 1, (-2, 2), (2, -3), (4, -3), ('balde', 0)), (0, 0, (-2, 2), (3, -5), (5, -6), ('balde', 1)),
               (1, 0, (-2, 2), (4, -5), (6, -6), ('balde', 2))],
-    'susto': [(0, 1, (-2, 2), (-3, -7), (4, -7), None), (-1, 0, (-2, 2), (-4, -7), (3, -7), None)],
+    # Agachado e encolhido, com as mãos no rosto, a tremer: de pé e de braço no ar, parecia torcer.
+    'susto': [(1, 2, (-3, 3), (-3, -4), (3, -4), None), (0, 2, (-2, 2), (-3, -4), (2, -3), None)],
     # De pé, com as mãos na cabeça: é espanto. De braço erguido, parecia acenar.
     'aponta': [(0, 0, (-1, 1), (-4, -8), (5, -8), None), (0, 1, (-1, 2), (-4, -7), (5, -7), None)],
 }
