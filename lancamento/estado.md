@@ -414,3 +414,10 @@ sementes 7 e 701 a 705).
   em luta: velho ferido em moço deixava um escudo também. A flecha ganhou um risco no ar.
 - População de 12 mundos: 9.021. Mortes em combate: 1.008.
 - Ainda de fora: a briga no portão, e neve com chuva e sol escrito "Verão".
+
+## Depois da 39ª leitura
+
+- Nota 7,0. As duas reprovações da 38ª passaram: **constrói** e **apaga fogo**.
+- Continua reprovado: **planta**. É o próximo a resolver, junto com a noite escura demais
+  para a obra, a gente parada na fogueira e a fila reta fora do muro.
+- Esta foi a primeira gravação desta versão. Resta uma.
