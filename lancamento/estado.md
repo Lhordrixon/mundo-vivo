@@ -507,3 +507,13 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   leva mais que um minuto. Só casa tem reconstrução rápida. Não mudei.
 - **Casas "sobre" a muralha norte:** são as casas da fileira logo abaixo do muro; o telhado
   alto cobre o muro de trás. Mexer nisso é mexer no traçado da vila; deixei anotado.
+
+## Depois da 41ª leitura (5c3c0d7)
+
+- **Nota 6,5 de novo, com um reprovado: colher.** Plantar passou (fraco). A mata nevada
+  saiu da lista de ruído. Gente parada continua, agora em pares sem balão.
+- **O andaime que eu deixei 20 s de pé virou "andaime sem operário"** (q22-43). Troquei um
+  defeito por outro: volto nisso, para o andaime ficar só enquanto a obra tem gente vindo.
+- **Próximos, nesta ordem:** colher com trigo caindo; água saindo do balde; luz do
+  crepúsculo e da noite (gente com cor cheia); machado só diante de árvore.
+- Foi a 1ª gravação desta versão. Resta uma.
