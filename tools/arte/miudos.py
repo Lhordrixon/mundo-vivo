@@ -226,7 +226,7 @@ TRAJES = {'roca': ('areia2', 'areia1'), 'lenha': ('terra1', 'rubro2'), 'pedra': 
 TRAJE_DE = {'planta': 'roca', 'colhe': 'roca', 'corta': 'lenha', 'quebra': 'pedra', 'ergue': 'obra', 'forja': 'forja'}
 # Por linha, a partir do alto da cabeça: de onde a onde vai o chapéu, e a cor.
 CHAPEUS = {
-    'roca': ((-1, 3, 6, 'areia2'), (0, 2, 7, 'areia1'), (1, 1, 8, 'rubro2'), (2, -2, 11, 'areia2')),
+    'roca': ((-1, 3, 6, 'areia2'), (0, 2, 7, 'areia1'), (1, 1, 8, 'branco'), (2, -2, 11, 'areia2')),
     'lenha': ((-1, 2, 6, 'rubro3'), (0, 1, 7, 'rubro2'), (1, 0, 8, 'rubro1'), (2, -1, 1, 'terra3'), (3, -1, 1, 'terra3')),
     'pedra': ((-1, 2, 6, 'cinza3'), (0, 1, 7, 'cinza2'), (1, 0, 8, 'cinza2'), (1, 7, 9, 'fogo3'), (0, 7, 9, 'fogo3'), (2, 0, 8, 'cinza1')),
     'obra': ((-1, 3, 6, 'fogo3'), (0, 2, 7, 'fogo2'), (1, 1, 8, 'fogo2'), (2, 1, 11, 'fogo1')),
@@ -260,7 +260,8 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
     elif gesto == 'atira':
         pe_a, pe_c, frente = (-2, 0), (2, 0), (4, -5)
     elif gesto == 'senta':  # num toco, de pernas para a frente e mãos no joelho
-        pe_a, pe_c, frente = (-1, 0), (-1, 0), ((4, -2), (5, -3))[i]
+        pe_a, pe_c, frente = (-1, 0), (-1, 0), ((4, -2), (5, -3), (6, -8), (7, -5))[i]
+        atras = (None, None, (-5, -5), (-4, -8))[i]  # conversando, os braços falam também
     elif gesto == 'agir':
         frente = ((1, -7), (4, -5), (4, -3))[i]
         if i:
@@ -272,7 +273,7 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         avanca += 1
         if gesto in ('parado', 'andar'):
             atras, frente = None, (5, -4)
-    voz = coisa if isinstance(coisa, str) else None
+    voz = coisa if isinstance(coisa, str) else (None, None, 'voz2', 'voz')[i] if gesto == 'senta' else None
     coisa = None if voz else coisa
     largo = nome == 'toupeiro'  # o povo que cava é baixo e largo
     alto = 2 if cria or largo else 3  # do tronco
@@ -334,7 +335,9 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         claro = TRAJES[traje][1]
         t.troca = {'rubro3': claro, 'rubro2': {'areia1': 'terra3', 'rubro2': 'rubro1', 'cinza2': 'cinza1', 'fogo2': 'fogo1', 'terra1': 'ink'}[claro]}
     if gesto in ('luto', 'cama'):  # de olhos fechados
-        cores = dict(cores, k=PELE[nome], y=PELE[nome])
+        # No luto a pálpebra é um risco da cor da pele, mais escuro: sem nada no lugar do olho, o rosto era uma placa lisa.
+        palpebra = PELE[nome] if gesto == 'cama' else {'mar4': 'mar2', 'areia2': 'terra2', 'terra3': 'ink', 'rosa': 'rubro1', 'branco': 'cinza2'}[PELE[nome]]
+        cores = dict(cores, k=palpebra, y=palpebra)
     t.carimbo_reto = None
     for j, linha in enumerate(linhas):
         for k, c in enumerate(linha):

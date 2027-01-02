@@ -878,7 +878,8 @@ public final class VillageRenderer implements Disposable {
             }
             batch.setColor(Color.WHITE);
             // Começa chama, vira labareda e acaba em brasa: o fogo tem idade.
-            boolean full = now - burningSince[tile] > 1.5f && fire.secondsLeftAt(tile) > 2;
+            int left = fire.secondsLeftAt(tile);
+            boolean full = now - burningSince[tile] > 1.5f && left > 2;
             int step = (int) (now / FLAME_SECONDS + tile * 0.618f);
             boolean built = isBuilt(tile);
             if (built && full) {
@@ -891,7 +892,8 @@ public final class VillageRenderer implements Disposable {
                 if (simulation.villages().ruins().levelAt(tile) != 0) {
                     alight(tile, now); // o entulho apagado também solta vapor
                 }
-                (full ? blaze[step % blaze.length] : flames[step % flames.length]).draw(batch, x, y + (built ? 8f : -3f), scale);
+                (full ? blaze[step % blaze.length] : flames[step % flames.length]).draw(batch, x, y + (built ? 8f : -3f),
+                        full && left <= 5 ? 0.7f * scale : scale); // levou água, ou está no fim: a labareda encolhe
             }
             float time = now * 0.4f + tile * 0.37f;
             int smoke = built ? 4 : 2;

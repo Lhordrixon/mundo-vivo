@@ -247,7 +247,7 @@ public final class CreatureRenderer {
             for (int pass = 0; pass < 2; pass++) { // primeiro quem conversa: sem o balão, são dois parados
                 for (int i = 0; i < count; i++) {
                     Creature c = pool.activeAt(i);
-                    if (simulation.isTalking(c) == (pass == 0) && isSeen(view, c, scale) && !isHidden(c) && presence[c.slot()] > 0.5f) {
+                    if (simulation.isTalking(c) == (pass == 0) && isSeen(view, c, scale) && view.shows(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE, 0f) && !isHidden(c) && presence[c.slot()] > 0.5f) {
                         drawIcon(batch, c, now, scale);
                     }
                 }
@@ -1183,10 +1183,16 @@ public final class CreatureRenderer {
         } else if (simulation.isTalking(c) && now - movedAt[slot] >= STILL_SECONDS) {
             if (facesLeft[slot] && listened[slot] && c.isAdult(config)) {
                 // Na dupla um está sentado e o outro de pé: dois em pé, lado a lado, pareciam só parados.
-                show(Figure.Gesture.SIT, speaks(c, now) ? (now + slot * 0.13f) / TALK_SECONDS : 0);
+                show(Figure.Gesture.SIT, (speaks(c, now) ? 2 : 0) + ((int) ((now + slot * 0.13f) / TALK_SECONDS) & 1));
                 return;
             }
-            show(Figure.Gesture.TALK, speaks(c, now) ? (now + slot * 0.13f) / TALK_SECONDS : 3);
+            if (speaks(c, now)) {
+                show(Figure.Gesture.TALK, (int) ((now + slot * 0.13f) / TALK_SECONDS) % 3);
+            } else if (alternate(now + slot * 0.29f, 0.55f)) { // quem ouve balança a cabeça
+                show(Figure.Gesture.STAND, 1);
+            } else {
+                show(Figure.Gesture.TALK, 3);
+            }
         } else if (mood == Customs.FEASTING) {
             show(Figure.Gesture.DANCE, now / DANCE_SECONDS + slot);
         } else if (now - movedAt[slot] < STILL_SECONDS) {
@@ -1200,7 +1206,9 @@ public final class CreatureRenderer {
         } else if (isAtEase(c) && isNearHouse(c) && (c.id + (int) (now / SWEEPS_FOR)) % 3 != 0) {
             show(Figure.Gesture.SWEEP, (now + slot * 0.21f) / SWEEP_SECONDS); // quem não tem ofício varre a frente da casa
         } else if (now - movedAt[slot] > SITS_AFTER && rests(c)) {
-            show(Figure.Gesture.SIT, (now + slot * 0.43f) / SIT_SECONDS);
+            int look = (int) ((now + slot * 0.43f) / SIT_SECONDS);
+            facesLeft[slot] = (look / 2 * 7 + c.id) % 5 < 2; // olha para um lado e para o outro: virado sempre igual, era uma estátua sentada
+            show(Figure.Gesture.SIT, look & 1);
         } else {
             show(Figure.Gesture.STAND, (now + slot * 0.17f) / IDLE_SECONDS);
         }

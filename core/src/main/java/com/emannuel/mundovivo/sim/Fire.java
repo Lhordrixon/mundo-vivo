@@ -399,12 +399,17 @@ public final class Fire {
         if ((int) (c.work / BUCKET_SECONDS) == (int) (before / BUCKET_SECONDS)) {
             return;
         }
-        boolean rubble = isRubble(home);
         boolean second = c.work >= 2f * BUCKET_SECONDS;
         if (second) {
             c.work = 0f;
         }
-        if (simulation.rng().chance(building ? BUCKET_CHANCE : rubble ? RUBBLE_CHANCE : second ? 1f : FIRST_BUCKET_CHANCE)) {
+        if (isRubble(home) && left[home] > HELD) { // alto, baixo, brasa: vê-se a água vencer o fogo aos poucos
+            if (simulation.rng().chance(LOWERS_RUBBLE)) {
+                left[home] = left[home] > LOWERED ? LOWERED : HELD;
+            }
+            return;
+        }
+        if (simulation.rng().chance(building ? BUCKET_CHANCE : second ? 1f : FIRST_BUCKET_CHANCE)) {
             c.work = BREATH_SECONDS;
             if (building) {
                 water(home);
@@ -436,10 +441,11 @@ public final class Fire {
     /** Segundos de fogo que restam ao que já levou água: chama baixa. */
     private static final byte HELD = 2;
     private static final byte LOWERED = 5;
-    /** O entulho é alto e leva vários baldes: com um só, a água mal se via. */
-    private static final float RUBBLE_CHANCE = 0.1f;
-    /** A chance, a cada segundo, de o entulho se consumir mesmo com gente a caminho: ninguém chega sempre. */
-    private static final float GIVES_UP = 0.06f;
+    /** O entulho espera alto, e a chance de um balde o baixar um degrau: com um só balde de sorte, a água mal se via. */
+    private static final byte WAITS = LOWERED + 1;
+    private static final float LOWERS_RUBBLE = 0.5f;
+    /** A chance, a cada segundo, de o entulho se consumir um pouco mesmo com gente a caminho: ninguém chega sempre. */
+    private static final float GIVES_UP = 0.2f;
 
     private boolean isRubble(int tile) {
         return simulation.villages().ruins().levelAt(tile) != 0 && simulation.villages().villageAt(tile) == Villages.NONE;
@@ -447,16 +453,20 @@ public final class Fire {
 
     /** O entulho arde até os baldes chegarem: apagava-se sozinho bem quando o primeiro vizinho punha o pé ali. */
     private boolean waitsForTheBuckets(int tile) {
-        if (left[tile] != LOWERED || !isRubble(tile)) {
+        if (left[tile] > WAITS || !isRubble(tile)) {
             return false;
         }
+        boolean called = false;
         for (int i = 0, n = simulation.population(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
             if (simulation.canHelp(c) && homeToSave(c) == tile) {
-                return !simulation.rng().chance(GIVES_UP);
+                if (dousedBy(c) == tile) {
+                    return true;
+                }
+                called = true;
             }
         }
-        return false;
+        return called && !simulation.rng().chance(GIVES_UP);
     }
 
     /** A chuva apaga; o que queimava fica chamuscado, mas de pé. */
@@ -504,8 +514,11 @@ public final class Fire {
         // De trás para frente: quem acende agora entra no fim e só queima no próximo segundo.
         for (int i = count - 1; i >= 0; i--) {
             int tile = burning[i];
+            if (waitsForTheBuckets(tile)) {
+                continue; // nem se consome nem passa adiante: a espera não pode custar a casa do vizinho
+            }
             spreadFrom(tile);
-            if (!waitsForTheBuckets(tile) && --left[tile] == 0) {
+            if (--left[tile] == 0) {
                 putOut(i);
                 consume(tile);
             }

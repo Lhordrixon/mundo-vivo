@@ -535,3 +535,21 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   951 e 889; em combate 1.008 e 974. Medido antes de o entulho passar a pedir mais baldes.
 - **Ainda em aberto:** pares parados sem balão, chapéu vermelho parecido com casa vermelha,
   mata clara com neve total, ruínas que somem na cratera.
+
+## Depois da 42ª leitura (536be7a)
+
+- **Nota 6, com dois reprovados: apagar fogo e conversar.** Colher passou, e foi o mais elogiado.
+- **Fogo:** um balde de sorte apagava o entulho de uma vez. Agora ele baixa em degraus
+  (alto, baixo, brasa, apagado), e a labareda encolhe a cada um. Enquanto espera pelos
+  baldes não passa fogo adiante: numa prova, a espera queimou três casas vizinhas.
+- **Rosto sem olhos:** era o gesto de luto, que apagava os olhos para fechá-los. Agora há
+  uma pálpebra escura.
+- **Conversa:** quem fala sentado também mexe os braços, e quem ouve balança a cabeça. Balão
+  só aparece se o dono está na tela.
+- **Gente sentada** olha para um lado e para o outro.
+- **Chapéu de palha** com faixa branca em vez de vermelha. Fogueira da praça mais fraca.
+- **Medido nos mesmos 12 mundos:** gente 8.895 (era 9.021 em f9956d9), fome 910 (951),
+  combate 953 (1.008).
+- **Não mudei, e por quê:** a tela sobe ao abrir a barra de propósito, para a barra não
+  cobrir a vila; a folha do outono amarela aos poucos.
+- **Em aberto:** gente sobre copa de árvore, barco colado às casas, mesa a dois, susto curto.

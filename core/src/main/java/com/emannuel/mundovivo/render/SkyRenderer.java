@@ -441,7 +441,7 @@ public final class SkyRenderer implements Disposable {
             if (villages.exists(v) && works.isLit(v)) {
                 // Na neve, que já é branca, a mesma luz estourava.
                 float white = 1f - 0.55f * Math.min(1f, climate.snowAt(works.fireOf(v)) / (float) Climate.FULL);
-                light(batch, view, works.fireOf(v), 0.62f * white * strength, 3.4f * scale, 2f);
+                light(batch, view, works.fireOf(v), 0.5f * white * strength, 3.4f * scale, 2f);
             }
             for (int k = 0; k < Villages.SITES && villages.exists(v); k++) {
                 int site = villages.siteOf(v, k);
