@@ -1,0 +1,298 @@
+{
+  "ordem": "A partir do canto superior esquerdo, em linhas de quatro",
+  "fonte": "Painéis de referência dos Altivos",
+  "folhas": {
+    "Retratos.png": [
+      {
+        "id": "lacre",
+        "forma": "adulto",
+        "x": 0,
+        "y": 0,
+        "w": 313,
+        "h": 314,
+        "png": "02-Personagens/01-lacre/retrato.png"
+      },
+      {
+        "id": "vesper",
+        "forma": "adulto",
+        "x": 313,
+        "y": 0,
+        "w": 314,
+        "h": 314,
+        "png": "02-Personagens/02-vesper/retrato.png"
+      },
+      {
+        "id": "alvor",
+        "forma": "adulto",
+        "x": 627,
+        "y": 0,
+        "w": 313,
+        "h": 314,
+        "png": "02-Personagens/03-alvor/retrato.png"
+      },
+      {
+        "id": "borrasca",
+        "forma": "adulto",
+        "x": 940,
+        "y": 0,
+        "w": 314,
+        "h": 314,
+        "png": "02-Personagens/04-borrasca/retrato.png"
+      },
+      {
+        "id": "ordalia",
+        "forma": "adulto",
+        "x": 0,
+        "y": 314,
+        "w": 313,
+        "h": 313,
+        "png": "02-Personagens/05-ordalia/retrato.png"
+      },
+      {
+        "id": "grifa",
+        "forma": "adulto",
+        "x": 313,
+        "y": 314,
+        "w": 314,
+        "h": 313,
+        "png": "02-Personagens/06-grifa/retrato.png"
+      },
+      {
+        "id": "silex",
+        "forma": "adulto",
+        "x": 627,
+        "y": 314,
+        "w": 313,
+        "h": 313,
+        "png": "02-Personagens/07-silex/retrato.png"
+      },
+      {
+        "id": "cinereo",
+        "forma": "adulto",
+        "x": 940,
+        "y": 314,
+        "w": 314,
+        "h": 313,
+        "png": "02-Personagens/08-cinereo/retrato.png"
+      },
+      {
+        "id": "mirto",
+        "forma": "adulto",
+        "x": 0,
+        "y": 627,
+        "w": 313,
+        "h": 314,
+        "png": "02-Personagens/09-mirto/retrato.png"
+      },
+      {
+        "id": "canfora",
+        "forma": "adulto",
+        "x": 313,
+        "y": 627,
+        "w": 314,
+        "h": 314,
+        "png": "02-Personagens/10-canfora/retrato.png"
+      },
+      {
+        "id": "auriel",
+        "forma": "adulto",
+        "x": 627,
+        "y": 627,
+        "w": 313,
+        "h": 314,
+        "png": "02-Personagens/11-auriel/retrato.png"
+      },
+      {
+        "id": "lume",
+        "forma": "adulto",
+        "x": 940,
+        "y": 627,
+        "w": 314,
+        "h": 314,
+        "png": "02-Personagens/12-lume/retrato.png"
+      },
+      {
+        "id": "nereu",
+        "forma": "adulto",
+        "x": 0,
+        "y": 941,
+        "w": 313,
+        "h": 313,
+        "png": "02-Personagens/13-nereu/retrato.png"
+      },
+      {
+        "id": "borrasca",
+        "forma": "berco",
+        "x": 313,
+        "y": 941,
+        "w": 314,
+        "h": 313,
+        "png": "02-Personagens/04-borrasca/retrato-berco.png"
+      },
+      {
+        "id": "cinereo",
+        "forma": "berco",
+        "x": 627,
+        "y": 941,
+        "w": 313,
+        "h": 313,
+        "png": "02-Personagens/08-cinereo/retrato-berco.png"
+      },
+      {
+        "id": "mirto",
+        "forma": "berco",
+        "x": 940,
+        "y": 941,
+        "w": 314,
+        "h": 313,
+        "png": "02-Personagens/09-mirto/retrato-berco.png"
+      }
+    ],
+    "Corpo-inteiro.png": [
+      {
+        "id": "lacre",
+        "forma": "adulto",
+        "x": 0,
+        "y": 0,
+        "w": 313,
+        "h": 319,
+        "png": "02-Personagens/01-lacre/corpo.png"
+      },
+      {
+        "id": "vesper",
+        "forma": "adulto",
+        "x": 313,
+        "y": 0,
+        "w": 314,
+        "h": 319,
+        "png": "02-Personagens/02-vesper/corpo.png"
+      },
+      {
+        "id": "alvor",
+        "forma": "adulto",
+        "x": 627,
+        "y": 0,
+        "w": 313,
+        "h": 319,
+        "png": "02-Personagens/03-alvor/corpo.png"
+      },
+      {
+        "id": "borrasca",
+        "forma": "adulto",
+        "x": 940,
+        "y": 0,
+        "w": 314,
+        "h": 319,
+        "png": "02-Personagens/04-borrasca/corpo.png"
+      },
+      {
+        "id": "ordalia",
+        "forma": "adulto",
+        "x": 0,
+        "y": 319,
+        "w": 313,
+        "h": 310,
+        "png": "02-Personagens/05-ordalia/corpo.png"
+      },
+      {
+        "id": "grifa",
+        "forma": "adulto",
+        "x": 313,
+        "y": 319,
+        "w": 314,
+        "h": 310,
+        "png": "02-Personagens/06-grifa/corpo.png"
+      },
+      {
+        "id": "silex",
+        "forma": "adulto",
+        "x": 627,
+        "y": 319,
+        "w": 313,
+        "h": 310,
+        "png": "02-Personagens/07-silex/corpo.png"
+      },
+      {
+        "id": "cinereo",
+        "forma": "adulto",
+        "x": 940,
+        "y": 319,
+        "w": 314,
+        "h": 310,
+        "png": "02-Personagens/08-cinereo/corpo.png"
+      },
+      {
+        "id": "mirto",
+        "forma": "adulto",
+        "x": 0,
+        "y": 629,
+        "w": 313,
+        "h": 315,
+        "png": "02-Personagens/09-mirto/corpo.png"
+      },
+      {
+        "id": "canfora",
+        "forma": "adulto",
+        "x": 313,
+        "y": 629,
+        "w": 314,
+        "h": 315,
+        "png": "02-Personagens/10-canfora/corpo.png"
+      },
+      {
+        "id": "auriel",
+        "forma": "adulto",
+        "x": 627,
+        "y": 629,
+        "w": 313,
+        "h": 315,
+        "png": "02-Personagens/11-auriel/corpo.png"
+      },
+      {
+        "id": "lume",
+        "forma": "adulto",
+        "x": 940,
+        "y": 629,
+        "w": 314,
+        "h": 315,
+        "png": "02-Personagens/12-lume/corpo.png"
+      },
+      {
+        "id": "nereu",
+        "forma": "adulto",
+        "x": 0,
+        "y": 944,
+        "w": 313,
+        "h": 310,
+        "png": "02-Personagens/13-nereu/corpo.png"
+      },
+      {
+        "id": "borrasca",
+        "forma": "berco",
+        "x": 313,
+        "y": 944,
+        "w": 314,
+        "h": 310,
+        "png": "02-Personagens/04-borrasca/corpo-berco.png"
+      },
+      {
+        "id": "cinereo",
+        "forma": "berco",
+        "x": 627,
+        "y": 944,
+        "w": 313,
+        "h": 310,
+        "png": "02-Personagens/08-cinereo/corpo-berco.png"
+      },
+      {
+        "id": "mirto",
+        "forma": "berco",
+        "x": 940,
+        "y": 944,
+        "w": 314,
+        "h": 310,
+        "png": "02-Personagens/09-mirto/corpo-berco.png"
+      }
+    ]
+  }
+}

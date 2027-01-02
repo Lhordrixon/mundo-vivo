@@ -1,0 +1,1594 @@
+{
+  "arquivo": "altivos-44x32.png",
+  "referencia": "8a23313",
+  "modelo": "Proposta gráfica independente. Requer integração.",
+  "celula": [
+    44,
+    32
+  ],
+  "ancoraLocal": [
+    20,
+    28
+  ],
+  "origem": "superior esquerda",
+  "eixoY": "para baixo",
+  "indices": "a partir do zero",
+  "direcao": "direita",
+  "colunas": 11,
+  "linhas": 13,
+  "quadros": {
+    "lacre/parado-0": {
+      "x": 0,
+      "y": 0,
+      "visivel": [
+        15,
+        13,
+        10,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "lacre/parado-1": {
+      "x": 44,
+      "y": 0,
+      "visivel": [
+        15,
+        12,
+        10,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "lacre/voar-0": {
+      "x": 88,
+      "y": 0,
+      "visivel": [
+        7,
+        14,
+        20,
+        13
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "lacre/voar-1": {
+      "x": 132,
+      "y": 0,
+      "visivel": [
+        6,
+        13,
+        21,
+        13
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "lacre/voar-2": {
+      "x": 176,
+      "y": 0,
+      "visivel": [
+        7,
+        13,
+        20,
+        13
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "lacre/voar-3": {
+      "x": 220,
+      "y": 0,
+      "visivel": [
+        6,
+        14,
+        21,
+        13
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "lacre/gesto-0": {
+      "x": 264,
+      "y": 0,
+      "visivel": [
+        15,
+        14,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "lacre/gesto-1": {
+      "x": 308,
+      "y": 0,
+      "visivel": [
+        16,
+        12,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "lacre/gesto-2": {
+      "x": 352,
+      "y": 0,
+      "visivel": [
+        15,
+        13,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "lacre/berco-0": {
+      "x": 396,
+      "y": 0,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "lacre/berco-1": {
+      "x": 440,
+      "y": 0,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "vesper/parado-0": {
+      "x": 0,
+      "y": 32,
+      "visivel": [
+        15,
+        17,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "vesper/parado-1": {
+      "x": 44,
+      "y": 32,
+      "visivel": [
+        15,
+        16,
+        13,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "vesper/voar-0": {
+      "x": 88,
+      "y": 32,
+      "visivel": [
+        7,
+        15,
+        20,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "vesper/voar-1": {
+      "x": 132,
+      "y": 32,
+      "visivel": [
+        6,
+        14,
+        21,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "vesper/voar-2": {
+      "x": 176,
+      "y": 32,
+      "visivel": [
+        7,
+        14,
+        20,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "vesper/voar-3": {
+      "x": 220,
+      "y": 32,
+      "visivel": [
+        6,
+        15,
+        21,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "vesper/gesto-0": {
+      "x": 264,
+      "y": 32,
+      "visivel": [
+        15,
+        18,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "vesper/gesto-1": {
+      "x": 308,
+      "y": 32,
+      "visivel": [
+        16,
+        16,
+        13,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "vesper/gesto-2": {
+      "x": 352,
+      "y": 32,
+      "visivel": [
+        15,
+        17,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "vesper/berco-0": {
+      "x": 396,
+      "y": 32,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "vesper/berco-1": {
+      "x": 440,
+      "y": 32,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "alvor/parado-0": {
+      "x": 0,
+      "y": 64,
+      "visivel": [
+        16,
+        17,
+        12,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "alvor/parado-1": {
+      "x": 44,
+      "y": 64,
+      "visivel": [
+        16,
+        16,
+        12,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "alvor/voar-0": {
+      "x": 88,
+      "y": 64,
+      "visivel": [
+        7,
+        15,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "alvor/voar-1": {
+      "x": 132,
+      "y": 64,
+      "visivel": [
+        6,
+        14,
+        26,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "alvor/voar-2": {
+      "x": 176,
+      "y": 64,
+      "visivel": [
+        7,
+        14,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "alvor/voar-3": {
+      "x": 220,
+      "y": 64,
+      "visivel": [
+        6,
+        15,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "alvor/gesto-0": {
+      "x": 264,
+      "y": 64,
+      "visivel": [
+        16,
+        18,
+        12,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "alvor/gesto-1": {
+      "x": 308,
+      "y": 64,
+      "visivel": [
+        17,
+        16,
+        12,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "alvor/gesto-2": {
+      "x": 352,
+      "y": 64,
+      "visivel": [
+        16,
+        17,
+        12,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "alvor/berco-0": {
+      "x": 396,
+      "y": 64,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "alvor/berco-1": {
+      "x": 440,
+      "y": 64,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "borrasca/parado-0": {
+      "x": 0,
+      "y": 96,
+      "visivel": [
+        15,
+        16,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "borrasca/parado-1": {
+      "x": 44,
+      "y": 96,
+      "visivel": [
+        15,
+        15,
+        15,
+        15
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "borrasca/voar-0": {
+      "x": 88,
+      "y": 96,
+      "visivel": [
+        7,
+        14,
+        24,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "borrasca/voar-1": {
+      "x": 132,
+      "y": 96,
+      "visivel": [
+        6,
+        13,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "borrasca/voar-2": {
+      "x": 176,
+      "y": 96,
+      "visivel": [
+        7,
+        13,
+        24,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "borrasca/voar-3": {
+      "x": 220,
+      "y": 96,
+      "visivel": [
+        6,
+        14,
+        26,
+        13
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "borrasca/gesto-0": {
+      "x": 264,
+      "y": 96,
+      "visivel": [
+        15,
+        17,
+        15,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "borrasca/gesto-1": {
+      "x": 308,
+      "y": 96,
+      "visivel": [
+        16,
+        15,
+        15,
+        15
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "borrasca/gesto-2": {
+      "x": 352,
+      "y": 96,
+      "visivel": [
+        15,
+        16,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "borrasca/berco-0": {
+      "x": 396,
+      "y": 96,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "borrasca/berco-1": {
+      "x": 440,
+      "y": 96,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "ordalia/parado-0": {
+      "x": 0,
+      "y": 128,
+      "visivel": [
+        15,
+        17,
+        11,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "ordalia/parado-1": {
+      "x": 44,
+      "y": 128,
+      "visivel": [
+        15,
+        16,
+        11,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "ordalia/voar-0": {
+      "x": 88,
+      "y": 128,
+      "visivel": [
+        7,
+        15,
+        21,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "ordalia/voar-1": {
+      "x": 132,
+      "y": 128,
+      "visivel": [
+        6,
+        14,
+        22,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "ordalia/voar-2": {
+      "x": 176,
+      "y": 128,
+      "visivel": [
+        7,
+        14,
+        21,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "ordalia/voar-3": {
+      "x": 220,
+      "y": 128,
+      "visivel": [
+        6,
+        15,
+        22,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "ordalia/gesto-0": {
+      "x": 264,
+      "y": 128,
+      "visivel": [
+        15,
+        18,
+        14,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "ordalia/gesto-1": {
+      "x": 308,
+      "y": 128,
+      "visivel": [
+        16,
+        16,
+        14,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "ordalia/gesto-2": {
+      "x": 352,
+      "y": 128,
+      "visivel": [
+        15,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "ordalia/berco-0": {
+      "x": 396,
+      "y": 128,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "ordalia/berco-1": {
+      "x": 440,
+      "y": 128,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "grifa/parado-0": {
+      "x": 0,
+      "y": 160,
+      "visivel": [
+        13,
+        17,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "grifa/parado-1": {
+      "x": 44,
+      "y": 160,
+      "visivel": [
+        13,
+        16,
+        13,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "grifa/voar-0": {
+      "x": 88,
+      "y": 160,
+      "visivel": [
+        7,
+        15,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "grifa/voar-1": {
+      "x": 132,
+      "y": 160,
+      "visivel": [
+        6,
+        14,
+        26,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "grifa/voar-2": {
+      "x": 176,
+      "y": 160,
+      "visivel": [
+        7,
+        14,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "grifa/voar-3": {
+      "x": 220,
+      "y": 160,
+      "visivel": [
+        6,
+        15,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "grifa/gesto-0": {
+      "x": 264,
+      "y": 160,
+      "visivel": [
+        13,
+        18,
+        13,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "grifa/gesto-1": {
+      "x": 308,
+      "y": 160,
+      "visivel": [
+        14,
+        16,
+        17,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "grifa/gesto-2": {
+      "x": 352,
+      "y": 160,
+      "visivel": [
+        13,
+        17,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "grifa/berco-0": {
+      "x": 396,
+      "y": 160,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "grifa/berco-1": {
+      "x": 440,
+      "y": 160,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "silex/parado-0": {
+      "x": 0,
+      "y": 192,
+      "visivel": [
+        14,
+        17,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "silex/parado-1": {
+      "x": 44,
+      "y": 192,
+      "visivel": [
+        14,
+        16,
+        13,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "silex/voar-0": {
+      "x": 88,
+      "y": 192,
+      "visivel": [
+        7,
+        15,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "silex/voar-1": {
+      "x": 132,
+      "y": 192,
+      "visivel": [
+        6,
+        14,
+        26,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "silex/voar-2": {
+      "x": 176,
+      "y": 192,
+      "visivel": [
+        7,
+        14,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "silex/voar-3": {
+      "x": 220,
+      "y": 192,
+      "visivel": [
+        6,
+        15,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "silex/gesto-0": {
+      "x": 264,
+      "y": 192,
+      "visivel": [
+        14,
+        18,
+        13,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "silex/gesto-1": {
+      "x": 308,
+      "y": 192,
+      "visivel": [
+        15,
+        16,
+        13,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "silex/gesto-2": {
+      "x": 352,
+      "y": 192,
+      "visivel": [
+        14,
+        17,
+        13,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "silex/berco-0": {
+      "x": 396,
+      "y": 192,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "silex/berco-1": {
+      "x": 440,
+      "y": 192,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "cinereo/parado-0": {
+      "x": 0,
+      "y": 224,
+      "visivel": [
+        12,
+        17,
+        19,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "cinereo/parado-1": {
+      "x": 44,
+      "y": 224,
+      "visivel": [
+        12,
+        16,
+        19,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "cinereo/voar-0": {
+      "x": 88,
+      "y": 224,
+      "visivel": [
+        7,
+        15,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "cinereo/voar-1": {
+      "x": 132,
+      "y": 224,
+      "visivel": [
+        6,
+        14,
+        26,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "cinereo/voar-2": {
+      "x": 176,
+      "y": 224,
+      "visivel": [
+        7,
+        14,
+        24,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "cinereo/voar-3": {
+      "x": 220,
+      "y": 224,
+      "visivel": [
+        6,
+        15,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "cinereo/gesto-0": {
+      "x": 264,
+      "y": 224,
+      "visivel": [
+        12,
+        18,
+        19,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "cinereo/gesto-1": {
+      "x": 308,
+      "y": 224,
+      "visivel": [
+        13,
+        16,
+        19,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "cinereo/gesto-2": {
+      "x": 352,
+      "y": 224,
+      "visivel": [
+        12,
+        17,
+        19,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "cinereo/berco-0": {
+      "x": 396,
+      "y": 224,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "cinereo/berco-1": {
+      "x": 440,
+      "y": 224,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "mirto/parado-0": {
+      "x": 0,
+      "y": 256,
+      "visivel": [
+        15,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "mirto/parado-1": {
+      "x": 44,
+      "y": 256,
+      "visivel": [
+        15,
+        16,
+        14,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "mirto/voar-0": {
+      "x": 88,
+      "y": 256,
+      "visivel": [
+        7,
+        15,
+        21,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "mirto/voar-1": {
+      "x": 132,
+      "y": 256,
+      "visivel": [
+        6,
+        14,
+        22,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "mirto/voar-2": {
+      "x": 176,
+      "y": 256,
+      "visivel": [
+        7,
+        14,
+        21,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "mirto/voar-3": {
+      "x": 220,
+      "y": 256,
+      "visivel": [
+        6,
+        15,
+        22,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "mirto/gesto-0": {
+      "x": 264,
+      "y": 256,
+      "visivel": [
+        15,
+        18,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "mirto/gesto-1": {
+      "x": 308,
+      "y": 256,
+      "visivel": [
+        16,
+        16,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "mirto/gesto-2": {
+      "x": 352,
+      "y": 256,
+      "visivel": [
+        15,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "mirto/berco-0": {
+      "x": 396,
+      "y": 256,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "mirto/berco-1": {
+      "x": 440,
+      "y": 256,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "canfora/parado-0": {
+      "x": 0,
+      "y": 288,
+      "visivel": [
+        15,
+        16,
+        11,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "canfora/parado-1": {
+      "x": 44,
+      "y": 288,
+      "visivel": [
+        15,
+        15,
+        11,
+        15
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "canfora/voar-0": {
+      "x": 88,
+      "y": 288,
+      "visivel": [
+        7,
+        14,
+        21,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "canfora/voar-1": {
+      "x": 132,
+      "y": 288,
+      "visivel": [
+        6,
+        13,
+        22,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "canfora/voar-2": {
+      "x": 176,
+      "y": 288,
+      "visivel": [
+        7,
+        13,
+        21,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "canfora/voar-3": {
+      "x": 220,
+      "y": 288,
+      "visivel": [
+        6,
+        14,
+        22,
+        13
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "canfora/gesto-0": {
+      "x": 264,
+      "y": 288,
+      "visivel": [
+        15,
+        17,
+        12,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "canfora/gesto-1": {
+      "x": 308,
+      "y": 288,
+      "visivel": [
+        16,
+        15,
+        12,
+        15
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "canfora/gesto-2": {
+      "x": 352,
+      "y": 288,
+      "visivel": [
+        15,
+        16,
+        12,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "canfora/berco-0": {
+      "x": 396,
+      "y": 288,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "canfora/berco-1": {
+      "x": 440,
+      "y": 288,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "auriel/parado-0": {
+      "x": 0,
+      "y": 320,
+      "visivel": [
+        14,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "auriel/parado-1": {
+      "x": 44,
+      "y": 320,
+      "visivel": [
+        14,
+        16,
+        14,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "auriel/voar-0": {
+      "x": 88,
+      "y": 320,
+      "visivel": [
+        7,
+        15,
+        21,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "auriel/voar-1": {
+      "x": 132,
+      "y": 320,
+      "visivel": [
+        6,
+        14,
+        22,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "auriel/voar-2": {
+      "x": 176,
+      "y": 320,
+      "visivel": [
+        7,
+        14,
+        21,
+        11
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "auriel/voar-3": {
+      "x": 220,
+      "y": 320,
+      "visivel": [
+        6,
+        15,
+        22,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "auriel/gesto-0": {
+      "x": 264,
+      "y": 320,
+      "visivel": [
+        14,
+        18,
+        14,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "auriel/gesto-1": {
+      "x": 308,
+      "y": 320,
+      "visivel": [
+        15,
+        16,
+        14,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "auriel/gesto-2": {
+      "x": 352,
+      "y": 320,
+      "visivel": [
+        14,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "auriel/berco-0": {
+      "x": 396,
+      "y": 320,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "auriel/berco-1": {
+      "x": 440,
+      "y": 320,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "lume/parado-0": {
+      "x": 0,
+      "y": 352,
+      "visivel": [
+        16,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "lume/parado-1": {
+      "x": 44,
+      "y": 352,
+      "visivel": [
+        16,
+        16,
+        14,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "lume/andar-0": {
+      "x": 88,
+      "y": 352,
+      "visivel": [
+        15,
+        17,
+        10,
+        13
+      ],
+      "duracaoSugeridaMs": 150
+    },
+    "lume/andar-1": {
+      "x": 132,
+      "y": 352,
+      "visivel": [
+        16,
+        16,
+        9,
+        14
+      ],
+      "duracaoSugeridaMs": 150
+    },
+    "lume/andar-2": {
+      "x": 176,
+      "y": 352,
+      "visivel": [
+        16,
+        17,
+        9,
+        13
+      ],
+      "duracaoSugeridaMs": 150
+    },
+    "lume/andar-3": {
+      "x": 220,
+      "y": 352,
+      "visivel": [
+        16,
+        16,
+        9,
+        14
+      ],
+      "duracaoSugeridaMs": 150
+    },
+    "lume/gesto-0": {
+      "x": 264,
+      "y": 352,
+      "visivel": [
+        16,
+        18,
+        14,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "lume/gesto-1": {
+      "x": 308,
+      "y": 352,
+      "visivel": [
+        17,
+        16,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "lume/gesto-2": {
+      "x": 352,
+      "y": 352,
+      "visivel": [
+        16,
+        17,
+        14,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "lume/berco-0": {
+      "x": 396,
+      "y": 352,
+      "visivel": [
+        13,
+        20,
+        15,
+        11
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "lume/berco-1": {
+      "x": 440,
+      "y": 352,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "nereu/parado-0": {
+      "x": 0,
+      "y": 384,
+      "visivel": [
+        13,
+        17,
+        12,
+        13
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "nereu/parado-1": {
+      "x": 44,
+      "y": 384,
+      "visivel": [
+        13,
+        16,
+        12,
+        14
+      ],
+      "duracaoSugeridaMs": 660
+    },
+    "nereu/voar-0": {
+      "x": 88,
+      "y": 384,
+      "visivel": [
+        7,
+        15,
+        24,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "nereu/voar-1": {
+      "x": 132,
+      "y": 384,
+      "visivel": [
+        6,
+        14,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "nereu/voar-2": {
+      "x": 176,
+      "y": 384,
+      "visivel": [
+        7,
+        14,
+        24,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "nereu/voar-3": {
+      "x": 220,
+      "y": 384,
+      "visivel": [
+        6,
+        15,
+        26,
+        12
+      ],
+      "duracaoSugeridaMs": 120
+    },
+    "nereu/gesto-0": {
+      "x": 264,
+      "y": 384,
+      "visivel": [
+        13,
+        18,
+        12,
+        12
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "nereu/gesto-1": {
+      "x": 308,
+      "y": 384,
+      "visivel": [
+        14,
+        16,
+        15,
+        14
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "nereu/gesto-2": {
+      "x": 352,
+      "y": 384,
+      "visivel": [
+        13,
+        17,
+        12,
+        13
+      ],
+      "duracaoSugeridaMs": 240
+    },
+    "nereu/berco-0": {
+      "x": 396,
+      "y": 384,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    },
+    "nereu/berco-1": {
+      "x": 440,
+      "y": 384,
+      "visivel": [
+        13,
+        19,
+        15,
+        12
+      ],
+      "duracaoSugeridaMs": 750
+    }
+  }
+}

@@ -482,3 +482,11 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   ficam no mesmo tile. Não reproduzi os encapuzados parados da gravação; segue aberto.
 - **Fuga tardia:** é de propósito (a gente primeiro olha a sombra, depois corre). Não mudei.
 - **Segue aberto do 3º pedido:** árvore queimada depois do fogo, casa fora da borda da cratera.
+
+### Arte dos Altivos: chegou e está guardada (08h14)
+
+- O Emannuel mandou o caderno de arte. Baixei os 13 arquivos e conferi o sha256 de cada um.
+  Estão em `lancamento/altivos/`, só guardados: nada entrou no jogo.
+- Folha do mapa: `altivos-44x32.png` (13 linhas por 11 colunas, pé em 20,28) e o `.json`.
+  Retratos, corpo inteiro e berços com `regioes.json` e `bercos.json`. Elenco em `elenco.json`.
+- A ordem não mudou: vila, Mentes etapa 1, Altivos etapa 1 (Borrasca, Cinéreo e Mirto).

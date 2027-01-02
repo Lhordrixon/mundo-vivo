@@ -1,0 +1,32 @@
+01   #1D1726   Tinta
+02   #3D3A4F   Cinza 1
+03   #6B6A80   Cinza 2
+04   #A3A5B5   Cinza 3
+05   #EEF1F2   Branco
+06   #4A2A2A   Terra 1
+07   #7A4630   Terra 2
+08   #B0713F   Terra 3
+09   #DCA066   Areia 1
+10   #F2D29B   Areia 2
+11   #1F4A3A   Mata 1
+12   #2F7A3F   Mata 2
+13   #5CAC3C   Mata 3
+14   #A7D94A   Mata 4
+15   #1F3566   Mar 1
+16   #2F63B0   Mar 2
+17   #3FA0E0   Mar 3
+18   #9BE3F5   Mar 4
+19   #6E1F33   Rubro 1
+20   #B8323A   Rubro 2
+21   #EC5F45   Rubro 3
+22   #F08A2C   Fogo 1
+23   #F9C233   Fogo 2
+24   #FDF08A   Fogo 3
+25   #43265E   Roxo 1
+26   #7B3FA0   Roxo 2
+27   #C46FD6   Roxo 3
+28   #F29BB0   Rosa
+29   #E9A67C   Pele
+30   #1C6F72   Lago 1
+31   #35B39A   Lago 2
+32   #86C63E   Relva

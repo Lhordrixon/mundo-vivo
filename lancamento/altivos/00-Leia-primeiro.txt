@@ -1,0 +1,77 @@
+MUNDO VIVO   /   OS ALTIVOS
+Caderno de arte  •  1º de janeiro de 2027
+
+Abra Altivos-Mundo-Vivo.gif para ver as miniaturas em movimento.
+Esta prévia mostra a arte fora do jogo. O pacote não instala nem altera nada.
+
+01-ARTE   /   AS DUAS PRANCHAS
+Retratos para a seleção e figuras de corpo inteiro em fundo transparente.
+As primeiras 13 posições seguem a ordem do elenco. As três últimas mostram
+Borrasca, Cinéreo e Mirto no berço, o trio da primeira etapa.
+O arquivo regioes.json registra cada retângulo em pixels nas pranchas originais.
+Essas ilustrações usam mais tons e detalhes que o desenho do mapa.
+
+02-PERSONAGENS   /   PNGs SEPARADOS
+Há uma pasta para cada personagem. Cada uma contém retrato, corpo inteiro
+e os 11 quadros transparentes para o mapa, na grade de 44 × 32.
+O trio da primeira etapa também tem retratos e corpos de bebê em alta resolução.
+As demais versões de bebê estão representadas nos quadros do mapa.
+
+03-MAPA   /   DUAS GRADES, A MESMA ARTE
+Cada PNG desta pasta reúne 13 linhas por 11 colunas. Os nomes e as posições
+estão nos arquivos JSON. A primeira linha é Lacre, a última é Nereu.
+
+Colunas, contando a partir de 1
+  01 e 02   Repouso e respiração.
+  03 a 06   Deslocamento. Lume anda e os outros doze voam.
+  07 a 09   Gesto próprio de cada personagem.
+  10 e 11   Bebê no berço.
+
+Folha para a vila mais recente  •  44 × 32 por célula  •  pé em (20, 28)
+Folha para o APK de teste       •  32 × 24 por célula  •  pé em (14, 20)
+
+As coordenadas começam em zero no canto superior esquerdo. As duas folhas
+têm os mesmos pixels visíveis em torno da âncora. Só muda o espaço livre.
+O corpo adulto em repouso mede 13 ou 14 pixels com o contorno. A sombra
+da prévia fica fora do PNG. Lacre flutua mesmo quando está parado.
+
+Os desenhos olham para a direita. Para exibir a arte maior, use escala
+inteira e vizinho mais próximo. Para a esquerda, espelhe em torno da âncora.
+Os tempos são sugestões de exibição. Os nomes dos gestos do mod são
+propostos para a arte. Não há ligação automática com a lógica do jogo.
+
+04-PALETA   /   CORES
+A paleta do ateliê contém 32 cores. Os 143 quadros do mapa usam 29 delas
+e transparência total. Os trajes têm cores próprias, sem tingimento do reino.
+A paleta acompanha o conjunto em GPL, TXT e uma amostra PNG de 8 × 4 pixels.
+
+ELENCO E TRAÇO DISTINTIVO
+01  Lacre  •  Diadema aberto, têmporas brancas e faixa sobre o marfim. Os pés ficam acima do chão.
+02  Vésper  •  Tranças brancas, venda de jade e uma pedra com a memória dos povos.
+03  Alvor  •  Cabelo de prata, farda azul e o rolo que guarda os nomes dos mortos.
+04  Borrasca  •  Crista de fogo, faixa carmim e um tijolo da capital vencida.
+05  Ordália  •  Franja reta, joia vertical e a toga violeta debruada em ouro.
+06  Grifa  •  Rabo de cavalo escarlate e faixa de jade. Divide o uniforme com Sílex.
+07  Sílex  •  Cabeça raspada, barba rubra e ombreiras largas de marfim e jade.
+08  Cinéreo  •  Cabelo de cinza, lenço laranja ao vento e madeira para reerguer a vila.
+09  Mirto  •  Capuz verde, barba castanha e o sino dourado que ensina os mortais a fundir.
+10  Cânfora  •  Coque de tranças com ouro, vestido de marfim e faixa esmeralda.
+11  Auriel  •  Trança de mel com fita azul, vestido da vila e margarida branca.
+12  Lume  •  Óculos de cobre, avental e martelo. É o único que sempre se desloca a pé.
+13  Nereu  •  Mecha branca sobre o cabelo violeta, gola carmim e punhos fechados.
+
+REFERÊNCIAS VISUAIS CONSULTADAS EM MODO DE LEITURA
+Versão principal da Era das Lendas
+https://github.com/Lhordrixon/mundo-vivo/tree/dca67b9a912ec4614c7d0bbdf327b511b4585413/lancamento
+
+Ateliê do APK de teste
+https://github.com/Lhordrixon/mundo-vivo/blob/4baae6f018766d4764e6b9912d844a084dc8d6be/tools/arte/miudos.py
+
+Ofícios e cenas da revisão mais recente da vila consultada
+https://github.com/Lhordrixon/mundo-vivo/tree/8a23313e2905d6456e580fb7e2cac2694e793e91/lancamento/vila
+https://github.com/Lhordrixon/mundo-vivo/blob/8a23313e2905d6456e580fb7e2cac2694e793e91/tools/arte/miudos.py
+https://github.com/Lhordrixon/mundo-vivo/blob/8a23313e2905d6456e580fb7e2cac2694e793e91/tools/arte/atelie.py
+
+Material de arte independente para avaliação de Emannuel Martiniano.
+Sem execução do jogo, teste em aparelho, alteração no repositório ou publicação.
+

@@ -1,0 +1,236 @@
+[
+ {
+  "personagem": "lacre",
+  "tipo": "retrato-berco",
+  "x": 0,
+  "y": 0,
+  "w": 397,
+  "h": 397,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "lacre",
+  "tipo": "corpo-berco",
+  "x": 0,
+  "y": 0,
+  "w": 397,
+  "h": 397,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "vesper",
+  "tipo": "retrato-berco",
+  "x": 400,
+  "y": 0,
+  "w": 396,
+  "h": 397,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "vesper",
+  "tipo": "corpo-berco",
+  "x": 400,
+  "y": 0,
+  "w": 396,
+  "h": 397,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "alvor",
+  "tipo": "retrato-berco",
+  "x": 800,
+  "y": 0,
+  "w": 397,
+  "h": 397,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "alvor",
+  "tipo": "corpo-berco",
+  "x": 800,
+  "y": 0,
+  "w": 397,
+  "h": 397,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "borrasca",
+  "tipo": "retrato-berco",
+  "x": 1200,
+  "y": 0,
+  "w": 314,
+  "h": 313,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "borrasca",
+  "tipo": "corpo-berco",
+  "x": 1200,
+  "y": 0,
+  "w": 314,
+  "h": 310,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "ordalia",
+  "tipo": "retrato-berco",
+  "x": 1600,
+  "y": 0,
+  "w": 396,
+  "h": 397,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "ordalia",
+  "tipo": "corpo-berco",
+  "x": 1600,
+  "y": 0,
+  "w": 396,
+  "h": 397,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "grifa",
+  "tipo": "retrato-berco",
+  "x": 2000,
+  "y": 0,
+  "w": 397,
+  "h": 397,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "grifa",
+  "tipo": "corpo-berco",
+  "x": 2000,
+  "y": 0,
+  "w": 397,
+  "h": 397,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "silex",
+  "tipo": "retrato-berco",
+  "x": 2400,
+  "y": 0,
+  "w": 397,
+  "h": 396,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "silex",
+  "tipo": "corpo-berco",
+  "x": 2400,
+  "y": 0,
+  "w": 397,
+  "h": 396,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "cinereo",
+  "tipo": "retrato-berco",
+  "x": 2800,
+  "y": 0,
+  "w": 313,
+  "h": 313,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "cinereo",
+  "tipo": "corpo-berco",
+  "x": 2800,
+  "y": 0,
+  "w": 313,
+  "h": 310,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "mirto",
+  "tipo": "retrato-berco",
+  "x": 3200,
+  "y": 0,
+  "w": 314,
+  "h": 313,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "mirto",
+  "tipo": "corpo-berco",
+  "x": 3200,
+  "y": 0,
+  "w": 314,
+  "h": 310,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "canfora",
+  "tipo": "retrato-berco",
+  "x": 3600,
+  "y": 0,
+  "w": 396,
+  "h": 396,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "canfora",
+  "tipo": "corpo-berco",
+  "x": 3600,
+  "y": 0,
+  "w": 396,
+  "h": 396,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "auriel",
+  "tipo": "retrato-berco",
+  "x": 4000,
+  "y": 0,
+  "w": 397,
+  "h": 396,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "auriel",
+  "tipo": "corpo-berco",
+  "x": 4000,
+  "y": 0,
+  "w": 397,
+  "h": 396,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "lume",
+  "tipo": "retrato-berco",
+  "x": 4400,
+  "y": 0,
+  "w": 396,
+  "h": 396,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "lume",
+  "tipo": "corpo-berco",
+  "x": 4400,
+  "y": 0,
+  "w": 396,
+  "h": 396,
+  "arquivo": "bercos-corpo.png"
+ },
+ {
+  "personagem": "nereu",
+  "tipo": "retrato-berco",
+  "x": 4800,
+  "y": 0,
+  "w": 397,
+  "h": 396,
+  "arquivo": "bercos-retrato.png"
+ },
+ {
+  "personagem": "nereu",
+  "tipo": "corpo-berco",
+  "x": 4800,
+  "y": 0,
+  "w": 397,
+  "h": 396,
+  "arquivo": "bercos-corpo.png"
+ }
+]

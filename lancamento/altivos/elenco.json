@@ -1,0 +1,262 @@
+[
+  {
+    "nome": "Lacre",
+    "pasta": "01-lacre",
+    "funcao": "Imperador",
+    "detalhe": "Diadema aberto, têmporas brancas e faixa sobre o marfim. Os pés ficam acima do chão.",
+    "gesto": "carta",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Vésper",
+    "pasta": "02-vesper",
+    "funcao": "Anciã",
+    "detalhe": "Tranças brancas, venda de jade e uma pedra com a memória dos povos.",
+    "gesto": "pedra",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Alvor",
+    "pasta": "03-alvor",
+    "funcao": "General",
+    "detalhe": "Cabelo de prata, farda azul e o rolo que guarda os nomes dos mortos.",
+    "gesto": "lista",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Borrasca",
+    "pasta": "04-borrasca",
+    "funcao": "Conquistador",
+    "detalhe": "Crista de fogo, faixa carmim e um tijolo da capital vencida.",
+    "gesto": "tijolo",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Ordália",
+    "pasta": "05-ordalia",
+    "funcao": "Juíza",
+    "detalhe": "Franja reta, joia vertical e a toga violeta debruada em ouro.",
+    "gesto": "decreto",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Grifa",
+    "pasta": "06-grifa",
+    "funcao": "Caçadora",
+    "detalhe": "Rabo de cavalo escarlate e faixa de jade. Divide o uniforme com Sílex.",
+    "gesto": "arranque",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Sílex",
+    "pasta": "07-silex",
+    "funcao": "Guardião",
+    "detalhe": "Cabeça raspada, barba rubra e ombreiras largas de marfim e jade.",
+    "gesto": "guarda",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Cinéreo",
+    "pasta": "08-cinereo",
+    "funcao": "Reconstrutor",
+    "detalhe": "Cabelo de cinza, lenço laranja ao vento e madeira para reerguer a vila.",
+    "gesto": "tabua",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Mirto",
+    "pasta": "09-mirto",
+    "funcao": "Desertor",
+    "detalhe": "Capuz verde, barba castanha e o sino dourado que ensina os mortais a fundir.",
+    "gesto": "sino",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Cânfora",
+    "pasta": "10-canfora",
+    "funcao": "Regente",
+    "detalhe": "Coque de tranças com ouro, vestido de marfim e faixa esmeralda.",
+    "gesto": "saudacao",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Auriel",
+    "pasta": "11-auriel",
+    "funcao": "Mestiça",
+    "detalhe": "Trança de mel com fita azul, vestido da vila e margarida branca.",
+    "gesto": "flor",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Lume",
+    "pasta": "12-lume",
+    "funcao": "Inventor",
+    "detalhe": "Óculos de cobre, avental e martelo. É o único que sempre se desloca a pé.",
+    "gesto": "martelo",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "andar-0",
+      "andar-1",
+      "andar-2",
+      "andar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  },
+  {
+    "nome": "Nereu",
+    "pasta": "13-nereu",
+    "funcao": "Mestiço",
+    "detalhe": "Mecha branca sobre o cabelo violeta, gola carmim e punhos fechados.",
+    "gesto": "desafio",
+    "quadros": [
+      "parado-0",
+      "parado-1",
+      "voar-0",
+      "voar-1",
+      "voar-2",
+      "voar-3",
+      "gesto-0",
+      "gesto-1",
+      "gesto-2",
+      "berco-0",
+      "berco-1"
+    ]
+  }
+]
