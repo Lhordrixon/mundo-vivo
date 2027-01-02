@@ -841,7 +841,8 @@ public final class VillageRenderer implements Disposable {
     private void renderSteam(SpriteBatch batch, float now, float scale) {
         for (int i = 0; i < hot.length; i++) {
             float since = now - hotAt[i];
-            if (hotAt[i] <= 0f || since < 0f || since > STEAM_SECONDS || simulation.fire().isBurning(hot[i]) || !isBuilt(hot[i])) {
+            if (hotAt[i] <= 0f || since < 0f || since > STEAM_SECONDS || simulation.fire().isBurning(hot[i])
+                    || !isBuilt(hot[i]) && simulation.villages().ruins().levelAt(hot[i]) == 0) {
                 continue;
             }
             for (int puff = 0; puff < 7; puff++) {
@@ -882,6 +883,9 @@ public final class VillageRenderer implements Disposable {
                 flames[(step + 3) % flames.length].draw(batch, x + 8f * scale, y + 4f * scale, scale);
                 alight(tile, now);
             } else {
+                if (simulation.villages().ruins().levelAt(tile) != 0) {
+                    alight(tile, now); // o entulho apagado também solta vapor
+                }
                 (full ? blaze[step % blaze.length] : flames[step % flames.length]).draw(batch, x, y + (built ? 8f : -3f), scale);
             }
             float time = now * 0.4f + tile * 0.37f;

@@ -293,27 +293,21 @@ public final class Fire {
         float reach = NEAR_THROW + (c.id >> 1 & 3L) * 0.4f;
         float dx = home % world.width() + 0.5f - c.x;
         float dy = home / world.width() + 0.5f - c.y;
-        if (dx * dx + dy * dy <= reach * reach) {
-            int here = spotAt(c.tileX(), c.tileY());
-            if (here >= 0) {
-                return here;
-            }
+        int here = dx * dx + dy * dy <= reach * reach ? spotAt(c.tileX(), c.tileY()) : -1;
+        if (here >= 0 && simulation.isInSight(here)) {
+            return here;
         }
-        for (int turn = 0; turn < SPOT_X.length; turn++) {
+        int hidden = here;
+        for (int turn = 0; turn < 2 * SPOT_X.length; turn++) {
             int place = (int) ((c.id >> 1) + turn & 7L);
-            int spot = spotAt(home % world.width() + SPOT_X[place], home / world.width() + SPOT_Y[place]);
-            if (spot >= 0) {
+            boolean far = turn >= SPOT_X.length;
+            int spot = spotAt(home % world.width() + (far ? FAR_X : SPOT_X)[place], home / world.width() + (far ? FAR_Y : SPOT_Y)[place]);
+            if (spot >= 0 && simulation.isInSight(spot)) {
                 return spot;
             }
+            hidden = hidden < 0 ? spot : hidden;
         }
-        for (int turn = 0; turn < FAR_X.length; turn++) {
-            int place = (int) ((c.id >> 1) + turn & 7L);
-            int spot = spotAt(home % world.width() + FAR_X[place], home / world.width() + FAR_Y[place]);
-            if (spot >= 0) {
-                return spot;
-            }
-        }
-        return -1;
+        return hidden; // atrás de um telhado, só quando não há outro lugar
     }
 
     private static final int HEARTH_TILES = 2;
@@ -391,15 +385,16 @@ public final class Fire {
                 water(home);
                 return;
             }
-            // A água se espalha: apaga o que arde encostado, e molhado não torna a pegar.
+            water(home);
+            ash[home] = WET; // molhado não torna a pegar
+            // O que arde encostado só abaixa: quatro chamas a sumir com um balde pareciam apagar-se sozinhas.
             int x = home % world.width();
             int y = home / world.width();
             for (int row = Math.max(0, y - 1); row <= Math.min(world.height() - 1, y + 1); row++) {
                 for (int column = Math.max(0, x - 1); column <= Math.min(world.width() - 1, x + 1); column++) {
                     int near = world.index(column, row);
-                    if (left[near] > 0 && fuelAt(near) != BUILDING) {
-                        water(near);
-                        ash[near] = WET;
+                    if (left[near] > LOWERED && fuelAt(near) != BUILDING) {
+                        left[near] = LOWERED;
                     }
                 }
             }
@@ -415,6 +410,7 @@ public final class Fire {
 
     /** Segundos de fogo que restam ao que já levou água: chama baixa. */
     private static final byte HELD = 2;
+    private static final byte LOWERED = 5;
 
     /** A chuva apaga; o que queimava fica chamuscado, mas de pé. */
     void water(int tile) {

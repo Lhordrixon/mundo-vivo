@@ -248,6 +248,44 @@ class FireTest {
     }
 
     @Test
+    @DisplayName("um balde apaga uma chama só: as encostadas abaixam e ficam para o balde seguinte")
+    void oneBucketOneFlame() {
+        int seen = 0;
+        for (long seed = 1L; seed <= 4L; seed++) {
+            Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(seed)), new CreatureConfig()));
+            run(sim, 300f);
+            for (int v = 0; v < Villages.CAPACITY; v++) {
+                if (!sim.villages().exists(v)) {
+                    continue;
+                }
+                int tile = sim.villages().centerOf(v) + 3 * sim.world().width();
+                if (tile + 2 >= sim.world().tileCount() || !sim.fire().kindle(tile, Chronicle.Cause.METEOR)
+                        || !sim.fire().kindle(tile + 1, Chronicle.Cause.METEOR) || !sim.fire().kindle(tile + 2, Chronicle.Cause.METEOR)) {
+                    run(sim, 30f);
+                    continue;
+                }
+                for (float t = 0f; t < 11f; t += STEP) { // antes de arder até o fim
+                    sim.climate().clearSky();
+                    int before = burning(sim, tile);
+                    sim.step(STEP);
+                    int after = burning(sim, tile);
+                    if (after < before) {
+                        assertTrue(before - after < 3, "as três chamas sumiram de uma vez, semente " + seed);
+                        seen++;
+                        break;
+                    }
+                }
+                run(sim, 40f);
+            }
+        }
+        assertTrue(seen >= 3, "só " + seen + " fogos apagados");
+    }
+
+    private static int burning(Simulation sim, int tile) {
+        return (sim.fire().isBurning(tile) ? 1 : 0) + (sim.fire().isBurning(tile + 1) ? 1 : 0) + (sim.fire().isBurning(tile + 2) ? 1 : 0);
+    }
+
+    @Test
     @DisplayName("casa de madeira queima e a vila anota; casa de pedra, não")
     void stoneHousesStand() {
         Simulation sim = Calm.of(new Simulation(WorldGenerator.generate(WorldConfig.small(2L)), new CreatureConfig()));

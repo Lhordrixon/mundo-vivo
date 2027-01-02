@@ -345,3 +345,14 @@ sementes 7 e 701 a 705).
 - Casas de pé aos 41 segundos: 2,6 de 4. População de 12 mundos: 9.295 (antes 9.124).
 - Ainda de fora: casas parecidas, vassoura laranja, e carga que aparece por cima do
   telhado quando a pessoa passa atrás dele.
+
+## Depois da 35ª leitura
+
+- **Uma chama por balde.** Antes um balde só apagava tudo em volta de uma vez, e parecia
+  que o fogo desistia. Agora ele apaga uma chama e as encostadas abaixam. Há teste.
+- **Quem joga água fica à vista:** escolhe primeiro um lugar sem casa na frente.
+- **O entulho apagado solta vapor branco**, como as casas já soltavam.
+- Em 24 meteoros, os 24 deixaram fogo e nos 24 a vila o apagou, em 15 segundos em média.
+- Casas de pé aos 41 segundos: 2,3 de 4. População de 12 mundos: 9.194.
+- Com um dragão pousado na vila, ninguém apaga: as pessoas recuam dele. É assim que
+  deve ser, e ficou assim.
