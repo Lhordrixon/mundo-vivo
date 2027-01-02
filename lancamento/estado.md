@@ -440,3 +440,5 @@ do golpe, neve no chão com "Primavera" ou "Verão" no painel, casas iguais e co
 casa refeita na beira da cratera, e o contador do mundo que cai sem dizer a causa. As
 mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a alta para
 1.053 veio junto com o plantio mais demorado, e a causa exata não foi isolada.
+- **Obra à noite tem luz de tocha:** a casa que volta depois do golpe ficava no escuro
+  quando a noite caía. Agora o andaime e quem bate nele se veem. 673 testes passam.
