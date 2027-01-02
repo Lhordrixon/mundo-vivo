@@ -125,8 +125,9 @@ public final class Fire {
         return ash[tile];
     }
 
+    /** Casa, de pé ou no chão. */
     boolean isBuilding(int tile) {
-        return fuelAt(tile) == BUILDING;
+        return fuelAt(tile) == BUILDING || simulation.villages().ruins().levelAt(tile) != 0;
     }
 
     private int fuelAt(int tile) {
@@ -178,15 +179,31 @@ public final class Fire {
         if (fuel == 0 || simulation.spells().keepsFireOut(tile)) {
             return false;
         }
+        light(tile, cause, BURN_SECONDS[fuel] + simulation.rng().nextInt(3));
+        return true;
+    }
+
+    /** O entulho de uma casa que acabou de cair: arde o bastante para os baldes chegarem. */
+    boolean kindle(int tile, Chronicle.Cause cause) {
+        if (left[tile] > 0) {
+            return true;
+        }
+        if (simulation.spells().keepsFireOut(tile) || world.tileAtUnsafe(tile % world.width(), tile / world.width()).isWater()) {
+            return false;
+        }
+        light(tile, cause, HOUSE_SECONDS);
+        return true;
+    }
+
+    private void light(int tile, Chronicle.Cause cause, int seconds) {
         if (count == 0) {
             origin = tile;
             startedBy = cause;
             trees = 0;
             houses = 0;
         }
-        left[tile] = (byte) (BURN_SECONDS[fuel] + simulation.rng().nextInt(3));
+        left[tile] = (byte) seconds;
         burning[count++] = tile;
-        return true;
     }
 
     private static final int ALIGHT = 12;

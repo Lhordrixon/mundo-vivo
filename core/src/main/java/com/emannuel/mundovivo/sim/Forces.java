@@ -467,6 +467,7 @@ public final class Forces {
                 }
             }
         }
+        setRuinsAlight(middleX, middleY);
     }
 
     /** A casa cujo pé está no buraco, ou que o taparia. */
@@ -478,7 +479,7 @@ public final class Forces {
 
     /** A onda do golpe: no largo aberto de uma vila a pedra cai longe das casas, e mesmo assim as mais próximas vêm abaixo. */
     private static final int FALL_TOGETHER = 4;
-    private static final int WAVE_TILES = 7;
+    private static final int WAVE_TILES = 6;
     /** Vila pequena não perde tudo de uma vez. */
     private static final int STILL_STANDING = 4;
 
@@ -488,7 +489,7 @@ public final class Forces {
             int best = WAVE_TILES * WAVE_TILES + 1;
             for (int row = Math.max(0, middleY - WAVE_TILES); row <= Math.min(world.height() - 1, middleY + WAVE_TILES); row++) {
                 for (int column = Math.max(0, middleX - WAVE_TILES); column <= Math.min(world.width() - 1, middleX + WAVE_TILES); column++) {
-                    int distance = (column - middleX) * (column - middleX) + (row - middleY) * (row - middleY);
+                    int distance = (column - middleX) * (column - middleX) + (row - middleY) * (row - middleY) * 3 / 2; // achatada, como o anel do aviso
                     int village = simulation.villages().villageAt(world.index(column, row));
                     if (distance < best && village >= 0 && simulation.villages().housesOf(village) > STILL_STANDING) {
                         best = distance;
@@ -556,6 +557,24 @@ public final class Forces {
             housesDown++;
         }
         simulation.works().crush(tile);
+    }
+
+    private static final int RUINS_ALIGHT = 3;
+
+    /** O entulho das casas mais perto pega fogo: é o que se vê de longe, e o que a vila vem apagar. */
+    private void setRuinsAlight(int middleX, int middleY) {
+        int lit = 0;
+        for (int ring = 2; ring <= WAVE_TILES && lit < RUINS_ALIGHT; ring++) {
+            for (int row = middleY - ring; row <= middleY + ring && lit < RUINS_ALIGHT; row++) {
+                for (int column = middleX - ring; column <= middleX + ring && lit < RUINS_ALIGHT; column++) {
+                    if (Math.max(Math.abs(row - middleY), Math.abs(column - middleX)) == ring && world.inBounds(column, row)
+                            && simulation.villages().ruins().levelAt(world.index(column, row)) != 0
+                            && simulation.fire().kindle(world.index(column, row), Chronicle.Cause.METEOR)) {
+                        lit++;
+                    }
+                }
+            }
+        }
     }
 
     // --------------------------------------------------------------- tornado

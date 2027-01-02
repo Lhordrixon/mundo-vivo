@@ -11,6 +11,8 @@ import com.badlogic.gdx.utils.Disposable;
 import com.emannuel.mundovivo.sim.Climate;
 import com.emannuel.mundovivo.sim.Fire;
 import com.emannuel.mundovivo.sim.Simulation;
+import com.emannuel.mundovivo.sim.creature.Creature;
+import com.emannuel.mundovivo.sim.creature.CreaturePool;
 import com.emannuel.mundovivo.sim.faction.Villages;
 import com.emannuel.mundovivo.sim.faction.Works;
 import com.emannuel.mundovivo.sim.world.TileType;
@@ -387,7 +389,7 @@ public final class SkyRenderer implements Disposable {
     // ------------------------------------------------------------------- noite
 
     /** Escurece tudo que já foi desenhado e acende as luzes. Os textos vêm depois. */
-    public void renderNight(SpriteBatch batch, View view, float minScale) {
+    public void renderNight(SpriteBatch batch, View view, float minScale, CreatureRenderer people) {
         float day = climate.daylight();
         if (day >= 1f) {
             return;
@@ -401,6 +403,9 @@ public final class SkyRenderer implements Disposable {
         batch.draw(white.region(), view.left(), view.bottom(), view.right() - view.left(), view.top() - view.bottom());
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         lightUp(batch, view, (1f - day) * (1f - day), Math.max(1f, minScale * VillageRenderer.FAR));
+        if (minScale <= 1f) {
+            lightPeople(batch, view, (1f - day) * (1f - day), people);
+        }
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         batch.setColor(Color.WHITE);
     }
@@ -436,6 +441,22 @@ public final class SkyRenderer implements Disposable {
             light(batch, view, fire.burningAt(i), 0.30f * strength / (1f + 0.8f * fireBeside(fire, fire.burningAt(i))), 3f * scale, 3f);
         }
     }
+
+    /** Um claro em cada pessoa à vista: a roupa escurecida sumia no chão escuro, e a noite parecia vazia. */
+    private void lightPeople(SpriteBatch batch, View view, float strength, CreatureRenderer people) {
+        CreaturePool pool = simulation.creatures();
+        for (int i = 0, n = pool.activeCount(); i < n; i++) {
+            Creature c = pool.activeAt(i);
+            float x = c.x * TileMapping.TILE_SIZE;
+            float y = worldHeight - c.y * TileMapping.TILE_SIZE + 4f;
+            if (view.shows(x, y, 8f) && people.isPlain(c)) {
+                batch.setColor(1f, 0.84f, 0.62f, PERSON_LIGHT * strength);
+                glow.draw(batch, x, y, 0.62f / GLOW_FINE);
+            }
+        }
+    }
+
+    private static final float PERSON_LIGHT = 0.42f;
 
     private int fireBeside(Fire fire, int tile) {
         int width = world.width();

@@ -308,3 +308,22 @@ sementes 7 e 701 a 705).
   2,6). Fogo depois do meteoro em 11 de 24, e em 6 dos 11 alguém jogou água: nos
   outros, a chama era pequena e se acabou antes.
 - Ainda de fora: o miolo apertado das vilas grandes e as casas parecidas.
+
+## Depois da 33ª leitura
+
+- **O incêndio agora sempre acontece.** O entulho de até três casas pega fogo na hora
+  da batida e arde até 13 segundos. Em 24 meteoros, 23 deixaram fogo e em 22 a vila
+  veio com baldes: de três a cinco pessoas jogando água ao mesmo tempo, dos 5 aos 11
+  segundos. Antes eram 11 com fogo e 6 com balde. Há teste.
+- **O anel do aviso** tem o tamanho do estrago, e o golpe não derruba casa tão longe
+  (6 tiles, eram 7).
+- **Ponte:** as tábuas desenhadas passam um pouco do lugar da ponte. Quem pisa nelas
+  não aparece mais com água na cintura.
+- **Conversa:** quem fala tem o balão de linhas e quem escuta tem o de três pontos, os
+  dois ao mesmo tempo, trocando de vez.
+- **Noite:** um claro fraco em cada pessoa à vista.
+- Casas de pé aos 41 segundos: 2,5 de 4 (antes 2,8), porque primeiro se apaga o fogo.
+  População de 12 mundos: 9.124, igual.
+- O contador do alto conta o mundo inteiro, e não a vila. Ele caiu por gente de outros
+  lugares. Fica como está.
+- Ainda de fora: a vassoura laranja e as casas parecidas.

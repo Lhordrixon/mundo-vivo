@@ -1913,7 +1913,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         effects.render(batch, camera.zoom * creaturePixelSize(), delta);
         effects.renderParticles(batch, view, delta);
         reply.render(batch, labels, camera.zoom * creaturePixelSize() * CreatureRenderer.FAR_SCALE, delta);
-        sky.renderNight(batch, view, camera.zoom * creaturePixelSize());
+        sky.renderNight(batch, view, camera.zoom * creaturePixelSize(), creatureRenderer);
         forces.renderLight(batch, view, camera.zoom * creaturePixelSize());
         monsterRenderer.renderSky(batch, view);
         damHand.render();

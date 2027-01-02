@@ -62,7 +62,7 @@ final class MeteorArt {
         }
         glow = sheet.add(glowDrawing(52, 34));
         shadow = sheet.add(ovalDrawing(13, 6));
-        ring = sheet.add(ringDrawing(24, 16));
+        ring = sheet.add(ringDrawing(40, 28));
         scorch = sheet.add(scorchDrawing());
         crater = sheet.add(craterDrawing(false));
         embers = sheet.add(craterDrawing(true));

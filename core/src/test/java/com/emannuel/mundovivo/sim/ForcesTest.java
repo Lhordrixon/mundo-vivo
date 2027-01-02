@@ -355,6 +355,41 @@ class ForcesTest {
     }
 
     @Test
+    @DisplayName("o entulho pega fogo na hora da batida, e a vila o apaga com baldes em menos de um minuto")
+    void theRuinsBurnAndTheVillagePutsThemOut() {
+        int doused = 0;
+        for (long seed : new long[] {1L, 2L, 3L}) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            int burning = 0;
+            for (int i = 0; i < sim.fire().count(); i++) {
+                burning += sim.villages().ruins().levelAt(sim.fire().burningAt(i)) != 0 ? 1 : 0;
+            }
+            assertTrue(burning > 0, "nenhuma ruína em chamas, semente " + seed);
+            boolean water = false;
+            for (float t = 0f; t < 50f; t += STEP) {
+                sim.step(STEP);
+                for (int i = 0; i < sim.population() && !water; i++) {
+                    water = sim.fire().dousedBy(sim.creatures().activeAt(i)) >= 0;
+                }
+            }
+            doused += water ? 1 : 0;
+            int left = 0;
+            for (int i = 0; i < sim.fire().count(); i++) {
+                int tile = sim.fire().burningAt(i);
+                left += Math.hypot(tile % sim.world().width() - center % sim.world().width(),
+                        tile / sim.world().width() - center / sim.world().width()) < 8d ? 1 : 0;
+            }
+            assertEquals(0, left, "ainda arde, semente " + seed);
+        }
+        assertTrue(doused >= 2, "só em " + doused + " de três vilas alguém jogou água");
+    }
+
+    @Test
     @DisplayName("com o céu caindo a guerra para: ninguém morre em luta ao lado da cratera nova")
     void theWarStopsByAFreshCrater() {
         for (long seed : new long[] {1L, 2L, 3L}) {

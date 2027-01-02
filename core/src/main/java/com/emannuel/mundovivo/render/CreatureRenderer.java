@@ -891,6 +891,25 @@ public final class CreatureRenderer {
         return listened[c.slot()] && ((int) (now / 1.6f) + (facesLeft[c.slot()] ? 1 : 0) & 1) == 0;
     }
 
+    /** As tábuas que se veem passam um pouco do tile da ponte: pisando nelas, ninguém está na água. */
+    private boolean isOnPlanks(Creature c) {
+        if (simulation.trails().isPassage(world.index(c.tileX(), c.tileY()))) {
+            return true;
+        }
+        int x = (int) Math.floor(c.x - 0.5f);
+        int y = (int) Math.floor(c.y - 0.5f);
+        float across = c.x - 0.5f - x;
+        float down = c.y - 0.5f - y;
+        return (wornAt(x, y) * (1f - across) + wornAt(x + 1, y) * across) * (1f - down)
+                + (wornAt(x, y + 1) * (1f - across) + wornAt(x + 1, y + 1) * across) * down > PLANKS_FROM;
+    }
+
+    private static final float PLANKS_FROM = 1.1f;
+
+    private int wornAt(int x, int y) {
+        return world.inBounds(x, y) ? Math.min(2, simulation.trails().levelAt(world.index(x, y))) : 0;
+    }
+
     private void faceWhoTalks(Creature c) {
         float best = 10f;
         float wanted = 0f;
@@ -985,7 +1004,7 @@ public final class CreatureRenderer {
         if (aboard) {
             y += LifeRenderer.DECK * scale; // de pé no convés, não dentro d'água
         }
-        boolean wades = ground == TileType.RIVER && !simulation.trails().isRoad(world.index(c.tileX(), c.tileY()));
+        boolean wades = ground == TileType.RIVER && !isOnPlanks(c);
         if ((!ground.walkable() || flies || wades) && !aboard) {
             if (c.species == Species.FEATHERED) {
                 figure.shadow().draw(batch, x, y, scale);
@@ -1355,7 +1374,7 @@ public final class CreatureRenderer {
         if (thought[slot] == WorkArt.BOWL && (now + slot * 1.7f) % 9f > BALLOON_SECONDS) {
             return; // de tempo em tempo: um balão parado em cima de cada um cansa
         }
-        if (thought[slot] != WorkArt.ALARM && spoken >= (simulation.isTalking(c) ? MOST_TALKS : MOST_BALLOONS) || !isRoomForBalloon(c.tileX(), c.tileY())) {
+        if (thought[slot] != WorkArt.ALARM && spoken >= (simulation.isTalking(c) ? MOST_TALKS : MOST_BALLOONS) || thought[slot] != WorkArt.LISTEN && !isRoomForBalloon(c.tileX(), c.tileY())) {
             return;
         }
         spoken++;
@@ -1402,7 +1421,7 @@ public final class CreatureRenderer {
             return null; // perto de um meteoro ninguém pensa em namoro nem em jantar
         }
         if (simulation.isTalking(c)) {
-            return speaks(c, simulation.elapsedSeconds()) ? WorkArt.TALK : null; // o balão fica com quem fala
+            return speaks(c, simulation.elapsedSeconds()) ? WorkArt.TALK : listened[c.slot()] ? WorkArt.LISTEN : null;
         }
         if (c.hunger >= VERY_HUNGRY) {
             return WorkArt.BOWL;
