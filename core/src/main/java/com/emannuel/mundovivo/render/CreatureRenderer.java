@@ -747,19 +747,6 @@ public final class CreatureRenderer {
 
     private static final float ROOF_TILES = 1.3f;
 
-    /** A fogueira da praça está logo ao lado, para onde esta pessoa olha. */
-    private boolean hearthAt(Creature c, boolean left) {
-        for (int y = Math.max(0, c.tileY() - 1); y <= Math.min(world.height() - 1, c.tileY() + 1); y++) {
-            for (int step = 1; step <= 4; step++) {
-                int x = c.tileX() + (left ? -step : step);
-                if (world.inBounds(x, y) && simulation.works().placeAt(world.index(x, y)) == Works.Place.FIRE) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     /** Logo atrás de uma casa: dela para baixo nada se vê. */
     private boolean isBehindRoof(Creature c) {
         for (int down = 1; down <= 3; down++) {
@@ -1113,9 +1100,6 @@ public final class CreatureRenderer {
         } else if (now - movedAt[slot] >= STILL_SECONDS && simulation.fire().dousedBy(c) >= 0) {
             int home = simulation.fire().dousedBy(c);
             facesLeft[slot] = home % world.width() + 0.5f < c.x;
-            if (hearthAt(c, facesLeft[slot])) {
-                facesLeft[slot] = !facesLeft[slot]; // o jato caía na fogueira da praça, e parecia que era ela que apagavam
-            }
             int beat = douseBeat(c);
             show(Figure.Gesture.DOUSE, beat == 0 ? 0 : beat - 1);
             watered[slot] = home;
@@ -1333,10 +1317,10 @@ public final class CreatureRenderer {
         float toX = (home % world.width() + 0.5f) * TileMapping.TILE_SIZE - x;
         float toY = (world.height() - home / world.width() - 0.5f) * TileMapping.TILE_SIZE - y;
         float side = Math.signum(toX) * 6f;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 6; i++) { // um jorro, e não gotas: o olho segue o arco do balde até a chama
             float seconds = 0.4f + 0.1f * chips.any();
             chips.add(chips.any() < 0.6f ? WATER : Palette.WHITE, x + side, y, 6f, (toX - side) / seconds + 5f * chips.around(),
-                    toY / seconds + 5f * chips.around(), 24f + 10f * chips.any(), 90f, i % 3 == 0 ? 2f : 1f, seconds);
+                    toY / seconds + 5f * chips.around(), 24f + 10f * chips.any(), 90f, i % 3 == 0 ? 3f : 2f, seconds);
         }
         if (chips.any() < 0.5f) {
             chips.add(Palette.GREY_3, x + toX + 6f * chips.around(), y + toY, 6f, 3f * chips.around(), 2f, 12f + 8f * chips.any(), 0f, 2f, 0.8f);

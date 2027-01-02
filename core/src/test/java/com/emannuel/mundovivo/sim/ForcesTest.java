@@ -373,8 +373,16 @@ class ForcesTest {
             boolean water = false;
             for (float t = 0f; t < 50f; t += STEP) {
                 sim.step(STEP);
-                for (int i = 0; i < sim.population() && !water; i++) {
-                    water = sim.fire().dousedBy(sim.creatures().activeAt(i)) >= 0;
+                for (int i = 0; i < sim.population(); i++) {
+                    Creature c = sim.creatures().activeAt(i);
+                    if (sim.fire().dousedBy(c) < 0) {
+                        continue;
+                    }
+                    water = true;
+                    for (int x = Math.max(0, c.tileX() - 2); x <= Math.min(sim.world().width() - 1, c.tileX() + 2); x++) {
+                        assertTrue(sim.works().placeAt(sim.world().index(x, c.tileY())) != Works.Place.FIRE,
+                                "joga água por cima da fogueira da praça, semente " + seed);
+                    }
                 }
             }
             doused += water ? 1 : 0;

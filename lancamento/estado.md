@@ -327,3 +327,21 @@ sementes 7 e 701 a 705).
 - O contador do alto conta o mundo inteiro, e não a vila. Ele caiu por gente de outros
   lugares. Fica como está.
 - Ainda de fora: a vassoura laranja e as casas parecidas.
+
+## Depois da 34ª leitura
+
+- **Água na chama:** a água agora é um jorro que sai do balde e cai no fogo. Ninguém
+  mais vira de costas para a chama, e ninguém joga de um lugar onde a fogueira da praça
+  fique no caminho. Há teste.
+- **Cada um no seu foco:** os vizinhos se dividem entre os incêndios. Em 24 meteoros, 23
+  deixaram fogo e em todos os 23 a vila veio apagar.
+- **Aviso debaixo da placa, no canto esquerdo**, em duas ou três linhas curtas. O alto
+  do meio, onde ficam os telhados, está livre.
+- **Noite:** o claro das pessoas caiu para menos da metade. Veem-se roupa e ferramenta.
+- **Inverno:** a mata fica queimada de frio até a primavera; não reverdece antes da neve.
+- **Bandeira e arma** só aparecem quando a pessoa que as leva também aparece.
+- **O enterro** leva um caixão de madeira com um ramo em cima, e não mais um lençol
+  branco, que parecia cama. Continua sem nenhum sinal de religião.
+- Casas de pé aos 41 segundos: 2,6 de 4. População de 12 mundos: 9.295 (antes 9.124).
+- Ainda de fora: casas parecidas, vassoura laranja, e carga que aparece por cima do
+  telhado quando a pessoa passa atrás dele.

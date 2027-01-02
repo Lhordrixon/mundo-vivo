@@ -208,6 +208,8 @@ public final class MundoVivoGame extends ApplicationAdapter {
 
     private String message;
     private float messageSecondsLeft;
+    /** Quantas placas de largura tem a faixa dos avisos. */
+    private static final float NOTICE_WIDTH = 1.25f;
 
     /** Em volta do mapa também é mar. */
     private static final Color SEA = new Color(WorldRenderer.seaColor());
@@ -1904,7 +1906,7 @@ public final class MundoVivoGame extends ApplicationAdapter {
         sky.renderWeather(batch, view, camera.zoom);
         sky.renderClouds(batch, view, camera.zoom);
         sky.end(batch);
-        villageRenderer.renderArmies(batch, view, camera.zoom * creaturePixelSize());
+        villageRenderer.renderArmies(batch, view, camera.zoom * creaturePixelSize(), creatureRenderer);
         villageRenderer.renderArrows(batch, view, camera.zoom * creaturePixelSize());
         villageRenderer.renderSieges(batch, camera.zoom * creaturePixelSize());
         forces.render(batch, view, camera.zoom * creaturePixelSize(), delta);
@@ -1942,12 +1944,12 @@ public final class MundoVivoGame extends ApplicationAdapter {
         }
         chronicle.render(batch, labels, villageRenderer.flags());
         controls.render(batch, labels, icons);
-        // Uma faixa fina no alto, entre a placa e os botões: nada se escreve sobre a vila.
+        // Debaixo da placa, no canto: no alto do meio, a faixa tapava os telhados da vila.
         String tip = currentHint(delta);
         String text = messageSecondsLeft > 0f ? message : tip;
         if (text != null || damHand.isShowing()) {
             labels.drawStrip(batch, text == null ? damHand.sentence() : damHand.isShowing() ? text + "\n" + damHand.sentence() : text,
-                    plate.right(), controls.gameRowLeft(), Gdx.graphics.getHeight());
+                    plate.left(), plate.left() + (plate.right() - plate.left()) * NOTICE_WIDTH, plate.bottom());
         }
         if (news.isOpen()) {
             news.render(batch, labels, delta);

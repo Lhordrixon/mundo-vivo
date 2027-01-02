@@ -301,17 +301,16 @@ def cova(k):
 
 
 def esquife():
-    """O corpo enrolado num lençol branco, numa tábua: os pés de um lado, a cabeça do outro."""
-    t = Tela(15, 7)
-    t.linha(0, 5, 14, 5, 'terra3')
-    t.linha(2, 4, 11, 4, 'cinza3')
-    t.linha(3, 3, 9, 3, 'branco')
-    t.px(2, 3, 'branco'); t.px(2, 2, 'branco')   # a ponta dos pés
-    t.linha(6, 2, 8, 2, 'branco')
-    for x, y, c in ((10, 4, 'areia2'), (11, 4, 'areia2'), (10, 3, 'areia2'), (11, 3, 'areia2'), (12, 3, 'terra2'), (11, 2, 'terra2'), (12, 4, 'terra2')):
-        t.px(x, y, c)
+    """Uma caixa de tábuas, larga nos ombros, com um ramo em cima. O lençol branco de antes parecia cama."""
+    t = Tela(17, 8)
+    t.forma([(1, 4), (4, 2), (15, 3), (15, 6), (4, 6), (1, 5)], MADEIRA)
+    t.linha(3, 3, 14, 3, 'terra3')
+    t.linha(2, 5, 15, 5, 'terra1')
+    t.linha(6, 2, 9, 2, 'mata3')
+    for x, c in ((6, 'rubro3'), (8, 'branco'), (10, 'rubro3')):
+        t.px(x, 1, c)
     t.contorno(borda=miudos.BORDA)
-    return t, (7, 6)
+    return t, (8, 7)
 
 
 def luto():

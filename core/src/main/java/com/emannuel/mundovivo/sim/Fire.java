@@ -260,6 +260,7 @@ public final class Fire {
     private static final int[] FAR_Y = {1, 1, 4, 4, 3, 3, 4, 5};
     private static final float NEAR_THROW = 3.2f;
     private static final float HELP_TILES = 15f;
+    private static final float SPREADS_OUT = 1.5f;
     /** Encher, erguer e jogar: um balde. */
     public static final float BUCKET_SECONDS = 1.5f;
     /** A chance de um balde só apagar um telhado: com vizinho por perto, a maior parte das casas se salva. */
@@ -275,7 +276,9 @@ public final class Fire {
         int best = -1;
         float nearest = HELP_TILES;
         for (int i = 0; i < alightCount; i++) {
-            float away = (float) Math.hypot(alight[i] % world.width() + 0.5f - c.x, alight[i] / world.width() + 0.5f - c.y);
+            // Cada um tem a sua preferência: todos no fogo mais perto, e a casa do outro lado ardia sem ninguém.
+            float away = (float) Math.hypot(alight[i] % world.width() + 0.5f - c.x, alight[i] / world.width() + 0.5f - c.y)
+                    + ((c.id >> 1) + alight[i]) % 3L * SPREADS_OUT;
             if (away < nearest && left[alight[i]] > 0 && spotFor(c, alight[i]) >= 0) {
                 nearest = away;
                 best = alight[i];
@@ -313,8 +316,20 @@ public final class Fire {
         return -1;
     }
 
+    private static final int HEARTH_TILES = 2;
+
+    /** Dali a água passaria pela fogueira da praça, e parecia que era ela que apagavam. */
+    private boolean isByTheHearth(int x, int y) {
+        for (int column = Math.max(0, x - HEARTH_TILES); column <= Math.min(world.width() - 1, x + HEARTH_TILES); column++) {
+            if (simulation.works().placeAt(world.index(column, y)) == Works.Place.FIRE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int spotAt(int x, int y) {
-        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y)) || simulation.customs().isStone(world.index(x, y))) {
+        if (!world.inBounds(x, y) || !world.tileAtUnsafe(x, y).isFirm() || simulation.villages().isDoorstep(world.index(x, y)) || simulation.customs().isStone(world.index(x, y)) || isByTheHearth(x, y)) {
             return -1;
         }
         for (int row = Math.max(0, y - FEAR_TILES); row <= Math.min(world.height() - 1, y + FEAR_TILES); row++) {

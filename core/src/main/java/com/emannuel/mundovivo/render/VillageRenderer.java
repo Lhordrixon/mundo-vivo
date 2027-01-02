@@ -916,13 +916,14 @@ public final class VillageRenderer implements Disposable {
      * reino o que um tratado manda devolver vai de bandeira branca. Chamar
      * depois das criaturas.
      */
-    public void renderArmies(SpriteBatch batch, View view, float minScale) {
+    public void renderArmies(SpriteBatch batch, View view, float minScale, CreatureRenderer bodies) {
         Wars wars = simulation.wars();
         float scale = Math.max(1f, minScale);
         Arrays.fill(leader, null);
         for (int i = 0, n = simulation.creatures().activeCount(); i < n; i++) {
             Creature c = simulation.creatures().activeAt(i);
-            if (c.state == CreatureState.TRAVELLING && minScale <= 1f
+            boolean plain = minScale > 1f || bodies.isPlain(c); // arma ou bandeira sem dono à vista parecia andar sozinha
+            if (plain && c.state == CreatureState.TRAVELLING && minScale <= 1f
                     && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
                 int journey = simulation.journeys().of(c);
                 if (journey != Journeys.NONE && simulation.journeys().errandOf(journey) == Journeys.Errand.PAY) {
@@ -933,12 +934,12 @@ public final class VillageRenderer implements Disposable {
             if (march == Wars.NONE) {
                 continue;
             }
-            if (minScale <= 1f && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
+            if (plain && minScale <= 1f && view.shows(screenX(c), screenY(c), OVERHANG * scale)) {
                 weapons[c.species.isArcher() ? 0 : c.hasIron() ? 2 : 1]
                         .draw(batch, screenX(c) + 4f * scale, screenY(c) + scale, scale);
             }
             int steps = wars.stepsToGoal(march, world.index(c.tileX(), c.tileY()));
-            if (leader[march] == null || steps < leaderSteps[march]) {
+            if (plain && (leader[march] == null || steps < leaderSteps[march])) {
                 leader[march] = c;
                 leaderSteps[march] = steps;
             }

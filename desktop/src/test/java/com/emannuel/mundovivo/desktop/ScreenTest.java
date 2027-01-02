@@ -281,7 +281,7 @@ class ScreenTest {
         }
         if (weather != null) {
             sky.end(batch);
-            sky.renderNight(batch, view, 1f);
+            sky.renderNight(batch, view, 1f, creatures);
         }
         batch.end();
         // A linha 0 lida da GPU é a base da tela: o mesmo sentido do Y de

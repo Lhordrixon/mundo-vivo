@@ -57,6 +57,10 @@ public final class WorldPlate {
         return left + width + gap;
     }
 
+    public float left() {
+        return left;
+    }
+
     public float bottom() {
         return bottom - gap;
     }

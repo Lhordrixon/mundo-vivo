@@ -293,10 +293,14 @@ public final class SkyRenderer implements Disposable {
     private float autumn() {
         switch (climate.season()) {
             case AUTUMN: return 0.72f * Math.min(1f, climate.seasonProgress() * 4f);
-            case WINTER: return 0.72f * Math.max(0f, 1f - climate.seasonProgress() * 5f);
+            case WINTER: return 0.72f * Math.max(FADED, 1f - climate.seasonProgress());
+            case SPRING: return 0.72f * FADED * Math.max(0f, 1f - climate.seasonProgress() * 4f);
             default:     return 0f;
         }
     }
+
+    /** O que sobra do amarelo no fundo do inverno: a mata que reverdecia antes da neve parecia primavera. */
+    private static final float FADED = 0.5f;
 
     private float bare() {
         switch (climate.season()) {
@@ -403,7 +407,7 @@ public final class SkyRenderer implements Disposable {
         batch.draw(white.region(), view.left(), view.bottom(), view.right() - view.left(), view.top() - view.bottom());
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
         lightUp(batch, view, (1f - day) * (1f - day), Math.max(1f, minScale * VillageRenderer.FAR));
-        if (minScale <= 1f) {
+        if (people != null && minScale <= 1f) {
             lightPeople(batch, view, (1f - day) * (1f - day), people);
         }
         batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
@@ -451,12 +455,12 @@ public final class SkyRenderer implements Disposable {
             float y = worldHeight - c.y * TileMapping.TILE_SIZE + 4f;
             if (view.shows(x, y, 8f) && people.isPlain(c)) {
                 batch.setColor(1f, 0.84f, 0.62f, PERSON_LIGHT * strength);
-                glow.draw(batch, x, y, 0.62f / GLOW_FINE);
+                glow.draw(batch, x, y, 0.9f / GLOW_FINE);
             }
         }
     }
 
-    private static final float PERSON_LIGHT = 0.42f;
+    private static final float PERSON_LIGHT = 0.20f;
 
     private int fireBeside(Fire fire, int tile) {
         int width = world.width();
