@@ -13,7 +13,7 @@ final class Figure {
         STAND("parado"), WALK("andar"), ACT("agir"), DIE("morrer"), SHOOT("atira"), EAT("come"),
         // Cada ofício tem o seu, com a ferramenta já na mão.
         CHOP("corta"), MINE("quebra"), SOW("planta"), REAP("colhe"), BUILD("ergue"), FORGE("forja"), CARRY("leva"),
-        TALK("fala"), FLEE("foge"), DANCE("danca"), MOURN("luto"), POINT("aponta"), SLEEP("dorme"), SCARE("susto"), DOUSE("balde"), SWEEP("varre");
+        TALK("fala"), FLEE("foge"), DANCE("danca"), MOURN("luto"), POINT("aponta"), SLEEP("dorme"), SCARE("susto"), DOUSE("balde"), SWEEP("varre"), SIT("senta");
 
         private static final Gesture[] VALUES = values();
         final String art;

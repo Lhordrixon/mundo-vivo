@@ -356,3 +356,10 @@ sementes 7 e 701 a 705).
 - Casas de pé aos 41 segundos: 2,3 de 4. População de 12 mundos: 9.194.
 - Com um dragão pousado na vila, ninguém apaga: as pessoas recuam dele. É assim que
   deve ser, e ficou assim.
+- **Conversa:** na dupla, um fica sentado num toco e o outro de pé. Contei o que cada
+  pessoa à vista faz: quem parecia "parado de frente" estava, quase sempre, ouvindo uma
+  conversa (um quarto das pessoas). Sentar é uma pose nova, feita no ateliê, para os
+  seis povos. Quem fica sem nada a fazer também se senta.
+- **Farol:** a luz é um leque liso, que enfraquece longe da lanterna.
+- Ainda de fora: pessoa e casa do povo de cogumelo com a mesma forma (é a cara desse
+  povo; mudar a casa dele é arte grande), e os amontoados no canto de uma obra.

@@ -255,6 +255,8 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         desce, frente = 1, ((3, -4), (3, -6))[i % 2]
     elif gesto == 'atira':
         pe_a, pe_c, frente = (-2, 0), (2, 0), (4, -5)
+    elif gesto == 'senta':  # num toco, de pernas para a frente e mãos no joelho
+        pe_a, pe_c, frente = (-1, 0), (-1, 0), ((4, -2), (5, -3))[i]
     elif gesto == 'agir':
         frente = ((1, -7), (4, -5), (4, -3))[i]
         if i:
@@ -370,6 +372,12 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
         for x, y in ((14, -10), (16, -8), (13, -12), (17, -11)) if i == 2 else ((15, -6), (17, -4), (13, -13), (18, -8)):
             solta(t, x, y, 'areia2')
             solta(t, x + 1, y, 'areia1')
+    if gesto == 'senta':
+        for x in range(-4, 3):
+            t.px(x, -1, 'areia1' if x < 1 else 'areia2')
+            t.px(x, 0, 'terra2' if x < 1 else 'terra3')
+        for x, y in ((3, -1), (4, -1), (5, -1), (6, -1), (6, 0), (7, 0)) if not cria else ((3, -1), (4, -1), (4, 0)):
+            t.px(x, y, cor_perna)
     if gesto == 'forja':  # a bigorna, com a peça em brasa
         for y, x0, x1, c in ((-5, 5, 14, 'cinza3'), (-4, 6, 13, 'cinza2'), (-3, 8, 12, 'cinza2'), (-2, 8, 12, 'cinza1'), (-1, 7, 13, 'cinza1'), (0, 6, 14, 'cinza1'), (-6, 7, 12, 'fogo1')):
             for x in range(x0, x1):

@@ -586,11 +586,13 @@ public final class LifeRenderer {
         }
         art.lighthouse[night ? 1 : 0].draw(batch, x, y, 1f);
         if (night) {
-            batch.setColor(1f, 1f, 1f, 0.50f + 0.08f * (float) Math.sin(now * 3f));
-            if (((int) (now / 2.5f) + v & 1) == 0) {
-                art.beam.draw(batch, x + 3f, y + LAMP_HEIGHT, 1f);
-            } else {
-                art.beam.drawMirrored(batch, x - 3f, y + LAMP_HEIGHT, 1f);
+            batch.setColor(1f, 1f, 1f, 0.14f + 0.02f * (float) Math.sin(now * 3f));
+            for (float size = 1f; size > 0.4f; size -= 0.28f) { // a luz perde força longe da lanterna
+                if (((int) (now / 2.5f) + v & 1) == 0) {
+                    art.beam.draw(batch, x + 3f, y + LAMP_HEIGHT, size);
+                } else {
+                    art.beam.drawMirrored(batch, x - 3f, y + LAMP_HEIGHT, size);
+                }
             }
             batch.setColor(1f, 1f, 1f, 1f);
         }

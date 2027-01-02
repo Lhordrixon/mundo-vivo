@@ -149,15 +149,13 @@ def farol_obra():
 
 
 def clarao():
-    """A luz do farol: um leque claro para a direita, que se desfaz em pontos até sumir."""
+    """Um leque inteiro de luz para a direita. O jogo desenha três, um dentro do outro: o pontilhado de antes virava xadrez."""
     t = Tela(52, 26)
-    grade = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
     for x in range(52):
         meia = 1 + x * 0.21
         for y in range(26):
-            d = abs(y - 12.5)
-            if d <= meia and grade[y % 4][x % 4] >= (x - 14) / 38 * 16:
-                t.px(x, y, 'fogo3' if d < meia * 0.45 else 'fogo2')
+            if abs(y - 12.5) <= meia:
+                t.px(x, y, 'fogo3')
     return t, (0, 12)
 
 

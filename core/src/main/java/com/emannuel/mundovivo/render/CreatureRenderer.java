@@ -1135,6 +1135,11 @@ public final class CreatureRenderer {
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
         } else if (simulation.isTalking(c) && now - movedAt[slot] >= STILL_SECONDS) {
+            if (facesLeft[slot] && listened[slot] && c.isAdult(config)) {
+                // Na dupla um está sentado e o outro de pé: dois em pé, lado a lado, pareciam só parados.
+                show(Figure.Gesture.SIT, speaks(c, now) ? (now + slot * 0.13f) / TALK_SECONDS : 0);
+                return;
+            }
             show(Figure.Gesture.TALK, speaks(c, now) ? (now + slot * 0.13f) / TALK_SECONDS : 3);
         } else if (mood == Customs.FEASTING) {
             show(Figure.Gesture.DANCE, now / DANCE_SECONDS + slot);
@@ -1148,9 +1153,20 @@ public final class CreatureRenderer {
             show(Figure.Gesture.EAT, (now + slot * 0.13f) / EAT_SECONDS);
         } else if (isAtEase(c) && isNearHouse(c) && (c.id + (int) (now / SWEEPS_FOR)) % 3 != 0) {
             show(Figure.Gesture.SWEEP, (now + slot * 0.21f) / SWEEP_SECONDS); // quem não tem ofício varre a frente da casa
+        } else if (now - movedAt[slot] > SITS_AFTER && rests(c)) {
+            show(Figure.Gesture.SIT, (now + slot * 0.43f) / SIT_SECONDS);
         } else {
             show(Figure.Gesture.STAND, (now + slot * 0.17f) / IDLE_SECONDS);
         }
+    }
+
+    private static final float SITS_AFTER = 0.8f;
+    private static final float SIT_SECONDS = 1.4f;
+
+    /** Sem nada que fazer agora: senta-se. De pé, de frente e sem gesto, parecia uma figura esquecida ali. */
+    private boolean rests(Creature c) {
+        return c.species.isPerson() && c.isAdult(config) && !c.soldier && !crowns.isKing(c) && !watchesTheSky(c)
+                && (c.state == CreatureState.WANDERING || c.state == CreatureState.WORKING);
     }
 
     private static final float SWEEP_SECONDS = 0.28f;

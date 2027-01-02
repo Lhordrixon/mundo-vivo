@@ -9,7 +9,7 @@ from atelie import Tela, passo
 
 QUADROS = {'parado': 2, 'andar': 4, 'agir': 3, 'morrer': 2}
 # Gente faz mais coisas: trabalha, atira e come.
-QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, forja=3, leva=4, fala=4, foge=4, danca=4, luto=2, aponta=2, dorme=2, susto=2, balde=3, varre=3)
+QUADROS_GENTE = dict(QUADROS, atira=2, come=2, corta=4, quebra=4, planta=5, colhe=4, ergue=3, forja=3, leva=4, fala=4, foge=4, danca=4, luto=2, aponta=2, dorme=2, susto=2, balde=3, varre=3, senta=2)
 
 
 def quatro_patas(t, gesto, i, atras, frente, chao, w, rampa, longe, passada=2.2, altura=1.8):
@@ -833,9 +833,9 @@ def todos():
             for gesto, n in (QUADROS_GENTE if nome in gente else QUADROS).items():
                 if sufixo == '.cria' and gesto in SO_ADULTO:
                     continue
-                if sufixo == '.velho' and gesto not in ('parado', 'andar', 'fala', 'come', 'luto'):
+                if sufixo == '.velho' and gesto not in ('parado', 'andar', 'fala', 'come', 'luto', 'senta'):
                     continue
-                if sufixo[1:] in miudos.TRAJES and gesto not in ('parado', 'andar', 'leva', 'fala', 'foge', 'balde', 'susto', 'aponta', 'come'):
+                if sufixo[1:] in miudos.TRAJES and gesto not in ('parado', 'andar', 'leva', 'fala', 'foge', 'balde', 'susto', 'aponta', 'come', 'senta'):
                     continue  # no trabalho, a roupa do ofício já está no desenho de todos
                 for i in range(n):
                     t = quadro(nome, gesto, i, **mais)
