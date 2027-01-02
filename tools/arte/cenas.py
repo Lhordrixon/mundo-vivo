@@ -374,16 +374,16 @@ def nota(k):
 
 
 def pipa(i):
-    """Um losango de pano vermelho e amarelo, com rabo de laços."""
+    """Um losango de pano azul e branco, com rabo de laços: vermelho e amarelo, parecia mira de ataque."""
     t = Tela(13, 17)
     for y in range(7):
         half = y if y < 4 else 6 - y
         for x in range(-half, half + 1):
-            t.px(6 + x, 1 + y, 'rubro3' if (x < 0) == (y < 3) and x else 'fogo2' if x else 'terra2')
+            t.px(6 + x, 1 + y, 'mar3' if (x < 0) == (y < 3) and x else 'branco' if x else 'mar1')
     t.contorno()
     for k in range(6):
         x = 6 + ((k // 2 + i) % 2)
-        t.px(x, 9 + k, 'rubro3' if k % 2 else 'areia2')
+        t.px(x, 9 + k, 'mar3' if k % 2 else 'branco')
     return t, (6, 8)
 
 

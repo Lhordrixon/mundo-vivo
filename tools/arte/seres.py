@@ -801,10 +801,10 @@ def cru(nome, gesto, i, mais, cria=False):
 def quadro(nome, gesto, i, cria=False, **mais):
     """Um quadro pronto, com contorno. ``cria`` é o filhote: menor, sem arma."""
     if gesto == 'dorme':
-        return miudos.contorno(miudos.dorme(nome, i, cria, **mais))
+        return miudos.contorno(miudos.dorme(nome, i, cria, **mais), True)
     vivo, n = ('parado', 0) if gesto == 'morrer' else (gesto, i)
     if nome in miudos.CABECAS:
-        t = miudos.contorno(miudos.pessoa(nome, vivo, n, cria, **mais))
+        t = miudos.contorno(miudos.pessoa(nome, vivo, n, cria, **mais), True)
     elif nome in miudos.BICHOS:
         t = miudos.contorno(miudos.bicho(nome, vivo, n, cria))
     else:

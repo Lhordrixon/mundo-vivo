@@ -401,7 +401,7 @@ public final class SkyRenderer implements Disposable {
             float sway = (float) Math.sin(fall * 7f + k) * 3f;
             white.draw(batch, (float) Math.floor(x + sway), (float) Math.floor(ground + (1f - fall) * 26f), 1.5f);
         } else if (fall < 0.8f) {
-            batch.setColor(0.72f, 0.86f, 1f, 0.60f);
+            batch.setColor(0.72f, 0.86f, 1f, 0.34f);
             float drop = (1f - fall / 0.8f) * 44f;
             batch.draw(white.region(), (float) Math.floor(x + drop * 0.2f), ground + drop, 0.8f, 5f);
         } else {
@@ -455,8 +455,8 @@ public final class SkyRenderer implements Disposable {
         }
         for (int tile = 0, n = world.tileCount(); tile < n; tile++) {
             int v = villages.villageAt(tile);
-            if (v != Villages.NONE && villages.levelOf(tile) > Villages.TENT && villages.residentsOf(v) > 0
-                    && (tile * 7 & 3) != 0) {
+            if (v != Villages.NONE && villages.residentsOf(v) > 0
+                    && ((tile * 7 & 3) != 0 || villages.levelOf(tile) == Villages.TENT)) { // a casa refeita, apagada, parecia abandonada
                 light(batch, view, tile, 0.30f * strength, 1.1f * scale, 3f);
                 light(batch, view, tile, 0.85f * strength, 0.34f * scale, 1f); // a porta acesa: há gente em casa
             }

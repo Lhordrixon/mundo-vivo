@@ -66,8 +66,8 @@ POSES = {
               (0, 0, (-2, 1), (4, -6), (1, -10), ('martelo', -70))],
     'forja': [(-1, 0, (-2, 1), (5, -4), (-2, -9), ('martelo', -130)), (0, 0, (-2, 1), (5, -5), (3, -9), ('martelo', -5)),
               (0, 0, (-2, 1), (5, -4), (1, -9), ('martelo', -70))],
-    'fala': [(0, 0, (-1, 1), (-5, -5), (6, -5), 'voz'), (0, -1, (-1, 1), (-3, -2), (6, -9), 'voz2'),
-             (0, 0, (-1, 1), (-5, -8), (6, -4), 'voz'), (0, 0, (-1, 1), (-3, -2), (2, -4), None)],
+    'fala': [(1, 0, (-1, 1), (-4, -5), (7, -5), 'voz'), (2, -1, (-2, 1), (-3, -2), (7, -9), 'voz2'),
+             (1, 0, (-1, 1), (-4, -8), (7, -4), 'voz'), (1, 0, (-1, 1), (-3, -2), (2, -4), None)],
     # Quem não tem ofício varre a frente da casa.
     'varre': [(0, 0, (-2, 1), (1, -5), (3, -7), ('vassoura', 62)), (1, 1, (-2, 1), (2, -5), (4, -6), ('vassoura', 42)),
               (1, 0, (-2, 1), (2, -5), (3, -7), ('vassoura', 80))],
@@ -467,14 +467,14 @@ def dorme(nome, i, cria=False, ferro=False, outro=False, traje=None, velho=False
     return t
 
 
-def contorno(t):
-    """Um fio em volta, da cor da parte vizinha, mais escura: recorta sem virar mancha preta."""
+def contorno(t, forte=False):
+    """Um fio em volta, da cor da parte vizinha, mais escura: recorta sem virar mancha preta. Na gente é tinta, como na casa: a roupa de cor de chão sumia nele."""
     novo = {}
     for (x, y), c in t.p.items():
         for a, b in ((0, 1), (1, 0), (-1, 0), (0, -1)):
             q = (x + a, y + b)
             if q not in t.p and t.cabe(*q):
-                fio = BORDA.get(c, 'ink')
+                fio = 'ink' if forte else BORDA.get(c, 'ink')
                 if q not in novo or novo[q] == 'roupa1':
                     novo[q] = fio
     t.p.update(novo)

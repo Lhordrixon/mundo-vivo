@@ -742,7 +742,7 @@ public final class CreatureRenderer {
         if (simulation.boats().carries(c) || simulation.customs().moodOf(c) != Customs.IDLE) {
             return false;
         }
-        float reach = indoors[slot] ? YARD_TILES : DOOR_TILES;
+        float reach = indoors[slot] || c.state == CreatureState.SLEEPING ? YARD_TILES : DOOR_TILES; // cama encostada na parede de fora, não
         int around = (int) Math.ceil(reach);
         for (int y = Math.max(0, c.tileY() - around); y <= Math.min(world.height() - 1, c.tileY() + around); y++) {
             for (int x = Math.max(0, c.tileX() - around); x <= Math.min(world.width() - 1, c.tileX() + around); x++) {
@@ -1111,7 +1111,7 @@ public final class CreatureRenderer {
                 mix(cloth, 1f, 0.97f, 0.92f, 0.48f); // lavada: a escura sumia na frente do telhado
                 break;
             case 3:
-                mix(cloth, 0.90f, 0.76f, 0.50f, 0.80f); // linho quase cru
+                mix(cloth, 1f, 0.98f, 0.93f, 0.80f); // linho alvejado: o cru era da cor do chão
                 break;
             default:
                 mix(cloth, 1f, 1f, 1f, 0.14f);
@@ -1169,6 +1169,11 @@ public final class CreatureRenderer {
         } else if (watchesTheSky(c)) {
             // Mãos na cabeça, e cabeça baixa: cada um na sua vez, e ninguém vira estátua.
             if (comesDown) {
+                // Primeiro aponta para o que vem, depois se encolhe, cada um na sua hora: seis segundos agachado era um boneco parado.
+                if (comesIn > 1.3f + (c.id & 3L) * 0.4f) {
+                    show(Figure.Gesture.POINT, (now + slot * 0.11f) / POINT_SECONDS);
+                    return;
+                }
                 show(Figure.Gesture.SCARE, (now + slot * 0.07f) / SCARE_SECONDS);
                 return;
             }
@@ -1281,6 +1286,7 @@ public final class CreatureRenderer {
     private static final float SOB_SECONDS = 0.9f;
     private static final float MOURNS_FOR = 2.7f;
     private boolean comesDown;
+    private float comesIn;
     /** A que distância está o meteoro que esta pessoa olha. */
     private float crater;
 
@@ -1303,6 +1309,7 @@ public final class CreatureRenderer {
                 float dx = forces.xOf(i) - c.x;
                 float dy = forces.yOf(i) - c.y;
                 if (dx * dx + dy * dy <= SEES_METEOR_TILES * SEES_METEOR_TILES) {
+                    comesIn = forces.kindOf(i) == Forces.Kind.METEOR ? forces.secondsLeft(i) : 0f;
                     comesDown = forces.secondsLeft(i) > -COWERS_SECONDS;
                     crater = (float) Math.sqrt(dx * dx + dy * dy);
                     return dx < 0f ? -1f : 1f;

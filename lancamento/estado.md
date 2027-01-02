@@ -623,3 +623,18 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - **Equilíbrio em 12 mundos, 600 s:** gente 8.708; fome 1.042; combate 1.016.
 - **Em aberto:** muda e feixe por cima da torre; gente sobre as copas; casas todas iguais e da cor
   da roupa; muralha pesada e intacta no golpe; morte discreta; coisas que surgem de uma vez.
+
+## Depois da 47ª leitura (e14e62f)
+
+- **Primeira leitura que aprova todos os itens, com nota 7.** Não dou a vila por pronta: a escala
+  passou "raspando", a conversa só pelo balão, e uma revisão anterior já reprovou a vila com 7.
+  A prova ficou em `lancamento/vila/prova-47/`; a leitura, em `lancamento/vila/leitura-47.md`.
+- **Contorno de tinta na gente,** como o das casas: o fio era da cor do chão, e a roupa sumia nele.
+  Os bichos continuam com o fio claro, mais calmos que as pessoas. O linho cru virou alvejado.
+- **Os "congelados"** estavam agachados desde o aviso, seis segundos na mesma pose. Agora apontam
+  para o que vem e se encolhem cada um na sua hora.
+- **Conversa:** os dois se inclinam um para o outro.
+- **Cama encostada na parede de fora:** quem dorme ali está dentro da casa.
+- **Casa refeita** tem luz na porta à noite. **Chuva** mais fraca. **Pipa** azul e branca.
+- **Em aberto:** centro apertado; carga sem braço; barco sobre a ilhota; mancha de neve no moinho;
+  lápide que surge de uma vez; botões de cima sobre a roça.
