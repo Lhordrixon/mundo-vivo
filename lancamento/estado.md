@@ -461,3 +461,6 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
   A noite ainda cai perto dos 37 s: o dia do jogo dura 60 s, e isso não mudei.
 - **Segue aberto da 39ª:** gente parada na fogueira, a fila reta fora do muro, o miolo de
   telhados, o meteoro visível caindo e o "Perigo" que abre com o Raio marcado.
+- **Meteoro se vê descendo:** na gravação o toque era no alto da tela e a pedra descia por
+  trás dos botões. O toque passa a ser mais abaixo na vila. "Perigo" abrir com o Raio marcado
+  é de propósito (todo grupo abre com o primeiro poder pronto); não mudei.
