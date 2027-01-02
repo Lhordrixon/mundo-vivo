@@ -627,7 +627,7 @@ public final class Villages {
     private int siteCount;
     private static final int SLOW_SECONDS = 5;
     /** E a casa caída, que todo mundo olha, menos ainda: andaime que sobe sozinho parece truque. */
-    private static final int FALLEN_ALONE_SECONDS = 9;
+    private static final int FALLEN_ALONE_SECONDS = 25;
     /** Com esta gente na obra, a casa caída sobe no dobro da pressa. */
     private static final int MANY_HANDS = 3;
 

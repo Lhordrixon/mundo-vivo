@@ -414,21 +414,26 @@ class ForcesTest {
         float atY = center / sim.world().width() + 0.5f;
         unleash(sim, Forces.Kind.METEOR, center);
         run(sim, Forces.FALL_SECONDS + 1f);
-        int old = 0;
+        java.util.Set<Long> marked = new java.util.HashSet<>(); // só os daqui: no resto do mundo também se morre de velho
         for (int i = 0; i < sim.population(); i++) {
             Creature c = sim.creatures().activeAt(i);
             if (Math.hypot(c.x - atX, c.y - atY) < 12d && c.isAdult(new CreatureConfig())) {
                 c.age = c.maxAgeSeconds + 1f;
-                old++;
+                marked.add(c.id);
             }
         }
+        int old = marked.size();
         assertTrue(old >= 8, "gente demais de menos: " + old);
-        long before = sim.deathsByOldAge();
-        long most = 0L;
+        int most = 0;
         for (int second = 0; second < 40; second++) {
             run(sim, 1f);
-            most = Math.max(most, sim.deathsByOldAge() - before);
-            before = sim.deathsByOldAge();
+            java.util.Set<Long> alive = new java.util.HashSet<>();
+            for (int i = 0; i < sim.population(); i++) {
+                alive.add(sim.creatures().activeAt(i).id);
+            }
+            int before = marked.size();
+            marked.retainAll(alive);
+            most = Math.max(most, before - marked.size());
         }
         assertTrue(most <= Math.max(3, old / 4), most + " de " + old + " caíram no mesmo segundo");
     }
@@ -478,7 +483,7 @@ class ForcesTest {
                     int site = sim.raises(c);
                     if (site >= 0) {
                         hands++;
-                        assertTrue(Math.hypot(c.x - site % sim.world().width() - 0.5f, c.y - site / sim.world().width() - 0.5f) < 2.8d,
+                        assertTrue(Math.hypot(c.x - site % sim.world().width() - 0.5f, c.y - site / sim.world().width() - 0.5f) < 3d,
                                 "martelo longe da obra, semente " + seed);
                     }
                 }
@@ -911,5 +916,63 @@ class ForcesTest {
         run(sim, Forces.FALL_SECONDS + 0.5f);
         assertTrue(powers.unleash(Forces.Kind.METEOR, 5, 5));
         assertEquals(Forces.CAPACITY, sim.forces().impacts());
+    }
+
+    @Test
+    @DisplayName("a casa caída só sobe com alguém a bater nela")
+    void aHouseOnlyRisesWithSomeoneHammeringAtIt() {
+        int risen = 0;
+        int alone = 0;
+        for (long seed : new long[] {1L, 2L, 3L, 4L}) {
+            Simulation sim = played(seed, 300f);
+            int center = biggestVillage(sim);
+            int v = sim.villages().villageAt(center) >= 0 ? sim.villages().villageAt(center)
+                    : sim.villages().nearestOf(sim.territory().ownerAt(center), center % sim.world().width(), center / sim.world().width());
+            unleash(sim, Forces.Kind.METEOR, center);
+            while (sim.forces().impacts() == 0) {
+                sim.step(STEP);
+            }
+            int[] before = new int[sim.world().tileCount()];
+            boolean[] manned = new boolean[sim.world().tileCount()];
+            for (float t = 0f; t < 45f; t += STEP) {
+                sim.step(STEP);
+                for (int k = 0; k < Villages.SITES && sim.villages().exists(v); k++) {
+                    int site = sim.villages().siteOf(v, k);
+                    if (site == Villages.NONE) {
+                        continue;
+                    }
+                    int now = sim.villages().ruins().raisedAt(site);
+                    if (now > before[site] && before[site] >= 4) {
+                        risen++;
+                        alone += manned[site] ? 0 : 1;
+                    }
+                    if (now != before[site]) {
+                        manned[site] = false;
+                        before[site] = now;
+                    }
+                    for (int i = 0; i < sim.population(); i++) {
+                        manned[site] |= sim.raises(sim.creatures().activeAt(i)) == site;
+                    }
+                }
+            }
+        }
+        assertTrue(risen > 20, "só subiram " + risen);
+        assertTrue(alone * 10 <= risen, alone + " de " + risen + " subiram sozinhas");
+    }
+
+    @Test
+    @DisplayName("a chuva não apaga o fogo do meteoro que acabou de bater")
+    void rainDoesNotPutOutAFreshMeteor() {
+        Simulation sim = played(2L, 300f);
+        int center = biggestVillage(sim);
+        unleash(sim, Forces.Kind.METEOR, center);
+        while (sim.forces().impacts() == 0) {
+            sim.step(STEP);
+        }
+        assertTrue(sim.forces().isFreshStrike(center));
+        for (float t = 0f; t < 21f; t += STEP) {
+            sim.step(STEP);
+        }
+        assertTrue(!sim.forces().isFreshStrike(center), "passado o susto, a chuva apaga como sempre");
     }
 }

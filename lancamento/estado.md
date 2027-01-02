@@ -395,3 +395,22 @@ sementes 7 e 701 a 705).
 - **Menos torre de gente:** cada um pede mais espaço de altura, e a coroa fica na cabeça
   do rei, por baixo da carga.
 - Fogo em 23 de 24 meteoros, baldes em 22, 11 segundos em média.
+
+## Depois da 38ª leitura
+
+- **A vila parecia vazia depois do golpe, e não estava.** Umas 30 pessoas voltavam
+  juntas, e a regra que dá um pedaço de chão a cada uma na tela trocava de dono a cada
+  quadro. Ninguém ficava tempo bastante para aparecer. Agora quem tem o lugar fica com
+  ele. Era por isso que o andaime subia "sozinho": havia gente, mas escondida.
+- **A casa só sobe com alguém a bater nela.** Antes contava quem só passava perto. Conta
+  quem parou num dos lugares de trabalho. Sem ninguém, a obra espera; para não parar para
+  sempre, sobe um pouco a cada 25 segundos. Há teste.
+- **Mais gente na obra:** quem tem lugar fica nele, os curiosos não o ocupam, em vila
+  pequena todos ajudam na mesma casa, e um pouco de fome espera. Tempo de andaime com
+  alguém parado a bater: de 27% para 60%. Casas de pé aos 41 segundos: 2,3 de 4.
+- **A chuva não apaga o fogo do meteoro nos primeiros 20 segundos.** Quem apaga é a vila.
+  Fogo e baldes em 24 de 24 meteoros, 12 segundos em média. Há teste.
+- **Menos coisa solta:** arma caída some em 7 segundos, e não em 20. Só a deixa quem morreu
+  em luta: velho ferido em moço deixava um escudo também. A flecha ganhou um risco no ar.
+- População de 12 mundos: 9.021. Mortes em combate: 1.008.
+- Ainda de fora: a briga no portão, e neve com chuva e sol escrito "Verão".

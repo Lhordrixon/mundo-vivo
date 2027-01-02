@@ -31,7 +31,7 @@ public final class LifeRenderer {
 
     private static final float TILE = TileMapping.TILE_SIZE;
     private static final int MOST_REMAINS = 64;
-    private static final float REMAINS_SECONDS = 20f; // mais que isso, o elmo esquecido no chão parecia pedra a flutuar
+    private static final float REMAINS_SECONDS = 7f; // mais que isso, a arma esquecida no chão parecia defeito
     private static final float REMAINS_FADE_SECONDS = 6f;
     private static final float WOUNDED = 0.5f;
     private static final int R = Customs.WALL_RADIUS;
@@ -611,7 +611,9 @@ public final class LifeRenderer {
             if (c != null && c.id == seenId[slot]) {
                 continue;
             }
-            if (Creature.CAUSE_ARROW.equals(seenCause[slot]) || Creature.CAUSE_COMBAT.equals(seenCause[slot])) {
+            // A causa de quem acabou de morrer, e não a ferida de outro dia: velho que lutou em moço não deixa escudo.
+            String cause = c == null ? pool.bySlot(slot).lastDamageCause : seenCause[slot];
+            if (Creature.CAUSE_ARROW.equals(cause) || Creature.CAUSE_COMBAT.equals(cause)) {
                 int i = nextRemains++ % MOST_REMAINS;
                 int open = openGround((int) seenX[slot], (int) seenY[slot]);
                 boolean moved = open != world.index((int) seenX[slot], (int) seenY[slot]);

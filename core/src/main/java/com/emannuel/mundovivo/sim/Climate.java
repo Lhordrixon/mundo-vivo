@@ -270,6 +270,7 @@ public final class Climate {
         for (int i = fire.count() - 1; i >= 0; i--) {
             int tile = fire.burningAt(i);
             if (isUnderCloud(tile % world.width(), tile / world.width())
+                    && !forces.isFreshStrike(tile) // pedra em brasa não se apaga com chuva: quem apaga é a vila
                     && sky.chance(fire.isBuilding(tile) ? ROOF_DOUSING : DOUSING)) {
                 fire.water(tile);
             }

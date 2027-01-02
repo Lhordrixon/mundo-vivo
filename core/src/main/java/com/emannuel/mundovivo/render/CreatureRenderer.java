@@ -99,6 +99,7 @@ public final class CreatureRenderer {
     private final int[] lostAt;
     private final float[] lostSince;
     private static final float AWAY_SECONDS = 1.5f;
+    private static final float BUSY_AWAY_SECONDS = 0.3f;
     private final int crowdWide;
     private boolean crowded;
     private static final float CROWD_FROM = 0.7f;
@@ -159,6 +160,8 @@ public final class CreatureRenderer {
         this.chatStep = new float[pool.capacity()];
         this.listened = new boolean[pool.capacity()];
         this.lostAt = new int[pool.capacity()];
+        this.rank = new byte[pool.capacity()];
+        this.wasSeen = new boolean[pool.capacity()];
         this.beastLost = new int[simulation.wildlife().animals().capacity()];
         Arrays.fill(beastLost, -1);
         this.lostSince = new float[pool.capacity()];
@@ -276,14 +279,16 @@ public final class CreatureRenderer {
                 keepPlace(simulation.customs().funeralX(f) + 1f, simulation.customs().funeralY(f));
             }
         }
-        for (int turn = 0; turn < 4; turn++) {
+        for (int i = 0; i < count; i++) {
+            Creature c = pool.activeAt(i);
+            rank[c.slot()] = !isSeen(view, c, scale) ? NOT_SEEN : (byte) rankOf(c);
+        }
+        for (int turn = 0; turn < NOT_SEEN; turn++) {
             for (int i = 0; i < count; i++) {
                 Creature c = pool.activeAt(i);
-                int mine = alwaysShows(c) ? 0 : labour.isAtWork(c) || simulation.raises(c) >= 0 || simulation.isTalking(c) || simulation.staresAtCrater(c) ? 1 // quem trabalha ou conversa tem a vez
-                        : presence[c.slot()] > 0.5f || c.soldier ? 2 : 3;
-                if (mine == turn && isSeen(view, c, scale)) {
+                if (rank[c.slot()] == turn) {
                     // Quem está à vista só sai se ficar mesmo em cima de outro; quem está fora só volta se houver folga.
-                    takePlace(c, turn == 0, turn <= 2 ? (crowded ? 0.7f : 0.95f) : crowded ? 1.25f : 1.4f);
+                    takePlace(c, turn == 0, turn < NOT_SEEN - 1 ? (crowded ? 0.7f : 0.95f) : crowded ? 1.25f : 1.4f);
                 }
             }
         }
@@ -291,15 +296,42 @@ public final class CreatureRenderer {
         for (int i = 0; i < count; i++) {
             int slot = pool.activeAt(i).slot();
             float wanted = lostAt[slot] == frame ? 0f : 1f;
+            wasSeen[slot] = rank[slot] != NOT_SEEN;
             if (wanted == 0f) {
                 lostSince[slot] = before;
-            } else if (presence[slot] == 0f && before - lostSince[slot] < AWAY_SECONDS) {
+            } else if (presence[slot] == 0f && before - lostSince[slot] < (rank[slot] <= 2 ? BUSY_AWAY_SECONDS : AWAY_SECONDS)) {
                 wanted = 0f; // quem saiu demora a voltar: piscando, a rua parecia cheia de fantasmas
             }
             presence[slot] = presence[slot] < 0f ? wanted
                     : wanted > presence[slot] ? Math.min(1f, presence[slot] + step) : Math.max(wanted, presence[slot] - step);
         }
     }
+
+    /**
+     * Quem tem a vez num pedaço de chão. Quem já tinha o lugar no quadro
+     * passado fica com ele: trocando de dono a cada quadro, numa roda cheia
+     * ninguém ficava o bastante para aparecer, e a praça parecia vazia.
+     */
+    private int rankOf(Creature c) {
+        int slot = c.slot();
+        if (alwaysShows(c)) {
+            return 0;
+        }
+        boolean held = lostAt[slot] < frame - 1 && wasSeen[slot];
+        if (isBusy(c)) {
+            return held ? 1 : 2;
+        }
+        return presence[slot] > 0.5f || c.soldier ? 3 : held ? 4 : 5;
+    }
+
+    /** Trabalha, ergue, conversa ou olha a cratera: tem a vez de quem só passa. */
+    private boolean isBusy(Creature c) {
+        return labour.isAtWork(c) || simulation.raises(c) >= 0 || simulation.isTalking(c) || simulation.staresAtCrater(c);
+    }
+
+    private static final byte NOT_SEEN = 6;
+    private final byte[] rank;
+    private final boolean[] wasSeen;
 
     /** Este chão já é de quem leva a maca. */
     private void keepPlace(float x, float y) {

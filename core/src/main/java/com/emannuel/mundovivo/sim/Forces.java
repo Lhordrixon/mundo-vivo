@@ -53,7 +53,7 @@ public final class Forces {
     /** Três em cada oito não pegam em obra logo: ficam a olhar a cratera até aqui. */
     public static final float WATCH_SECONDS = 24f;
     /** Os outros, menos: o bastante para chegar, olhar e ir à obra. Com o tempo do luto só, voltavam da corrida e já era hora de sair. */
-    private static final float GLANCE_SECONDS = 13f;
+    private static final float GLANCE_SECONDS = 11f;
     private static final float EMBER_TILES = 3.4f;
     /** A beira da cratera esfria primeiro: dali em diante só o meio ainda queima. */
     private static final float CORE_TILES = 2.4f;
@@ -931,7 +931,7 @@ public final class Forces {
     /** Dá para parar aqui a olhar: chão firme e frio, à vista e sem ninguém. */
     private boolean isSeat(int x, int y, Creature c) {
         return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && simulation.isInSight(world.index(x, y))
-                && !isEmber(x + 0.5f, y + 0.5f) && !simulation.isTaken(x, y, c);
+                && !isEmber(x + 0.5f, y + 0.5f) && !simulation.isForBuilders(c, x, y) && !simulation.isTaken(x, y, c);
     }
 
     /** O lugar desta pessoa na roda, à vista e sem ninguém nele, ou -1: todos no mesmo ponto, só se via um. */
@@ -1001,6 +1001,14 @@ public final class Forces {
         }
         return false;
     }
+
+    /** O meteoro bateu há tão pouco que o fogo dele ainda é dele. */
+    boolean isFreshStrike(int tile) {
+        float since = sinceStrike(tile % world.width() + 0.5f, tile / world.width() + 0.5f);
+        return since >= 0f && since < RAIN_WAITS_SECONDS;
+    }
+
+    private static final float RAIN_WAITS_SECONDS = 20f;
 
     /** Há quantos segundos bateu o meteoro cuja brasa ainda arde por perto, ou -1. */
     float sinceStrike(float atX, float atY) {

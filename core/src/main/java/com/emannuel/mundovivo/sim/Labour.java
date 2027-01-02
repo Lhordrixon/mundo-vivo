@@ -385,6 +385,9 @@ public final class Labour {
         float dx = stand % world.width() + 0.5f - c.x;
         float dy = stand / world.width() + 0.5f - c.y;
         if (c.work == 0f && dx * dx + dy * dy > reach * reach) {
+            if (simulation.dropsWorkForARuin(c, dt)) {
+                return;
+            }
             simulation.moveToTile(c, stand, dt);
             return;
         }

@@ -766,7 +766,7 @@ public final class Simulation {
         }
         if (comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE) { // com fome, vai comer
             int rim = forces.rimFor(c);
-            if (rim != -1) {
+            if (rim != -1 && !raisesRuin(c)) { // acabado o luto, a obra chama antes da curiosidade
                 if (c.state == CreatureState.WANDERING) {
                     c.work = 0f; // a prosa acabou, e o balde vai para o chão: guardado, ele ficava virado na mão até o fim
                 }
@@ -806,7 +806,7 @@ public final class Simulation {
 
     /** Está na beira de uma cratera nova, a olhar. Só olha: para o desenho. */
     public boolean staresAtCrater(Creature c) {
-        return comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE && forces.rimFor(c) == -2;
+        return comesToSee(c) && c.hunger < TOO_HUNGRY_TO_STARE && forces.rimFor(c) == -2 && !raisesRuin(c);
     }
 
     private boolean comesToSee(Creature c) {
@@ -931,7 +931,7 @@ public final class Simulation {
             }
             c.work = 0f;
         }
-        if (c.hunger >= config.hungerSeekThreshold) {
+        if (c.hunger >= config.hungerSeekThreshold && !(c.hunger < TOO_HUNGRY_TO_STARE && isBusyWithRuin(c))) {
             c.state = CreatureState.SEEKING_FOOD;
             c.targetTile = -1;
             return;
@@ -1145,17 +1145,24 @@ public final class Simulation {
         return v != Villages.NONE && villages.hasFallenHouse(v);
     }
 
+    private static final int FEW_HANDS = 24;
+
     /** A casa em obra que toca a esta pessoa, ou nada. Na caída ajudam três adultos à toa em cada quatro. */
     private int siteFor(Creature c) {
-        if ((c.id & 3L) == 3L || !isAtLeisure(c) || !c.isAdult(config)) {
+        if (!isAtLeisure(c) || !c.isAdult(config)) {
             return Villages.NONE;
         }
         int v = villages.nearestOf(c.factionId, c.x, c.y);
         if (v == Villages.NONE) {
             return Villages.NONE;
         }
+        // Em vila pequena ajudam todos, e numa casa de cada vez: espalhados, nenhuma tinha ninguém.
+        boolean few = villages.residentsOf(v) < FEW_HANDS;
+        if ((c.id & 3L) == 3L && !few) {
+            return Villages.NONE;
+        }
         // Com várias obras, cada um tem a sua; acabada ela, passa à seguinte. A do meio da vila leva mais gente.
-        int first = (int) ((c.id >> 4 & 0x7fffffff) % (Villages.SITES + 1));
+        int first = few ? 0 : (int) ((c.id >> 4 & 0x7fffffff) % (Villages.SITES + 1));
         for (int k = 0; k < Villages.SITES; k++) {
             int site = villages.siteOf(v, (first + k) % Villages.SITES);
             if (site != Villages.NONE) {
@@ -1163,6 +1170,13 @@ public final class Simulation {
             }
         }
         return Villages.NONE;
+    }
+
+    /** Bate na casa caída, ou está a caminho dela: um pouco de fome espera, para a obra não parar mal começa. */
+    private boolean isBusyWithRuin(Creature c) {
+        int site = siteFor(c);
+        return site != Villages.NONE && villages.ruins().levelAt(site) > 0
+                && (isRaisingSpot(site, currentTile(c)) || c.targetTile >= 0 && isRaisingSpot(site, c.targetTile));
     }
 
     private boolean raisesRuin(Creature c) {
@@ -1177,6 +1191,15 @@ public final class Simulation {
         if (site == Villages.NONE) {
             return -1;
         }
+        // Quem já tem lugar fica nele: atrás de um melhor a cada segundo, ninguém parava para bater.
+        int here = currentTile(c);
+        if (isRaisingSpot(site, here) && canWorkAt(c, site, c.tileX(), c.tileY())) {
+            return here;
+        }
+        if (c.targetTile >= 0 && isRaisingSpot(site, c.targetTile)
+                && canWorkAt(c, site, c.targetTile % world.width(), c.targetTile / world.width())) {
+            return c.targetTile;
+        }
         // Dos lados e à frente: quem trabalha atrás da obra ninguém vê.
         // Nem na porta da casa ao lado, nem em cima da brasa: aí vale o lugar seguinte.
         // Na primeira volta, só os lugares que outra casa não tapa.
@@ -1184,14 +1207,59 @@ public final class Simulation {
             int spot = (int) ((c.id >> (fallen ? 0 : 3)) + turn & 7L);
             int x = site % world.width() + RAISING_X[spot];
             int y = site / world.width() + RAISING_Y[spot];
-            if (world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && works.placeAt(world.index(x, y)) == Works.Place.NONE
-                    && !villages.isDoorstep(world.index(x, y)) // nem dentro do rio, nem em cima da fogueira ou da horta
-                    && !forces.isEmber(x + 0.5f, y + 0.5f) && !isTaken(x, y, c) && !isBeyondWall(site, x, y)
-                    && (turn >= RAISING_X.length || !villages.isHidden(world.index(x, y)))) {
+            if (canWorkAt(c, site, x, y) && (turn >= RAISING_X.length || !villages.isHidden(world.index(x, y)))) {
                 return Math.hypot(c.x - x - 0.5f, c.y - y - 0.5f) <= (fallen ? HELP_TILES : NEW_HOUSE_TILES) ? world.index(x, y) : -1;
             }
         }
         return -1;
+    }
+
+    /** A caminho do serviço, com casa no chão ali perto: o serviço espera. Olha uma vez por segundo. */
+    boolean dropsWorkForARuin(Creature c, float dt) {
+        int v = (int) (elapsedSeconds + (c.id & 15L) / 16f) == (int) (elapsedSeconds + (c.id & 15L) / 16f - dt) ? Villages.NONE
+                : villages.nearestOf(c.factionId, c.x, c.y);
+        if (v == Villages.NONE || !villages.hasFallenHouse(v)) {
+            return false;
+        }
+        int before = c.targetTile;
+        c.state = CreatureState.WANDERING;
+        int spot = raisesRuin(c) ? houseToRaise(c) : -1;
+        if (spot < 0 || Math.hypot(c.x - spot % world.width() - 0.5f, c.y - spot / world.width() - 0.5f) > NEW_HOUSE_TILES) {
+            c.state = CreatureState.WORKING;
+            c.targetTile = before;
+            return false;
+        }
+        c.targetTile = spot;
+        return true;
+    }
+
+    private boolean canWorkAt(Creature c, int site, int x, int y) {
+        return world.inBounds(x, y) && world.tileAtUnsafe(x, y).isFirm() && works.placeAt(world.index(x, y)) == Works.Place.NONE
+                && !villages.isDoorstep(world.index(x, y)) // nem dentro do rio, nem em cima da fogueira ou da horta
+                && !forces.isEmber(x + 0.5f, y + 0.5f) && !isTaken(x, y, c) && !isBeyondWall(site, x, y);
+    }
+
+    /** Junto de uma casa caída da vila desta pessoa: quem só olha deixa o lugar a quem bate. */
+    boolean isForBuilders(Creature c, int x, int y) {
+        int v = villages.nearestOf(c.factionId, c.x, c.y);
+        for (int k = 0; v != Villages.NONE && k < Villages.SITES; k++) {
+            int site = villages.siteOf(v, k);
+            if (site != Villages.NONE && Math.abs(x - site % world.width()) <= 2 && Math.abs(y - site / world.width() - 1) <= 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isRaisingSpot(int site, int tile) {
+        int x = tile % world.width() - site % world.width();
+        int y = tile / world.width() - site / world.width();
+        for (int i = 0; i < RAISING_X.length; i++) {
+            if (x == RAISING_X[i] && y == RAISING_Y[i]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Entre a obra e este lugar passa a muralha: quem bate de fora não ergue nada. */
@@ -1218,13 +1286,10 @@ public final class Simulation {
         return false;
     }
 
-    /** De mais longe o martelo bate no ar, e não na casa. */
-    private static final float AT_THE_SITE = 2.7f;
-
-    /** Parado junto de uma casa em obra da sua vila: está a erguê-la. Só olha: para o desenho. */
+    /** Num dos lugares de trabalho de uma casa em obra da sua vila: está a erguê-la. Quem só passa perto não conta. */
     public int raises(Creature c) {
         int site = siteFor(c);
-        return site != Villages.NONE && Math.hypot(c.x - site % world.width() - 0.5f, c.y - site / world.width() - 0.5f) <= AT_THE_SITE ? site : -1;
+        return site != Villages.NONE && c.targetTile == currentTile(c) && isRaisingSpot(site, c.targetTile) ? site : -1;
     }
 
     /** De quantos em quantos encontros sai conversa, e quanto ela dura, em segundos. */
