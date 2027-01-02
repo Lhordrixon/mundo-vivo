@@ -226,7 +226,7 @@ TRAJES = {'roca': ('areia2', 'areia1'), 'lenha': ('terra1', 'rubro2'), 'pedra': 
 TRAJE_DE = {'planta': 'roca', 'colhe': 'roca', 'corta': 'lenha', 'quebra': 'pedra', 'ergue': 'obra', 'forja': 'forja'}
 # Por linha, a partir do alto da cabeça: de onde a onde vai o chapéu, e a cor.
 CHAPEUS = {
-    'roca': ((-1, 3, 6, 'areia2'), (0, 2, 7, 'areia1'), (1, 1, 8, 'branco'), (2, -2, 11, 'areia2')),
+    'roca': ((-1, 3, 6, 'areia2'), (0, 2, 7, 'areia1'), (1, 1, 8, 'mata2'), (2, 0, 9, 'areia1')),
     'lenha': ((-1, 2, 6, 'rubro3'), (0, 1, 7, 'rubro2'), (1, 0, 8, 'rubro1'), (2, -1, 1, 'terra3'), (3, -1, 1, 'terra3')),
     'pedra': ((-1, 2, 6, 'cinza3'), (0, 1, 7, 'cinza2'), (1, 0, 8, 'cinza2'), (1, 7, 9, 'fogo3'), (0, 7, 9, 'fogo3'), (2, 0, 8, 'cinza1')),
     'obra': ((-1, 3, 6, 'fogo3'), (0, 2, 7, 'fogo2'), (1, 1, 8, 'fogo2'), (2, 1, 11, 'fogo1')),
@@ -324,6 +324,8 @@ def pessoa(nome, gesto, i, cria=False, ferro=False, outro=False, traje=None, vel
             t.px(3 + largo, barra, 'areia2')
             t.px(-3 - largo, barra, 'areia2')
     linhas, dx, cores = CABECAS[nome]
+    if cria:  # a cabeça uma linha mais baixa: com a de gente grande, criança e adulto eram do mesmo tamanho
+        linhas = linhas[:1] + linhas[2:]
     hx = dx + avanca + (1 if gesto in ('luto', 'foge') else -1 if gesto == 'aponta' else 0)
     hy = topo - len(linhas) + (1 if gesto == 'luto' else 1 if velho else 0)
     t.troca = OUTRO[nome] if outro else None

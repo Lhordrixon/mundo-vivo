@@ -332,11 +332,13 @@ public final class Fire {
     private static final int HALL_TILES = 3;
     private static final int HEARTH_TILES = 2;
 
-    /** Dali a água passaria pela fogueira da praça, e parecia que era ela que apagavam. */
+    /** Dali a água passaria pela fogueira da praça, ao lado ou logo atrás dela, e parecia que era ela que apagavam. */
     private boolean isByTheHearth(int x, int y) {
-        for (int column = Math.max(0, x - HEARTH_TILES); column <= Math.min(world.width() - 1, x + HEARTH_TILES); column++) {
-            if (simulation.works().placeAt(world.index(column, y)) == Works.Place.FIRE) {
-                return true;
+        for (int row = Math.max(0, y - HEARTH_TILES - 1); row <= y; row++) {
+            for (int column = Math.max(0, x - HEARTH_TILES); column <= Math.min(world.width() - 1, x + HEARTH_TILES); column++) {
+                if (simulation.works().placeAt(world.index(column, row)) == Works.Place.FIRE) {
+                    return true;
+                }
             }
         }
         return false;

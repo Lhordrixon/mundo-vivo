@@ -48,6 +48,20 @@ final class Corpses {
         next = (next + 1) % MOST;
     }
 
+    private static final float FELT_PIXELS = 5f * TileMapping.TILE_SIZE;
+
+    /** De que lado daqui acaba de morrer alguém: -1, 1, ou 0 se não foi perto. */
+    float feltFrom(float x, float y, float now) {
+        for (int i = 0; i < MOST; i++) {
+            float age = now - since[i];
+            if (figures[i] != null && people[i] && stones[i] != null && age >= 0f && age < STONE_SECONDS
+                    && Math.abs(xs[i] - x) < FELT_PIXELS && Math.abs(ys[i] - y) < FELT_PIXELS) {
+                return xs[i] < x ? -1f : 1f;
+            }
+        }
+        return 0f;
+    }
+
     /** Por cima de todos: quem tomba sem golpe à vista deixa a pergunta, e o balão responde. */
     void renderSigns(SpriteBatch batch, View view, float now, float scale) {
         batch.setColor(Color.WHITE);

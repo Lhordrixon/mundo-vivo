@@ -446,7 +446,7 @@ public final class SkyRenderer implements Disposable {
             for (int k = 0; k < Villages.SITES && villages.exists(v); k++) {
                 int site = villages.siteOf(v, k);
                 if (site != Villages.NONE && villages.ruins().raisedAt(site) > 0) {
-                    light(batch, view, site, 0.5f * strength, 2.6f * scale, 4f); // obra de noite é à luz de tocha: sem ela, a casa voltava no escuro
+                    light(batch, view, site, 0.32f * strength, 2.6f * scale, 4f); // obra de noite é à luz de tocha: sem ela, a casa voltava no escuro
                 }
             }
             if (villages.exists(v) && simulation.crafts().isForging(v)) {

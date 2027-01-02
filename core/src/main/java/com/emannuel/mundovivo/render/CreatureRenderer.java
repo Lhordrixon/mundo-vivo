@@ -365,8 +365,8 @@ public final class CreatureRenderer {
     }
 
     /** Quanto de lado e de fundo cada um pede para si, em tiles: menos que isto, os dois viram uma mancha só. */
-    private static final float ELBOW_X = 1.4f;
-    private static final float ELBOW_Y = 1.3f; // um boneco de chapéu tem mais de um tile e meio: com um só, três viravam uma torre
+    private static final float ELBOW_X = 1.6f;
+    private static final float ELBOW_Y = 1.4f; // um boneco de chapéu tem mais de um tile e meio: com um só, três viravam uma torre
     /** De longe a conta já é por pedaços maiores de chão. */
     private static final float FAR_ELBOW_X = 1.15f;
     private static final float FAR_ELBOW_Y = 0.8f;
@@ -1176,8 +1176,12 @@ public final class CreatureRenderer {
                 return;
             }
             int turn = (int) (now / 1.7f + c.id * 0.37f) % 4;
-            show(turn == 1 ? Figure.Gesture.MOURN : Figure.Gesture.POINT,
-                    turn == 1 ? 0 : (now + slot * 0.11f) / POINT_SECONDS);
+            // Aponta, baixa a cabeça, olha em volta, senta-se: o mesmo braço no ar por vinte segundos era um aceno para ninguém.
+            if (turn == 2) {
+                facesLeft[slot] = !facesLeft[slot];
+            }
+            show(turn == 0 ? Figure.Gesture.POINT : turn == 1 ? Figure.Gesture.MOURN : turn == 2 ? Figure.Gesture.STAND : Figure.Gesture.SIT,
+                    turn == 1 ? 0 : turn == 3 ? (int) (now / SIT_SECONDS) & 1 : (now + slot * 0.11f) / POINT_SECONDS);
         } else if (labour.isAtWork(c) && Trade.hasBeat(labour.jobOf(c))) {
             show(gestureOf(labour.jobOf(c)), Trade.frameAt(labour.jobOf(c), slot, now));
         } else if (simulation.isTalking(c) && now - movedAt[slot] >= STILL_SECONDS) {
@@ -1197,6 +1201,10 @@ public final class CreatureRenderer {
             show(Figure.Gesture.DANCE, now / DANCE_SECONDS + slot);
         } else if (now - movedAt[slot] < STILL_SECONDS) {
             show(c.cargo != Works.Good.NONE ? Figure.Gesture.CARRY : Figure.Gesture.WALK, walked[slot] / STRIDE_TILES);
+        } else if (corpses.feltFrom(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE, now) != 0f) {
+            // Alguém caiu aqui ao lado: quem está parado vira-se para lá e baixa a cabeça.
+            facesLeft[slot] = corpses.feltFrom(c.x * TileMapping.TILE_SIZE, worldPixelHeight - c.y * TileMapping.TILE_SIZE, now) < 0f;
+            show(Figure.Gesture.MOURN, now / SOB_SECONDS + slot * 0.37f);
         } else if (c.cargo != Works.Good.NONE) {
             show(Figure.Gesture.CARRY, 0);
         } else if (mood == Customs.MOURNING) {
@@ -1411,8 +1419,8 @@ public final class CreatureRenderer {
     }
 
     /** Quantos balões a tela aguenta de cada vez; o aviso de perigo não entra na conta. */
-    private static final int MOST_BALLOONS = 4;
-    private static final int MOST_TALKS = 4;
+    private static final int MOST_BALLOONS = 3;
+    private static final int MOST_TALKS = 2;
     private int spoken;
 
     private void drawIcon(SpriteBatch batch, Creature c, float now, float scale) {

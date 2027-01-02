@@ -553,3 +553,17 @@ mortes em combate voltaram a 1.008 em 12 mundos depois da última mudança; a al
 - **Não mudei, e por quê:** a tela sobe ao abrir a barra de propósito, para a barra não
   cobrir a vila; a folha do outono amarela aos poucos.
 - **Em aberto:** gente sobre copa de árvore, barco colado às casas, mesa a dois, susto curto.
+
+## Depois da 43ª leitura (f07ecbe)
+
+- **Nota 6,5. Pela primeira vez os sete ofícios e os cinco passos do meteoro passaram.**
+  Reprovada por pouco: escala e leitura (praça embolada).
+- **Gente e praça:** chapéu de palha de 9 pixels em vez de 13, com faixa verde. A faixa
+  branca da versão anterior foi erro meu: no povo de focinho virava cabeça enfaixada.
+  Criança com a cabeça uma linha mais baixa. No máximo duas conversas com balão na tela, e
+  mais espaço entre uma pessoa e outra.
+- **Água:** ninguém joga com a fogueira da praça no meio do caminho.
+- **Quem olha a cratera** aponta, baixa a cabeça, olha em volta e senta-se, um de cada vez.
+- **Morte:** quem está parado a até 5 passos vira-se para a lápide e baixa a cabeça.
+- **Em aberto:** gente no rio ao lado da ponte; marretas perto da fogueira; cesto sem mão;
+  neve vazia; gente sobre copa de árvore; a tábua ou mesa levada a dois.
